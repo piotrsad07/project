@@ -24,9 +24,12 @@ func execute(command: Command) -> bool:
 	return true
 
 
-## True if every tile under the building is on the map, grass, and free.
-func can_place(type: BuildingType, grid_position: Vector2i) -> bool:
-	for cell in PlacedBuilding.cells_for(type, grid_position):
+## True if the rotation is allowed and every tile under the rotated
+## building is on the map, grass, and free.
+func can_place(type: BuildingType, grid_position: Vector2i, rotation_degrees: int = 0) -> bool:
+	if not Footprint.is_valid_rotation(rotation_degrees):
+		return false
+	for cell in Footprint.cells(type.footprint, grid_position, rotation_degrees):
 		if not is_tile_buildable(cell):
 			return false
 	return true
@@ -41,8 +44,8 @@ func is_tile_buildable(cell: Vector2i) -> bool:
 
 
 ## Adds a building without checking. Use execute(PlaceBuildingCommand) instead.
-func add_building(type: BuildingType, grid_position: Vector2i) -> PlacedBuilding:
-	var building := PlacedBuilding.new(type, grid_position)
+func add_building(type: BuildingType, grid_position: Vector2i, rotation_degrees: int = 0) -> PlacedBuilding:
+	var building := PlacedBuilding.new(type, grid_position, rotation_degrees)
 	buildings.append(building)
 	for cell in building.cells():
 		_occupied[cell] = building

@@ -1,0 +1,49 @@
+class_name BuildingModel
+extends Node3D
+## Placeholder look of a building: a box plus a dark strip marking its front.
+## Built unrotated (front facing +Z, towards the camera); turn it with set_rotation_degrees_cw().
+
+const FRONT_COLOR := Color(0.15, 0.1, 0.08)
+const GAP := 0.2
+
+
+## Makes a model for a building type. Pass a material to use it for the body
+## (e.g. the see-through preview material); otherwise the type's colour is used.
+static func create(type: BuildingType, tile_size: float, body_material: StandardMaterial3D = null) -> BuildingModel:
+	var model := BuildingModel.new()
+	var size := Vector3(type.footprint.x * tile_size - GAP, type.height, type.footprint.y * tile_size - GAP)
+	var material := body_material if body_material != null else _solid(type.color)
+	model.add_child(_box(size, Vector3(0, size.y / 2.0, 0), material))
+	var front_color := FRONT_COLOR
+	if body_material != null:
+		front_color.a = 0.6
+	var strip_size := Vector3(size.x * 0.4, size.y * 0.6, 0.1)
+	var strip_position := Vector3(0, strip_size.y / 2.0, size.z / 2.0 + 0.05)
+	model.add_child(_box(strip_size, strip_position, _solid(front_color)))
+	if body_material != null:
+		for child in model.get_children():
+			(child as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return model
+
+
+## Turns the model clockwise as seen from above (0, 90, 180 or 270).
+func set_rotation_degrees_cw(degrees: int) -> void:
+	rotation.y = -deg_to_rad(degrees)
+
+
+static func _box(size: Vector3, position: Vector3, material: StandardMaterial3D) -> MeshInstance3D:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	mesh.material = material
+	var instance := MeshInstance3D.new()
+	instance.mesh = mesh
+	instance.position = position
+	return instance
+
+
+static func _solid(color: Color) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	if color.a < 1.0:
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	return material

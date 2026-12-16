@@ -3,24 +3,23 @@ extends RefCounted
 ## One building that exists on the map.
 
 var type: BuildingType
-## Grid tile of the building's top-left corner.
+## Grid tile of the building's top-left corner (after rotating).
 var grid_position: Vector2i
+## Clockwise rotation in degrees: 0, 90, 180 or 270.
+var rotation_degrees: int
 
 
-func _init(building_type: BuildingType, position: Vector2i) -> void:
+func _init(building_type: BuildingType, position: Vector2i, rotation: int = 0) -> void:
 	type = building_type
 	grid_position = position
+	rotation_degrees = rotation
 
 
 ## Every grid tile this building covers.
 func cells() -> Array[Vector2i]:
-	return PlacedBuilding.cells_for(type, grid_position)
+	return Footprint.cells(type.footprint, grid_position, rotation_degrees)
 
 
-## Every grid tile a building of this type would cover at this position.
-static func cells_for(building_type: BuildingType, position: Vector2i) -> Array[Vector2i]:
-	var result: Array[Vector2i] = []
-	for dy in building_type.footprint.y:
-		for dx in building_type.footprint.x:
-			result.append(position + Vector2i(dx, dy))
-	return result
+## Width and depth in tiles after rotating.
+func size() -> Vector2i:
+	return Footprint.rotated_size(type.footprint, rotation_degrees)
