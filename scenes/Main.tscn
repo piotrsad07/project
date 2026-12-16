@@ -3,6 +3,9 @@
 [ext_resource type="Script" uid="uid://b18q20jvm68yv" path="res://scripts/main.gd" id="1_main"]
 [ext_resource type="Script" uid="uid://b1ffer58tpf74" path="res://scripts/camera_controller.gd" id="2_camera"]
 [ext_resource type="PackedScene" path="res://scenes/MapView.tscn" id="3_map"]
+[ext_resource type="Script" path="res://scripts/buildings_view.gd" id="4_buildings"]
+[ext_resource type="Script" path="res://scripts/building_placer.gd" id="5_placer"]
+[ext_resource type="PackedScene" path="res://ui/BuildPanel.tscn" id="6_panel"]
 
 [node name="Main" type="Node3D" unique_id=2127449370]
 script = ExtResource("1_main")
@@ -19,3 +22,13 @@ script = ExtResource("2_camera")
 [node name="Camera3D" type="Camera3D" parent="CameraRig" unique_id=964720236]
 transform = Transform3D(1, 0, 0, 0, 0.5735764, 0.819152, 0, -0.819152, 0.5735764, 0, 16.383041, 11.471529)
 current = true
+
+[node name="BuildingsView" type="Node3D" parent="."]
+script = ExtResource("4_buildings")
+
+[node name="BuildingPlacer" type="Node3D" parent="."]
+script = ExtResource("5_placer")
+
+[node name="UI" type="CanvasLayer" parent="."]
+
+[node name="BuildPanel" parent="UI" instance=ExtResource("6_panel")]

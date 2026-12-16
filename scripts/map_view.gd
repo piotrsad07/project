@@ -25,6 +25,20 @@ func get_world_bounds() -> Rect2:
 	return Rect2(-size / 2.0, size)
 
 
+## Which grid tile a world position falls on (may be outside the map).
+func world_to_grid(world_position: Vector3) -> Vector2i:
+	var t := settings.tile_size
+	return Vector2i(
+		floori(world_position.x / t + map.width / 2.0),
+		floori(world_position.z / t + map.height / 2.0))
+
+
+## World position of the middle of a building footprint whose corner is on `corner`.
+func footprint_center(corner: Vector2i, footprint: Vector2i) -> Vector3:
+	var far_corner := corner + footprint - Vector2i.ONE
+	return (_tile_center(corner.x, corner.y) + _tile_center(far_corner.x, far_corner.y)) / 2.0
+
+
 func _draw_map() -> void:
 	var grass: Array[Transform3D] = []
 	var trees: Array[Transform3D] = []

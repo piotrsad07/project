@@ -75,16 +75,17 @@ func zoom_by(amount: float) -> void:
 
 ## Moves the rig so the ground point under the mouse follows the mouse.
 func _drag(event: InputEventMouseMotion) -> void:
-	var before: Variant = _ground_point_at(event.position - event.relative)
-	var after: Variant = _ground_point_at(event.position)
+	var before: Variant = ground_point_at(event.position - event.relative)
+	var after: Variant = ground_point_at(event.position)
 	if before == null or after == null:
 		return
 	position += (before as Vector3) - (after as Vector3)
 	_clamp_to_bounds()
 
 
-## Returns the point on the ground under a screen position, or null if none.
-func _ground_point_at(screen_position: Vector2) -> Variant:
+## Casts a ray from the camera through a screen position (e.g. the mouse)
+## and returns where it hits the ground, or null if it misses.
+func ground_point_at(screen_position: Vector2) -> Variant:
 	var origin: Vector3 = _camera.project_ray_origin(screen_position)
 	var direction: Vector3 = _camera.project_ray_normal(screen_position)
 	return _ground_plane.intersects_ray(origin, direction)

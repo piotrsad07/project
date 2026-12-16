@@ -1,0 +1,50 @@
+class_name GameState
+extends RefCounted
+## Everything the game rules know about the current game.
+## Change it only by passing commands to execute().
+
+## Sent after a building has been added, so visuals can draw it.
+signal building_placed(building: PlacedBuilding)
+
+var map: MapData
+var buildings: Array[PlacedBuilding] = []
+## Which building stands on each taken tile.
+var _occupied: Dictionary[Vector2i, PlacedBuilding] = {}
+
+
+func _init(game_map: MapData) -> void:
+	map = game_map
+
+
+## Checks a command and applies it if allowed. Returns true if it was applied.
+func execute(command: Command) -> bool:
+	if not command.is_valid(self):
+		return false
+	command.apply(self)
+	return true
+
+
+## True if every tile under the building is on the map, grass, and free.
+func can_place(type: BuildingType, grid_position: Vector2i) -> bool:
+	for cell in PlacedBuilding.cells_for(type, grid_position):
+		if not is_tile_buildable(cell):
+			return false
+	return true
+
+
+func is_tile_buildable(cell: Vector2i) -> bool:
+	if cell.x < 0 or cell.y < 0 or cell.x >= map.width or cell.y >= map.height:
+		return false
+	if map.get_tile(cell.x, cell.y) != MapData.Tile.GRASS:
+		return false
+	return not _occupied.has(cell)
+
+
+## Adds a building without checking. Use execute(PlaceBuildingCommand) instead.
+func add_building(type: BuildingType, grid_position: Vector2i) -> PlacedBuilding:
+	var building := PlacedBuilding.new(type, grid_position)
+	buildings.append(building)
+	for cell in building.cells():
+		_occupied[cell] = building
+	building_placed.emit(building)
+	return building

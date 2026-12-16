@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BuildingType" format=3]
+
+[ext_resource type="Script" path="res://data/building_type.gd" id="1_type"]
+
+[resource]
+script = ExtResource("1_type")
+id = &"house"
+display_name = "House"
+footprint = Vector2i(1, 1)
+height = 1.4
+color = Color(0.85, 0.65, 0.45, 1)
