@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3]
+
+[ext_resource type="Script" path="res://data/resource_def.gd" id="1_16caj"]
+[ext_resource type="Resource" path="res://data/resources/wood.tres" id="2_whhrf"]
+[ext_resource type="Script" path="res://data/building_def.gd" id="3_oqk2a"]
+
+[resource]
+script = ExtResource("3_oqk2a")
+id = &"woodcutter"
+display_name = "Woodcutter"
+footprint = Vector2i(2, 2)
+height = 1.6
+color = Color(0.4, 0.55, 0.3, 1)
+cost = Dictionary[ExtResource("1_16caj"), int]({
+ExtResource("2_whhrf"): 40
+})
+build_time_seconds = 20.0
+produces = ExtResource("2_whhrf")
+produce_amount = 5
+produce_interval_seconds = 10.0

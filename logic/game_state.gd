@@ -13,7 +13,7 @@ var buildings: Array[PlacedBuilding] = []
 var _occupied: Dictionary[Vector2i, PlacedBuilding] = {}
 
 
-func _init(game_map: MapData, starting_resources: Dictionary[int, int] = {}) -> void:
+func _init(game_map: MapData, starting_resources: Dictionary[ResourceDef, int] = {}) -> void:
 	map = game_map
 	stock.add(starting_resources)
 
@@ -28,7 +28,7 @@ func execute(command: Command) -> bool:
 
 ## True if the rotation is allowed and every tile under the rotated
 ## building is on the map, grass, and free.
-func can_place(type: BuildingType, grid_position: Vector2i, rotation_degrees: int = 0) -> bool:
+func can_place(type: BuildingDef, grid_position: Vector2i, rotation_degrees: int = 0) -> bool:
 	if not Footprint.is_valid_rotation(rotation_degrees):
 		return false
 	for cell in Footprint.cells(type.footprint, grid_position, rotation_degrees):
@@ -46,12 +46,12 @@ func is_tile_buildable(cell: Vector2i) -> bool:
 
 
 ## True if the player has enough resources for this building.
-func can_afford(type: BuildingType) -> bool:
-	return stock.can_afford(ResourceStock.cost_of(type))
+func can_afford(type: BuildingDef) -> bool:
+	return stock.can_afford(type.cost)
 
 
 ## Adds a building without checking. Use execute(PlaceBuildingCommand) instead.
-func add_building(type: BuildingType, grid_position: Vector2i, rotation_degrees: int = 0) -> PlacedBuilding:
+func add_building(type: BuildingDef, grid_position: Vector2i, rotation_degrees: int = 0) -> PlacedBuilding:
 	var building := PlacedBuilding.new(type, grid_position, rotation_degrees)
 	buildings.append(building)
 	for cell in building.cells():

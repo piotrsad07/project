@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="UnitDef" format=3]
+
+[ext_resource type="Script" path="res://data/resource_def.gd" id="1_uusd2"]
+[ext_resource type="Resource" path="res://data/resources/food.tres" id="2_6aqgt"]
+[ext_resource type="Script" path="res://data/unit_def.gd" id="3_3uavh"]
+
+[resource]
+script = ExtResource("3_3uavh")
+id = &"worker"
+display_name = "Worker"
+cost = Dictionary[ExtResource("1_uusd2"), int]({
+ExtResource("2_6aqgt"): 20
+})
+train_time_seconds = 15.0
+move_speed = 2.5

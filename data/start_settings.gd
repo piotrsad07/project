@@ -1,7 +1,5 @@
 class_name StartSettings
 extends Resource
-## What the player has when a new game starts.
+## What the player has when a new game starts: resource -> amount.
 
-@export var starting_wood: int = 100
-@export var starting_stone: int = 50
-@export var starting_food: int = 50
+@export var starting_amounts: Dictionary[ResourceDef, int] = {}

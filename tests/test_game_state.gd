@@ -4,8 +4,11 @@ extends SceneTree
 ##   Godot_v4.8-stable_win64_console.exe --headless --path . -s res://tests/test_game_state.gd
 
 var _failures: int = 0
-var _house: BuildingType = load("res://data/buildings/house.tres")
-var _storehouse: BuildingType = load("res://data/buildings/storehouse.tres")
+var _wood: ResourceDef = load("res://data/resources/wood.tres")
+var _stone: ResourceDef = load("res://data/resources/stone.tres")
+var _food: ResourceDef = load("res://data/resources/food.tres")
+var _house: BuildingDef = load("res://data/buildings/house.tres")
+var _storehouse: BuildingDef = load("res://data/buildings/storehouse.tres")
 
 
 func _initialize() -> void:
@@ -25,7 +28,7 @@ func _make_state() -> GameState:
 	map.set_tile(2, 2, MapData.Tile.TREE)
 	map.set_tile(5, 5, MapData.Tile.STONE)
 	# Plenty of resources, so these tests only check space.
-	return GameState.new(map, {ResourceStock.Kind.WOOD: 9999, ResourceStock.Kind.STONE: 9999, ResourceStock.Kind.FOOD: 9999})
+	return GameState.new(map, {_wood: 9999, _stone: 9999, _food: 9999})
 
 
 func _test_can_build_on_grass() -> void:

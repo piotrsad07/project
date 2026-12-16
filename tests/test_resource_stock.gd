@@ -3,13 +3,13 @@ extends SceneTree
 ## Run from the project folder:
 ##   Godot_v4.8-stable_win64_console.exe --headless --path . -s res://tests/test_resource_stock.gd
 
-const WOOD := ResourceStock.Kind.WOOD
-const STONE := ResourceStock.Kind.STONE
-const FOOD := ResourceStock.Kind.FOOD
+var WOOD: ResourceDef = load("res://data/resources/wood.tres")
+var STONE: ResourceDef = load("res://data/resources/stone.tres")
+var FOOD: ResourceDef = load("res://data/resources/food.tres")
 
 var _failures: int = 0
-var _house: BuildingType = load("res://data/buildings/house.tres")
-var _workshop: BuildingType = load("res://data/buildings/workshop.tres")
+var _house: BuildingDef = load("res://data/buildings/house.tres")
+var _workshop: BuildingDef = load("res://data/buildings/workshop.tres")
 
 
 func _initialize() -> void:
@@ -87,8 +87,8 @@ func _test_changed_signal() -> void:
 
 
 func _test_building_costs() -> void:
-	_check(ResourceStock.cost_of(_house) == {WOOD: 30}, "house costs 30 wood")
-	_check(ResourceStock.cost_of(_workshop) == {WOOD: 50, STONE: 20}, "workshop costs 50 wood, 20 stone")
+	_check(_house.cost == {WOOD: 30}, "house costs 30 wood")
+	_check(_workshop.cost == {WOOD: 50, STONE: 20}, "workshop costs 50 wood, 20 stone")
 
 
 func _test_placing_pays_cost() -> void:

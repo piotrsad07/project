@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="ResourceDef" format=3]
+
+[ext_resource type="Script" path="res://data/resource_def.gd" id="1_a7h3l"]
+
+[resource]
+script = ExtResource("1_a7h3l")
+id = &"wood"
+display_name = "Wood"
+color = Color(0.55, 0.38, 0.2, 1)

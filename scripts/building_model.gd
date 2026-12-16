@@ -9,7 +9,7 @@ const GAP := 0.2
 
 ## Makes a model for a building type. Pass a material to use it for the body
 ## (e.g. the see-through preview material); otherwise the type's colour is used.
-static func create(type: BuildingType, tile_size: float, body_material: StandardMaterial3D = null) -> BuildingModel:
+static func create(type: BuildingDef, tile_size: float, body_material: StandardMaterial3D = null) -> BuildingModel:
 	var model := BuildingModel.new()
 	var size := Vector3(type.footprint.x * tile_size - GAP, type.height, type.footprint.y * tile_size - GAP)
 	var material := body_material if body_material != null else _solid(type.color)

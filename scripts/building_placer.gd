@@ -13,7 +13,7 @@ const BLOCKED_COLOR := Color(1.0, 0.2, 0.2, 0.45)
 var _state: GameState
 var _map_view: MapView
 var _camera_rig: CameraController
-var _type: BuildingType
+var _type: BuildingDef
 var _grid_position: Vector2i
 var _rotation: int = 0
 ## Last rotation used for each building type id, so the next one starts the same way.
@@ -34,7 +34,7 @@ func setup(state: GameState, map_view: MapView, camera_rig: CameraController) ->
 
 
 ## Starts placement mode for a building type (called by the build panel).
-func start_placing(type: BuildingType) -> void:
+func start_placing(type: BuildingDef) -> void:
 	_remove_preview()
 	_type = type
 	_rotation = _last_rotation.get(type.id, 0)
@@ -125,10 +125,10 @@ func _update_preview() -> void:
 
 ## E.g. "Not enough resources: need 30 more wood, 10 more stone".
 func _missing_text() -> String:
-	var missing := _state.stock.missing(ResourceStock.cost_of(_type))
+	var missing := _state.stock.missing(_type.cost)
 	var parts: PackedStringArray = []
-	for kind in missing:
-		parts.append("%d more %s" % [missing[kind], ResourceStock.kind_name(kind)])
+	for resource in missing:
+		parts.append("%d more %s" % [missing[resource], resource.display_name.to_lower()])
 	return "Not enough resources for %s: need %s" % [_type.display_name, ", ".join(parts)]
 
 

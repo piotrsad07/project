@@ -1,13 +1,19 @@
-[gd_resource type="Resource" script_class="BuildingType" format=3]
+[gd_resource type="Resource" script_class="BuildingDef" format=3]
 
-[ext_resource type="Script" path="res://data/building_type.gd" id="1_type"]
+[ext_resource type="Script" path="res://data/resource_def.gd" id="1_qxrtd"]
+[ext_resource type="Resource" path="res://data/resources/wood.tres" id="2_umcs1"]
+[ext_resource type="Resource" path="res://data/resources/stone.tres" id="3_6ksi7"]
+[ext_resource type="Script" path="res://data/building_def.gd" id="4_opvls"]
 
 [resource]
-script = ExtResource("1_type")
+script = ExtResource("4_opvls")
 id = &"workshop"
 display_name = "Workshop"
 footprint = Vector2i(2, 3)
 height = 1.8
 color = Color(0.6, 0.45, 0.7, 1)
-wood_cost = 50
-stone_cost = 20
+cost = Dictionary[ExtResource("1_qxrtd"), int]({
+ExtResource("2_umcs1"): 50,
+ExtResource("3_6ksi7"): 20
+})
+build_time_seconds = 25.0

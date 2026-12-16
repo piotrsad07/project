@@ -3,10 +3,10 @@ extends PanelContainer
 ## Small panel with one button per building type, showing size and cost.
 
 ## Sent when the player clicks a building button.
-signal building_selected(type: BuildingType)
+signal building_selected(type: BuildingDef)
 
 ## Which buildings appear in the panel. Add more .tres files here in the Inspector.
-@export var building_types: Array[BuildingType] = []
+@export var building_types: Array[BuildingDef] = []
 
 @onready var _buttons: VBoxContainer = $Margin/Buttons
 
@@ -16,18 +16,10 @@ func _ready() -> void:
 		_add_button(type)
 
 
-## Text such as "50 wood, 20 stone" (or "free").
-static func cost_text(cost: Dictionary[int, int]) -> String:
-	var parts: PackedStringArray = []
-	for kind in cost:
-		parts.append("%d %s" % [cost[kind], ResourceStock.kind_name(kind)])
-	return ", ".join(parts) if not parts.is_empty() else "free"
-
-
-func _add_button(type: BuildingType) -> void:
+func _add_button(type: BuildingDef) -> void:
 	var button := Button.new()
 	button.text = "%s %dx%d · %s" % [type.display_name, type.footprint.x, type.footprint.y,
-		cost_text(ResourceStock.cost_of(type))]
+		ResourceStock.describe(type.cost)]
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.focus_mode = Control.FOCUS_NONE
 	button.pressed.connect(building_selected.emit.bind(type))

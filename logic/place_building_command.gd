@@ -3,13 +3,13 @@ extends Command
 ## "Put a building of this type, turned this way, with its corner on this tile."
 ## Only valid if the spot is free and the player can pay; applying it pays the cost.
 
-var building_type: BuildingType
+var building_type: BuildingDef
 var grid_position: Vector2i
 ## Clockwise rotation in degrees: 0, 90, 180 or 270.
 var rotation_degrees: int
 
 
-func _init(type: BuildingType, position_on_grid: Vector2i, rotation: int = 0) -> void:
+func _init(type: BuildingDef, position_on_grid: Vector2i, rotation: int = 0) -> void:
 	building_type = type
 	grid_position = position_on_grid
 	rotation_degrees = rotation
@@ -21,5 +21,5 @@ func is_valid(state: GameState) -> bool:
 
 
 func apply(state: GameState) -> void:
-	state.stock.spend(ResourceStock.cost_of(building_type))
+	state.stock.spend(building_type.cost)
 	state.add_building(building_type, grid_position, rotation_degrees)

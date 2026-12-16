@@ -1,21 +1,24 @@
 class_name ResourceBar
 extends PanelContainer
-## Bar at the top of the screen showing wood, stone and food.
+## Bar at the top of the screen showing the amount of every resource in the catalog.
 ## Updates only when the stock sends its `changed` signal.
 
 var _stock: ResourceStock
+var _resources: Array[ResourceDef] = []
 
 @onready var _label: Label = $Margin/Label
 
 
-func setup(stock: ResourceStock) -> void:
+## Shows the resources listed in the catalog, in catalog order.
+func setup(stock: ResourceStock, catalog: ResourceCatalog) -> void:
 	_stock = stock
+	_resources = catalog.resources
 	_stock.changed.connect(_refresh)
 	_refresh()
 
 
 func _refresh() -> void:
-	_label.text = "Wood %d   ·   Stone %d   ·   Food %d" % [
-		_stock.get_amount(ResourceStock.Kind.WOOD),
-		_stock.get_amount(ResourceStock.Kind.STONE),
-		_stock.get_amount(ResourceStock.Kind.FOOD)]
+	var parts: PackedStringArray = []
+	for resource in _resources:
+		parts.append("%s %d" % [resource.display_name, _stock.get_amount(resource)])
+	_label.text = "   ·   ".join(parts)

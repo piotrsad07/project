@@ -4,7 +4,10 @@ extends SceneTree
 ##   Godot_v4.8-stable_win64_console.exe --headless --path . -s res://tests/test_building_rotation.gd
 
 var _failures: int = 0
-var _workshop: BuildingType = load("res://data/buildings/workshop.tres")
+var _wood: ResourceDef = load("res://data/resources/wood.tres")
+var _stone: ResourceDef = load("res://data/resources/stone.tres")
+var _food: ResourceDef = load("res://data/resources/food.tres")
+var _workshop: BuildingDef = load("res://data/buildings/workshop.tres")
 
 
 func _initialize() -> void:
@@ -50,7 +53,7 @@ func _test_turn_wraps_around() -> void:
 ## Empty 10x10 grass map.
 func _make_state() -> GameState:
 	# Plenty of resources, so these tests only check space and rotation.
-	return GameState.new(MapData.new(10, 10), {ResourceStock.Kind.WOOD: 9999, ResourceStock.Kind.STONE: 9999, ResourceStock.Kind.FOOD: 9999})
+	return GameState.new(MapData.new(10, 10), {_wood: 9999, _stone: 9999, _food: 9999})
 
 
 func _test_fits_upright_but_not_rotated() -> void:

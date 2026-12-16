@@ -9,9 +9,11 @@
 [ext_resource type="PackedScene" path="res://ui/ResourceBar.tscn" id="7_bar"]
 [ext_resource type="PackedScene" path="res://ui/MessageLabel.tscn" id="8_msg"]
 [ext_resource type="Resource" path="res://data/start_settings.tres" id="9_start"]
+[ext_resource type="Resource" path="res://data/resource_catalog.tres" id="10_catalog"]
 
 [node name="Main" type="Node3D" unique_id=2127449370]
 script = ExtResource("1_main")
+resource_catalog = ExtResource("10_catalog")
 start_settings = ExtResource("9_start")
 
 [node name="MapView" parent="." unique_id=1214027700 instance=ExtResource("3_map")]

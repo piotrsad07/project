@@ -17,11 +17,12 @@ func _initialize() -> void:
 	var state: GameState = main.game_state
 	var calls: Array[int] = [0]
 	state.stock.changed.connect(func() -> void: calls[0] += 1)
-	var start_wood := state.stock.get_amount(ResourceStock.Kind.WOOD)
+	var wood: ResourceDef = load("res://data/resources/wood.tres")
+	var start_wood := state.stock.get_amount(wood)
 
 	_send_key(true, false)
 	await process_frame
-	_check(calls[0] == 1 and state.stock.get_amount(ResourceStock.Kind.WOOD) == start_wood + 100,
+	_check(calls[0] == 1 and state.stock.get_amount(wood) == start_wood + 100,
 		"one press adds 100 once")
 
 	for i in 30:  # key held down: the OS sends repeat (echo) events
