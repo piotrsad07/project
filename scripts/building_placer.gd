@@ -4,6 +4,9 @@ extends Node3D
 ## Left-click asks the game state to place it; right-click or Escape cancels;
 ## R / Shift+R rotate it (Input Map actions build_rotate_cw / build_rotate_ccw).
 
+## Sent with a short explanation when the building can't be afforded.
+signal placement_problem(message: String)
+
 const VALID_COLOR := Color(0.2, 1.0, 0.3, 0.45)
 const BLOCKED_COLOR := Color(1.0, 0.2, 0.2, 0.45)
 
@@ -17,6 +20,8 @@ var _rotation: int = 0
 var _last_rotation: Dictionary[StringName, int] = {}
 var _preview: BuildingModel
 var _preview_material: StandardMaterial3D
+## Remembers if we already told the player they can't afford it, to avoid repeating.
+var _warned_cost: bool = false
 
 
 func setup(state: GameState, map_view: MapView, camera_rig: CameraController) -> void:
@@ -33,6 +38,7 @@ func start_placing(type: BuildingType) -> void:
 	_remove_preview()
 	_type = type
 	_rotation = _last_rotation.get(type.id, 0)
+	_warned_cost = false
 	_preview = BuildingModel.create(type, _map_view.settings.tile_size, _preview_material)
 	_preview.name = "Preview"
 	add_child(_preview)
@@ -90,6 +96,8 @@ func _try_place() -> void:
 	if _state.execute(command):
 		_last_rotation[_type.id] = _rotation
 		cancel()
+	elif not _state.can_afford(_type):
+		placement_problem.emit(_missing_text())
 
 
 ## Moves the preview to the tile under the mouse, turns it, and colours it green or red.
@@ -101,12 +109,27 @@ func _update_preview() -> void:
 	var size := Footprint.rotated_size(_type.footprint, _rotation)
 	var mouse_cell := _map_view.world_to_grid(hit as Vector3)
 	# Centre bigger buildings on the mouse instead of hanging off one corner.
-	_grid_position = mouse_cell - (size - Vector2i.ONE) / 2
+	# Whole tiles on purpose: a 3-wide building shifts 1 tile, a 2-wide one shifts 0.
+	var centre_offset := Vector2i(int((size.x - 1) / 2.0), int((size.y - 1) / 2.0))
+	_grid_position = mouse_cell - centre_offset
 	_preview.position = _map_view.footprint_center(_grid_position, size)
 	_preview.set_rotation_degrees_cw(_rotation)
-	var valid := _state.can_place(_type, _grid_position, _rotation)
+	var affordable := _state.can_afford(_type)
+	if not affordable and not _warned_cost:
+		placement_problem.emit(_missing_text())
+	_warned_cost = not affordable
+	var valid := affordable and _state.can_place(_type, _grid_position, _rotation)
 	_preview_material.albedo_color = VALID_COLOR if valid else BLOCKED_COLOR
 	_preview.visible = true
+
+
+## E.g. "Not enough resources: need 30 more wood, 10 more stone".
+func _missing_text() -> String:
+	var missing := _state.stock.missing(ResourceStock.cost_of(_type))
+	var parts: PackedStringArray = []
+	for kind in missing:
+		parts.append("%d more %s" % [missing[kind], ResourceStock.kind_name(kind)])
+	return "Not enough resources for %s: need %s" % [_type.display_name, ", ".join(parts)]
 
 
 func _remove_preview() -> void:

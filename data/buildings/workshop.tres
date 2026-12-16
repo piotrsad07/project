@@ -9,3 +9,5 @@ display_name = "Workshop"
 footprint = Vector2i(2, 3)
 height = 1.8
 color = Color(0.6, 0.45, 0.7, 1)
+wood_cost = 50
+stone_cost = 20

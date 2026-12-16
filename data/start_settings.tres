@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="StartSettings" format=3]
+
+[ext_resource type="Script" path="res://data/start_settings.gd" id="1_start"]
+
+[resource]
+script = ExtResource("1_start")
+starting_wood = 100
+starting_stone = 50
+starting_food = 50

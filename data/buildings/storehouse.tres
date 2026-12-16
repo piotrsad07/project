@@ -9,3 +9,5 @@ display_name = "Storehouse"
 footprint = Vector2i(2, 2)
 height = 2.2
 color = Color(0.75, 0.55, 0.35, 1)
+wood_cost = 80
+stone_cost = 40

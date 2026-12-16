@@ -12,3 +12,8 @@ extends Resource
 @export var height: float = 1.5
 ## Colour of the placeholder box.
 @export var color: Color = Color(0.8, 0.7, 0.5)
+
+@export_group("Cost")
+@export var wood_cost: int = 0
+@export var stone_cost: int = 0
+@export var food_cost: int = 0

@@ -31,13 +31,13 @@ func set_rotation_degrees_cw(degrees: int) -> void:
 	rotation.y = -deg_to_rad(degrees)
 
 
-static func _box(size: Vector3, position: Vector3, material: StandardMaterial3D) -> MeshInstance3D:
+static func _box(size: Vector3, local_position: Vector3, material: StandardMaterial3D) -> MeshInstance3D:
 	var mesh := BoxMesh.new()
 	mesh.size = size
 	mesh.material = material
 	var instance := MeshInstance3D.new()
 	instance.mesh = mesh
-	instance.position = position
+	instance.position = local_position
 	return instance
 
 

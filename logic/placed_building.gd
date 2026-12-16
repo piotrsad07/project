@@ -9,9 +9,9 @@ var grid_position: Vector2i
 var rotation_degrees: int
 
 
-func _init(building_type: BuildingType, position: Vector2i, rotation: int = 0) -> void:
+func _init(building_type: BuildingType, position_on_grid: Vector2i, rotation: int = 0) -> void:
 	type = building_type
-	grid_position = position
+	grid_position = position_on_grid
 	rotation_degrees = rotation
 
 

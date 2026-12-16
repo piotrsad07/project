@@ -7,13 +7,15 @@ extends RefCounted
 signal building_placed(building: PlacedBuilding)
 
 var map: MapData
+var stock: ResourceStock = ResourceStock.new()
 var buildings: Array[PlacedBuilding] = []
 ## Which building stands on each taken tile.
 var _occupied: Dictionary[Vector2i, PlacedBuilding] = {}
 
 
-func _init(game_map: MapData) -> void:
+func _init(game_map: MapData, starting_resources: Dictionary[int, int] = {}) -> void:
 	map = game_map
+	stock.add(starting_resources)
 
 
 ## Checks a command and applies it if allowed. Returns true if it was applied.
@@ -41,6 +43,11 @@ func is_tile_buildable(cell: Vector2i) -> bool:
 	if map.get_tile(cell.x, cell.y) != MapData.Tile.GRASS:
 		return false
 	return not _occupied.has(cell)
+
+
+## True if the player has enough resources for this building.
+func can_afford(type: BuildingType) -> bool:
+	return stock.can_afford(ResourceStock.cost_of(type))
 
 
 ## Adds a building without checking. Use execute(PlaceBuildingCommand) instead.
