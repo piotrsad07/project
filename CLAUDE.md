@@ -8,7 +8,9 @@ Top-down 3D settlement builder with squad battles and a 4-player PvP "Blitz" mod
 
 ## Conventions
 - Typed GDScript, one class per file, small functions.
-- Folders: /logic, /data, /scenes, /ui, /tests
+- Folders: /logic, /data, /scenes, /scripts, /ui, /tests
+  - /logic: game rules only (economy, combat, commands), no nodes or input.
+  - /scripts: scene and input scripts attached to nodes (e.g. camera_controller.gd).
 - Ask before adding plugins or changing the folder layout.
 
 ## Workflow

@@ -61,6 +61,12 @@ func _handle_mouse_button(event: InputEventMouseButton) -> void:
 				zoom_by(zoom_step)
 
 
+## Sets the area the camera may move in and moves it back inside if needed.
+func set_map_bounds(bounds: Rect2) -> void:
+	map_bounds = bounds
+	_clamp_to_bounds()
+
+
 ## Changes the camera distance by `amount` (negative = closer), within limits.
 func zoom_by(amount: float) -> void:
 	_zoom = clampf(_zoom + amount, min_zoom, max_zoom)

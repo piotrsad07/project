@@ -1,27 +1,21 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://c0bnvpnte7i0s"]
 
-[ext_resource type="Script" path="res://scripts/camera_controller.gd" id="1_camera"]
+[ext_resource type="Script" uid="uid://b18q20jvm68yv" path="res://scripts/main.gd" id="1_main"]
+[ext_resource type="Script" uid="uid://b1ffer58tpf74" path="res://scripts/camera_controller.gd" id="2_camera"]
+[ext_resource type="PackedScene" path="res://scenes/MapView.tscn" id="3_map"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ground"]
-albedo_color = Color(0.3, 0.55, 0.25, 1)
-roughness = 0.9
+[node name="Main" type="Node3D" unique_id=2127449370]
+script = ExtResource("1_main")
 
-[sub_resource type="PlaneMesh" id="PlaneMesh_ground"]
-material = SubResource("StandardMaterial3D_ground")
-size = Vector2(100, 100)
+[node name="MapView" parent="." unique_id=1214027700 instance=ExtResource("3_map")]
 
-[node name="Main" type="Node3D"]
-
-[node name="Ground" type="MeshInstance3D" parent="."]
-mesh = SubResource("PlaneMesh_ground")
-
-[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
-transform = Transform3D(0.8660254, 0, 0.5, 0.3830222, 0.6427876, -0.6634139, -0.3213938, 0.7660444, 0.5566704, 0, 10, 0)
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1182370046]
+transform = Transform3D(0.8660254, 0.3830222, -0.3213938, 0, 0.6427876, 0.7660444, 0.5, -0.6634139, 0.5566704, 0, 10, 0)
 shadow_enabled = true
 
-[node name="CameraRig" type="Node3D" parent="."]
-script = ExtResource("1_camera")
+[node name="CameraRig" type="Node3D" parent="." unique_id=2091136763]
+script = ExtResource("2_camera")
 
-[node name="Camera3D" type="Camera3D" parent="CameraRig"]
-transform = Transform3D(1, 0, 0, 0, 0.5735764, -0.819152, 0, 0.819152, 0.5735764, 0, 16.383041, 11.471529)
+[node name="Camera3D" type="Camera3D" parent="CameraRig" unique_id=964720236]
+transform = Transform3D(1, 0, 0, 0, 0.5735764, 0.819152, 0, -0.819152, 0.5735764, 0, 16.383041, 11.471529)
 current = true

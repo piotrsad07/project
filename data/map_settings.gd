@@ -1,0 +1,27 @@
+class_name MapSettings
+extends Resource
+## All the numbers that decide what a generated map looks like.
+## The same settings (including the seed) always produce the same map.
+
+## Change this number to get a different map. Same number = same map.
+@export var map_seed: int = 12345
+## Map size in tiles, left to right.
+@export_range(4, 512) var width: int = 64
+## Map size in tiles, top to bottom.
+@export_range(4, 512) var height: int = 64
+## Size of one tile in metres.
+@export var tile_size: float = 1.5
+
+@export_group("Trees")
+## How big the forest clumps are. Smaller = larger, smoother forests.
+@export var forest_frequency: float = 0.08
+## Noise must be above this for a forest. Higher = fewer forests (range about -1 to 1).
+@export_range(-1.0, 1.0) var forest_threshold: float = 0.2
+## Chance (0 to 1) that a forest tile actually gets a tree, so forests aren't solid.
+@export_range(0.0, 1.0) var tree_density: float = 0.6
+
+@export_group("Stone")
+## How big the stone patches are. Smaller = larger patches.
+@export var stone_frequency: float = 0.12
+## Noise must be above this for stone. Higher = fewer, smaller patches.
+@export_range(-1.0, 1.0) var stone_threshold: float = 0.45
