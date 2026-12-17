@@ -8,6 +8,9 @@ extends RefCounted
 ## Sent when a house has spawned a worker.
 signal worker_spawned(worker: Worker)
 
+## Where footsteps are counted (optional). Set it after creating both systems.
+var wear: PathWearSystem = null
+
 ## Seconds between looking for goods to haul.
 const PLAN_INTERVAL := 1.0
 ## Seconds between idle workers looking for a job.
@@ -73,6 +76,7 @@ func spawn_worker(type: UnitDef, home: PlacedBuilding) -> Worker:
 		return null
 	var worker := Worker.new(type, home, free_tiles[0])
 	workers.append(worker)
+	worker.tile_entered.connect(_on_worker_tile_entered)
 	worker_spawned.emit(worker)
 	return worker
 
@@ -160,3 +164,8 @@ func _cancel_jobs_with_unreachable_targets() -> void:
 		if worker != null:
 			worker.release_job(board)
 		board.cancel(job)
+
+
+func _on_worker_tile_entered(cell: Vector2i) -> void:
+	if wear != null:
+		wear.record_step(cell)

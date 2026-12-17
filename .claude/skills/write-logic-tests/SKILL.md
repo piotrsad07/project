@@ -1,0 +1,28 @@
+---
+name: write-logic-tests
+description: Write or update a test script in /tests for any change in /logic or /data, following this project's SceneTree test pattern, and run it headless. Use whenever logic changes, a bug is fixed, or I ask for tests.
+---
+
+# Write logic tests
+
+Every logic change gets a test. Tests are plain scripts, no test plugin.
+
+## Pattern (copy from an existing test such as `tests/test_roads.gd`)
+- `extends SceneTree`, a `##` comment saying what it checks and the run command.
+- `var _failures: int = 0`; load defs with `load("res://data/...tres")`.
+- `_initialize()` calls each `_test_*()` function, then prints `ALL TESTS PASSED` or `N TEST(S) FAILED` and calls `quit(1 if _failures > 0 else 0)`.
+- Helper `_check(condition: bool, label: String)` prints `PASS: ` / `FAIL: ` + label and counts failures. The label is a plain-English sentence of the rule, e.g. "no road on a tree".
+- Build small hand-made maps (`MapData.new(10, 10)` + `set_tile`) instead of the generator, so tests do not depend on a seed.
+- Test the rule through commands and `GameState.execute(...)`, the same way the player does it.
+- One `_test_*` function per rule. Test the blocked cases too, not only the happy path.
+
+## Running
+From the project folder (PowerShell), console exe in the parent folder:
+`..\..\Godot_v4.8-stable_win64_console.exe --headless --path . -s res://tests/<file>.gd`
+- Window tests (`test_debug_*_input`) run without `--headless`.
+- Headless runs hide GDScript warnings; ask me to check the "Błędy" tab in the editor.
+- When a run fails, re-run only the failing file while fixing it. Run all tests at the end of the step.
+
+## After
+- Add the new test file to the "Current tests" list in `CLAUDE.md` with a few words on what it covers.
+- Report the PASS/FAIL result in plain language. Do not commit.

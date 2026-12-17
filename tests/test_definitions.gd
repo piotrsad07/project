@@ -15,6 +15,7 @@ func _initialize() -> void:
 	_test_buildings(buildings)
 	_test_units(units)
 	_test_terrain()
+	_test_path_wear()
 	_test_roads(_load_all("res://data/roads"))
 	_test_new_resource_needs_no_code()
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
@@ -139,3 +140,20 @@ func _check(condition: bool, label: String) -> void:
 	print(("PASS: " if condition else "FAIL: ") + label)
 	if not condition:
 		_failures += 1
+
+
+## Path wear: stages go from plain grass upward, each faster than the last but never as fast as a road.
+func _test_path_wear() -> void:
+	var wear: PathWearDef = load("res://data/path_wear.tres")
+	_check(wear != null and wear.stages.size() >= 2, "path wear has at least two stages")
+	_check(wear.stages[0].threshold == 0.0 and wear.stages[0].speed_multiplier == 1.0, "stage 0 is plain grass (0 steps, speed 1.0)")
+	_check(wear.decay_per_second > 0.0, "wear fades over time")
+	var best_road := 0.0
+	for road in _load_all("res://data/roads"):
+		best_road = maxf(best_road, (road as RoadDef).speed_multiplier)
+	for i in range(1, wear.stages.size()):
+		_check(wear.stages[i].threshold > wear.stages[i - 1].threshold, "stage '%s' needs more steps than the one before" % wear.stages[i].display_name)
+		_check(wear.stages[i].speed_multiplier > wear.stages[i - 1].speed_multiplier, "stage '%s' is faster than the one before" % wear.stages[i].display_name)
+		_check(wear.stages[i].speed_multiplier < best_road, "stage '%s' stays slower than the best road (%.2f)" % [wear.stages[i].display_name, best_road])
+	_check(wear.stage_for(0.0) == 0 and wear.stage_for(14.9) == 0 and wear.stage_for(15.0) == 1 and wear.stage_for(40.0) == 2 and wear.stage_for(999.0) == 2, "stage_for picks the stage by threshold")
+	_check(is_equal_approx(wear.stages[1].weight(), 1.0 / 1.04), "a stage's weight is 1 / speed_multiplier")

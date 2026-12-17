@@ -9,6 +9,8 @@
 [ext_resource type="Script" path="res://scripts/road_placer.gd" id="12_roadplacer"]
 [ext_resource type="Script" path="res://scripts/debug_path_tool.gd" id="13_debugpath"]
 [ext_resource type="Script" path="res://scripts/workers_view.gd" id="16_workers"]
+[ext_resource type="Script" path="res://scripts/path_wear_view.gd" id="17_wearview"]
+[ext_resource type="Resource" path="res://data/path_wear.tres" id="18_wear"]
 [ext_resource type="Resource" path="res://data/terrain_catalog.tres" id="14_terrain"]
 [ext_resource type="Resource" path="res://data/units/worker.tres" id="15_worker"]
 [ext_resource type="PackedScene" path="res://ui/BuildPanel.tscn" id="6_panel"]
@@ -23,6 +25,7 @@ resource_catalog = ExtResource("10_catalog")
 start_settings = ExtResource("9_start")
 terrain_catalog = ExtResource("14_terrain")
 debug_unit = ExtResource("15_worker")
+path_wear_def = ExtResource("18_wear")
 
 [node name="MapView" parent="." unique_id=1214027700 instance=ExtResource("3_map")]
 
@@ -42,6 +45,9 @@ script = ExtResource("4_buildings")
 
 [node name="BuildingPlacer" type="Node3D" parent="."]
 script = ExtResource("5_placer")
+
+[node name="PathWearView" type="Node3D" parent="."]
+script = ExtResource("17_wearview")
 
 [node name="RoadsView" type="Node3D" parent="."]
 script = ExtResource("11_roads")

@@ -9,6 +9,8 @@ extends RefCounted
 var _state: GameState
 var _terrain: TerrainCatalog
 var _grid: WeightedGrid = WeightedGrid.new()
+## Speed multiplier of worn grass tiles (set by PathWearSystem). A tile missing here is plain.
+var _wear_speed: Dictionary[Vector2i, float] = {}
 
 
 func _init(state: GameState, terrain_catalog: TerrainCatalog) -> void:
@@ -63,6 +65,8 @@ func speed_factor(cell: Vector2i) -> float:
 	var road := _state.road_at(cell)
 	if road != null:
 		return road.speed_multiplier
+	if _wear_speed.has(cell) and _is_open_grass(cell):
+		return _wear_speed[cell]
 	return _terrain.find(_state.map.get_tile(cell.x, cell.y)).speed_multiplier
 
 
@@ -171,7 +175,11 @@ func _refresh_tile(cell: Vector2i) -> void:
 		_grid.set_point_solid(cell, true)
 		return
 	_grid.set_point_solid(cell, false)
-	_grid.set_point_weight_scale(cell, terrain.weight())
+	var weight := terrain.weight()
+	if _wear_speed.has(cell) and _is_open_grass(cell):
+		weight = 1.0 / _wear_speed[cell]
+		_grid.min_weight = minf(_grid.min_weight, weight)
+	_grid.set_point_weight_scale(cell, weight)
 
 
 ## The lowest weight of any walkable terrain (the starting guess for the search).
@@ -181,3 +189,24 @@ func _cheapest_terrain_weight() -> float:
 		if terrain.walkable:
 			cheapest = minf(cheapest, terrain.weight())
 	return cheapest
+
+
+## Sets how fast units walk on a worn grass tile (1.0 = plain grass again). The weight
+## becomes 1 / multiplier, just like roads, so travel time and routes agree.
+## Only open grass can be worn: anything else ignores this.
+func set_wear_speed(cell: Vector2i, multiplier: float) -> void:
+	if is_equal_approx(multiplier, 1.0):
+		_wear_speed.erase(cell)
+	else:
+		_wear_speed[cell] = multiplier
+	_refresh_tile(cell)
+
+
+## The speed multiplier set by wear on a tile (1.0 if none).
+func wear_speed(cell: Vector2i) -> float:
+	return _wear_speed.get(cell, 1.0)
+
+
+## True for a grass tile with no building or road on it.
+func _is_open_grass(cell: Vector2i) -> bool:
+	return _state.is_tile_buildable(cell)

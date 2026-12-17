@@ -10,6 +10,8 @@ extends Node3D
 @export var terrain_catalog: TerrainCatalog
 ## The unit the P debug tool sends walking.
 @export var debug_unit: UnitDef
+## How foot traffic wears grass into paths.
+@export var path_wear_def: PathWearDef
 
 ## How much of each resource the B debug key adds.
 const DEBUG_RESOURCE_AMOUNT := 100
@@ -17,6 +19,7 @@ const DEBUG_RESOURCE_AMOUNT := 100
 var game_state: GameState
 var pathfinding: PathfindingService
 var worker_system: WorkerSystem
+var path_wear: PathWearSystem
 
 @onready var _map_view: MapView = $MapView
 @onready var _camera_rig: CameraController = $CameraRig
@@ -26,6 +29,7 @@ var worker_system: WorkerSystem
 @onready var _road_placer: RoadPlacer = $RoadPlacer
 @onready var _debug_path: DebugPathTool = $DebugPathTool
 @onready var _workers_view: WorkersView = $WorkersView
+@onready var _path_wear_view: PathWearView = $PathWearView
 @onready var _build_panel: BuildPanel = $UI/BuildPanel
 @onready var _resource_bar: ResourceBar = $UI/ResourceBar
 @onready var _message_label: MessageLabel = $UI/MessageLabel
@@ -41,6 +45,9 @@ func _ready() -> void:
 	_debug_path.setup(game_state, pathfinding, _map_view, _camera_rig, debug_unit)
 	_debug_path.status.connect(_message_label.show_message)
 	worker_system = WorkerSystem.new(game_state, pathfinding)
+	path_wear = PathWearSystem.new(game_state, pathfinding, path_wear_def)
+	worker_system.wear = path_wear
+	_path_wear_view.setup(path_wear, _map_view)
 	_workers_view.setup(worker_system, pathfinding, _map_view)
 	_roads_view.setup(game_state, _map_view)
 	_road_placer.setup(game_state, _map_view, _camera_rig)
@@ -77,3 +84,4 @@ func _on_road_selected(road: RoadDef) -> void:
 
 func _process(delta: float) -> void:
 	worker_system.tick(delta)
+	path_wear.tick(delta)

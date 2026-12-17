@@ -10,6 +10,8 @@ enum State { IDLE, TO_PICKUP, TO_TARGET }
 
 ## Sent when there is a new route to walk (after claiming, after pickup, or after re-planning).
 signal route_changed
+## Sent when the worker steps onto a different tile (path wear counts these).
+signal tile_entered(cell: Vector2i)
 ## Sent when the state changes (the debug label listens to this).
 signal state_changed
 
@@ -17,7 +19,12 @@ var type: UnitDef
 ## The house this worker lives in.
 var home: PlacedBuilding
 ## The tile the worker is standing on now.
-var tile: Vector2i
+var tile: Vector2i:
+	set(value):
+		if value == tile:
+			return
+		tile = value
+		tile_entered.emit(value)
 var state: State = State.IDLE
 var job: Job
 ## What the worker is carrying (only while TO_TARGET).

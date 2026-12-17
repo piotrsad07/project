@@ -1,5 +1,6 @@
 {
   "enabledPlugins": {
-    "explanatory-output-style@claude-plugins-official": true
+    "explanatory-output-style@claude-plugins-official": true,
+    "godot-claude-skills@godot-claude-skills": true
   }
 }
