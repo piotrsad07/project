@@ -26,17 +26,20 @@ func _initialize() -> void:
 	var spot := _find_grass_area(state.map, 12, 4)
 	_check(spot != Vector2i(-1, -1), "found a grass area for the test")
 	state.add_building(load("res://data/buildings/house.tres"), spot)
-	state.add_building(load("res://data/buildings/woodcutter.tres"), spot + Vector2i(4, 0))
+	var cutter := state.add_building(load("res://data/buildings/woodcutter.tres"), spot + Vector2i(4, 0))
 	var store := state.add_building(load("res://data/buildings/storehouse.tres"), spot + Vector2i(8, 0))
 	_check(view.agents.size() == 1, "the house's worker appears in the scene")
 	var agent := view.agents[0]
 	agent.set_process(false)
 	var label: Label3D = agent.get_node("StateLabel")
-	_check(label.text == "Idle", "the label starts as Idle")
+	_check(label.text == agent.worker.display_name + "\nIdle", "the label starts with the name and Idle")
 	_check(agent.model != null and agent.model.get_node_or_null("Nose") != null, "the visible worker has a model with a nose")
 	_check(agent.turn_speed == agent.worker.type.turn_speed, "it turns at the speed from its UnitDef")
 	_check(agent.corner_radius > 0.0 and agent.corner_check.is_valid(), "it rounds corners, using the walkability check")
 
+	# A woodcutter works inside so it makes wood (an extra worker, assigned at the door).
+	var woodsman := system.spawn_worker_at(load("res://data/units/worker.tres"), cutter.entrance_cell())
+	state.execute(AssignWorkerCommand.new(woodsman, cutter))
 	var seen_labels: Dictionary = {}
 	var seen_between_tiles := false
 	var step := 0.1
@@ -51,7 +54,8 @@ func _initialize() -> void:
 			seen_between_tiles = true
 		seconds += step
 	_check(store.storage.get_amount(_wood) == 10, "10 wood reached the storehouse (%.0f s of game time)" % seconds)
-	_check(seen_labels.has("To pickup") and seen_labels.has("Carrying 10 wood"), "the label showed 'To pickup' and 'Carrying 10 wood' on the way")
+	var name_line := agent.worker.display_name + "\n"
+	_check(seen_labels.has(name_line + "To pickup") and seen_labels.has(name_line + "Carrying 10 wood"), "the label showed 'To pickup' and 'Carrying 10 wood' on the way")
 	_check(seen_between_tiles, "the worker was seen walking between tile centres")
 	# One more step lets it register arrival and go idle.
 	for i in 5:

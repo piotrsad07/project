@@ -27,6 +27,10 @@ extends Resource
 @export_group("Work")
 ## How much of one resource this unit can carry at a time.
 @export var carry_capacity: int = 10
+## The profession of a unit with no workplace (hauler/builder: carries goods and builds).
+@export var default_profession: ProfessionDef
+## Names given to new units of this kind, at random (empty = "Worker 1", "Worker 2"...).
+@export var name_list: NameListDef
 
 @export_group("Turning")
 ## How quickly the model turns toward where it walks, in 1/seconds. 8 closes most of a

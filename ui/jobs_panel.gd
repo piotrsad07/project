@@ -1,0 +1,179 @@
+class_name JobsPanel
+extends PanelContainer
+## The Jobs tab: every worker with its profession and what it is doing, and every building
+## with worker slots, where workers can be assigned (nearest free one, or picked by name)
+## and unassigned. Open and close it with the Jobs button or the J key.
+## Changes go through AssignWorkerCommand and UnassignWorkerCommand. The list is rebuilt when
+## workers or buildings come and go; a worker's line just changes text when its state changes.
+
+const PICK_PROMPT := "Pick worker..."
+
+var _state: GameState
+var _system: WorkerSystem
+## Every profession, for the "how many of each" line (optional).
+var _professions: ProfessionCatalog
+## The label showing each worker's line, so it can be updated without a rebuild.
+var _worker_labels: Dictionary[Worker, Label] = {}
+
+@onready var _rows: VBoxContainer = $Margin/Scroll/Rows
+
+
+## Connects the panel to the game. Call once, after the WorkerSystem exists.
+func setup(state: GameState, system: WorkerSystem, professions: ProfessionCatalog = null) -> void:
+	_state = state
+	_system = system
+	_professions = professions
+	state.building_placed.connect(_on_change.unbind(1))
+	state.building_removed.connect(_on_change.unbind(1))
+	state.construction_finished.connect(_on_change.unbind(2))
+	state.worker_assignment_changed.connect(_on_change.unbind(2))
+	system.worker_spawned.connect(_on_worker_spawned)
+	for worker in system.workers:
+		worker.state_changed.connect(_update_worker_label.bind(worker))
+	refresh()
+
+
+## Shows or hides the panel.
+func toggle() -> void:
+	visible = not visible
+	if visible:
+		refresh()
+
+
+## Builds all rows again from the game state.
+func refresh() -> void:
+	if _state == null:
+		return
+	for child in _rows.get_children():
+		_rows.remove_child(child)
+		child.queue_free()
+	_worker_labels.clear()
+	_add_heading("Workers (%d)" % _system.workers.size())
+	if _professions != null:
+		_add_label(profession_counts(_system.workers, _professions))
+	for worker in _system.workers:
+		var label := _add_label("")
+		_worker_labels[worker] = label
+		_update_worker_label(worker)
+	_add_heading("Workplaces")
+	var any := false
+	for building in _state.buildings:
+		if building.type.worker_slots > 0 and not building.is_under_construction():
+			_add_building_rows(building)
+			any = true
+	if not any:
+		_add_label("No buildings with worker slots yet.")
+
+
+## How many workers have each profession in the catalog, e.g. "Hauler 1 · Woodcutter 1".
+## Follows the catalog's order, so a new profession shows up without code changes.
+static func profession_counts(workers: Array[Worker], catalog: ProfessionCatalog) -> String:
+	var parts: PackedStringArray = []
+	for profession in catalog.professions:
+		var count := workers.filter(func(w: Worker) -> bool: return w.profession() == profession).size()
+		parts.append("%s %d" % [profession.display_name, count])
+	return " · ".join(parts)
+
+
+## One line per worker: "Aldric: Woodcutter, Working inside".
+static func worker_line(worker: Worker) -> String:
+	return "%s: %s, %s" % [worker.display_name, worker.profession_name(), worker.state_text()]
+
+
+func _add_building_rows(building: PlacedBuilding) -> void:
+	var assigned := _state.assigned_workers(building)
+	_add_label("%s at (%d, %d)  %d/%d" % [building.type.display_name, building.grid_position.x,
+			building.grid_position.y, assigned.size(), building.type.worker_slots])
+	for worker in assigned:
+		var row := _add_row()
+		var name_label := Label.new()
+		name_label.text = "  " + worker.display_name
+		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(name_label)
+		_make_button(row, "Unassign").pressed.connect(_unassign.bind(worker))
+	for i in _state.free_slots(building):
+		var row := _add_row()
+		_make_button(row, "Auto-assign").pressed.connect(_auto_assign.bind(building))
+		row.add_child(_make_picker(building))
+
+
+## A drop-down of free workers by name; choosing one assigns it.
+func _make_picker(building: PlacedBuilding) -> OptionButton:
+	var picker := OptionButton.new()
+	picker.focus_mode = Control.FOCUS_NONE
+	picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	picker.add_item(PICK_PROMPT)
+	var free := _free_workers()
+	for worker in free:
+		picker.add_item(worker.display_name)
+		picker.set_item_metadata(picker.item_count - 1, worker)
+	picker.disabled = free.is_empty()
+	picker.item_selected.connect(_on_picked.bind(picker, building))
+	return picker
+
+
+## Workers with no workplace, sorted by name.
+func _free_workers() -> Array[Worker]:
+	var free: Array[Worker] = _system.workers.filter(func(w: Worker) -> bool: return _state.workplace_of(w) == null)
+	free.sort_custom(func(a: Worker, b: Worker) -> bool: return a.display_name < b.display_name)
+	return free
+
+
+func _auto_assign(building: PlacedBuilding) -> void:
+	var worker := _system.nearest_free_worker(building)
+	if worker != null:
+		_state.execute(AssignWorkerCommand.new(worker, building))
+
+
+func _on_picked(index: int, picker: OptionButton, building: PlacedBuilding) -> void:
+	if index <= 0:
+		return
+	var worker := picker.get_item_metadata(index) as Worker
+	_state.execute(AssignWorkerCommand.new(worker, building))
+
+
+func _unassign(worker: Worker) -> void:
+	_state.execute(UnassignWorkerCommand.new(worker))
+
+
+func _on_worker_spawned(worker: Worker) -> void:
+	worker.state_changed.connect(_update_worker_label.bind(worker))
+	_on_change()
+
+
+## Rebuilt at the end of the frame, so several changes at once cause one rebuild (and a button
+## is never freed while its own `pressed` signal is still running).
+func _on_change() -> void:
+	refresh.call_deferred()
+
+
+func _update_worker_label(worker: Worker) -> void:
+	var label: Label = _worker_labels.get(worker)
+	if label != null and is_instance_valid(label):
+		label.text = worker_line(worker)
+
+
+func _add_heading(text: String) -> void:
+	var label := _add_label(text)
+	label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.4))
+
+
+func _add_label(text: String) -> Label:
+	var label := Label.new()
+	label.text = text
+	_rows.add_child(label)
+	return label
+
+
+func _add_row() -> HBoxContainer:
+	var row := HBoxContainer.new()
+	_rows.add_child(row)
+	return row
+
+
+func _make_button(parent: Control, text: String) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.focus_mode = Control.FOCUS_NONE
+	parent.add_child(button)
+	return button

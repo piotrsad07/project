@@ -131,5 +131,7 @@ func body_radius() -> float:
 	return worker.type.body_radius * _map_view.settings.tile_size
 
 
+## Shows the name and state above the worker, and hides it while it works inside a building.
 func _update_label() -> void:
-	_label.text = worker.state_text()
+	_label.text = "%s\n%s" % [worker.display_name, worker.state_text()]
+	visible = not worker.is_at_work()

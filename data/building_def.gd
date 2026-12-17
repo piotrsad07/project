@@ -25,12 +25,20 @@ extends Resource
 @export var build_time_seconds: float = 0.0
 
 @export_group("Production")
-## Resource this building makes (leave empty if it makes nothing). Not used by the rules yet.
+## Resource this building makes (leave empty if it makes nothing). A building with worker slots
+## only produces while an assigned worker is inside; each worker inside speeds it up (2 workers
+## = twice as fast).
 @export var produces: ResourceDef
 ## How much it makes each cycle.
 @export var produce_amount: int = 0
-## Seconds per cycle.
+## Seconds per cycle (with one worker inside).
 @export var produce_interval_seconds: float = 0.0
+
+@export_group("Workers")
+## How many workers can be assigned to work here (0 = nobody works here).
+@export_range(0, 10) var worker_slots: int = 0
+## The profession a worker takes on while assigned here (e.g. woodcutter).
+@export var required_profession: ProfessionDef
 
 @export_group("Storage")
 ## How much of each resource this building can store.

@@ -3,6 +3,8 @@
 [ext_resource type="Script" path="res://data/resource_def.gd" id="1_uusd2"]
 [ext_resource type="Resource" path="res://data/resources/food.tres" id="2_6aqgt"]
 [ext_resource type="Script" path="res://data/unit_def.gd" id="3_3uavh"]
+[ext_resource type="Resource" path="res://data/professions/hauler.tres" id="4_prof"]
+[ext_resource type="Resource" path="res://data/names/medieval_names.tres" id="5_names"]
 
 [resource]
 script = ExtResource("3_3uavh")
@@ -17,3 +19,5 @@ body_radius = 0.3
 carry_capacity = 10
 turn_speed = 8.0
 corner_radius = 0.35
+default_profession = ExtResource("4_prof")
+name_list = ExtResource("5_names")

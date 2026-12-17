@@ -4,6 +4,10 @@ extends Node3D
 
 ## Every resource in the game. Add new resources to this list (a data file).
 @export var resource_catalog: ResourceCatalog
+## Every profession in the game (the Jobs tab counts workers per profession).
+@export var profession_catalog: ProfessionCatalog
+## Every building type in the game; workplaces are the ones with worker slots.
+@export var building_catalog: BuildingCatalog
 ## What the player starts with.
 @export var start_settings: StartSettings
 ## How expensive each kind of tile is to walk over (used by pathfinding).
@@ -39,6 +43,7 @@ var path_wear: PathWearSystem
 @onready var _build_panel: BuildPanel = $UI/BuildPanel
 @onready var _resource_bar: ResourceBar = $UI/ResourceBar
 @onready var _message_label: MessageLabel = $UI/MessageLabel
+@onready var _jobs_panel: JobsPanel = $UI/JobsPanel
 
 
 func _ready() -> void:
@@ -64,6 +69,8 @@ func _ready() -> void:
 	_build_panel.demolish_selected.connect(_on_demolish_selected)
 	_build_panel.building_selected.connect(_on_building_selected)
 	_build_panel.road_selected.connect(_on_road_selected)
+	_build_panel.jobs_selected.connect(_jobs_panel.toggle)
+	_jobs_panel.setup(game_state, worker_system, profession_catalog)
 	_placer.placement_problem.connect(_message_label.show_message)
 	_road_placer.placement_problem.connect(_message_label.show_message)
 	_place_starting_pile()
@@ -122,7 +129,10 @@ func _is_spread_spot(tile: Vector2i, cell: Vector2i, taken: Array[Vector2i], spa
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("debug_add_resources"):
+	if event.is_action_pressed("toggle_jobs"):
+		_jobs_panel.toggle()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("debug_add_resources"):
 		var command := AddResourcesCommand.new(_each_resource(DEBUG_RESOURCE_AMOUNT))
 		if game_state.execute(command):
 			_message_label.show_message("Debug: added %s" % StockpileService.describe(command.stored))

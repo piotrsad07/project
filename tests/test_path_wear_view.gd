@@ -52,10 +52,13 @@ func _initialize() -> void:
 
 	# Real workers wear a path.
 	state.add_building(load("res://data/buildings/house.tres"), spot)
-	state.add_building(load("res://data/buildings/woodcutter.tres"), spot + Vector2i(4, 0))
+	var cutter := state.add_building(load("res://data/buildings/woodcutter.tres"), spot + Vector2i(4, 0))
 	state.add_building(load("res://data/buildings/storehouse.tres"), spot + Vector2i(8, 0))
 	var agent: WorkerAgent = (main.get_node("WorkersView") as WorkersView).agents[0]
 	agent.set_process(false)
+	# A woodcutter works inside so it makes wood (an extra worker, assigned at the door).
+	var woodsman: Worker = main.worker_system.spawn_worker_at(load("res://data/units/worker.tres"), cutter.entrance_cell())
+	state.execute(AssignWorkerCommand.new(woodsman, cutter))
 	_check(wear.counts().is_empty(), "(setup) nothing is worn before the worker walks")
 	var step := 0.1
 	var seconds := 0.0

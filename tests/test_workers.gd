@@ -81,6 +81,9 @@ func _test_house_spawns_a_worker() -> void:
 
 func _test_production_fills_the_store() -> void:
 	var world := _make_world(false)
+	# One woodcutter works inside (a worker assigned while standing at the door goes straight in).
+	var woodsman := world.system.spawn_worker_at(_house.spawns_unit, world.cutter.entrance_cell())
+	world.state.execute(AssignWorkerCommand.new(woodsman, world.cutter))
 	world.system.tick(10.0)
 	_check(world.cutter.storage.get_amount(_wood) == 5, "10 seconds: the woodcutter made 5 wood")
 	world.system.tick(60.0)

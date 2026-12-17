@@ -8,7 +8,10 @@ extends RefCounted
 ## Whatever draws the worker walks the route, keeps `tile` up to date, and calls
 ## on_route_finished() when it arrives.
 
-enum State { IDLE, TO_PICKUP, TO_TARGET, WORKING }
+## An assigned worker (see AssignWorkerCommand): TO_WORKPLACE (walk to its building's door) ->
+## AT_WORKPLACE (inside, producing) until it is unassigned, then IDLE. It never claims jobs.
+
+enum State { IDLE, TO_PICKUP, TO_TARGET, WORKING, TO_WORKPLACE, AT_WORKPLACE }
 
 ## Sent when there is a new route to walk (after claiming, after pickup, or after re-planning).
 signal route_changed
@@ -18,8 +21,13 @@ signal tile_entered(cell: Vector2i)
 signal state_changed
 
 var type: UnitDef
+## The worker's name, e.g. "Aldric" (given by the WorkerSystem).
+var display_name: String = ""
 ## The house this worker lives in.
 var home: PlacedBuilding
+## The building this worker is assigned to (null = hauler/builder). GameState decides it;
+## the WorkerSystem passes it on through go_to_work() and leave_work().
+var workplace: PlacedBuilding
 ## The tile the worker is standing on now.
 var tile: Vector2i:
 	set(value):
@@ -51,7 +59,66 @@ func state_text() -> String:
 			return "Carrying %d %s" % [carried_amount, carried_resource.display_name.to_lower()]
 		State.WORKING:
 			return "Building"
+		State.TO_WORKPLACE:
+			return "Going to work"
+		State.AT_WORKPLACE:
+			return "Working inside"
 	return "Idle"
+
+
+## The worker's profession: its workplace's (e.g. woodcutter), or its unit's default (hauler).
+func profession() -> ProfessionDef:
+	if workplace != null and workplace.type.required_profession != null:
+		return workplace.type.required_profession
+	return type.default_profession
+
+
+## Profession name for the UI ("Hauler" if the unit has no default profession).
+func profession_name() -> String:
+	var current := profession()
+	return current.display_name if current != null else "Hauler"
+
+
+## True while inside its workplace (only then does it count for production).
+func is_at_work() -> bool:
+	return state == State.AT_WORKPLACE
+
+
+## Starts the permanent job: drops any haul or build job and walks to the building's door.
+## If there is no way there yet, it waits (call retry_walk_to_work later).
+func go_to_work(building: PlacedBuilding, board: JobBoard, service: PathfindingService) -> void:
+	release_job(board)
+	workplace = building
+	_set_state(State.TO_WORKPLACE)
+	_walk_to_work(service)
+
+
+## Ends the permanent job: the worker steps out of the door and is idle (free for jobs).
+func leave_work() -> void:
+	workplace = null
+	route = []
+	route_changed.emit()
+	_set_state(State.IDLE)
+
+
+## An assigned worker that found no way to its workplace tries again. True if walking (or there).
+func retry_walk_to_work(service: PathfindingService) -> bool:
+	if state != State.TO_WORKPLACE or not route.is_empty():
+		return state == State.TO_WORKPLACE or state == State.AT_WORKPLACE
+	return _walk_to_work(service)
+
+
+func _walk_to_work(service: PathfindingService) -> bool:
+	if tile == workplace.entrance_cell():
+		route = []
+		route_changed.emit()
+		_set_state(State.AT_WORKPLACE)
+		return true
+	if _plan_route_to(workplace, service):
+		return true
+	route = []
+	route_changed.emit()
+	return false
 
 
 ## True while working at a construction site.
@@ -61,8 +128,8 @@ func is_building() -> bool:
 
 ## If idle, claims the nearest open job and starts walking to its pickup. True if it got one.
 func try_claim(board: JobBoard, service: PathfindingService) -> bool:
-	if state != State.IDLE:
-		return false
+	if state != State.IDLE or workplace != null:
+		return false   # assigned workers never take haul or build jobs
 	var claimed := board.claim_nearest(self, tile, service, type.carry_capacity)
 	if claimed == null:
 		return false
@@ -86,6 +153,9 @@ func on_route_finished(board: JobBoard, service: PathfindingService) -> void:
 				_pick_up(board, service)
 		State.TO_TARGET:
 			_deliver(board)
+		State.TO_WORKPLACE:
+			route = []
+			_set_state(State.AT_WORKPLACE)
 
 
 ## The building work is done (WorkerSystem calls this): the BUILD job ends and the worker is idle.
@@ -102,8 +172,11 @@ func finish_building(board: JobBoard) -> void:
 ## worker is now. If there is no way to the destination any more, the job goes back
 ## to the board (goods already picked up go back to the source). True if still working.
 func revalidate(board: JobBoard, service: PathfindingService) -> bool:
-	if state == State.IDLE or state == State.WORKING:
-		return true   # a builder is already standing at its site
+	if state == State.IDLE or state == State.WORKING or state == State.AT_WORKPLACE:
+		return true   # a builder is already standing at its site, a worker is inside
+	if state == State.TO_WORKPLACE:
+		_walk_to_work(service)   # no way yet: it waits and retries (it keeps its workplace)
+		return true
 	var destination := job.source if state == State.TO_PICKUP else job.target
 	if _plan_route_to(destination, service):
 		return true
@@ -168,6 +241,8 @@ func _set_state(new_state: State) -> void:
 
 ## The building the worker is walking to right now (null when idle).
 func destination_building() -> PlacedBuilding:
+	if state == State.TO_WORKPLACE or state == State.AT_WORKPLACE:
+		return workplace
 	if job == null:
 		return null
 	match state:

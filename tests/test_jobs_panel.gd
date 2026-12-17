@@ -1,0 +1,141 @@
+extends SceneTree
+## Checks the Jobs tab in the real Main scene: opening it (button and J key), the worker list,
+## auto-assign, picking a worker by name, unassigning, and demolishing a workplace. No window needed.
+## Run from the project folder:
+##   Godot_v4.8-stable_win64_console.exe --headless --path . -s res://tests/test_jobs_panel.gd
+
+var _failures: int = 0
+
+
+func _initialize() -> void:
+	var main: Node = (load("res://scenes/Main.tscn") as PackedScene).instantiate()
+	root.add_child(main)
+	await process_frame
+	main.set_process(false)
+	var state: GameState = main.game_state
+	var system: WorkerSystem = main.worker_system
+	var panel: JobsPanel = main.get_node("UI/JobsPanel")
+	var build_panel: BuildPanel = main.get_node("UI/BuildPanel")
+	_check(system.workers.size() == 2, "(setup) the game starts with 2 workers")
+	_check(system.workers[0].display_name != "" and system.workers[0].display_name != system.workers[1].display_name, "the workers have different names")
+
+	# Opening and closing.
+	_check(not panel.visible, "the Jobs tab starts closed")
+	var jobs_button := _find_button(build_panel, "Jobs (J)")
+	_check(jobs_button != null, "the build panel has a Jobs button")
+	jobs_button.pressed.emit()
+	_check(panel.visible, "the Jobs button opens it")
+	_check(InputMap.has_action("toggle_jobs"), "the toggle_jobs action exists")
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_J
+	key.pressed = true
+	_check(key.is_action_pressed("toggle_jobs"), "J is the toggle_jobs key")
+	_press(main, "toggle_jobs")
+	_check(not panel.visible, "J closes it")
+	_press(main, "toggle_jobs")
+	_check(panel.visible, "J opens it again")
+
+	# The worker list.
+	var texts := _label_texts(panel)
+	for worker in system.workers:
+		_check(texts.has(JobsPanel.worker_line(worker)), "the list shows '%s'" % JobsPanel.worker_line(worker))
+	_check(texts.has("No buildings with worker slots yet."), "with no woodcutter it says there are no workplaces")
+	_check(texts.has("Hauler 2 · Woodcutter 0"), "it counts workers per profession from the catalog")
+
+	# A woodcutter appears with two free slots.
+	var spot: Vector2i = state.find_building_spot(load("res://data/buildings/woodcutter.tres"), Vector2i(int(state.map.width / 2.0) + 6, int(state.map.height / 2.0)))
+	var cutter := state.add_building(load("res://data/buildings/woodcutter.tres"), spot)
+	await process_frame
+	_check(_label_texts(panel).has("Woodcutter at (%d, %d)  0/2" % [spot.x, spot.y]), "the woodcutter is listed with 0/2 workers")
+	_check(_buttons(panel, "Auto-assign").size() == 2, "it has two Auto-assign buttons")
+
+	# Auto-assign picks the nearest free worker.
+	var nearest := system.nearest_free_worker(cutter)
+	_buttons(panel, "Auto-assign")[0].pressed.emit()
+	await process_frame
+	_check(state.workplace_of(nearest) == cutter, "Auto-assign gave the slot to the nearest free worker (%s)" % nearest.display_name)
+	_check(_label_texts(panel).has("Woodcutter at (%d, %d)  1/2" % [spot.x, spot.y]), "the woodcutter shows 1/2")
+	_check(_label_texts(panel).has(JobsPanel.worker_line(nearest)) and nearest.profession_name() == "Woodcutter", "the worker's line says Woodcutter")
+	_check(_label_texts(panel).has("Hauler 1 · Woodcutter 1"), "the profession counts update")
+
+	# Picking the other worker by name.
+	var other := system.workers[0] if system.workers[0] != nearest else system.workers[1]
+	var pickers := _pickers(panel)
+	_check(pickers.size() == 1 and pickers[0].item_count == 2 and pickers[0].get_item_text(1) == other.display_name, "the drop-down lists the one free worker by name")
+	pickers[0].select(1)
+	pickers[0].item_selected.emit(1)
+	await process_frame
+	_check(state.workplace_of(other) == cutter, "picking %s by name assigns them" % other.display_name)
+	_check(_buttons(panel, "Auto-assign").is_empty() and _buttons(panel, "Unassign").size() == 2, "a full woodcutter shows two Unassign buttons")
+
+	# Unassigning.
+	_buttons(panel, "Unassign")[0].pressed.emit()
+	await process_frame
+	_check(state.assigned_workers(cutter).size() == 1, "Unassign frees a slot")
+	_check(_buttons(panel, "Auto-assign").size() == 1, "an Auto-assign button is back")
+
+	# Demolishing the workplace frees the rest and removes it from the list.
+	state.execute(DemolishBuildingCommand.new(spot))
+	await process_frame
+	_check(state.workplace_of(nearest) == null and state.workplace_of(other) == null, "demolishing frees every worker")
+	_check(_buttons(panel, "Unassign").is_empty() and _label_texts(panel).has("No buildings with worker slots yet."), "the woodcutter is gone from the list")
+	_check(_label_texts(panel).has(JobsPanel.worker_line(nearest)) and nearest.profession_name() == "Hauler", "the freed worker is a hauler again")
+
+	main.queue_free()
+	await process_frame
+	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
+	quit(1 if _failures > 0 else 0)
+
+
+func _press(main: Node, action: String) -> void:
+	var event := InputEventAction.new()
+	event.action = action
+	event.pressed = true
+	main._unhandled_input(event)
+
+
+func _find_button(build_panel: BuildPanel, text: String) -> Button:
+	for child in build_panel.get_node("Margin/Buttons").get_children():
+		if child is Button and (child as Button).text == text:
+			return child
+	return null
+
+
+func _all_nodes(node: Node) -> Array[Node]:
+	var result: Array[Node] = []
+	for child in node.get_children():
+		if child.is_queued_for_deletion():
+			continue
+		result.append(child)
+		result.append_array(_all_nodes(child))
+	return result
+
+
+func _label_texts(panel: JobsPanel) -> Array[String]:
+	var result: Array[String] = []
+	for node in _all_nodes(panel):
+		if node is Label:
+			result.append((node as Label).text)
+	return result
+
+
+func _buttons(panel: JobsPanel, text: String) -> Array[Button]:
+	var result: Array[Button] = []
+	for node in _all_nodes(panel):
+		if node is Button and not node is OptionButton and (node as Button).text == text:
+			result.append(node)
+	return result
+
+
+func _pickers(panel: JobsPanel) -> Array[OptionButton]:
+	var result: Array[OptionButton] = []
+	for node in _all_nodes(panel):
+		if node is OptionButton:
+			result.append(node)
+	return result
+
+
+func _check(condition: bool, label: String) -> void:
+	print(("PASS: " if condition else "FAIL: ") + label)
+	if not condition:
+		_failures += 1

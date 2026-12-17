@@ -12,6 +12,8 @@ signal building_removed(building: PlacedBuilding)
 ## Sent after a construction site has turned into the real building (it now works normally).
 ## `site` is the finished ConstructionSite (its materials store is no longer used).
 signal construction_finished(building: PlacedBuilding, site: ConstructionSite)
+## Sent when a worker gets a workplace (`building`) or loses it (`building` is null).
+signal worker_assignment_changed(worker: Worker, building: PlacedBuilding)
 
 var map: MapData
 ## The player's resources: what their warehouses hold (see StockpileService).
@@ -23,6 +25,8 @@ var buildings: Array[PlacedBuilding] = []
 var _occupied: Dictionary[Vector2i, PlacedBuilding] = {}
 ## Which road lies on each road tile. Roads sit on top of the terrain (always grass).
 var _roads: Dictionary[Vector2i, RoadDef] = {}
+## Which building each assigned worker works in (workers with no workplace aren't listed).
+var _workplaces: Dictionary[Worker, PlacedBuilding] = {}
 ## Optional question "is a unit standing on this tile?" (Callable taking a Vector2i, returning bool).
 ## The worker system sets it, so buildings can't be placed on top of workers.
 var unit_tile_check: Callable = Callable()
@@ -165,6 +169,8 @@ func _has_unit_on(cell: Vector2i) -> bool:
 ## Removes a building and frees its tiles, without checks or refunds. Use
 ## execute(DemolishBuildingCommand) instead.
 func remove_building(building: PlacedBuilding) -> void:
+	for worker in assigned_workers(building):
+		unassign_worker(worker)   # its workers become haulers again
 	buildings.erase(building)
 	for cell in building.cells():
 		if _occupied.get(cell) == building:
@@ -178,3 +184,44 @@ func is_entrance_tile(cell: Vector2i) -> bool:
 		if building.entrance_cell() == cell:
 			return true
 	return false
+
+
+## The building this worker works in, or null.
+func workplace_of(worker: Worker) -> PlacedBuilding:
+	return _workplaces.get(worker)
+
+
+## The workers assigned to this building, in the order they were assigned.
+func assigned_workers(building: PlacedBuilding) -> Array[Worker]:
+	var result: Array[Worker] = []
+	for worker in _workplaces:
+		if _workplaces[worker] == building:
+			result.append(worker)
+	return result
+
+
+## How many more workers this building can take (0 for construction sites).
+func free_slots(building: PlacedBuilding) -> int:
+	if building.is_under_construction():
+		return 0
+	return maxi(building.type.worker_slots - assigned_workers(building).size(), 0)
+
+
+## True if the worker can be assigned here: the building stands and is finished, it has a free
+## slot, and the worker doesn't already work there.
+func can_assign_worker(worker: Worker, building: PlacedBuilding) -> bool:
+	if worker == null or building == null or not buildings.has(building):
+		return false
+	return workplace_of(worker) != building and free_slots(building) > 0
+
+
+## Gives the worker this workplace, without checks. Use execute(AssignWorkerCommand) instead.
+func assign_worker(worker: Worker, building: PlacedBuilding) -> void:
+	_workplaces[worker] = building
+	worker_assignment_changed.emit(worker, building)
+
+
+## Takes the worker off their workplace, without checks. Use execute(UnassignWorkerCommand) instead.
+func unassign_worker(worker: Worker) -> void:
+	if _workplaces.erase(worker):
+		worker_assignment_changed.emit(worker, null)

@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="ProfessionCatalog" format=3]
+
+[ext_resource type="Script" path="res://data/profession_def.gd" id="1_def"]
+[ext_resource type="Resource" path="res://data/professions/hauler.tres" id="2_hauler"]
+[ext_resource type="Resource" path="res://data/professions/woodcutter.tres" id="3_woodcutter"]
+[ext_resource type="Script" path="res://data/profession_catalog.gd" id="4_catalog"]
+
+[resource]
+script = ExtResource("4_catalog")
+professions = Array[ExtResource("1_def")]([ExtResource("2_hauler"), ExtResource("3_woodcutter")])

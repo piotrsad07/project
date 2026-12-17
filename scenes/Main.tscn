@@ -1,6 +1,9 @@
 [gd_scene format=3 uid="uid://c0bnvpnte7i0s"]
 
 [ext_resource type="Script" uid="uid://b18q20jvm68yv" path="res://scripts/main.gd" id="1_main"]
+[ext_resource type="PackedScene" path="res://ui/JobsPanel.tscn" id="22_jobs"]
+[ext_resource type="Resource" path="res://data/profession_catalog.tres" id="23_professions"]
+[ext_resource type="Resource" path="res://data/building_catalog.tres" id="24_buildings"]
 [ext_resource type="Script" uid="uid://b1ffer58tpf74" path="res://scripts/camera_controller.gd" id="2_camera"]
 [ext_resource type="PackedScene" path="res://scenes/MapView.tscn" id="3_map"]
 [ext_resource type="Script" uid="uid://bhltmgx6mofsb" path="res://scripts/buildings_view.gd" id="4_buildings"]
@@ -25,6 +28,8 @@
 [node name="Main" type="Node3D" unique_id=2127449370]
 script = ExtResource("1_main")
 resource_catalog = ExtResource("10_catalog")
+profession_catalog = ExtResource("23_professions")
+building_catalog = ExtResource("24_buildings")
 start_settings = ExtResource("9_start")
 terrain_catalog = ExtResource("14_terrain")
 debug_unit = ExtResource("15_worker")
@@ -78,3 +83,5 @@ script = ExtResource("13_debugpath")
 [node name="ResourceBar" parent="UI" unique_id=1407844225 instance=ExtResource("7_bar")]
 
 [node name="MessageLabel" parent="UI" unique_id=1894130910 instance=ExtResource("8_msg")]
+
+[node name="JobsPanel" parent="UI" instance=ExtResource("22_jobs")]

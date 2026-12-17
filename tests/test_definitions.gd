@@ -14,6 +14,7 @@ func _initialize() -> void:
 	_test_resources(resources)
 	_test_buildings(buildings)
 	_test_units(units)
+	_test_professions(_load_all("res://data/professions"))
 	_test_terrain()
 	_test_path_wear()
 	_test_roads(_load_all("res://data/roads"))
@@ -68,6 +69,47 @@ func _test_buildings(buildings: Array[Resource]) -> void:
 	_check(house.spawns_unit != null and house.spawn_limit >= 1, "the house supplies a unit")
 	_check(house.spawns_unit.carry_capacity == 10, "the house's worker carries 10")
 	_check(cutter.storage.get(_catalog.find(&"wood"), 0) > 0, "the woodcutter has room for its wood")
+	_check(cutter.worker_slots == 2, "the woodcutter has 2 worker slots")
+	_check(cutter.required_profession != null and cutter.required_profession.id == &"woodcutter", "the woodcutter needs woodcutters")
+	for resource in buildings:
+		var def := resource as BuildingDef
+		_check(def.worker_slots >= 0, "building '%s' worker slots are not negative" % def.id)
+		if def.worker_slots > 0:
+			_check(def.required_profession != null, "building '%s' with slots names a profession" % def.id)
+
+
+func _test_professions(professions: Array[Resource]) -> void:
+	_check(professions.size() >= 2, "found the profession files (%d)" % professions.size())
+	var ids: Array[StringName] = []
+	for resource in professions:
+		var def := resource as ProfessionDef
+		_check(def != null and def.id != &"" and def.display_name != "" and not def.id in ids, "profession has a unique id and a name")
+		ids.append(def.id)
+	_check(ids.has(&"hauler") and ids.has(&"woodcutter"), "hauler and woodcutter professions exist")
+	var catalog: ProfessionCatalog = load("res://data/profession_catalog.tres")
+	for resource in professions:
+		_check(resource in catalog.professions, "profession '%s' is listed in the profession catalog" % (resource as ProfessionDef).id)
+	_check(catalog.professions.size() == professions.size(), "the profession catalog lists exactly the profession files")
+	_check(catalog.find(&"woodcutter") != null and catalog.find(&"nothing") == null, "profession catalog.find works")
+	var buildings := _load_all("res://data/buildings")
+	var building_catalog: BuildingCatalog = load("res://data/building_catalog.tres")
+	for resource in buildings:
+		var def := resource as BuildingDef
+		_check(def in building_catalog.buildings, "building '%s' is listed in the building catalog" % def.id)
+		if def.required_profession != null:
+			_check(def.required_profession in catalog.professions, "building '%s' needs a profession from the catalog" % def.id)
+	_check(building_catalog.buildings.size() == buildings.size(), "the building catalog lists exactly the building files")
+	_check(building_catalog.find(&"woodcutter") != null and building_catalog.find(&"nothing") == null, "building catalog.find works")
+	var cutter := building_catalog.find(&"woodcutter")
+	_check(building_catalog.workplaces() == [cutter], "the woodcutter is the only workplace")
+	_check(building_catalog.workplaces_for(catalog.find(&"woodcutter")) == [cutter], "woodcutters work at the woodcutter")
+	_check(building_catalog.workplaces_for(catalog.find(&"hauler")).is_empty(), "haulers have no workplace")
+	for resource in _load_all("res://data/units"):
+		var unit := resource as UnitDef
+		_check(unit.default_profession == null or unit.default_profession in catalog.professions, "unit '%s' default profession is in the catalog" % unit.id)
+	var worker: UnitDef = load("res://data/units/worker.tres")
+	_check(worker.default_profession != null and worker.default_profession.id == &"hauler", "workers are haulers by default")
+	_check(worker.name_list != null and worker.name_list.names.size() >= 20, "workers have a pool of names")
 
 
 func _test_units(units: Array[Resource]) -> void:

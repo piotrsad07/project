@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="ProfessionDef" format=3]
+
+[ext_resource type="Script" path="res://data/profession_def.gd" id="1_prof"]
+
+[resource]
+script = ExtResource("1_prof")
+id = &"hauler"
+display_name = "Hauler"

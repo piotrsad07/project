@@ -20,6 +20,8 @@ const CLAIM_INTERVAL := 0.5
 var job_size: int = 10
 var board: JobBoard = JobBoard.new()
 var workers: Array[Worker] = []
+## Gives every new worker a random name from its UnitDef's name list.
+var names: NamePool = NamePool.new()
 
 var _state: GameState
 var _service: PathfindingService
@@ -35,6 +37,7 @@ func _init(state: GameState, service: PathfindingService) -> void:
 	state.road_placed.connect(_on_road_placed)
 	state.building_removed.connect(_on_building_removed)
 	state.construction_finished.connect(_on_construction_finished)
+	state.worker_assignment_changed.connect(_on_worker_assignment_changed)
 	state.unit_tile_check = _has_worker_at
 	for building in state.buildings:
 		_spawn_workers_for(building)
@@ -54,7 +57,10 @@ func tick(delta: float) -> void:
 	if _claim_timer >= CLAIM_INTERVAL:
 		_claim_timer = 0.0
 		for worker in workers:
-			worker.try_claim(board, _service)
+			if worker.workplace != null:
+				worker.retry_walk_to_work(_service)
+			else:
+				worker.try_claim(board, _service)
 
 
 ## Posts haul jobs: a full load for every `job_size` of goods a producing building has waiting,
@@ -182,16 +188,16 @@ func _load_size(source: PlacedBuilding, resource: ResourceDef) -> int:
 func spawn_worker(type: UnitDef, home: PlacedBuilding) -> Worker:
 	if not _service.is_entrance_open(home):
 		return null
-	var worker := Worker.new(type, home, home.entrance_cell())
-	workers.append(worker)
-	worker.tile_entered.connect(_on_worker_tile_entered)
-	worker_spawned.emit(worker)
-	return worker
+	return _add_worker(Worker.new(type, home, home.entrance_cell()))
 
 
 ## Adds a worker with no home, standing on this tile (the game's starting workers).
 func spawn_worker_at(type: UnitDef, cell: Vector2i) -> Worker:
-	var worker := Worker.new(type, null, cell)
+	return _add_worker(Worker.new(type, null, cell))
+
+
+func _add_worker(worker: Worker) -> Worker:
+	worker.display_name = names.next(worker.type.name_list, worker.type.display_name)
 	workers.append(worker)
 	worker.tile_entered.connect(_on_worker_tile_entered)
 	worker_spawned.emit(worker)
@@ -202,12 +208,42 @@ func workers_of(home: PlacedBuilding) -> Array[Worker]:
 	return workers.filter(func(worker: Worker) -> bool: return worker.home == home)
 
 
+## Assigned workers who are inside this building right now (only they make it produce).
+func workers_inside(building: PlacedBuilding) -> Array[Worker]:
+	return workers.filter(func(worker: Worker) -> bool: return worker.workplace == building and worker.is_at_work())
+
+
+## The worker with no workplace that is cheapest to walk to this building's door, or null.
+## Used by the Jobs tab's auto-assign.
+func nearest_free_worker(building: PlacedBuilding) -> Worker:
+	var best: Worker = null
+	var best_cost := INF
+	for worker in workers:
+		if _state.workplace_of(worker) != null:
+			continue
+		var path := _service.find_path_to_building(worker.tile, building)
+		if path.is_empty() and worker.tile != building.entrance_cell():
+			continue
+		var cost := _service.path_cost(path)
+		if cost < best_cost:
+			best_cost = cost
+			best = worker
+	return best
+
+
+## Producers make goods every `produce_interval_seconds`. A building with worker slots only
+## produces while assigned workers are inside, and N workers make it N times as fast.
 func _produce(delta: float) -> void:
 	for building in _state.buildings:
 		var def := building.type
 		if building.is_under_construction() or def.produces == null or def.produce_interval_seconds <= 0.0:
 			continue
-		var timer: float = _production_timers.get(building, 0.0) + delta
+		var speed := 1
+		if def.worker_slots > 0:
+			speed = workers_inside(building).size()
+			if speed == 0:
+				continue   # nobody inside: the timer waits
+		var timer: float = _production_timers.get(building, 0.0) + delta * speed
 		while timer >= def.produce_interval_seconds:
 			timer -= def.produce_interval_seconds
 			building.storage.add_produced(def.produces, def.produce_amount)
@@ -257,6 +293,15 @@ func _on_construction_finished(building: PlacedBuilding, _site: ConstructionSite
 	_spawn_workers_for(building)
 	if building.is_warehouse():
 		plan_pile_jobs()
+
+
+## A worker got a workplace (walks there and stays inside) or lost it (free for jobs again).
+## Demolishing a building unassigns its workers before `building_removed` (see GameState).
+func _on_worker_assignment_changed(worker: Worker, building: PlacedBuilding) -> void:
+	if building != null:
+		worker.go_to_work(building, board, _service)
+	else:
+		worker.leave_work()
 
 
 func _on_road_placed(_cell: Vector2i, _road: RoadDef) -> void:

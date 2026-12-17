@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://data/resource_def.gd" id="1_16caj"]
 [ext_resource type="Resource" path="res://data/resources/wood.tres" id="2_whhrf"]
 [ext_resource type="Script" path="res://data/building_def.gd" id="3_oqk2a"]
+[ext_resource type="Resource" path="res://data/professions/woodcutter.tres" id="4_prof"]
 
 [resource]
 script = ExtResource("3_oqk2a")
@@ -19,6 +20,8 @@ build_time_seconds = 20.0
 produces = ExtResource("2_whhrf")
 produce_amount = 5
 produce_interval_seconds = 10.0
+worker_slots = 2
+required_profession = ExtResource("4_prof")
 storage = Dictionary[ExtResource("1_16caj"), int]({
 ExtResource("2_whhrf"): 20
 })

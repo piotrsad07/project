@@ -32,19 +32,21 @@ func _process(delta: float) -> void:
 
 
 ## Moves every model a little toward its pushed-apart spot (call once per frame).
+## Workers hidden inside a building take no part.
 func separate(delta: float) -> void:
-	if agents.is_empty():
+	var shown: Array[WorkerAgent] = agents.filter(func(agent: WorkerAgent) -> bool: return agent.visible)
+	if shown.is_empty():
 		return
 	var centres: Array[Vector3] = []
-	for agent in agents:
+	for agent in shown:
 		centres.append(agent.position)
-	var targets := SoftSeparation.target_offsets(centres, agents[0].body_radius(), _is_open)
+	var targets := SoftSeparation.target_offsets(centres, shown[0].body_radius(), _is_open)
 	var weight := 1.0 - exp(-SEPARATION_EASE * delta)
-	for i in agents.size():
-		var eased := agents[i].body_offset.lerp(targets[i], weight)
-		if not _is_open(agents[i].position + eased):
+	for i in shown.size():
+		var eased := shown[i].body_offset.lerp(targets[i], weight)
+		if not _is_open(shown[i].position + eased):
 			eased = Vector3.ZERO   # never draw a worker over a building, stone or water
-		agents[i].set_body_offset(eased)
+		shown[i].set_body_offset(eased)
 
 
 func _is_open(world_position: Vector3) -> bool:
