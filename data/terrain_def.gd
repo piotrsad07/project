@@ -12,6 +12,8 @@ extends Resource
 ## Walking speed on this tile compared with grass (grass = 1.0, 0.5 = half speed).
 ## The pathfinding weight is worked out from this as 1 / speed_multiplier.
 @export_range(0.1, 10.0) var speed_multiplier: float = 1.0
+## The tree that grows here, if woodcutters can chop this tile (leave empty for none).
+@export var tree: TreeDef
 
 
 ## Pathfinding weight of this tile: lower = preferred.

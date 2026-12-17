@@ -1,17 +1,20 @@
 class_name Worker
 extends RefCounted
-## One worker's decisions. Loop: IDLE -> claim a job -> TO_PICKUP (walk to the source,
-## take the goods) -> TO_TARGET (walk to the target, deliver) -> IDLE.
-## A BUILD job: IDLE -> TO_PICKUP (walk to the site) -> WORKING (WorkerSystem adds building
-## progress each frame) -> IDLE when the site is finished.
+## One worker. What it is doing right now is its `task` (a WorkerTask: HaulTask, BuildTask,
+## GoToWorkTask, ChopTreeTask, FetchLogsTask); this class passes events to the task and holds
+## what the tasks share (route, carried goods, state). A new kind of work is a new task file.
+## An idle hauler claims HAUL and BUILD jobs (try_claim). An assigned worker (see
+## AssignWorkerCommand) never claims jobs: its base task is GoToWorkTask (walk to the door,
+## then work inside); a woodcutter's building also gives it ChopTreeTask and FetchLogsTask
+## (see WorkplaceSystem and ChopTreesWork).
 ## This class never moves anything: it only says where to walk (`route`, in tiles).
 ## Whatever draws the worker walks the route, keeps `tile` up to date, and calls
 ## on_route_finished() when it arrives.
 
-## An assigned worker (see AssignWorkerCommand): TO_WORKPLACE (walk to its building's door) ->
-## AT_WORKPLACE (inside, producing) until it is unassigned, then IDLE. It never claims jobs.
-
-enum State { IDLE, TO_PICKUP, TO_TARGET, WORKING, TO_WORKPLACE, AT_WORKPLACE }
+## What the worker is doing, for the UI and tests. Tasks set it.
+## HaulTask: TO_PICKUP -> TO_TARGET. BuildTask: TO_PICKUP -> WORKING. GoToWorkTask:
+## TO_WORKPLACE -> AT_WORKPLACE. ChopTreeTask: TO_TREE -> CHOPPING. FetchLogsTask: TO_LOGS -> AT_LOGS.
+enum State { IDLE, TO_PICKUP, TO_TARGET, WORKING, TO_WORKPLACE, AT_WORKPLACE, TO_TREE, CHOPPING, TO_LOGS, AT_LOGS }
 
 ## Sent when there is a new route to walk (after claiming, after pickup, or after re-planning).
 signal route_changed
@@ -19,6 +22,8 @@ signal route_changed
 signal tile_entered(cell: Vector2i)
 ## Sent when the state changes (the debug label listens to this).
 signal state_changed
+## Sent after the worker walked its whole route and its task has dealt with the arrival.
+signal arrived
 
 var type: UnitDef
 ## The worker's name, e.g. "Aldric" (given by the WorkerSystem).
@@ -36,34 +41,120 @@ var tile: Vector2i:
 		tile = value
 		tile_entered.emit(value)
 var state: State = State.IDLE
+## The current task (null when idle).
+var task: WorkerTask
+## The claimed HAUL or BUILD job (set by HaulTask and BuildTask), or null.
 var job: Job
-## What the worker is carrying (only while TO_TARGET).
+## What the worker is carrying (a hauler's load, or a woodcutter bringing logs home).
 var carried_resource: ResourceDef
 var carried_amount: int = 0
+## A woodcutter's tree: the one it walks to or chops (only meaningful in TO_TREE and CHOPPING).
+var tree_cell: Vector2i
+## Seconds spent chopping the current tree.
+var chop_progress: float = 0.0
+## A woodcutter's log pile (the chopped tree), until it is empty. Only it takes from it.
+var log_pile: PlacedBuilding
 ## Tiles to walk, already smoothed. Empty when idle.
 var route: Array[Vector2i] = []
+## Walks the route in tile units (tile (3, 5) covers x 3 to 4 and y 5 to 6; its middle is
+## (3.5, 5.5)), at the unit's move_speed times the tile's speed, rounding corners. `walk()`
+## moves it; WorkerSystem.move_workers() calls that every frame.
+var walker: RouteWalker = RouteWalker.new()
+## Seconds before the stuck check may rescue this worker again (see WorkerSystem).
+var rescue_wait: float = 0.0
+## The last tile of the route being walked (where the worker counts as standing on arrival).
+var _route_end: Vector2i
 
 
 func _init(unit_type: UnitDef, home_building: PlacedBuilding, start_tile: Vector2i) -> void:
 	type = unit_type
 	home = home_building
 	tile = start_tile
+	walker.position = tile_centre(start_tile)
+	walker.speed = unit_type.move_speed
+	walker.corner_radius = unit_type.corner_radius
+	route_changed.connect(_follow_route)
+
+
+## The middle of a tile, in tile units.
+static func tile_centre(cell: Vector2i) -> Vector2:
+	return Vector2(cell) + Vector2(0.5, 0.5)
+
+
+## Lets the walker read tile speeds and round only safe corners (WorkerSystem calls this).
+func use_service(service: PathfindingService) -> void:
+	walker.speed_factor = func(at: Vector2) -> float:
+		return service.speed_factor(Vector2i(floori(at.x), floori(at.y)))
+	walker.corner_check = func(from: Vector2, to: Vector2) -> bool:
+		return PathSmoother.is_line_clear(from, to, service)
+
+
+## Walks for `delta` seconds along the route. On arrival the worker faces the door it came to
+## use (or the tree it will chop) and its task deals with the arrival.
+func walk(delta: float) -> void:
+	if not walker.is_moving():
+		return
+	var arrived_now := walker.advance(delta)
+	tile = Vector2i(floori(walker.position.x), floori(walker.position.y))
+	if arrived_now:
+		_arrive()
+
+
+## True while walking a route.
+func is_walking() -> bool:
+	return walker.is_moving()
+
+
+## Safety net: if the worker is on a solid tile, or should be walking but has speed 0, it is
+## put in the middle of the nearest walkable tile and plans again (or gives up its job if there
+## is no way). Does nothing in normal play. True if it was rescued.
+func check_stuck(service: PathfindingService) -> bool:
+	var on_solid_tile := not service.is_walkable(tile)
+	var cannot_move := walker.is_moving() and walker.current_speed() <= 0.0
+	if not on_solid_tile and not cannot_move:
+		return false
+	var rescue_tile: Variant = service.nearest_walkable(tile)
+	if rescue_tile == null:
+		return false
+	tile = rescue_tile
+	walker.position = tile_centre(tile)
+	walker.stop()
+	revalidate()
+	return true
+
+
+## Re-plans start from the tile the worker stands on (route[0]), so a worker that is
+## off-centre mid-walk first returns to the middle of its own tile, which is known to be
+## walkable, instead of cutting straight towards the second tile. An empty route stops it.
+func _follow_route() -> void:
+	var waypoints: Array[Vector2] = []
+	for cell in route:
+		waypoints.append(tile_centre(cell))
+	if not route.is_empty():
+		_route_end = route[-1]
+	walker.follow(waypoints)
+
+
+func _arrive() -> void:
+	tile = _route_end
+	var building := destination_building()
+	if building != null:
+		var door := building.door_direction()
+		walker.face(Vector2(-door.x, -door.y))   # door_direction points out of the building
+	on_route_finished()
+	if state == State.CHOPPING:
+		walker.face(Vector2(tree_cell - tile))
+	arrived.emit()
 
 
 ## Text for the debug label above the worker.
 func state_text() -> String:
-	match state:
-		State.TO_PICKUP:
-			return "To pickup"
-		State.TO_TARGET:
-			return "Carrying %d %s" % [carried_amount, carried_resource.display_name.to_lower()]
-		State.WORKING:
-			return "Building"
-		State.TO_WORKPLACE:
-			return "Going to work"
-		State.AT_WORKPLACE:
-			return "Working inside"
-	return "Idle"
+	return task.label() if task != null else "Idle"
+
+
+## E.g. "Carrying 10 wood".
+func carrying_text() -> String:
+	return "Carrying %d %s" % [carried_amount, carried_resource.display_name.to_lower()]
 
 
 ## The worker's profession: its workplace's (e.g. woodcutter), or its unit's default (hauler).
@@ -84,46 +175,75 @@ func is_at_work() -> bool:
 	return state == State.AT_WORKPLACE
 
 
+## True while working at a construction site (a BuildTask; another task may use WORKING too).
+func is_building() -> bool:
+	return state == State.WORKING and task is BuildTask
+
+
+## Starts a task, dropping the current one first. False if it couldn't start.
+func begin(new_task: WorkerTask) -> bool:
+	_cancel_task()
+	task = new_task
+	new_task.worker = self
+	if new_task.start():
+		return true
+	if task == new_task:   # (a task may already have handed over to another one)
+		task = null
+		_go_idle()
+	return false
+
+
+## The current task is done. Goes on with `next`, or back to the workplace if it has one,
+## or idles.
+func finish_task(next: WorkerTask = null) -> void:
+	var service := task.service if task != null else null
+	task = null
+	if next == null and workplace != null:
+		next = GoToWorkTask.new(service)
+	if next != null:
+		begin(next)
+	else:
+		route = []
+		_set_idle_state()
+
+
+## Drops the current task early (its promises are given back) and goes idle.
+func drop_task() -> void:
+	_cancel_task()
+	_go_idle()
+
+
+## Passes time to the task (chopping and other timed work).
+func tick_task(delta: float) -> void:
+	if task != null:
+		task.tick(delta)
+
+
 ## Starts the permanent job: drops any haul or build job and walks to the building's door.
 ## If there is no way there yet, it waits (call retry_walk_to_work later).
 func go_to_work(building: PlacedBuilding, board: JobBoard, service: PathfindingService) -> void:
 	release_job(board)
+	_drop_woodcutting()
+	_cancel_task()
 	workplace = building
-	_set_state(State.TO_WORKPLACE)
-	_walk_to_work(service)
+	begin(GoToWorkTask.new(service))
 
 
 ## Ends the permanent job: the worker steps out of the door and is idle (free for jobs).
+## A woodcutter puts the logs it carries back on its log pile and lets everyone take from it.
 func leave_work() -> void:
+	_drop_woodcutting()
+	_cancel_task()
 	workplace = null
-	route = []
-	route_changed.emit()
-	_set_state(State.IDLE)
+	_go_idle()
 
 
-## An assigned worker that found no way to its workplace tries again. True if walking (or there).
-func retry_walk_to_work(service: PathfindingService) -> bool:
-	if state != State.TO_WORKPLACE or not route.is_empty():
-		return state == State.TO_WORKPLACE or state == State.AT_WORKPLACE
-	return _walk_to_work(service)
-
-
-func _walk_to_work(service: PathfindingService) -> bool:
-	if tile == workplace.entrance_cell():
-		route = []
-		route_changed.emit()
-		_set_state(State.AT_WORKPLACE)
-		return true
-	if _plan_route_to(workplace, service):
-		return true
-	route = []
-	route_changed.emit()
-	return false
-
-
-## True while working at a construction site.
-func is_building() -> bool:
-	return state == State.WORKING
+## An assigned worker that found no way to its workplace tries again. True if walking, there,
+## or busy with other work for it.
+func retry_walk_to_work(_service: PathfindingService) -> bool:
+	if task is GoToWorkTask:
+		return (task as GoToWorkTask).retry()
+	return workplace != null and task != null
 
 
 ## If idle, claims the nearest open job and starts walking to its pickup. True if it got one.
@@ -133,99 +253,44 @@ func try_claim(board: JobBoard, service: PathfindingService) -> bool:
 	var claimed := board.claim_nearest(self, tile, service, type.carry_capacity)
 	if claimed == null:
 		return false
-	job = claimed
-	if not _plan_route_to(job.source, service):
-		board.release(job)
-		job = null
-		return false
-	_set_state(State.TO_PICKUP)
-	return true
+	if claimed.type == Job.Type.BUILD:
+		return begin(BuildTask.new(claimed, board, service))
+	return begin(HaulTask.new(claimed, board, service))
 
 
-## Call when the worker has walked its whole route. Picks up or delivers.
-func on_route_finished(board: JobBoard, service: PathfindingService) -> void:
-	match state:
-		State.TO_PICKUP:
-			if job.type == Job.Type.BUILD:
-				route = []
-				_set_state(State.WORKING)
-			else:
-				_pick_up(board, service)
-		State.TO_TARGET:
-			_deliver(board)
-		State.TO_WORKPLACE:
-			route = []
-			_set_state(State.AT_WORKPLACE)
+## Call when the worker has walked its whole route.
+func on_route_finished(_board: JobBoard = null, _service: PathfindingService = null) -> void:
+	if task != null:
+		task.on_arrived()
 
 
-## The building work is done (WorkerSystem calls this): the BUILD job ends and the worker is idle.
-func finish_building(board: JobBoard) -> void:
-	if state != State.WORKING:
-		return
-	board.complete(job)
-	job = null
-	route = []
-	_set_state(State.IDLE)
+## The building work is done (WorkerSystem calls this): the BUILD job ends.
+func finish_building(_board: JobBoard = null) -> void:
+	if is_building():
+		(task as BuildTask).finish()
 
 
-## Call when a building or road has been placed. Re-plans the route from where the
-## worker is now. If there is no way to the destination any more, the job goes back
-## to the board (goods already picked up go back to the source). True if still working.
-func revalidate(board: JobBoard, service: PathfindingService) -> bool:
-	if state == State.IDLE or state == State.WORKING or state == State.AT_WORKPLACE:
-		return true   # a builder is already standing at its site, a worker is inside
-	if state == State.TO_WORKPLACE:
-		_walk_to_work(service)   # no way yet: it waits and retries (it keeps its workplace)
-		return true
-	var destination := job.source if state == State.TO_PICKUP else job.target
-	if _plan_route_to(destination, service):
-		return true
-	release_job(board)
-	return false
+## Call when a building, road or tile has changed. Re-plans the route from where the worker is
+## now. If there is no way to the destination any more, the task stops (a job goes back to the
+## board, goods already picked up go back to the source). True if still working on it.
+func revalidate(_board: JobBoard = null, _service: PathfindingService = null) -> bool:
+	return task.revalidate() if task != null else true
 
 
-## Gives the current job back to the board and goes idle.
-func release_job(board: JobBoard) -> void:
+## Gives the current job back to the board and goes idle (nothing happens without a job).
+func release_job(_board: JobBoard = null) -> void:
 	if job == null:
 		return
-	if state == State.TO_TARGET:
-		# Put the goods back at the source and promise them to the job again.
-		job.source.storage.put_back(carried_resource, carried_amount)
-		job.source.storage.reserve_take(carried_resource, carried_amount)
-		carried_amount = 0
-		carried_resource = null
-	board.release(job)
-	job = null
-	route = []
-	# Tell whatever draws the worker that the old route no longer applies.
-	route_changed.emit()
-	_set_state(State.IDLE)
+	drop_task()
 
 
-func _pick_up(board: JobBoard, service: PathfindingService) -> void:
-	job.source.storage.take_reserved(job.resource, job.amount)
-	carried_resource = job.resource
-	carried_amount = job.amount
-	if _plan_route_to(job.target, service):
-		_set_state(State.TO_TARGET)
-	else:
-		# Picked up, but there is no way to the target: set the goods back down.
-		_set_state(State.TO_TARGET)
-		release_job(board)
+## The building the worker is walking to right now (null when idle).
+func destination_building() -> PlacedBuilding:
+	return task.destination() if task != null else null
 
 
-func _deliver(board: JobBoard) -> void:
-	job.target.storage.receive_reserved(job.resource, job.amount)
-	board.complete(job)
-	job = null
-	carried_amount = 0
-	carried_resource = null
-	route = []
-	_set_state(State.IDLE)
-
-
-## Works out the smoothed route from the worker's tile to a tile beside the building.
-func _plan_route_to(building: PlacedBuilding, service: PathfindingService) -> bool:
+## Works out the smoothed route from the worker's tile to the building's entrance tile.
+func plan_route_to(building: PlacedBuilding, service: PathfindingService) -> bool:
 	var path := service.find_path_to_building(tile, building)
 	if path.is_empty():
 		return false
@@ -234,20 +299,52 @@ func _plan_route_to(building: PlacedBuilding, service: PathfindingService) -> bo
 	return true
 
 
-func _set_state(new_state: State) -> void:
+## Works out the smoothed route from the worker's tile to a tile beside `cell`.
+func plan_route_next_to(cell: Vector2i, service: PathfindingService) -> bool:
+	var path := service.find_path_next_to(tile, cell)
+	if path.is_empty():
+		return false
+	route = PathSmoother.smooth(path, service)
+	route_changed.emit()
+	return true
+
+
+## Sets the state (tasks call this) and tells the label.
+func enter_state(new_state: State) -> void:
 	state = new_state
 	state_changed.emit()
 
 
-## The building the worker is walking to right now (null when idle).
-func destination_building() -> PlacedBuilding:
-	if state == State.TO_WORKPLACE or state == State.AT_WORKPLACE:
-		return workplace
-	if job == null:
-		return null
-	match state:
-		State.TO_PICKUP:
-			return job.source
-		State.TO_TARGET, State.WORKING:
-			return job.target
-	return null
+func _cancel_task() -> void:
+	if task == null:
+		return
+	var old := task
+	task = null
+	old.cancel()
+
+
+func _go_idle() -> void:
+	route = []
+	# Tell whatever draws the worker that the old route no longer applies.
+	route_changed.emit()
+	_set_idle_state()
+
+
+func _set_idle_state() -> void:
+	enter_state(State.IDLE)
+
+
+## A woodcutter stops: logs it carries go back on its pile (and the room promised at its
+## workplace is freed), and the pile becomes an ordinary pile that haulers empty.
+func _drop_woodcutting() -> void:
+	if carried_amount > 0 and job == null:
+		if log_pile != null:
+			log_pile.storage.put_back(carried_resource, carried_amount)
+		if workplace != null:
+			workplace.storage.cancel_reserved_space(carried_resource, carried_amount)
+		carried_amount = 0
+		carried_resource = null
+	if log_pile != null:
+		log_pile.release_owner()
+		log_pile = null
+	chop_progress = 0.0

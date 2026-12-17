@@ -1,0 +1,56 @@
+class_name WorkplaceSystem
+extends RefCounted
+## Gives workers inside their workplace their next task, by asking the building's work
+## behaviour (BuildingDef.work, a WorkBehaviour such as ChopTreesWork). It knows no kind of work
+## itself: a new gatherer needs a new behaviour file, not a change here.
+## It is also the `context` handed to behaviours: the game state, pathfinding and trees.
+## WorkerSystem calls tick() every frame.
+
+## Seconds between workers inside asking their building's behaviour for work.
+const SEARCH_INTERVAL := 0.5
+
+var state: GameState
+var service: PathfindingService
+## The map's trees and who has claimed which (used by ChopTreesWork and its tasks).
+var trees: TreeService
+
+var _search_timer: float = 0.0
+
+
+func _init(game_state: GameState, pathfinding: PathfindingService) -> void:
+	state = game_state
+	service = pathfinding
+	trees = TreeService.new(state, service)
+
+
+## Every SEARCH_INTERVAL seconds, each worker inside a building with a work behaviour gets its next task.
+func tick(delta: float, workers: Array[Worker]) -> void:
+	trees.release_stale()
+	_search_timer += delta
+	if _search_timer < SEARCH_INTERVAL:
+		return
+	_search_timer = 0.0
+	_tell_unattended_buildings()
+	for worker in workers:
+		if worker.state == Worker.State.AT_WORKPLACE and behaviour_of(worker) != null:
+			var next := next_task_for(worker)
+			if next != null:
+				worker.begin(next)
+
+
+## The work behaviour of the worker's workplace, or null.
+static func behaviour_of(worker: Worker) -> WorkBehaviour:
+	return worker.workplace.type.work if worker.workplace != null else null
+
+
+## What the worker inside its building does next (null = stay inside).
+func next_task_for(worker: Worker) -> WorkerTask:
+	var behaviour := behaviour_of(worker)
+	return behaviour.next_task(worker, self) if behaviour != null else null
+
+
+## A building with a behaviour and nobody assigned clears its warnings (e.g. "No trees").
+func _tell_unattended_buildings() -> void:
+	for building in state.buildings:
+		if building.type.work != null and state.assigned_workers(building).is_empty():
+			building.type.work.on_unattended(building)

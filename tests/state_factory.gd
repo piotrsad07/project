@@ -37,3 +37,15 @@ static func add_virtual_warehouse(state: GameState, goods: Dictionary[ResourceDe
 	state.stockpile.on_building_placed(warehouse)
 	state.stockpile.add(goods)
 	return warehouse
+
+
+## A copy of a workplace (e.g. the woodcutter) that makes 5 of its resource every 10 s with
+## one worker inside, instead of chopping trees. For tests of timed production and hauling,
+## which don't need trees.
+static func timed_producer(def: BuildingDef, amount: int = 5, interval: float = 10.0) -> BuildingDef:
+	var copy := def.duplicate() as BuildingDef
+	copy.work = null
+	copy.production = ProductionDef.new()
+	copy.production.amount = amount
+	copy.production.interval_seconds = interval
+	return copy

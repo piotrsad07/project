@@ -35,7 +35,7 @@ func _initialize() -> void:
 	_check(label.text == agent.worker.display_name + "\nIdle", "the label starts with the name and Idle")
 	_check(agent.model != null and agent.model.get_node_or_null("Nose") != null, "the visible worker has a model with a nose")
 	_check(agent.turn_speed == agent.worker.type.turn_speed, "it turns at the speed from its UnitDef")
-	_check(agent.corner_radius > 0.0 and agent.corner_check.is_valid(), "it rounds corners, using the walkability check")
+	_check(agent.worker.walker.corner_radius > 0.0 and agent.worker.walker.corner_check.is_valid(), "it rounds corners (in the rules), using the walkability check")
 
 	# A woodcutter works inside so it makes wood (an extra worker, assigned at the door).
 	var woodsman := system.spawn_worker_at(load("res://data/units/worker.tres"), cutter.entrance_cell())

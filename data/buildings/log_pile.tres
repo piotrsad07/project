@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3]
+
+[ext_resource type="Script" path="res://data/building_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"log_pile"
+display_name = "Log pile"
+height = 0.3
+entrance_offset = Vector2i(0, 1)
+color = Color(0.45, 0.28, 0.14, 1)
+is_pile = true
+solid = false
+model_shape = 1

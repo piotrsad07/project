@@ -1,0 +1,121 @@
+extends SceneTree
+## Checks how woodcutting looks in the real Main scene (no window needed): a chopped tree
+## disappears and a stump is drawn, the log pile is drawn as logs, the worker shows a log on
+## its shoulder while carrying, the "No trees" status floats above the building, and
+## selecting a woodcutter shows its work radius.
+## Run from the project folder:
+##   Godot_v4.8-stable_win64_console.exe --headless --path . -s res://tests/test_woodcutting_view.gd
+
+var _failures: int = 0
+var _cutter: BuildingDef = load("res://data/buildings/woodcutter.tres")
+var _house: BuildingDef = load("res://data/buildings/house.tres")
+var _unit: UnitDef = load("res://data/units/worker.tres")
+
+
+func _initialize() -> void:
+	var main: Node = (load("res://scenes/Main.tscn") as PackedScene).instantiate()
+	root.add_child(main)
+	await process_frame
+	main.set_process(false)
+	var state: GameState = main.get("game_state")
+	var system: WorkerSystem = main.get("worker_system")
+	var map_view: MapView = main.get_node("MapView")
+	var buildings_view: BuildingsView = main.get_node("BuildingsView")
+	var workers_view: WorkersView = main.get_node("WorkersView")
+	var selector: BuildingSelector = main.get("building_selector")
+
+	var tree: Variant = _reachable_tree(state, system, main.get("pathfinding"))
+	_check(tree != null, "(setup) the map has a tree that can be reached")
+	if tree == null:
+		_finish(main)
+		return
+	var spot: Variant = state.find_building_spot(_cutter, tree as Vector2i)
+	var cutter := state.add_building(_cutter, spot as Vector2i)
+	_check(map_view.shows_tree(tree) and not map_view.shows_stump(tree), "the tree is drawn")
+
+	# Selecting the woodcutter shows its work radius; deselecting hides it.
+	_check(selector.select_cell(cutter.grid_position) and selector.selected() == cutter, "clicking the woodcutter selects it")
+	var area := TreeService.work_area(_cutter, cutter.grid_position, cutter.rotation_degrees)
+	_check(selector.radius_view().shown_tile_count() == area.size() and area.size() > 100, "its work radius is tinted (%d tiles)" % area.size())
+	selector.deselect()
+	_check(selector.radius_view().shown_tile_count() == 0, "deselecting hides it")
+	var house_spot: Variant = state.find_building_spot(_house, cutter.grid_position + Vector2i(0, -6))
+	var house := state.add_building(_house, house_spot as Vector2i)
+	_check(selector.select_cell(house.grid_position) and selector.radius_view().shown_tile_count() == 0, "a house has no work radius to show")
+	selector.deselect()
+
+	# The woodcutter chops the tree.
+	for agent in workers_view.agents:
+		agent.set_process(false)   # walking is pretended below
+	var worker := system.spawn_worker_at(_unit, cutter.entrance_cell())
+	state.execute(AssignWorkerCommand.new(worker, cutter))
+	var agent := _agent_of(workers_view, worker)
+	agent.set_process(false)
+	var found := system.workplaces.trees.find_nearest(cutter, cutter.entrance_cell())
+	var target: Vector2i = found["cell"]
+	_tick_until(system, worker, Worker.State.TO_TREE)
+	worker.tile = worker.route[-1]
+	worker.on_route_finished(system.board, main.get("pathfinding"))
+	_tick_until(system, worker, Worker.State.AT_LOGS)
+	_check(map_view.shows_stump(target) and not map_view.shows_tree(target), "the chopped tree is gone and a stump is drawn")
+	var pile := worker.log_pile
+	var pile_model := buildings_view.model_of(pile)
+	_check(pile_model != null and pile_model.get_node_or_null("Log0") is MeshInstance3D \
+			and (pile_model.get_node("Log0") as MeshInstance3D).mesh is CylinderMesh, "the log pile is drawn as logs (cylinders)")
+	_check(not agent.is_carrying_logs() and not agent.get_node("Model/CarriedLog").visible, "no log on the shoulder before picking up")
+	system.tick(0.25)
+	_check(worker.carried_amount > 0 and agent.is_carrying_logs(), "(setup) it carries logs home")
+	_check(agent.get_node("Model/CarriedLog").visible, "a log shows on its shoulder while carrying")
+	worker.tile = worker.route[-1]
+	worker.on_route_finished(system.board, main.get("pathfinding"))
+	system.tick(0.25)
+	_check(not agent.get_node("Model/CarriedLog").visible, "after unloading the log is gone")
+
+	# The building's status floats above it.
+	cutter.set_status("No trees")
+	buildings_view._process(0.0)
+	_check(buildings_view.status_text_of(cutter) == "No trees", "the No trees status shows above the building")
+	cutter.set_status("")
+	buildings_view._process(0.0)
+	_check(buildings_view.status_text_of(cutter) == "", "and hides when the problem is gone")
+	_finish(main)
+
+
+## A generated tree with grass beside it that the starting workers can walk to.
+func _reachable_tree(state: GameState, system: WorkerSystem, service: PathfindingService) -> Variant:
+	var start := system.workers[0].tile
+	for y in state.map.height:
+		for x in state.map.width:
+			if state.map.get_tile(x, y) != MapData.Tile.TREE:
+				continue
+			if not service.find_path_next_to(start, Vector2i(x, y)).is_empty():
+				return Vector2i(x, y)
+	return null
+
+
+func _agent_of(view: WorkersView, worker: Worker) -> WorkerAgent:
+	for agent in view.agents:
+		if agent.worker == worker:
+			return agent
+	return null
+
+
+func _tick_until(system: WorkerSystem, worker: Worker, state: Worker.State) -> void:
+	var passed := 0.0
+	while worker.state != state and passed < 30.0:
+		system.tick(0.25)
+		passed += 0.25
+
+
+func _finish(main: Node) -> void:
+	main.queue_free()
+	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
+	quit(1 if _failures > 0 else 0)
+
+
+func _check(condition: bool, label: String) -> void:
+	if condition:
+		print("PASS: ", label)
+	else:
+		_failures += 1
+		print("FAIL: ", label)

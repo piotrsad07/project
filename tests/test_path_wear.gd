@@ -142,7 +142,7 @@ func _test_non_grass_never_wears() -> void:
 		_check(s.wear.count_at(cell) == 0.0 and s.wear.stage_at(cell) == 0, "tile %s never wears" % cell)
 	_check(s.events.is_empty(), "and no stage signal is ever sent for them")
 	_check(is_equal_approx(s.service.get_cost(Vector2i(6, 6)), _road.weight()), "a road keeps its own weight")
-	_check(s.service.get_cost(Vector2i(3, 3)) == 2.0, "a tree tile keeps its weight 2.0")
+	_check(not s.service.is_walkable(Vector2i(3, 3)), "a tree tile stays solid")
 	_check(not s.service.is_walkable(Vector2i(4, 3)) and not s.service.is_walkable(Vector2i(8, 8)), "stone and building tiles stay solid")
 
 

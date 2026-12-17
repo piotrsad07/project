@@ -7,7 +7,8 @@ extends SceneTree
 
 var _failures: int = 0
 var _wood: ResourceDef = load("res://data/resources/wood.tres")
-var _cutter: BuildingDef = load("res://data/buildings/woodcutter.tres")
+## Makes wood on a timer (the real woodcutter chops trees; see test_woodcutting).
+var _cutter: BuildingDef = StateFactory.timed_producer(load("res://data/buildings/woodcutter.tres"))
 var _storehouse: BuildingDef = load("res://data/buildings/storehouse.tres")
 var _unit: UnitDef = load("res://data/units/worker.tres")
 var _terrain: TerrainCatalog = load("res://data/terrain_catalog.tres")
@@ -220,9 +221,10 @@ func _test_new_profession_needs_no_code() -> void:
 	quarry.display_name = "Quarry"
 	quarry.footprint = Vector2i(2, 2)
 	quarry.entrance_offset = Vector2i(0, 2)
-	quarry.produces = stone
-	quarry.produce_amount = 3
-	quarry.produce_interval_seconds = 6.0
+	quarry.output = stone
+	quarry.production = ProductionDef.new()
+	quarry.production.amount = 3
+	quarry.production.interval_seconds = 6.0
 	quarry.storage = {stone: 30}
 	quarry.worker_slots = 3
 	quarry.required_profession = stonecutter

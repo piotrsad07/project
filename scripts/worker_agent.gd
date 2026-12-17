@@ -1,117 +1,78 @@
 class_name WorkerAgent
-extends UnitMover
-## The visible worker: a capsule that walks the routes its Worker (in /logic) asks for,
-## with a small label above it showing its state (for debugging).
-## It keeps the Worker's `tile` up to date and tells it when a route is finished.
+extends Node3D
+## The visible worker: a capsule drawn where its Worker (in /logic) is, turning toward the way
+## it walks, with a small label above it showing its name and state (for debugging).
+## It moves nothing itself: the Worker walks in the rules (WorkerSystem.move_workers), and this
+## node copies its position every frame.
+
+## Sent when the worker has walked its whole route (after its task dealt with the arrival).
+signal finished
 
 const LABEL_HEIGHT_FACTOR := 1.3
-## Seconds to wait between two safety-net rescues, so a broken state can't repeat every frame.
-const RESCUE_COOLDOWN := 0.5
+const LOG_COLOR := Color(0.45, 0.28, 0.14)
 
 var worker: Worker
+## The capsule model (turns toward the heading; the soft body pushes it, see set_body_offset).
+var model: Node3D
+## How eagerly the model turns, in 1/seconds (see Facing). Taken from UnitDef.turn_speed.
+var turn_speed: float = 8.0
 ## How far the visible body (model and label) is pushed off the worker's real position by
 ## its soft body (see SoftSeparation and WorkersView). The real position never changes.
 var body_offset: Vector3 = Vector3.ZERO
-var _board: JobBoard
+## The direction the worker faces (from the rules), in world space.
+var heading: Vector3:
+	get:
+		return Vector3(worker.walker.heading.x, 0.0, worker.walker.heading.y)
 var _service: PathfindingService
 var _map_view: MapView
 var _label: Label3D
-var _last_route_end: Vector2i
-var _rescue_wait: float = 0.0
+## The log on the shoulder, shown while a woodcutter carries logs home.
+var _carried_log: MeshInstance3D
 
 
-func setup(worker_logic: Worker, system: WorkerSystem, service: PathfindingService, map_view: MapView) -> void:
+func setup(worker_logic: Worker, _system: WorkerSystem, service: PathfindingService, map_view: MapView) -> void:
 	worker = worker_logic
-	_board = system.board
 	_service = service
 	_map_view = map_view
-	base_speed = worker.type.move_speed * map_view.settings.tile_size
-	speed_factor = _speed_factor_at
 	turn_speed = worker.type.turn_speed
-	corner_radius = worker.type.corner_radius * map_view.settings.tile_size
-	corner_check = CornerCheck.make(map_view, service)
-	position = map_view.footprint_center(worker.tile, Vector2i.ONE)
 	_add_body()
+	_add_carried_log()
 	_add_label()
-	worker.route_changed.connect(_follow_route)
+	_sync_position()
 	worker.state_changed.connect(_update_label)
-	finished.connect(_on_finished)
+	worker.arrived.connect(func() -> void: finished.emit())
 
 
 func _process(delta: float) -> void:
-	super._process(delta)
-	worker.tile = _map_view.world_to_grid(position)
-	_rescue_wait = maxf(_rescue_wait - delta, 0.0)
-	check_stuck()
+	_sync_position()
+	_turn_model(delta)
 
 
-## Safety net: if the worker is on a solid tile, or should be moving but has speed 0,
-## put it in the middle of the nearest walkable tile and plan again (or give up its
-## job if there is no way). Does nothing in normal play.
+## Walks the worker for `delta` seconds and draws it there. In the game WorkerSystem.move_workers
+## does the walking; scene tests that step one worker by hand use this.
+func advance(delta: float) -> void:
+	worker.walk(delta)
+	_sync_position()
+	_turn_model(delta)
+
+
+## Runs the worker's stuck safety net (see Worker.check_stuck) and draws it where it ends up.
 func check_stuck() -> void:
-	if _rescue_wait > 0.0:
-		return
-	var on_solid_tile := not _service.is_walkable(worker.tile)
-	var cannot_move := is_moving() and current_speed() <= 0.0
-	if not on_solid_tile and not cannot_move:
-		return
-	var rescue_tile: Variant = _service.nearest_walkable(worker.tile)
-	if rescue_tile == null:
-		return
-	_rescue_wait = RESCUE_COOLDOWN
-	worker.tile = rescue_tile
-	position = _map_view.footprint_center(worker.tile, Vector2i.ONE)
-	follow([])
-	worker.revalidate(_board, _service)
+	worker.check_stuck(_service)
+	_sync_position()
 
 
-func _speed_factor_at(world_position: Vector3) -> float:
-	return _service.speed_factor(_map_view.world_to_grid(world_position))
+## True while the worker walks a route.
+func is_moving() -> bool:
+	return worker.is_walking()
 
 
-## Turns the worker's tile route into world positions and starts walking.
-## The first tile is the one the worker stands on. It is kept, so a worker that is
-## off-centre (re-planning mid-walk) first returns to the middle of its own tile, which
-## is known to be walkable, instead of cutting straight towards the second tile.
-## An empty route means "stop".
-func _follow_route() -> void:
-	var waypoints: Array[Vector3] = []
-	for cell in worker.route:
-		waypoints.append(_map_view.footprint_center(cell, Vector2i.ONE))
-	if not worker.route.is_empty():
-		_last_route_end = worker.route[-1]
-	follow(waypoints)
-
-
-func _on_finished() -> void:
-	worker.tile = _last_route_end
-	_face_the_door(worker.destination_building())
-	worker.on_route_finished(_board, _service)
-
-
-## On arrival the worker looks at the door it came to use. (door_direction points from the
-## building out to the entrance tile, so the worker looks the opposite way.)
-func _face_the_door(building: PlacedBuilding) -> void:
-	if building == null:
-		return
-	var door := building.door_direction()
-	face(Vector3(-door.x, 0.0, -door.y))
-
-func _add_body() -> void:
-	model = UnitModel.create(worker.type.color, _map_view.settings.tile_size)
-	add_child(model)
-
-func _add_label() -> void:
-	_label = Label3D.new()
-	_label.name = "StateLabel"
-	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_label.no_depth_test = true
-	_label.pixel_size = 0.008
-	_label.font_size = 36
-	_label.outline_size = 10
-	_label.position = Vector3(0, _map_view.settings.tile_size * LABEL_HEIGHT_FACTOR, 0)
-	add_child(_label)
-	_update_label()
+## The waypoints the worker still has to reach, in world space.
+func upcoming_waypoints() -> Array[Vector3]:
+	var result: Array[Vector3] = []
+	for point in worker.walker.upcoming_waypoints():
+		result.append(_map_view.tile_units_to_world(point))
+	return result
 
 
 ## Moves the visible body (model and label) to this offset from the real position.
@@ -131,7 +92,61 @@ func body_radius() -> float:
 	return worker.type.body_radius * _map_view.settings.tile_size
 
 
+## True while a woodcutter carries logs home (the log on its shoulder shows).
+func is_carrying_logs() -> bool:
+	return worker.carried_amount > 0 and worker.job == null
+
+
+func _sync_position() -> void:
+	position = _map_view.tile_units_to_world(worker.walker.position)
+
+
+## Turns the model toward the worker's heading a little, never snapping.
+func _turn_model(delta: float) -> void:
+	if worker.walker.heading == Vector2.ZERO:
+		return
+	model.rotation.y = Facing.turn_toward(model.rotation.y, Facing.yaw_for(heading), turn_speed, delta)
+
+
+func _add_body() -> void:
+	model = UnitModel.create(worker.type.color, _map_view.settings.tile_size)
+	add_child(model)
+
+
+func _add_label() -> void:
+	_label = Label3D.new()
+	_label.name = "StateLabel"
+	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_label.no_depth_test = true
+	_label.pixel_size = 0.008
+	_label.font_size = 36
+	_label.outline_size = 10
+	_label.position = Vector3(0, _map_view.settings.tile_size * LABEL_HEIGHT_FACTOR, 0)
+	add_child(_label)
+	_update_label()
+
+
 ## Shows the name and state above the worker, and hides it while it works inside a building.
 func _update_label() -> void:
 	_label.text = "%s\n%s" % [worker.display_name, worker.state_text()]
 	visible = not worker.is_at_work()
+	_carried_log.visible = is_carrying_logs()
+
+
+## A brown log lying across the right shoulder, part of the model so it turns and sways with it.
+func _add_carried_log() -> void:
+	var t := _map_view.settings.tile_size
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = t * 0.07
+	mesh.bottom_radius = t * 0.07
+	mesh.height = t * 0.6
+	var material := StandardMaterial3D.new()
+	material.albedo_color = LOG_COLOR
+	mesh.material = material
+	_carried_log = MeshInstance3D.new()
+	_carried_log.name = "CarriedLog"
+	_carried_log.mesh = mesh
+	_carried_log.position = Vector3(t * 0.2, t * 0.75, 0)
+	_carried_log.rotation = Vector3(PI / 2.0, 0, 0)   # lying along the walking direction
+	_carried_log.visible = false
+	model.add_child(_carried_log)

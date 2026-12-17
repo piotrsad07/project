@@ -8,12 +8,16 @@ extends Node3D
 const GHOST_ALPHA := 0.35
 ## Height of the progress bar above the top of the building.
 const BAR_GAP := 0.4
+## Height of the status text (e.g. "No trees") above the top of the building.
+const STATUS_GAP := 0.7
 
 var _map_view: MapView
 ## The model drawn for each building, so it can be removed again.
 var _models: Dictionary[PlacedBuilding, Node3D] = {}
 ## The progress bar of each construction site.
 var _bars: Dictionary[PlacedBuilding, ConstructionProgressBar] = {}
+## The status text above buildings that have one (see PlacedBuilding.status).
+var _status_labels: Dictionary[PlacedBuilding, Label3D] = {}
 
 
 ## Starts listening to the game state for new buildings.
@@ -40,6 +44,8 @@ func _process(_delta: float) -> void:
 	for site in _bars:
 		if site.construction != null:
 			_bars[site].show_site(site.construction)
+	for building in _models:
+		_show_status(building)
 
 
 func _on_building_placed(building: PlacedBuilding) -> void:
@@ -73,6 +79,9 @@ func _on_building_removed(building: PlacedBuilding) -> void:
 	if _models.has(building):
 		_models[building].queue_free()
 		_models.erase(building)
+	if _status_labels.has(building):
+		_status_labels[building].queue_free()
+		_status_labels.erase(building)
 	if _bars.has(building):
 		_bars[building].queue_free()
 		_bars.erase(building)
@@ -83,3 +92,38 @@ static func _ghost_material(color: Color) -> StandardMaterial3D:
 	material.albedo_color = Color(color.r, color.g, color.b, GHOST_ALPHA)
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	return material
+
+
+## The status text shown above a building, "" if none. Used by tests.
+func status_text_of(building: PlacedBuilding) -> String:
+	var label: Label3D = _status_labels.get(building)
+	return label.text if label != null and label.visible else ""
+
+
+## Shows the building's status (e.g. "No trees") above it, or hides it when there is none.
+func _show_status(building: PlacedBuilding) -> void:
+	var label: Label3D = _status_labels.get(building)
+	if building.status == "":
+		if label != null:
+			label.visible = false
+		return
+	if label == null:
+		label = _make_status_label(building)
+	label.text = building.status
+	label.visible = true
+
+
+func _make_status_label(building: PlacedBuilding) -> Label3D:
+	var label := Label3D.new()
+	label.name = "Status_%d_%d" % [building.grid_position.x, building.grid_position.y]
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.no_depth_test = true
+	label.pixel_size = 0.01
+	label.font_size = 40
+	label.outline_size = 12
+	label.modulate = Color(1.0, 0.85, 0.3)
+	label.position = _map_view.footprint_center(building.grid_position, building.size()) \
+		+ Vector3(0, building.type.height + STATUS_GAP, 0)
+	add_child(label)
+	_status_labels[building] = label
+	return label

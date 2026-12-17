@@ -1,0 +1,20 @@
+class_name WorkBehaviour
+extends Resource
+## What workers assigned to a building do when they are inside and free: the one step that
+## picks their next task (a WorkerTask). Set on BuildingDef.work; a building without one just
+## keeps its workers inside (they produce there if it has a `production`).
+## Behaviours are stateless: everything a worker is doing lives in its task, so one behaviour
+## file can be shared by every building of a type. To add a new kind of gatherer (quarry,
+## fisher): a WorkBehaviour script, its .tres in data/work/, and the tasks it hands out.
+## WorkplaceSystem asks it every half second.
+
+
+## The task a worker inside `worker.workplace` should start now, or null to stay inside.
+## `context` gives the services a behaviour may need (map, pathfinding, trees).
+func next_task(_worker: Worker, _context: WorkplaceSystem) -> WorkerTask:
+	return null
+
+
+## Called when nobody is assigned to the building, so it can clear any warning it showed.
+func on_unattended(building: PlacedBuilding) -> void:
+	building.set_status("")

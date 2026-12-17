@@ -52,7 +52,7 @@ func _initialize() -> void:
 
 	# Real workers wear a path.
 	state.add_building(load("res://data/buildings/house.tres"), spot)
-	var cutter := state.add_building(load("res://data/buildings/woodcutter.tres"), spot + Vector2i(4, 0))
+	var cutter := state.add_building(StateFactory.timed_producer(load("res://data/buildings/woodcutter.tres")), spot + Vector2i(4, 0))
 	state.add_building(load("res://data/buildings/storehouse.tres"), spot + Vector2i(8, 0))
 	var agent: WorkerAgent = (main.get_node("WorkersView") as WorkersView).agents[0]
 	agent.set_process(false)

@@ -8,7 +8,8 @@ extends SceneTree
 var _failures: int = 0
 var _wood: ResourceDef = load("res://data/resources/wood.tres")
 var _house: BuildingDef = load("res://data/buildings/house.tres")
-var _cutter: BuildingDef = load("res://data/buildings/woodcutter.tres")
+## Makes wood on a timer (the real woodcutter chops trees; see test_woodcutting).
+var _cutter: BuildingDef = StateFactory.timed_producer(load("res://data/buildings/woodcutter.tres"))
 var _storehouse: BuildingDef = load("res://data/buildings/storehouse.tres")
 var _terrain: TerrainCatalog = load("res://data/terrain_catalog.tres")
 

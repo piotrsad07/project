@@ -2,7 +2,7 @@ class_name PathfindingService
 extends RefCounted
 ## Finds the cheapest walking route between two tiles.
 ## Wraps Godot's AStarGrid2D. Every tile has a weight (its movement cost):
-## roads are cheap, grass is dearer, trees are slow, and buildings, stone
+## roads are cheap, grass is dearer, and buildings (except walk-over ones like log piles), trees, stone
 ## and water are solid. Moves go in eight directions. It listens to the game state, so a new road or
 ## building changes the routes straight away.
 
@@ -30,6 +30,7 @@ func _init(state: GameState, terrain_catalog: TerrainCatalog) -> void:
 	state.building_placed.connect(_on_building_placed)
 	state.road_placed.connect(_on_road_placed)
 	state.building_removed.connect(_on_building_removed)
+	state.tile_changed.connect(_refresh_tile)
 
 
 ## The cheapest route from `from` to `to`, including both ends, as a list of tiles.
@@ -169,7 +170,8 @@ func _on_road_placed(cell: Vector2i, _road: RoadDef) -> void:
 
 ## Works out the weight and solidity of one tile from the current game state.
 func _refresh_tile(cell: Vector2i) -> void:
-	if _state.building_at(cell) != null:
+	var building := _state.building_at(cell)
+	if building != null and building.type.solid:
 		_grid.set_point_solid(cell, true)
 		return
 	var road := _state.road_at(cell)
@@ -219,3 +221,33 @@ func wear_speed(cell: Vector2i) -> float:
 ## True for a grass tile with no building or road on it.
 func _is_open_grass(cell: Vector2i) -> bool:
 	return _state.is_tile_buildable(cell)
+
+
+## The cheapest route from a tile to one of the four tiles beside `cell` (for working at
+## something solid, like chopping a tree). Ends on that tile; [from] if already standing on
+## one. Empty if none of them can be reached.
+func find_path_next_to(from: Vector2i, cell: Vector2i) -> Array[Vector2i]:
+	var best: Array[Vector2i] = []
+	var best_cost := INF
+	for offset in [Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 0), Vector2i(-1, 0)]:
+		var stand: Vector2i = cell + offset
+		if stand == from and is_walkable(from):
+			return [from]
+		var path := find_path(from, stand)
+		if path.is_empty():
+			continue
+		var cost := path_cost(path)
+		if cost < best_cost:
+			best_cost = cost
+			best = path
+	return best
+
+
+## The lowest weight any tile can have (no route step is cheaper than this per tile).
+func min_weight() -> float:
+	return _grid.min_weight
+
+
+## The terrain rules this service reads (e.g. which tiles hold trees).
+func terrain_catalog() -> TerrainCatalog:
+	return _terrain

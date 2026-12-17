@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="ChopTreesWork" format=3]
+
+[ext_resource type="Script" path="res://data/chop_trees_work.gd" id="1_work"]
+
+[resource]
+script = ExtResource("1_work")
+no_trees_status = "No trees"

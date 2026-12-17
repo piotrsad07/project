@@ -8,6 +8,8 @@ extends RefCounted
 ## Sent when a house has spawned a worker.
 signal worker_spawned(worker: Worker)
 
+## Gives workers inside their workplace work from its BuildingDef.work behaviour; its `trees` knows the trees.
+var workplaces: WorkplaceSystem
 ## Where footsteps are counted (optional). Set it after creating both systems.
 var wear: PathWearSystem = null
 
@@ -15,6 +17,8 @@ var wear: PathWearSystem = null
 const PLAN_INTERVAL := 1.0
 ## Seconds between idle workers looking for a job.
 const CLAIM_INTERVAL := 0.5
+## Seconds to wait between two stuck-rescues of the same worker, so a broken state can't repeat every frame.
+const RESCUE_COOLDOWN := 0.5
 
 ## Goods per haul job. Workers that can't carry this much won't claim it.
 var job_size: int = 10
@@ -39,6 +43,7 @@ func _init(state: GameState, service: PathfindingService) -> void:
 	state.construction_finished.connect(_on_construction_finished)
 	state.worker_assignment_changed.connect(_on_worker_assignment_changed)
 	state.unit_tile_check = _has_worker_at
+	workplaces = WorkplaceSystem.new(state, service)
 	for building in state.buildings:
 		_spawn_workers_for(building)
 
@@ -47,6 +52,9 @@ func _init(state: GameState, service: PathfindingService) -> void:
 func tick(delta: float) -> void:
 	_produce(delta)
 	_build(delta)
+	for worker in workers:
+		worker.tick_task(delta)
+	workplaces.tick(delta, workers)
 	_plan_timer += delta
 	if _plan_timer >= PLAN_INTERVAL:
 		_plan_timer = 0.0
@@ -63,6 +71,17 @@ func tick(delta: float) -> void:
 				worker.try_claim(board, _service)
 
 
+## Walks every worker along its route for `delta` seconds (arrivals are handled here, in the
+## rules, not by whatever draws the workers), with the stuck safety net. Main calls this every
+## frame after tick(); tests call it to walk workers for real.
+func move_workers(delta: float) -> void:
+	for worker in workers:
+		worker.walk(delta)
+		worker.rescue_wait = maxf(worker.rescue_wait - delta, 0.0)
+		if worker.rescue_wait <= 0.0 and worker.check_stuck(_service):
+			worker.rescue_wait = RESCUE_COOLDOWN
+
+
 ## Posts haul jobs: a full load for every `job_size` of goods a producing building has waiting,
 ## and loads (the last one possibly smaller) for everything inside a pile on the ground.
 ## The goods go to the warehouse that is cheapest to WALK to (not just nearest on the map),
@@ -72,10 +91,12 @@ func plan_jobs() -> void:
 	for source in _state.buildings:
 		if source.is_under_construction():
 			_plan_site(source)
+		elif source.is_owned_pile():
+			continue   # a woodcutter's log pile: only its woodcutter takes from it
 		elif source.type.is_pile:
 			_post_pile_hauls(source)
-		elif source.type.produces != null:
-			_post_hauls(source, source.type.produces)
+		elif source.type.output != null:
+			_post_hauls(source, source.type.output)
 
 
 ## A construction site: haul jobs for each missing material (from the warehouses and piles
@@ -103,7 +124,7 @@ func _plan_site(site: PlacedBuilding) -> void:
 func _sources_by_walking_cost(site: PlacedBuilding, resource: ResourceDef) -> Array[PlacedBuilding]:
 	var ranked: Array[Array] = []
 	for candidate in _state.buildings:
-		if not candidate.type.is_pile and not candidate.is_warehouse():
+		if candidate.is_owned_pile() or (not candidate.type.is_pile and not candidate.is_warehouse()):
 			continue
 		if board.unrequested_goods(candidate, resource) <= 0:
 			continue
@@ -135,7 +156,7 @@ func _build(delta: float) -> void:
 func plan_pile_jobs() -> void:
 	board.prune_stale_requests()
 	for source in _state.buildings:
-		if source.type.is_pile:
+		if source.type.is_pile and not source.is_owned_pile():
 			_post_pile_hauls(source)
 
 
@@ -148,7 +169,7 @@ func _post_pile_hauls(pile: PlacedBuilding) -> void:
 ## there (a worker may still be on the way with the last load).
 func _remove_finished_piles() -> void:
 	for building in _state.buildings.duplicate():
-		if building.type.is_pile and building.storage.is_empty() and not _has_job_at(building):
+		if building.type.is_pile and not building.is_owned_pile() and building.storage.is_empty() and not _has_job_at(building):
 			_state.remove_building(building)
 
 
@@ -198,6 +219,7 @@ func spawn_worker_at(type: UnitDef, cell: Vector2i) -> Worker:
 
 func _add_worker(worker: Worker) -> Worker:
 	worker.display_name = names.next(worker.type.name_list, worker.type.display_name)
+	worker.use_service(_service)
 	workers.append(worker)
 	worker.tile_entered.connect(_on_worker_tile_entered)
 	worker_spawned.emit(worker)
@@ -231,12 +253,14 @@ func nearest_free_worker(building: PlacedBuilding) -> Worker:
 	return best
 
 
-## Producers make goods every `produce_interval_seconds`. A building with worker slots only
-## produces while assigned workers are inside, and N workers make it N times as fast.
+## Buildings with a `production` make `amount` of their `output` every `interval_seconds`.
+## A building with worker slots only produces while assigned workers are inside, and N workers
+## make it N times as fast.
 func _produce(delta: float) -> void:
 	for building in _state.buildings:
 		var def := building.type
-		if building.is_under_construction() or def.produces == null or def.produce_interval_seconds <= 0.0:
+		var production := def.production
+		if building.is_under_construction() or def.output == null or production == null or production.interval_seconds <= 0.0:
 			continue
 		var speed := 1
 		if def.worker_slots > 0:
@@ -244,12 +268,12 @@ func _produce(delta: float) -> void:
 			if speed == 0:
 				continue   # nobody inside: the timer waits
 		var timer: float = _production_timers.get(building, 0.0) + delta * speed
-		while timer >= def.produce_interval_seconds:
-			timer -= def.produce_interval_seconds
-			building.storage.add_produced(def.produces, def.produce_amount)
+		while timer >= production.interval_seconds:
+			timer -= production.interval_seconds
+			building.storage.add_produced(def.output, production.amount)
 		# If the store is full, don't save up time for a burst later.
-		if building.storage.free_space(def.produces) == 0:
-			timer = minf(timer, def.produce_interval_seconds)
+		if building.storage.free_space(def.output) == 0:
+			timer = minf(timer, production.interval_seconds)
 		_production_timers[building] = timer
 
 

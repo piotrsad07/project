@@ -46,7 +46,7 @@ func _test_tile_weights() -> void:
 	var grass_weight := service.get_cost(Vector2i(0, 5))
 	var tree_weight := service.get_cost(Vector2i(1, 0))
 	_check(is_equal_approx(grass_weight, 1.0), "grass weight is 1.0")
-	_check(is_equal_approx(tree_weight, 2.0), "tree weight is 2.0 (speed 0.5)")
+	_check(tree_weight == 0.0 and not service.is_walkable(Vector2i(1, 0)), "trees are solid (cost 0)")
 	_check(not service.is_walkable(Vector2i(2, 0)) and service.get_cost(Vector2i(2, 0)) == 0.0, "stone is solid")
 	_check(not service.is_walkable(Vector2i(3, 0)), "water is solid")
 	state.execute(PlaceRoadCommand.new(_road, Vector2i(0, 5)))
@@ -164,7 +164,7 @@ func _test_speed_factor() -> void:
 	state.execute(PlaceRoadCommand.new(_road, Vector2i(0, 5)))
 	_check(is_equal_approx(service.speed_factor(Vector2i(1, 5)), 1.0), "speed factor on grass is 1.0")
 	_check(is_equal_approx(service.speed_factor(Vector2i(0, 5)), 1.12), "speed factor on a road is 1.12")
-	_check(is_equal_approx(service.speed_factor(Vector2i(1, 0)), 0.5), "speed factor in trees is 0.5")
+	_check(service.speed_factor(Vector2i(1, 0)) == 0.0, "speed factor in trees is 0 (solid)")
 	_check(service.speed_factor(Vector2i(2, 0)) == 0.0 and service.speed_factor(Vector2i(-1, 0)) == 0.0, "no speed on solid tiles or off the map")
 	_check(is_equal_approx(service.speed_factor(Vector2i(0, 5)) * service.get_cost(Vector2i(0, 5)), 1.0), "weight is always 1 / speed factor")
 

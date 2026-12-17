@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TreeDef" format=3]
+
+[ext_resource type="Script" path="res://data/tree_def.gd" id="1_def"]
+[ext_resource type="Resource" path="res://data/resources/wood.tres" id="2_wood"]
+[ext_resource type="Resource" path="res://data/buildings/log_pile.tres" id="3_pile"]
+
+[resource]
+script = ExtResource("1_def")
+display_name = "Tree"
+yields = ExtResource("2_wood")
+wood_amount = 15
+chop_time_seconds = 6.0
+stump_tile = 4
+pile_type = ExtResource("3_pile")

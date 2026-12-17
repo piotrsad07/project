@@ -28,6 +28,8 @@ var game_state: GameState
 var pathfinding: PathfindingService
 var worker_system: WorkerSystem
 var path_wear: PathWearSystem
+## Click-to-select for placed buildings (shows a woodcutter's work radius).
+var building_selector: BuildingSelector
 
 @onready var _map_view: MapView = $MapView
 @onready var _camera_rig: CameraController = $CameraRig
@@ -50,6 +52,7 @@ func _ready() -> void:
 	_camera_rig.set_map_bounds(_map_view.get_world_bounds())
 	game_state = GameState.new(_map_view.map)
 	game_state.rules = game_rules
+	_map_view.watch(game_state)
 	_buildings_view.setup(game_state, _map_view)
 	_placer.setup(game_state, _map_view, _camera_rig)
 	_resource_bar.setup(game_state.stockpile, resource_catalog)
@@ -73,6 +76,7 @@ func _ready() -> void:
 	_jobs_panel.setup(game_state, worker_system, profession_catalog)
 	_placer.placement_problem.connect(_message_label.show_message)
 	_road_placer.placement_problem.connect(_message_label.show_message)
+	_add_building_selector()
 	_place_starting_pile()
 
 
@@ -152,21 +156,40 @@ func _each_resource(amount: int) -> Dictionary[ResourceDef, int]:
 func _on_building_selected(type: BuildingDef) -> void:
 	_road_placer.cancel()
 	_demolish_tool.cancel()
+	building_selector.deselect()
 	_placer.start_placing(type)
 
 
 func _on_road_selected(road: RoadDef) -> void:
 	_placer.cancel()
 	_demolish_tool.cancel()
+	building_selector.deselect()
 	_road_placer.start_placing(road)
 
 
 func _on_demolish_selected() -> void:
 	_placer.cancel()
 	_road_placer.cancel()
+	building_selector.deselect()
 	_demolish_tool.start()
 
 
 func _process(delta: float) -> void:
 	worker_system.tick(delta)
+	worker_system.move_workers(delta)
 	path_wear.tick(delta)
+
+
+## Made here rather than in the scene: added last, it gets clicks first, so it steps aside
+## while another tool uses the mouse (see _is_mouse_tool_active).
+func _add_building_selector() -> void:
+	building_selector = BuildingSelector.new()
+	building_selector.name = "BuildingSelector"
+	add_child(building_selector)
+	building_selector.setup(game_state, _map_view, _camera_rig, _is_mouse_tool_active)
+
+
+## True while placing a building or road, demolishing, or using the debug path tool.
+func _is_mouse_tool_active() -> bool:
+	return _placer.is_placing() or _road_placer.is_placing() or _demolish_tool.is_active() \
+		or _debug_path.is_active()

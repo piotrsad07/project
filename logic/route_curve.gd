@@ -1,4 +1,4 @@
-class_name CornerCurve
+class_name RouteCurve
 extends RefCounted
 ## A smooth curve that cuts a corner: from `start` (before the corner) to `end` (after it),
 ## bending toward `control` (the corner itself). It is a quadratic Bezier curve, which always
@@ -8,16 +8,16 @@ extends RefCounted
 ## How many pieces the curve is cut into to measure distances along it.
 const SAMPLES := 64
 
-var start: Vector3
-var control: Vector3
-var end: Vector3
+var start: Vector2
+var control: Vector2
+var end: Vector2
 ## Total length of the curve.
 var length: float = 0.0
 ## Distance along the curve at each sample point (SAMPLES + 1 values).
 var _distances: PackedFloat32Array = PackedFloat32Array()
 
 
-func _init(curve_start: Vector3, corner: Vector3, curve_end: Vector3) -> void:
+func _init(curve_start: Vector2, corner: Vector2, curve_end: Vector2) -> void:
 	start = curve_start
 	control = corner
 	end = curve_end
@@ -31,18 +31,18 @@ func _init(curve_start: Vector3, corner: Vector3, curve_end: Vector3) -> void:
 
 
 ## The position after walking `distance` along the curve (0 = start, length = end).
-func point_at(distance: float) -> Vector3:
+func point_at(distance: float) -> Vector2:
 	return _point_at_t(_t_at(distance))
 
 
 ## The direction of travel (a unit vector) after walking `distance` along the curve.
-func direction_at(distance: float) -> Vector3:
+func direction_at(distance: float) -> Vector2:
 	var t := _t_at(distance)
 	var slope := 2.0 * (1.0 - t) * (control - start) + 2.0 * t * (end - control)
 	return slope.normalized()
 
 
-func _point_at_t(t: float) -> Vector3:
+func _point_at_t(t: float) -> Vector2:
 	var inverse := 1.0 - t
 	return inverse * inverse * start + 2.0 * inverse * t * control + t * t * end
 

@@ -6,7 +6,8 @@
 [ext_resource type="Resource" path="res://data/terrain/trees.tres" id="4_trees"]
 [ext_resource type="Resource" path="res://data/terrain/stone.tres" id="5_stone"]
 [ext_resource type="Resource" path="res://data/terrain/water.tres" id="6_water"]
+[ext_resource type="Resource" path="res://data/terrain/stump.tres" id="7_stump"]
 
 [resource]
 script = ExtResource("2_catalog")
-terrains = Array[ExtResource("1_def")]([ExtResource("3_grass"), ExtResource("4_trees"), ExtResource("5_stone"), ExtResource("6_water")])
+terrains = Array[ExtResource("1_def")]([ExtResource("3_grass"), ExtResource("4_trees"), ExtResource("5_stone"), ExtResource("6_water"), ExtResource("7_stump")])

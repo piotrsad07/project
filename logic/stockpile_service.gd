@@ -6,7 +6,7 @@ extends RefCounted
 ## the warehouses' own storage, so a delivery by a worker changes the total at once.
 ##
 ## Not counted: goods waiting in producers (woodcutters and so on), goods already promised
-## to a pickup job, and goods a worker is carrying.
+## to a pickup job, goods a worker is carrying, and a woodcutter's own log pile (until it lets go).
 ## Building costs are paid from here, piles first (they are only temporary storage), then
 ## warehouses. Refunds and added goods only go into warehouses. All checks are all or nothing.
 ## A "cost" or "amounts" is a Dictionary like {wood_def: 30, stone_def: 10}.
@@ -17,7 +17,7 @@ extends RefCounted
 signal changed
 
 var _warehouses: Array[PlacedBuilding] = []
-## Piles of goods left on the ground by demolished warehouses.
+## Piles of goods on the ground (demolished warehouses, the starting pile, log piles).
 var _piles: Array[PlacedBuilding] = []
 ## Unfinished construction sites. Their missing materials are reserved (see total()).
 var _sites: Array[PlacedBuilding] = []
@@ -35,6 +35,7 @@ func on_building_placed(building: PlacedBuilding) -> void:
 		_warehouses.append(building)
 	elif building.type.is_pile:
 		_piles.append(building)
+		building.owner_changed.connect(_on_storage_changed)
 	else:
 		return
 	building.storage.changed.connect(_on_storage_changed)
@@ -49,6 +50,8 @@ func on_building_removed(building: PlacedBuilding) -> void:
 	_piles.erase(building)
 	_sites.erase(building)
 	building.storage.changed.disconnect(_on_storage_changed)
+	if building.owner_changed.is_connected(_on_storage_changed):
+		building.owner_changed.disconnect(_on_storage_changed)
 	_announce()
 
 
@@ -64,9 +67,10 @@ func on_construction_finished(building: PlacedBuilding, site: ConstructionSite) 
 	_end()
 
 
-## Piles and warehouses, in the order goods are taken from them: piles first.
+## Piles and warehouses, in the order goods are taken from them: piles first. A log pile
+## that still belongs to its woodcutter is left out.
 func _sources() -> Array[PlacedBuilding]:
-	return _piles + _warehouses
+	return _piles.filter(func(pile: PlacedBuilding) -> bool: return not pile.is_owned_pile()) + _warehouses
 
 
 ## The piles on the ground, oldest first.

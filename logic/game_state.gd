@@ -14,6 +14,8 @@ signal building_removed(building: PlacedBuilding)
 signal construction_finished(building: PlacedBuilding, site: ConstructionSite)
 ## Sent when a worker gets a workplace (`building`) or loses it (`building` is null).
 signal worker_assignment_changed(worker: Worker, building: PlacedBuilding)
+## Sent after a map tile changed kind during play (a tree was chopped into a stump).
+signal tile_changed(cell: Vector2i)
 
 var map: MapData
 ## The player's resources: what their warehouses hold (see StockpileService).
@@ -124,10 +126,21 @@ func finish_construction(building: PlacedBuilding) -> void:
 	construction_finished.emit(building, site)
 
 
+## Changes what a map tile is (e.g. a chopped tree becomes a stump) and sends `tile_changed`,
+## so pathfinding and the map view update. Without checks.
+func set_tile(cell: Vector2i, tile: MapData.Tile) -> void:
+	if map.get_tile(cell.x, cell.y) == tile:
+		return
+	map.set_tile(cell.x, cell.y, tile)
+	tile_changed.emit(cell)
+
+
 ## Puts a pile of goods on the ground (see GameRulesDef.pile_type): a building whose storage
 ## holds exactly these goods. Without checks. Goods can only be taken out of it.
-func add_pile(type: BuildingDef, grid_position: Vector2i, rotation_degrees: int, goods: Dictionary[ResourceDef, int]) -> PlacedBuilding:
+## With an `owner`, only that worker takes from it until it lets go (a woodcutter's log pile).
+func add_pile(type: BuildingDef, grid_position: Vector2i, rotation_degrees: int, goods: Dictionary[ResourceDef, int], owner: Worker = null) -> PlacedBuilding:
 	var pile := PlacedBuilding.new(type, grid_position, rotation_degrees)
+	pile.owner_worker = owner
 	pile.storage = BuildingStorage.new(goods)
 	for resource in goods:
 		pile.storage.deposit(resource, goods[resource])

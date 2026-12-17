@@ -186,11 +186,11 @@ func _test_entrance_blocked_by_terrain() -> void:
 	_check(not service.is_entrance_open(building) and service.find_path_to_building(Vector2i(2, 2), building).is_empty(), "an entrance on stone is unreachable")
 	_check(state.can_place(_store, Vector2i(10, 10)) == false, "(the building itself stands there)")
 	var map2 := MapData.new(24, 24)
-	map2.set_tile(10, 12, MapData.Tile.TREE)    # trees are slow but walkable
+	map2.set_tile(10, 12, MapData.Tile.TREE)    # trees are solid (woodcutters chop them)
 	var state2 := GameState.new(map2)
 	var service2 := PathfindingService.new(state2, _terrain)
 	var building2 := state2.add_building(_store, Vector2i(10, 10))
-	_check(service2.is_entrance_open(building2) and not service2.find_path_to_building(Vector2i(2, 2), building2).is_empty(), "an entrance in trees is reachable (just slow)")
+	_check(not service2.is_entrance_open(building2) and service2.find_path_to_building(Vector2i(2, 2), building2).is_empty(), "an entrance in trees is unreachable (trees are solid)")
 
 
 func _test_workers_spawn_on_the_entrance() -> void:

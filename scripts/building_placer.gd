@@ -22,6 +22,8 @@ var _preview: BuildingModel
 var _preview_material: StandardMaterial3D
 ## Remembers if we already told the player they can't afford it, to avoid repeating.
 var _warned_cost: bool = false
+## Tints the work radius while placing a building that has one (woodcutter).
+var _radius: WorkRadiusView
 
 
 func setup(state: GameState, map_view: MapView, camera_rig: CameraController) -> void:
@@ -31,6 +33,10 @@ func setup(state: GameState, map_view: MapView, camera_rig: CameraController) ->
 	_preview_material = StandardMaterial3D.new()
 	_preview_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_preview_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_radius = WorkRadiusView.new()
+	_radius.name = "PreviewWorkRadius"
+	add_child(_radius)
+	_radius.setup(map_view)
 
 
 ## Starts placement mode for a building type (called by the build panel).
@@ -105,6 +111,7 @@ func _update_preview() -> void:
 	var hit: Variant = _camera_rig.ground_point_at(get_viewport().get_mouse_position())
 	if hit == null:
 		_preview.visible = false
+		_radius.hide_area()
 		return
 	var size := Footprint.rotated_size(_type.footprint, _rotation)
 	var mouse_cell := _map_view.world_to_grid(hit as Vector3)
@@ -121,6 +128,7 @@ func _update_preview() -> void:
 	var valid := affordable and _state.can_place(_type, _grid_position, _rotation)
 	_preview_material.albedo_color = VALID_COLOR if valid else BLOCKED_COLOR
 	_preview.visible = true
+	_radius.show_area(_type, _grid_position, _rotation)
 
 
 ## E.g. "Not enough resources: need 30 more wood, 10 more stone".
@@ -133,6 +141,8 @@ func _missing_text() -> String:
 
 
 func _remove_preview() -> void:
+	if _radius != null:
+		_radius.hide_area()
 	if _preview != null:
 		_preview.queue_free()
 		_preview = null

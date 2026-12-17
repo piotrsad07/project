@@ -125,7 +125,7 @@ func _test_snap_when_speed_is_zero() -> void:
 	_check(scene.agent.is_moving(), "the worker is walking")
 	var centre_before := scene.map_view.footprint_center(worker.tile, Vector2i.ONE)
 	_check(not scene.agent.position.is_equal_approx(centre_before), "it is off-centre before the safety net runs")
-	scene.agent.speed_factor = func(_at: Vector3) -> float: return 0.0
+	worker.walker.speed_factor = func(_at: Vector2) -> float: return 0.0
 	scene.agent.check_stuck()
 	var centre := scene.map_view.footprint_center(worker.tile, Vector2i.ONE)
 	_check(scene.agent.position.is_equal_approx(centre), "it was snapped to its tile centre")

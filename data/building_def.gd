@@ -3,6 +3,9 @@ extends Resource
 ## Describes one kind of building. Make a new .tres file to add a building.
 ## Costs, produced and stored amounts are lists of "resource -> amount".
 
+## Which placeholder model BuildingModel draws.
+enum ModelShape { BOX, LOGS }
+
 ## Short unique name used in code and saves, e.g. "house".
 @export var id: StringName = &""
 ## Name shown to the player.
@@ -17,6 +20,10 @@ extends Resource
 @export var height: float = 1.5
 ## Colour of the placeholder box.
 @export var color: Color = Color(0.8, 0.7, 0.5)
+## Shape of the placeholder model: a box, or logs lying on the ground (log piles).
+@export var model_shape: ModelShape = ModelShape.BOX
+## False for things units can walk over (a log pile on a stump). Buildings are solid.
+@export var solid: bool = true
 
 @export_group("Cost")
 ## What it costs to build, e.g. wood -> 30.
@@ -25,20 +32,23 @@ extends Resource
 @export var build_time_seconds: float = 0.0
 
 @export_group("Production")
-## Resource this building makes (leave empty if it makes nothing). A building with worker slots
-## only produces while an assigned worker is inside; each worker inside speeds it up (2 workers
-## = twice as fast).
-@export var produces: ResourceDef
-## How much it makes each cycle.
-@export var produce_amount: int = 0
-## Seconds per cycle (with one worker inside).
-@export var produce_interval_seconds: float = 0.0
+## The resource this building gives out (leave empty if none): what it has of it is hauled to
+## warehouses. It may be made on a timer (`production`) or brought in by its workers (trees).
+@export var output: ResourceDef
+## Makes `output` on a timer (leave empty if it doesn't, e.g. the woodcutter, whose workers
+## chop trees instead).
+@export var production: ProductionDef
 
 @export_group("Workers")
 ## How many workers can be assigned to work here (0 = nobody works here).
 @export_range(0, 10) var worker_slots: int = 0
 ## The profession a worker takes on while assigned here (e.g. woodcutter).
 @export var required_profession: ProfessionDef
+## What its assigned workers do when they are inside and free (e.g. data/work/chop_trees.tres:
+## leave to chop trees). Empty = they stay inside (and produce, if it has a `production`).
+@export var work: WorkBehaviour
+## How far from the building (tiles, from the middle of its footprint) its workers look for trees.
+@export_range(0, 50) var work_radius: int = 0
 
 @export_group("Storage")
 ## How much of each resource this building can store.
@@ -74,3 +84,8 @@ func door_cell() -> Vector2i:
 ## (0, 1) = south, (0, -1) = north, (1, 0) = east, (-1, 0) = west.
 func door_direction() -> Vector2i:
 	return entrance_offset - door_cell()
+
+
+## True if the building has room for its own output (needed to make or bring it in).
+func can_hold_output() -> bool:
+	return output == null or storage.get(output, 0) > 0

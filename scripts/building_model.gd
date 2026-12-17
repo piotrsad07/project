@@ -14,6 +14,9 @@ static func create(type: BuildingDef, tile_size: float, body_material: StandardM
 	var model := BuildingModel.new()
 	var size := Vector3(type.footprint.x * tile_size - GAP, type.height, type.footprint.y * tile_size - GAP)
 	var material := body_material if body_material != null else _solid(type.color)
+	if type.model_shape == BuildingDef.ModelShape.LOGS:
+		_add_logs(model, size, material)
+		return model
 	model.add_child(_box(size, Vector3(0, size.y / 2.0, 0), material))
 	var front_color := FRONT_COLOR
 	if body_material != null:
@@ -45,6 +48,24 @@ static func _door(type: BuildingDef, body_size: Vector3, tile_size: float, mater
 	else:
 		place.x = direction.x * (body_size.x / 2.0 + 0.05)
 	return _box(strip, place, material)
+
+
+## A log pile: two logs lying side by side and one on top, along the X axis.
+static func _add_logs(model: BuildingModel, size: Vector3, material: StandardMaterial3D) -> void:
+	var radius := size.y / 2.0
+	var places := [Vector3(0, radius, -radius), Vector3(0, radius, radius), Vector3(0, radius * 2.7, 0)]
+	for i in places.size():
+		var log_mesh := CylinderMesh.new()
+		log_mesh.top_radius = radius
+		log_mesh.bottom_radius = radius
+		log_mesh.height = size.x
+		log_mesh.material = material
+		var log_instance := MeshInstance3D.new()
+		log_instance.name = "Log%d" % i
+		log_instance.mesh = log_mesh
+		log_instance.position = places[i]
+		log_instance.rotation = Vector3(0, 0, PI / 2.0)   # lying down
+		model.add_child(log_instance)
 
 
 static func _box(size: Vector3, local_position: Vector3, material: StandardMaterial3D) -> MeshInstance3D:
