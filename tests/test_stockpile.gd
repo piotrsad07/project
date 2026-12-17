@@ -157,7 +157,7 @@ func _test_commands_use_the_stockpile() -> void:
 	var store := state.add_building(_store, Vector2i(2, 2))
 	store.storage.add_produced(_wood, 100)
 	_check(state.execute(PlaceBuildingCommand.new(_house, Vector2i(10, 5))), "a house can be built from warehouse goods")
-	_check(store.storage.get_amount(_wood) == 70 and state.stockpile.total(_wood) == 70, "its 30 wood came out of the warehouse")
+	_check(store.storage.get_amount(_wood) == 100 and state.stockpile.total(_wood) == 70, "its 30 wood are reserved for the site, not taken out of the warehouse yet")
 	_check(state.can_afford(_house), "(GameState.can_afford reads the stockpile)")
 	store.storage.take_reserved(_wood, 0)
 	var poor := _state()
@@ -359,7 +359,7 @@ func _test_last_warehouse_gone_pile_pays_for_a_new_one() -> void:
 	_check(state.stockpile.warehouses().is_empty() and state.stockpile.total(_wood) == 140, "no warehouse, but the pile holds 140 wood (100 + 40 refund)")
 	_check(state.can_afford(_store), "so a new storehouse (80 wood, 40 stone) can be afforded")
 	_check(state.execute(PlaceBuildingCommand.new(_store, Vector2i(2, 2))), "and built")
-	_check(command.pile.storage.get_amount(_wood) == 60 and command.pile.storage.get_amount(_stone) == 10, "paid from the pile (60 wood and 10 stone left in it)")
+	_check(command.pile.storage.get_amount(_wood) == 140 and state.stockpile.total(_wood) == 60 and state.stockpile.total(_stone) == 10, "its materials are reserved: the pile still holds 140 wood, but only 60 wood and 10 stone are spendable")
 
 
 func _test_workers_prefer_pile_jobs() -> void:
@@ -514,7 +514,7 @@ func _test_starting_pile_and_resource_bar() -> void:
 	var service: PathfindingService = main.pathfinding
 	_check(service.is_entrance_open(pile), "the pile's door is free")
 	state.execute(PlaceBuildingCommand.new(_house, state.find_building_spot(_house, Vector2i(5, 5)) as Vector2i))
-	_check(label.text.contains("Wood 70") and pile.storage.get_amount(_wood) == 70, "paying for a house (30 wood) takes it from the pile: '%s'" % label.text)
+	_check(label.text.contains("Wood 70") and pile.storage.get_amount(_wood) == 100, "placing a house reserves 30 wood (the bar shows 70, the pile still holds 100): '%s'" % label.text)
 	var system: WorkerSystem = main.worker_system
 	_check(system.board.open_jobs().is_empty(), "with no warehouse nothing is carried anywhere")
 	var spot: Variant = state.find_building_spot(_store, Vector2i(5, 12))

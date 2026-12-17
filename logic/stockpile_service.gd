@@ -19,14 +19,19 @@ signal changed
 var _warehouses: Array[PlacedBuilding] = []
 ## Piles of goods left on the ground by demolished warehouses.
 var _piles: Array[PlacedBuilding] = []
+## Unfinished construction sites. Their missing materials are reserved (see total()).
+var _sites: Array[PlacedBuilding] = []
 ## While above 0, changes are collected and announced once at the end.
 var _batch_depth: int = 0
 var _changed_while_batching: bool = false
 
 
-## Called by GameState for every new building.
+## Called by GameState for every new building. A construction site is not a warehouse (even
+## if it will become one): its materials are reserved instead (see total()).
 func on_building_placed(building: PlacedBuilding) -> void:
-	if building.type.is_warehouse:
+	if building.is_under_construction():
+		_sites.append(building)
+	elif building.type.is_warehouse:
 		_warehouses.append(building)
 	elif building.type.is_pile:
 		_piles.append(building)
@@ -38,12 +43,25 @@ func on_building_placed(building: PlacedBuilding) -> void:
 
 ## Called by GameState for every removed building.
 func on_building_removed(building: PlacedBuilding) -> void:
-	if not _warehouses.has(building) and not _piles.has(building):
+	if not _warehouses.has(building) and not _piles.has(building) and not _sites.has(building):
 		return
 	_warehouses.erase(building)
 	_piles.erase(building)
+	_sites.erase(building)
 	building.storage.changed.disconnect(_on_storage_changed)
 	_announce()
+
+
+## Called by GameState when a site has become the real building: its reservation ends (the
+## materials were used up) and a finished warehouse starts counting.
+func on_construction_finished(building: PlacedBuilding, site: ConstructionSite) -> void:
+	_begin()
+	if _sites.has(building):
+		_sites.erase(building)
+		site.materials.changed.disconnect(_on_storage_changed)
+		_announce()
+	on_building_placed(building)
+	_end()
 
 
 ## Piles and warehouses, in the order goods are taken from them: piles first.
@@ -61,12 +79,28 @@ func warehouses() -> Array[PlacedBuilding]:
 	return _warehouses.duplicate()
 
 
-## How much of a resource the player has: what the piles and warehouses hold that no job has claimed.
+## How much of a resource the player has: what the piles and warehouses hold that no job has
+## claimed, minus what construction sites still need and no worker is bringing yet (those
+## goods are reserved for the sites). Once a worker claims a delivery to a site, the goods are
+## promised at the warehouse instead, so they are never counted out twice. Never below 0.
 func total(resource: ResourceDef) -> int:
 	var sum := 0
 	for warehouse in _sources():
 		sum += warehouse.storage.available_to_take(resource)
+	return maxi(sum - reserved_for_sites(resource), 0)
+
+
+## How much of a resource construction sites still need that no worker has claimed yet.
+func reserved_for_sites(resource: ResourceDef) -> int:
+	var sum := 0
+	for site in _sites:
+		sum += site.construction.still_needed(resource)
 	return sum
+
+
+## The construction sites, oldest first.
+func sites() -> Array[PlacedBuilding]:
+	return _sites.duplicate()
 
 
 ## True if there is at least this much of every resource in the cost.
@@ -125,13 +159,26 @@ func can_store(amounts: Dictionary[ResourceDef, int]) -> bool:
 ## Puts goods into warehouses that have room (the first ones first). Whatever doesn't fit is
 ## not stored: it is returned, so the caller can decide what happens to it.
 func add(amounts: Dictionary[ResourceDef, int]) -> Dictionary[ResourceDef, int]:
+	return _add_into(amounts, _warehouses)
+
+
+## Like add(), but fills the warehouse whose entrance is nearest to `cell` first (straight-line
+## distance), then the next nearest, and so on.
+func add_near(amounts: Dictionary[ResourceDef, int], cell: Vector2i) -> Dictionary[ResourceDef, int]:
+	var ordered: Array[PlacedBuilding] = _warehouses.duplicate()
+	ordered.sort_custom(func(a: PlacedBuilding, b: PlacedBuilding) -> bool:
+		return (a.entrance_cell() - cell).length_squared() < (b.entrance_cell() - cell).length_squared())
+	return _add_into(amounts, ordered)
+
+
+func _add_into(amounts: Dictionary[ResourceDef, int], stores: Array[PlacedBuilding]) -> Dictionary[ResourceDef, int]:
 	var leftover: Dictionary[ResourceDef, int] = {}
 	if not _all_non_negative(amounts):
 		return amounts.duplicate()
 	_begin()
 	for resource in amounts:
 		var left: int = amounts[resource]
-		for warehouse in _warehouses:
+		for warehouse in stores:
 			if left <= 0:
 				break
 			left -= warehouse.storage.deposit(resource, left)

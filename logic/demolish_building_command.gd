@@ -7,6 +7,8 @@ extends Command
 ## resource. Goods stored in a demolished warehouse fall on the ground as a pile (the pile
 ## type is `GameRulesDef.pile_type`), together with any refund that no warehouse has room for.
 ## Goods stored in other buildings (such as a woodcutter) are lost.
+## A construction site gives back 100% of the materials delivered to it, into the nearest
+## warehouse first (what doesn't fit becomes a pile), and its jobs are cancelled.
 
 ## Allowance for floating point error, so e.g. 0.29 x 100 (28.999999...) still counts as 29.
 const ROUNDING_TOLERANCE := 0.000001
@@ -14,6 +16,8 @@ const ROUNDING_TOLERANCE := 0.000001
 var cell: Vector2i
 ## The pile this command left behind, filled in by apply() (null if none).
 var pile: PlacedBuilding = null
+## What apply() gave back (before any of it landed in a pile).
+var refund: Dictionary[ResourceDef, int] = {}
 
 
 func _init(target_cell: Vector2i) -> void:
@@ -27,11 +31,19 @@ func is_valid(state: GameState) -> bool:
 
 func apply(state: GameState) -> void:
 	var building := state.building_at(cell)
-	var goods := _stored_goods(building)
-	state.remove_building(building)
-	# The refund goes into the warehouses that are left; what doesn't fit lands on the ground.
-	var refund := refund_for(building.type.cost, state.rules.refund_ratio)
-	_merge(goods, state.stockpile.add(refund))
+	var goods: Dictionary[ResourceDef, int] = {}
+	if building.is_under_construction():
+		# A site gives back everything delivered so far, into the nearest warehouse first.
+		# Its jobs are cancelled by the worker system (goods on the way go back where they came from).
+		refund = building.construction.delivered()
+		state.remove_building(building)
+		goods = state.stockpile.add_near(refund, building.entrance_cell())
+	else:
+		goods = _stored_goods(building)
+		state.remove_building(building)
+		# The refund goes into the warehouses that are left; what doesn't fit lands on the ground.
+		refund = refund_for(building.type.cost, state.rules.refund_ratio)
+		_merge(goods, state.stockpile.add(refund))
 	if goods.is_empty() or state.rules.pile_type == null:
 		return
 	pile = state.add_pile(state.rules.pile_type, _pile_tile(building), _pile_rotation(building, state.rules.pile_type), goods)
@@ -40,12 +52,12 @@ func apply(state: GameState) -> void:
 ## What the refund would be at this ratio: floor(amount x ratio) of each resource.
 ## Resources that would refund 0 are left out.
 static func refund_for(cost: Dictionary[ResourceDef, int], ratio: float) -> Dictionary[ResourceDef, int]:
-	var refund: Dictionary[ResourceDef, int] = {}
+	var result: Dictionary[ResourceDef, int] = {}
 	for resource in cost:
 		var amount := floori(cost[resource] * ratio + ROUNDING_TOLERANCE)
 		if amount > 0:
-			refund[resource] = amount
-	return refund
+			result[resource] = amount
+	return result
 
 
 ## Everything a demolished warehouse holds (goods promised to jobs included: those jobs end).

@@ -6,6 +6,7 @@
 [ext_resource type="Resource" path="res://data/resources/stone.tres" id="4_33k5t"]
 [ext_resource type="Resource" path="res://data/resources/food.tres" id="5_rh2b4"]
 [ext_resource type="Resource" path="res://data/buildings/pile.tres" id="6_store"]
+[ext_resource type="Resource" path="res://data/units/worker.tres" id="7_worker"]
 
 [resource]
 script = ExtResource("1_5kpu1")
@@ -15,3 +16,5 @@ ExtResource("4_33k5t"): 50,
 ExtResource("5_rh2b4"): 50
 })
 starting_pile = ExtResource("6_store")
+starting_workers = 2
+starting_worker_unit = ExtResource("7_worker")

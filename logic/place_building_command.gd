@@ -1,12 +1,16 @@
 class_name PlaceBuildingCommand
 extends Command
 ## "Put a building of this type, turned this way, with its corner on this tile."
-## Only valid if the spot is free and the player can pay; applying it pays the cost.
+## Only valid if the spot is free and the player has enough resources to ever finish it.
+## Applying it creates a construction site: nothing is paid at once, but the materials are
+## reserved (they no longer count as spendable) until workers carry them to the site.
 
 var building_type: BuildingDef
 var grid_position: Vector2i
 ## Clockwise rotation in degrees: 0, 90, 180 or 270.
 var rotation_degrees: int
+## The construction site this command created, filled in by apply().
+var site: PlacedBuilding = null
 
 
 func _init(type: BuildingDef, position_on_grid: Vector2i, rotation: int = 0) -> void:
@@ -21,5 +25,4 @@ func is_valid(state: GameState) -> bool:
 
 
 func apply(state: GameState) -> void:
-	state.stockpile.spend(building_type.cost)
-	state.add_building(building_type, grid_position, rotation_degrees)
+	site = state.add_construction_site(building_type, grid_position, rotation_degrees)

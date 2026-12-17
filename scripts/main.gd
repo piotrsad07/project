@@ -17,6 +17,8 @@ extends Node3D
 
 ## How much of each resource the B debug key adds.
 const DEBUG_RESOURCE_AMOUNT := 100
+## How many tiles apart the starting workers stand at least.
+const STARTING_WORKER_SPACING := 2
 
 var game_state: GameState
 var pathfinding: PathfindingService
@@ -79,7 +81,44 @@ func _place_starting_pile() -> void:
 	if spot == null:
 		push_warning("No room for the starting pile.")
 		return
-	game_state.add_pile(type, spot as Vector2i, 0, start_settings.starting_amounts)
+	var pile := game_state.add_pile(type, spot as Vector2i, 0, start_settings.starting_amounts)
+	_spawn_starting_workers(pile.entrance_cell())
+
+
+## The starting workers (no home) stand at the starting pile, so the first buildings can be
+## built. They are spread out near the pile's entrance (see STARTING_WORKER_SPACING), so
+## they don't stand or walk on top of each other.
+func _spawn_starting_workers(cell: Vector2i) -> void:
+	if start_settings.starting_worker_unit == null:
+		return
+	var tiles := _spread_tiles_near(cell, start_settings.starting_workers, STARTING_WORKER_SPACING)
+	for tile in tiles:
+		worker_system.spawn_worker_at(start_settings.starting_worker_unit, tile)
+
+
+## Up to `count` walkable tiles that are each at least `spacing` tiles from one another
+## (counting diagonal steps as 1), the given tile first, then outward ring by ring. Only
+## tiles from which the given tile can be walked to are used.
+func _spread_tiles_near(cell: Vector2i, count: int, spacing: int) -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	for radius in range(0, spacing * count + 3):
+		for dy in range(-radius, radius + 1):
+			for dx in range(-radius, radius + 1):
+				if maxi(absi(dx), absi(dy)) != radius or result.size() >= count:
+					continue
+				var tile := cell + Vector2i(dx, dy)
+				if _is_spread_spot(tile, cell, result, spacing):
+					result.append(tile)
+	return result
+
+
+func _is_spread_spot(tile: Vector2i, cell: Vector2i, taken: Array[Vector2i], spacing: int) -> bool:
+	if not pathfinding.is_walkable(tile):
+		return false
+	for other in taken:
+		if maxi(absi(tile.x - other.x), absi(tile.y - other.y)) < spacing:
+			return false
+	return tile == cell or not pathfinding.find_path(tile, cell).is_empty()
 
 
 func _unhandled_input(event: InputEvent) -> void:

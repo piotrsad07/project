@@ -1,9 +1,11 @@
 class_name Job
 extends RefCounted
-## One piece of work on the job board. For now the only kind is HAUL: carry some
-## of a resource from a source building to a target building.
+## One piece of work on the job board.
+## HAUL: carry some of a resource from a source building to a target building.
+## BUILD: walk to a construction site (source and target are both the site) and work there
+## until it is finished. A BUILD job has no resource and amount 0, and promises nothing.
 
-enum Type { HAUL }
+enum Type { HAUL, BUILD }
 ## CANCELLED: the job can no longer be done (e.g. its target is walled in) and was removed.
 enum State { OPEN, CLAIMED, DONE, CANCELLED }
 

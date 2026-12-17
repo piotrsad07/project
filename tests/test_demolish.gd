@@ -103,9 +103,11 @@ func _test_refund_is_paid_into_the_stock() -> void:
 	_check(_demolish(state, Vector2i(2, 2)), "demolishing a building works")
 	_check(state.stockpile.total(_wood) == 2 and state.stockpile.total(_stone) == 1 and state.stockpile.total(_food) == 0, "the refund lands in the same stock the cost is paid from (2 wood, 1 stone)")
 	_check(not changes.is_empty(), "so the resource bar is told")
-	# Paying and then demolishing never gives back more than half.
+	# Paying for a finished house and then demolishing it never gives back more than half.
 	var rich := StateFactory.with_goods(MapData.new(10, 10), {_wood: 100})
-	rich.execute(PlaceBuildingCommand.new(_house, Vector2i(1, 1)))
+	var house_cost: Dictionary[ResourceDef, int] = {_wood: 30}
+	rich.stockpile.spend(house_cost)
+	rich.add_building(_house, Vector2i(1, 1))
 	_check(rich.stockpile.total(_wood) == 70, "(setup) a house costs 30 wood")
 	_demolish(rich, Vector2i(1, 1))
 	_check(rich.stockpile.total(_wood) == 85, "demolishing the house gives 15 back")

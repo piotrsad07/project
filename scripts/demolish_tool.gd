@@ -88,13 +88,15 @@ func demolish_hovered() -> void:
 	if _hovered == null:
 		return
 	var building := _hovered
-	var refund := DemolishBuildingCommand.refund_for(building.type.cost, _state.rules.refund_ratio)
+	var was_site := building.is_under_construction()
 	var command := DemolishBuildingCommand.new(building.grid_position)
 	if _state.execute(command):
 		_set_hovered(null)
+		var refund := command.refund
 		var refund_text := "refunded %s" % StockpileService.describe(refund) if not refund.is_empty() else "no refund"
 		var pile_text := ", goods fell on the ground" if command.pile != null else ""
-		demolished.emit("Demolished %s, %s%s" % [building.type.display_name, refund_text, pile_text])
+		var what := "%s site" % building.type.display_name if was_site else building.type.display_name
+		demolished.emit("Demolished %s, %s%s" % [what, refund_text, pile_text])
 
 
 func _set_hovered(building: PlacedBuilding) -> void:

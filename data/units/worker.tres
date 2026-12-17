@@ -13,6 +13,7 @@ ExtResource("2_6aqgt"): 20
 })
 train_time_seconds = 15.0
 move_speed = 2.5
+body_radius = 0.3
 carry_capacity = 10
 turn_speed = 8.0
 corner_radius = 0.35

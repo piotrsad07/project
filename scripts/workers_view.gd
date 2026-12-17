@@ -1,11 +1,21 @@
 class_name WorkersView
 extends Node3D
-## Creates a visible WorkerAgent for every worker in the WorkerSystem.
+## Creates a visible WorkerAgent for every worker in the WorkerSystem, and keeps their
+## soft bodies apart: workers closer than twice their body radius have their models gently
+## pushed away from each other (see SoftSeparation). Only the models move; the workers' real
+## positions, tiles and routes stay exactly as the rules planned them.
+
+## How quickly a model slides toward its pushed-apart spot, in 1/seconds.
+const SEPARATION_EASE := 10.0
 
 var agents: Array[WorkerAgent] = []
+var _service: PathfindingService
+var _map_view: MapView
 
 
 func setup(system: WorkerSystem, service: PathfindingService, map_view: MapView) -> void:
+	_service = service
+	_map_view = map_view
 	var add_agent := func(worker: Worker) -> void:
 		var agent := WorkerAgent.new()
 		agent.name = "Worker%d" % (agents.size() + 1)
@@ -15,3 +25,27 @@ func setup(system: WorkerSystem, service: PathfindingService, map_view: MapView)
 	system.worker_spawned.connect(add_agent)
 	for worker in system.workers:
 		add_agent.call(worker)
+
+
+func _process(delta: float) -> void:
+	separate(delta)
+
+
+## Moves every model a little toward its pushed-apart spot (call once per frame).
+func separate(delta: float) -> void:
+	if agents.is_empty():
+		return
+	var centres: Array[Vector3] = []
+	for agent in agents:
+		centres.append(agent.position)
+	var targets := SoftSeparation.target_offsets(centres, agents[0].body_radius(), _is_open)
+	var weight := 1.0 - exp(-SEPARATION_EASE * delta)
+	for i in agents.size():
+		var eased := agents[i].body_offset.lerp(targets[i], weight)
+		if not _is_open(agents[i].position + eased):
+			eased = Vector3.ZERO   # never draw a worker over a building, stone or water
+		agents[i].set_body_offset(eased)
+
+
+func _is_open(world_position: Vector3) -> bool:
+	return _service.is_walkable(_map_view.world_to_grid(world_position))

@@ -28,6 +28,19 @@ func post_haul(source: PlacedBuilding, target: PlacedBuilding, resource: Resourc
 	return job
 
 
+## Posts a BUILD job for a construction site whose materials are all in. Returns null if
+## the building is not a site.
+func post_build(site: PlacedBuilding) -> Job:
+	if site == null or not site.is_under_construction():
+		return null
+	var job := Job.new(_next_id, site, site, null, 0)
+	job.type = Job.Type.BUILD
+	_next_id += 1
+	_jobs.append(job)
+	job_posted.emit(job)
+	return job
+
+
 ## Goods at the source that are free (not promised) and not yet asked for by an open job.
 func unrequested_goods(source: PlacedBuilding, resource: ResourceDef) -> int:
 	var asked := 0
@@ -50,6 +63,8 @@ func unrequested_room(target: PlacedBuilding, resource: ResourceDef) -> int:
 ## (spent on a building, say) or the room is gone. Nothing was promised, so nothing to give back.
 func prune_stale_requests() -> void:
 	for job in open_jobs():
+		if job.type == Job.Type.BUILD:
+			continue
 		if job.source.storage.available_to_take(job.resource) <= 0 or job.target.storage.free_space(job.resource) <= 0:
 			cancel(job)
 
@@ -94,7 +109,10 @@ func claim_nearest(claimer: RefCounted, from_tile: Vector2i, service: Pathfindin
 		best = job
 		best_cost = cost
 		best_is_pile = is_pile
-	if best != null:
+	if best != null and best.type == Job.Type.BUILD:
+		best.state = Job.State.CLAIMED   # building work promises no goods or room
+		best.claimed_by = claimer
+	elif best != null:
 		# Now the promises are made. The job shrinks if some of the goods have been used up.
 		best.amount = _claimable_amount(best)
 		best.source.storage.reserve_take(best.resource, best.amount)
@@ -107,6 +125,9 @@ func claim_nearest(claimer: RefCounted, from_tile: Vector2i, service: Pathfindin
 
 ## How much of the job can be promised right now (0 if nothing).
 func _claimable_amount(job: Job) -> int:
+	if job.type == Job.Type.BUILD:
+		var site := job.target.construction
+		return 1 if site != null and site.has_all_materials() else 0
 	return mini(job.amount, mini(job.source.storage.available_to_take(job.resource),
 			job.target.storage.free_space(job.resource)))
 

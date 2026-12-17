@@ -9,6 +9,9 @@ signal building_placed(building: PlacedBuilding)
 signal road_placed(cell: Vector2i, road: RoadDef)
 ## Sent after a building has been removed (demolished), so visuals and workers can react.
 signal building_removed(building: PlacedBuilding)
+## Sent after a construction site has turned into the real building (it now works normally).
+## `site` is the finished ConstructionSite (its materials store is no longer used).
+signal construction_finished(building: PlacedBuilding, site: ConstructionSite)
 
 var map: MapData
 ## The player's resources: what their warehouses hold (see StockpileService).
@@ -29,6 +32,7 @@ func _init(game_map: MapData) -> void:
 	map = game_map
 	building_placed.connect(stockpile.on_building_placed)
 	building_removed.connect(stockpile.on_building_removed)
+	construction_finished.connect(stockpile.on_construction_finished)
 
 
 ## Checks a command and applies it if allowed. Returns true if it was applied.
@@ -93,6 +97,27 @@ func can_afford(type: BuildingDef) -> bool:
 ## Adds a building without checking. Use execute(PlaceBuildingCommand) instead.
 func add_building(type: BuildingDef, grid_position: Vector2i, rotation_degrees: int = 0) -> PlacedBuilding:
 	return _insert(PlacedBuilding.new(type, grid_position, rotation_degrees))
+
+
+## Adds a construction site for a building, without checking. It blocks its tiles at once,
+## but works only after its materials are delivered and a builder has finished it.
+## Use execute(PlaceBuildingCommand) instead.
+func add_construction_site(type: BuildingDef, grid_position: Vector2i, rotation_degrees: int = 0) -> PlacedBuilding:
+	var site := PlacedBuilding.new(type, grid_position, rotation_degrees)
+	site.construction = ConstructionSite.new(type)
+	site.storage = site.construction.materials
+	return _insert(site)
+
+
+## Turns a construction site into the real building: the delivered materials are used up,
+## it gets its real (empty) storage, and `construction_finished` is sent.
+func finish_construction(building: PlacedBuilding) -> void:
+	if building.construction == null:
+		return
+	var site := building.construction
+	building.construction = null
+	building.storage = BuildingStorage.new(building.type.storage)
+	construction_finished.emit(building, site)
 
 
 ## Puts a pile of goods on the ground (see GameRulesDef.pile_type): a building whose storage

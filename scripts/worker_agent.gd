@@ -9,6 +9,9 @@ const LABEL_HEIGHT_FACTOR := 1.3
 const RESCUE_COOLDOWN := 0.5
 
 var worker: Worker
+## How far the visible body (model and label) is pushed off the worker's real position by
+## its soft body (see SoftSeparation and WorkersView). The real position never changes.
+var body_offset: Vector3 = Vector3.ZERO
 var _board: JobBoard
 var _service: PathfindingService
 var _map_view: MapView
@@ -109,6 +112,23 @@ func _add_label() -> void:
 	_label.position = Vector3(0, _map_view.settings.tile_size * LABEL_HEIGHT_FACTOR, 0)
 	add_child(_label)
 	_update_label()
+
+
+## Moves the visible body (model and label) to this offset from the real position.
+func set_body_offset(offset: Vector3) -> void:
+	body_offset = Vector3(offset.x, 0.0, offset.z)
+	model.position = body_offset
+	_label.position = Vector3(body_offset.x, _map_view.settings.tile_size * LABEL_HEIGHT_FACTOR, body_offset.z)
+
+
+## Where the worker is drawn: its real position plus the soft-body offset.
+func body_position() -> Vector3:
+	return position + body_offset
+
+
+## The soft body's radius in world units.
+func body_radius() -> float:
+	return worker.type.body_radius * _map_view.settings.tile_size
 
 
 func _update_label() -> void:

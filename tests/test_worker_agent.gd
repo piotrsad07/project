@@ -11,6 +11,10 @@ var _wood: ResourceDef = load("res://data/resources/wood.tres")
 
 func _initialize() -> void:
 	var main: Node = (load("res://scenes/Main.tscn") as PackedScene).instantiate()
+	# This test follows one house's worker, so the game's starting workers are left out.
+	var settings: StartSettings = (main.get("start_settings") as StartSettings).duplicate()
+	settings.starting_workers = 0
+	main.set("start_settings", settings)
 	root.add_child(main)
 	await process_frame
 	# Time is stepped by hand below, so switch off the real-time updates.

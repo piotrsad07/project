@@ -34,14 +34,16 @@ func _init(state: GameState, service: PathfindingService) -> void:
 	state.building_placed.connect(_on_building_placed)
 	state.road_placed.connect(_on_road_placed)
 	state.building_removed.connect(_on_building_removed)
+	state.construction_finished.connect(_on_construction_finished)
 	state.unit_tile_check = _has_worker_at
 	for building in state.buildings:
 		_spawn_workers_for(building)
 
 
-## Moves time forward: production, then posting jobs, then idle workers claiming.
+## Moves time forward: production and building work, then posting jobs, then idle workers claiming.
 func tick(delta: float) -> void:
 	_produce(delta)
+	_build(delta)
 	_plan_timer += delta
 	if _plan_timer >= PLAN_INTERVAL:
 		_plan_timer = 0.0
@@ -59,12 +61,68 @@ func tick(delta: float) -> void:
 ## and loads (the last one possibly smaller) for everything inside a pile on the ground.
 ## The goods go to the warehouse that is cheapest to WALK to (not just nearest on the map),
 ## skipping warehouses that can't be reached. When a warehouse is full the next one is tried.
+## Construction sites ask for their missing materials, and for a builder once all are in.
 func plan_jobs() -> void:
 	for source in _state.buildings:
-		if source.type.is_pile:
+		if source.is_under_construction():
+			_plan_site(source)
+		elif source.type.is_pile:
 			_post_pile_hauls(source)
 		elif source.type.produces != null:
 			_post_hauls(source, source.type.produces)
+
+
+## A construction site: haul jobs for each missing material (from the warehouses and piles
+## cheapest to walk from, up to `job_size` per load), or one BUILD job when everything is in.
+func _plan_site(site: PlacedBuilding) -> void:
+	var construction := site.construction
+	if construction.has_all_materials():
+		var job := construction.build_job
+		if job == null or job.state == Job.State.CANCELLED or job.state == Job.State.DONE:
+			construction.build_job = board.post_build(site)
+		return
+	for resource in construction.cost():
+		for source in _sources_by_walking_cost(site, resource):
+			while true:
+				var amount := mini(job_size, mini(board.unrequested_room(site, resource),
+						board.unrequested_goods(source, resource)))
+				if amount <= 0 or board.post_haul(source, site, resource, amount) == null:
+					break
+			if board.unrequested_room(site, resource) <= 0:
+				break
+
+
+## Piles and finished warehouses that have this resource unrequested, cheapest walk to the
+## site first. Ones that can't reach the site are left out.
+func _sources_by_walking_cost(site: PlacedBuilding, resource: ResourceDef) -> Array[PlacedBuilding]:
+	var ranked: Array[Array] = []
+	for candidate in _state.buildings:
+		if not candidate.type.is_pile and not candidate.is_warehouse():
+			continue
+		if board.unrequested_goods(candidate, resource) <= 0:
+			continue
+		var cost := _service.building_route_cost(candidate, site)
+		if cost >= 0.0:
+			ranked.append([cost, candidate])
+	ranked.sort_custom(func(a: Array, b: Array) -> bool: return (a[0] as float) < (b[0] as float))
+	var result: Array[PlacedBuilding] = []
+	for entry in ranked:
+		result.append(entry[1])
+	return result
+
+
+## Builders standing at their site add the time passed to its progress. When a site has had
+## enough work it turns into the real building.
+func _build(delta: float) -> void:
+	for worker in workers:
+		if not worker.is_building():
+			continue
+		var site := worker.job.target
+		site.construction.progress += delta
+		if site.construction.is_built():
+			site.construction.build_job = null
+			worker.finish_building(board)
+			_state.finish_construction(site)
 
 
 ## Posts haul jobs only for piles of goods (used when a new warehouse appears).
@@ -131,6 +189,15 @@ func spawn_worker(type: UnitDef, home: PlacedBuilding) -> Worker:
 	return worker
 
 
+## Adds a worker with no home, standing on this tile (the game's starting workers).
+func spawn_worker_at(type: UnitDef, cell: Vector2i) -> Worker:
+	var worker := Worker.new(type, null, cell)
+	workers.append(worker)
+	worker.tile_entered.connect(_on_worker_tile_entered)
+	worker_spawned.emit(worker)
+	return worker
+
+
 func workers_of(home: PlacedBuilding) -> Array[Worker]:
 	return workers.filter(func(worker: Worker) -> bool: return worker.home == home)
 
@@ -138,7 +205,7 @@ func workers_of(home: PlacedBuilding) -> Array[Worker]:
 func _produce(delta: float) -> void:
 	for building in _state.buildings:
 		var def := building.type
-		if def.produces == null or def.produce_interval_seconds <= 0.0:
+		if building.is_under_construction() or def.produces == null or def.produce_interval_seconds <= 0.0:
 			continue
 		var timer: float = _production_timers.get(building, 0.0) + delta
 		while timer >= def.produce_interval_seconds:
@@ -156,7 +223,7 @@ func _produce(delta: float) -> void:
 func _stores_by_walking_cost(source: PlacedBuilding, resource: ResourceDef, amount: int) -> Array[PlacedBuilding]:
 	var ranked: Array[Array] = []
 	for candidate in _state.buildings:
-		if candidate == source or not candidate.type.is_warehouse:
+		if candidate == source or not candidate.is_warehouse():
 			continue
 		if board.unrequested_room(candidate, resource) < amount:
 			continue
@@ -172,7 +239,7 @@ func _stores_by_walking_cost(source: PlacedBuilding, resource: ResourceDef, amou
 
 func _spawn_workers_for(building: PlacedBuilding) -> void:
 	var type := building.type.spawns_unit
-	if type == null:
+	if type == null or building.is_under_construction():
 		return
 	for i in building.type.spawn_limit - workers_of(building).size():
 		spawn_worker(type, building)
@@ -181,8 +248,15 @@ func _spawn_workers_for(building: PlacedBuilding) -> void:
 func _on_building_placed(building: PlacedBuilding) -> void:
 	_revalidate_all()
 	_spawn_workers_for(building)
-	if building.type.is_warehouse:
+	if building.is_warehouse():
 		plan_pile_jobs()   # piles can move into the new warehouse right away
+
+
+## A site became the real building: a house spawns its workers, a warehouse takes in piles.
+func _on_construction_finished(building: PlacedBuilding, _site: ConstructionSite) -> void:
+	_spawn_workers_for(building)
+	if building.is_warehouse():
+		plan_pile_jobs()
 
 
 func _on_road_placed(_cell: Vector2i, _road: RoadDef) -> void:
@@ -208,6 +282,8 @@ func _revalidate_all() -> void:
 func _cancel_jobs_with_unreachable_targets() -> void:
 	var jobs: Array[Job] = board.open_jobs() + board.claimed_jobs()
 	for job in jobs:
+		if job.type == Job.Type.BUILD:
+			continue   # a builder's walk is checked by Worker.revalidate; the site just waits
 		# A pickup whose entrance is blocked or boxed in is not the target's fault: that job just waits (it stays open).
 		if not _service.is_entrance_open(job.source) or _service.is_boxed_in(job.source.entrance_cell()):
 			continue

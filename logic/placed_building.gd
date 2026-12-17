@@ -9,6 +9,9 @@ var grid_position: Vector2i
 var rotation_degrees: int
 ## What this building holds. Its capacity comes from the building's `storage` data.
 var storage: BuildingStorage
+## Not null while the building is still a construction site (see ConstructionSite). Then
+## `storage` is the site's materials store; the real storage comes when it is finished.
+var construction: ConstructionSite = null
 
 
 func _init(building_type: BuildingDef, position_on_grid: Vector2i, rotation: int = 0) -> void:
@@ -16,6 +19,16 @@ func _init(building_type: BuildingDef, position_on_grid: Vector2i, rotation: int
 	grid_position = position_on_grid
 	rotation_degrees = rotation
 	storage = BuildingStorage.new(building_type.storage)
+
+
+## True while this is an unfinished construction site.
+func is_under_construction() -> bool:
+	return construction != null
+
+
+## True for a finished warehouse (a site never counts as a warehouse).
+func is_warehouse() -> bool:
+	return type.is_warehouse and construction == null
 
 
 ## Every grid tile this building covers.

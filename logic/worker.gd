@@ -2,11 +2,13 @@ class_name Worker
 extends RefCounted
 ## One worker's decisions. Loop: IDLE -> claim a job -> TO_PICKUP (walk to the source,
 ## take the goods) -> TO_TARGET (walk to the target, deliver) -> IDLE.
+## A BUILD job: IDLE -> TO_PICKUP (walk to the site) -> WORKING (WorkerSystem adds building
+## progress each frame) -> IDLE when the site is finished.
 ## This class never moves anything: it only says where to walk (`route`, in tiles).
 ## Whatever draws the worker walks the route, keeps `tile` up to date, and calls
 ## on_route_finished() when it arrives.
 
-enum State { IDLE, TO_PICKUP, TO_TARGET }
+enum State { IDLE, TO_PICKUP, TO_TARGET, WORKING }
 
 ## Sent when there is a new route to walk (after claiming, after pickup, or after re-planning).
 signal route_changed
@@ -47,7 +49,14 @@ func state_text() -> String:
 			return "To pickup"
 		State.TO_TARGET:
 			return "Carrying %d %s" % [carried_amount, carried_resource.display_name.to_lower()]
+		State.WORKING:
+			return "Building"
 	return "Idle"
+
+
+## True while working at a construction site.
+func is_building() -> bool:
+	return state == State.WORKING
 
 
 ## If idle, claims the nearest open job and starts walking to its pickup. True if it got one.
@@ -70,17 +79,31 @@ func try_claim(board: JobBoard, service: PathfindingService) -> bool:
 func on_route_finished(board: JobBoard, service: PathfindingService) -> void:
 	match state:
 		State.TO_PICKUP:
-			_pick_up(board, service)
+			if job.type == Job.Type.BUILD:
+				route = []
+				_set_state(State.WORKING)
+			else:
+				_pick_up(board, service)
 		State.TO_TARGET:
 			_deliver(board)
+
+
+## The building work is done (WorkerSystem calls this): the BUILD job ends and the worker is idle.
+func finish_building(board: JobBoard) -> void:
+	if state != State.WORKING:
+		return
+	board.complete(job)
+	job = null
+	route = []
+	_set_state(State.IDLE)
 
 
 ## Call when a building or road has been placed. Re-plans the route from where the
 ## worker is now. If there is no way to the destination any more, the job goes back
 ## to the board (goods already picked up go back to the source). True if still working.
 func revalidate(board: JobBoard, service: PathfindingService) -> bool:
-	if state == State.IDLE:
-		return true
+	if state == State.IDLE or state == State.WORKING:
+		return true   # a builder is already standing at its site
 	var destination := job.source if state == State.TO_PICKUP else job.target
 	if _plan_route_to(destination, service):
 		return true
@@ -150,6 +173,6 @@ func destination_building() -> PlacedBuilding:
 	match state:
 		State.TO_PICKUP:
 			return job.source
-		State.TO_TARGET:
+		State.TO_TARGET, State.WORKING:
 			return job.target
 	return null

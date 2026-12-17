@@ -20,6 +20,9 @@ extends Resource
 @export_group("Movement")
 ## Tiles per second.
 @export var move_speed: float = 2.0
+## Radius of the unit's soft body, in tiles. Two units closer than twice this are gently
+## pushed apart on screen (only the model moves; tiles and routes stay the same).
+@export_range(0.0, 0.5) var body_radius: float = 0.3
 
 @export_group("Work")
 ## How much of one resource this unit can carry at a time.
