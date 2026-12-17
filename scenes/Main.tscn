@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://scripts/road_placer.gd" id="12_roadplacer"]
 [ext_resource type="Script" path="res://scripts/debug_path_tool.gd" id="13_debugpath"]
 [ext_resource type="Resource" path="res://data/terrain_catalog.tres" id="14_terrain"]
+[ext_resource type="Resource" path="res://data/units/worker.tres" id="15_worker"]
 [ext_resource type="PackedScene" path="res://ui/BuildPanel.tscn" id="6_panel"]
 [ext_resource type="PackedScene" path="res://ui/ResourceBar.tscn" id="7_bar"]
 [ext_resource type="PackedScene" path="res://ui/MessageLabel.tscn" id="8_msg"]
@@ -20,6 +21,7 @@ script = ExtResource("1_main")
 resource_catalog = ExtResource("10_catalog")
 start_settings = ExtResource("9_start")
 terrain_catalog = ExtResource("14_terrain")
+debug_unit = ExtResource("15_worker")
 
 [node name="MapView" parent="." unique_id=1214027700 instance=ExtResource("3_map")]
 

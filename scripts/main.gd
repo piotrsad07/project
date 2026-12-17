@@ -8,6 +8,8 @@ extends Node3D
 @export var start_settings: StartSettings
 ## How expensive each kind of tile is to walk over (used by pathfinding).
 @export var terrain_catalog: TerrainCatalog
+## The unit the P debug tool sends walking.
+@export var debug_unit: UnitDef
 
 ## How much of each resource the B debug key adds.
 const DEBUG_RESOURCE_AMOUNT := 100
@@ -34,7 +36,7 @@ func _ready() -> void:
 	_placer.setup(game_state, _map_view, _camera_rig)
 	_resource_bar.setup(game_state.stock, resource_catalog)
 	pathfinding = PathfindingService.new(game_state, terrain_catalog)
-	_debug_path.setup(game_state, pathfinding, _map_view, _camera_rig)
+	_debug_path.setup(game_state, pathfinding, _map_view, _camera_rig, debug_unit)
 	_debug_path.status.connect(_message_label.show_message)
 	_roads_view.setup(game_state, _map_view)
 	_road_placer.setup(game_state, _map_view, _camera_rig)

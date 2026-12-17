@@ -27,8 +27,9 @@ Top-down 3D settlement builder with squad battles and a 4-player PvP "Blitz" mod
   - `Command` is the base for player actions: `PlaceBuildingCommand` (type, grid position, rotation, and it pays the cost), `PlaceRoadCommand` (one road tile on free grass, pays the cost) and `AddResourcesCommand` (debug).
   - `GameState.execute(command)` checks the command and applies it only if valid.
   - `Footprint` (rotated tiles), `MapData` and `MapGenerator` (seeded noise map), `ResourceStock` (amounts, with a `changed` signal).
-  - `PathfindingService` wraps `AStarGrid2D` (4 directions, no diagonals). Tile weight = road cost or terrain cost; buildings, stone and water are solid. It updates itself on `building_placed` and `road_placed`. `find_path(from, to)` returns tiles (empty if blocked). The map has a WATER tile but the generator makes no lakes yet.
-- **/scripts** (scene and input scripts): camera controller, map view, building placer (preview, rotate, place), buildings view, building model, road placer, roads view, debug path tool, main.
+  - `PathfindingService` wraps `AStarGrid2D` (8 directions; a diagonal step needs both side tiles free, so no corner cutting). `speed_factor(cell)` = grass cost / tile cost (grass 1, road 2, trees 0.5). Tile weight = road cost or terrain cost; buildings, stone and water are solid. It updates itself on `building_placed` and `road_placed`. `find_path(from, to)` returns tiles (empty if blocked). The map has a WATER tile but the generator makes no lakes yet.
+  - `PathSmoother` removes waypoints that have a clear straight line between their neighbours, but only if the line costs no more than the route it replaces (so roads are kept). Returns tiles.
+- **/scripts** (scene and input scripts): camera controller, map view, building placer (preview, rotate, place), buildings view, building model, road placer, roads view, `UnitMover` (smooth movement along world-space waypoints at `base_speed` x a speed factor you give it; knows nothing about the grid), debug path tool, main.
 - **/ui**: build panel, resource bar, fading message label.
 - **/scenes**: `Main.tscn` and `MapView.tscn`.
 
@@ -37,12 +38,12 @@ Top-down 3D settlement builder with squad battles and a 4-player PvP "Blitz" mod
 - Building: pick from the panel, left-click places, right-click or Esc cancels (`build_cancel`), R rotates clockwise (`build_rotate_cw`), Shift+R counter-clockwise (`build_rotate_ccw`).
 - Debug: B adds 100 of each resource (`debug_add_resources`). It was F9, which clashes with a Godot editor shortcut.
 - Roads: pick a road in the build panel, click or hold and drag the left mouse button to lay tiles, right-click or Esc cancels.
-- Debug: P (`debug_path`) toggles the path tool: click a start tile, then an end tile, and the route is drawn. Esc or P turns it off.
+- Debug: P (`debug_path`) toggles the path tool: click a start tile, then an end tile. Yellow markers = tile route, white line = smoothed route, and a worker (`debug_unit`, UnitDef `move_speed` is tiles per second) walks the smoothed route. Esc or P turns it off.
 
 ## Testing
 - Tests are scripts in /tests. Run one from the project folder with the console exe in the parent folder:
   `..\..\Godot_v4.8-stable_win64_console.exe --headless --path . -s res://tests/test_game_state.gd`
-- Current tests: `test_map_generator`, `test_game_state`, `test_building_rotation`, `test_resource_stock`, `test_definitions`, `test_roads`, `test_pathfinding`, and the window tests `test_debug_resources_input` and `test_debug_path_input` (run these without `--headless`).
+- Current tests: `test_map_generator`, `test_game_state`, `test_building_rotation`, `test_resource_stock`, `test_definitions`, `test_roads`, `test_pathfinding`, `test_path_smoother`, `test_unit_mover`, and the window tests `test_debug_resources_input` and `test_debug_path_input` (run these without `--headless`).
 - Headless runs don't print GDScript warnings. Those only show in the editor, so ask me to check the warning list there.
 
 ## Workflow

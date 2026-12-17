@@ -37,6 +37,23 @@ func _initialize() -> void:
 	await process_frame
 	_check(markers.get_child_count() >= 1, "markers are drawn (%d)" % markers.get_child_count())
 
+	var worker := tool.get_worker()
+	_check(worker != null and worker.is_moving(), "a worker starts walking the route")
+	if worker != null:
+		var first_tile := map_view.footprint_center(start, Vector2i.ONE)
+		_check(worker.position.distance_to(first_tile) < map_view.settings.tile_size, "the worker starts at the start tile")
+		var frames := 0
+		var seen_between := false
+		while worker.is_moving() and frames < 900:
+			await process_frame
+			frames += 1
+			var cell := map_view.world_to_grid(worker.position)
+			if not worker.position.is_equal_approx(map_view.footprint_center(cell, Vector2i.ONE)):
+				seen_between = true
+		_check(seen_between, "the worker is seen between tile centres while walking")
+		_check(not worker.is_moving() and worker.position.is_equal_approx(map_view.footprint_center(end, Vector2i.ONE)),
+			"the worker arrives on the end tile (%d frames)" % frames)
+
 	_press_key()
 	await process_frame
 	await process_frame

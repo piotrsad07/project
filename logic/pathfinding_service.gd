@@ -3,7 +3,7 @@ extends RefCounted
 ## Finds the cheapest walking route between two tiles.
 ## Wraps Godot's AStarGrid2D. Every tile has a weight (its movement cost):
 ## roads are cheap, grass is dearer, trees are slow, and buildings, stone
-## and water are solid. It listens to the game state, so a new road or
+## and water are solid. Moves go in eight directions. It listens to the game state, so a new road or
 ## building changes the routes straight away.
 
 var _state: GameState
@@ -16,10 +16,11 @@ func _init(state: GameState, terrain_catalog: TerrainCatalog) -> void:
 	_terrain = terrain_catalog
 	_grid.region = Rect2i(0, 0, state.map.width, state.map.height)
 	_grid.cell_size = Vector2.ONE
-	# Up, down, left, right only: roads connect that way too.
-	_grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_NEVER
-	_grid.default_compute_heuristic = AStarGrid2D.HEURISTIC_MANHATTAN
-	_grid.default_estimate_heuristic = AStarGrid2D.HEURISTIC_MANHATTAN
+	# Eight directions, but a diagonal step needs both tiles beside it to be free,
+	# so routes never squeeze past the corner of a building.
+	_grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	_grid.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+	_grid.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
 	_grid.update()
 	for y in state.map.height:
 		for x in state.map.width:
@@ -52,11 +53,24 @@ func get_cost(cell: Vector2i) -> float:
 	return _grid.get_point_weight_scale(cell)
 
 
-## Total cost of a route: the sum of the costs of every tile after the first.
+## How fast a unit moves on this tile compared with grass: grass is 1.0,
+## a road is grass cost / road cost (so 2.0 with the default numbers), trees are slower.
+## Returns 0.0 on solid tiles and off the map.
+func speed_factor(cell: Vector2i) -> float:
+	var cost := get_cost(cell)
+	if cost <= 0.0:
+		return 0.0
+	return _terrain.find(MapData.Tile.GRASS).movement_cost / cost
+
+
+## Total cost of a route: each step costs the weight of the tile it enters,
+## times the square root of 2 for a diagonal step (the same sum the search uses).
 func path_cost(path: Array[Vector2i]) -> float:
 	var total := 0.0
 	for i in range(1, path.size()):
-		total += get_cost(path[i])
+		var step := path[i] - path[i - 1]
+		var length := sqrt(2.0) if step.x != 0 and step.y != 0 else 1.0
+		total += get_cost(path[i]) * length
 	return total
 
 
