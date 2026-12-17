@@ -20,6 +20,9 @@ func _initialize() -> void:
 	_test_releasing_a_job()
 	_test_completing_a_job()
 	_test_cancelling_a_job()
+	_test_requests_do_not_double_up()
+	_test_promises_are_made_when_claiming()
+	_test_job_shrinks_or_is_dropped_when_goods_are_used_up()
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
 	quit(1 if _failures > 0 else 0)
 
@@ -48,8 +51,8 @@ func _test_posting_a_job() -> void:
 	_check(job != null and job.state == Job.State.OPEN and job.amount == 10, "a posted job is open with the right amount")
 	_check(job.source == source and job.target == target and job.resource == _wood and job.type == Job.Type.HAUL, "it remembers type, source, target and resource")
 	_check(board.open_jobs() == [job], "it shows up in the open jobs")
-	_check(source.storage.available_to_take(_wood) == 10, "10 of the source's wood is now promised")
-	_check(target.storage.free_space(_wood) == 190, "10 of the target's room is now promised")
+	_check(source.storage.available_to_take(_wood) == 20, "posting promises no goods yet (all 20 are still free)")
+	_check(target.storage.free_space(_wood) == 200, "and no room yet")
 
 
 func _test_posting_is_refused_without_stock_or_room() -> void:
@@ -156,7 +159,7 @@ func _test_releasing_a_job() -> void:
 	board.claim_nearest(first, Vector2i(5, 5), service, 10)
 	board.release(job)
 	_check(job.state == Job.State.OPEN and job.claimed_by == null and board.open_jobs() == [job], "a released job is open again")
-	_check(source.storage.available_to_take(_wood) == 10, "its goods stay promised, so nobody else takes them")
+	_check(source.storage.available_to_take(_wood) == 20, "its promises are given back until someone claims it again")
 	var second := RefCounted.new()
 	_check(board.claim_nearest(second, Vector2i(5, 5), service, 10) == job and job.claimed_by == second, "another worker can now claim it")
 
@@ -191,6 +194,58 @@ func _test_cancelling_a_job() -> void:
 	_check(source.storage.available_to_take(_wood) == 20 and target.storage.free_space(_wood) == 200, "and its promises are given back")
 	board.cancel(claimed_job)
 	_check(source.storage.available_to_take(_wood) == 20, "cancelling twice changes nothing")
+
+
+func _test_requests_do_not_double_up() -> void:
+	var state := _make_state()
+	var source := _add_cutter(state, 2, 20)
+	var target := _add_store(state)
+	var board := JobBoard.new()
+	_check(board.post_haul(source, target, _wood, 10) != null and board.post_haul(source, target, _wood, 10) != null, "two requests of 10 for 20 wood work")
+	_check(board.post_haul(source, target, _wood, 10) == null, "a third request for the same goods is refused (they are already asked for)")
+	_check(board.unrequested_goods(source, _wood) == 0 and board.unrequested_room(target, _wood) == 180, "the board counts what is already asked for")
+	_check(source.storage.available_to_take(_wood) == 20, "and still nothing is promised")
+
+
+func _test_promises_are_made_when_claiming() -> void:
+	var state := _make_state()
+	var source := _add_cutter(state, 2, 20)
+	var target := _add_store(state)
+	var service := PathfindingService.new(state, _terrain)
+	var board := JobBoard.new()
+	var first := board.post_haul(source, target, _wood, 10)
+	var second := board.post_haul(source, target, _wood, 10)
+	var changes: Array[int] = []
+	source.storage.changed.connect(func() -> void: changes.append(1))
+	var claimed := board.claim_nearest(RefCounted.new(), Vector2i(5, 5), service, 10)
+	_check(claimed == first and first.reserved and not second.reserved, "claiming promises the goods for that one job only")
+	_check(source.storage.available_to_take(_wood) == 10 and target.storage.free_space(_wood) == 190, "10 wood and 10 room are promised, the other job's share is not")
+	_check(not changes.is_empty(), "the source tells listeners (the resource total changed)")
+	board.cancel(claimed)
+	_check(source.storage.available_to_take(_wood) == 20 and target.storage.free_space(_wood) == 200, "cancelling gives the promises back")
+	board.cancel(second)
+	_check(source.storage.available_to_take(_wood) == 20, "cancelling a request that promised nothing changes nothing")
+
+
+func _test_job_shrinks_or_is_dropped_when_goods_are_used_up() -> void:
+	var state := _make_state()
+	var source := _add_cutter(state, 2, 20)
+	var target := _add_store(state)
+	var service := PathfindingService.new(state, _terrain)
+	var board := JobBoard.new()
+	board.post_haul(source, target, _wood, 10)
+	board.post_haul(source, target, _wood, 10)
+	source.storage.remove_available(_wood, 15)   # 5 wood left, say it was spent on a building
+	var claimed := board.claim_nearest(RefCounted.new(), Vector2i(5, 5), service, 10)
+	_check(claimed != null and claimed.amount == 5 and source.storage.available_to_take(_wood) == 0, "the job shrinks to the 5 wood that are left")
+	_check(board.claim_nearest(RefCounted.new(), Vector2i(5, 5), service, 10) == null, "the other request finds nothing to carry and is not claimed")
+	board.prune_stale_requests()
+	_check(board.open_jobs().is_empty() and board.claimed_jobs().size() == 1, "stale requests are thrown away, the claimed job stays")
+	var empty := _add_cutter(state, 6, 10)
+	var job := board.post_haul(empty, target, _wood, 10)
+	empty.storage.remove_available(_wood, 10)
+	board.prune_stale_requests()
+	_check(job.state == Job.State.CANCELLED and board.open_jobs().is_empty(), "a request whose goods are all gone is dropped")
 
 
 func _check(condition: bool, label: String) -> void:

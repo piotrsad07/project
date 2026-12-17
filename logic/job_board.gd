@@ -1,9 +1,10 @@
 class_name JobBoard
 extends RefCounted
 ## Where buildings post jobs and idle workers claim them.
-## Posting promises the goods at the source and the room at the target, so jobs
-## never fight over the same wood or the same free space. Claiming hands a job to
-## exactly one worker: the open job with the cheapest walk to its pickup.
+## Posting a job is only a request: it promises nothing, so goods stay counted and spendable.
+## Claiming hands a job to exactly one worker (the open job with the cheapest walk to its pickup),
+## and only then are the goods at the source and the room at the target promised to it, so two
+## workers never fight over the same wood or the same free space.
 
 ## Sent when a new job appears.
 signal job_posted(job: Job)
@@ -12,21 +13,45 @@ var _jobs: Array[Job] = []
 var _next_id: int = 1
 
 
-## Posts a haul job. Returns it, or null if the source doesn't have that much
-## unpromised stock or the target doesn't have that much unpromised room.
+## Posts a haul request. Returns it, or null if the source doesn't have that much stock
+## that is neither promised nor already asked for by another open job, or the target
+## doesn't have that much room left in the same sense. Nothing is promised yet.
 func post_haul(source: PlacedBuilding, target: PlacedBuilding, resource: ResourceDef, amount: int) -> Job:
 	if source == target or amount <= 0:
 		return null
-	if not source.storage.reserve_take(resource, amount):
-		return null
-	if not target.storage.reserve_space(resource, amount):
-		source.storage.cancel_reserved_take(resource, amount)
+	if amount > unrequested_goods(source, resource) or amount > unrequested_room(target, resource):
 		return null
 	var job := Job.new(_next_id, source, target, resource, amount)
 	_next_id += 1
 	_jobs.append(job)
 	job_posted.emit(job)
 	return job
+
+
+## Goods at the source that are free (not promised) and not yet asked for by an open job.
+func unrequested_goods(source: PlacedBuilding, resource: ResourceDef) -> int:
+	var asked := 0
+	for job in open_jobs():
+		if job.source == source and job.resource == resource:
+			asked += job.amount
+	return source.storage.available_to_take(resource) - asked
+
+
+## Room at the target that is free (not promised) and not yet asked for by an open job.
+func unrequested_room(target: PlacedBuilding, resource: ResourceDef) -> int:
+	var asked := 0
+	for job in open_jobs():
+		if job.target == target and job.resource == resource:
+			asked += job.amount
+	return target.storage.free_space(resource) - asked
+
+
+## Throws away open requests that can't be done any more because the goods were used up
+## (spent on a building, say) or the room is gone. Nothing was promised, so nothing to give back.
+func prune_stale_requests() -> void:
+	for job in open_jobs():
+		if job.source.storage.available_to_take(job.resource) <= 0 or job.target.storage.free_space(job.resource) <= 0:
+			cancel(job)
 
 
 ## All jobs nobody has claimed, oldest first.
@@ -52,6 +77,8 @@ func claim_nearest(claimer: RefCounted, from_tile: Vector2i, service: Pathfindin
 	for job in open_jobs():
 		if job.amount > max_amount:
 			continue
+		if _claimable_amount(job) <= 0:
+			continue   # the goods were used up or the room is gone: not worth a walk
 		var to_pickup := service.find_path_to_building(from_tile, job.source)
 		if to_pickup.is_empty():
 			continue
@@ -68,14 +95,27 @@ func claim_nearest(claimer: RefCounted, from_tile: Vector2i, service: Pathfindin
 		best_cost = cost
 		best_is_pile = is_pile
 	if best != null:
+		# Now the promises are made. The job shrinks if some of the goods have been used up.
+		best.amount = _claimable_amount(best)
+		best.source.storage.reserve_take(best.resource, best.amount)
+		best.target.storage.reserve_space(best.resource, best.amount)
+		best.reserved = true
 		best.state = Job.State.CLAIMED
 		best.claimed_by = claimer
 	return best
 
 
-## Puts a claimed job back on the board for someone else. Its promises stay in place.
+## How much of the job can be promised right now (0 if nothing).
+func _claimable_amount(job: Job) -> int:
+	return mini(job.amount, mini(job.source.storage.available_to_take(job.resource),
+			job.target.storage.free_space(job.resource)))
+
+
+## Puts a claimed job back on the board as an open request for someone else. The promises
+## are given back (the goods become spendable again) until the next worker claims it.
 func release(job: Job) -> void:
 	if job.state == Job.State.CLAIMED:
+		_give_back_promises(job)
 		job.state = Job.State.OPEN
 		job.claimed_by = null
 
@@ -88,13 +128,20 @@ func complete(job: Job) -> void:
 		_jobs.erase(job)
 
 
-## Removes a job that can no longer be done and gives back both promises
+## Removes a job that can no longer be done and gives back its promises, if it had any
 ## (the goods at the source and the room at the target).
 func cancel(job: Job) -> void:
 	if job.state == Job.State.DONE or job.state == Job.State.CANCELLED:
 		return
-	job.source.storage.cancel_reserved_take(job.resource, job.amount)
-	job.target.storage.cancel_reserved_space(job.resource, job.amount)
+	_give_back_promises(job)
 	job.state = Job.State.CANCELLED
 	job.claimed_by = null
 	_jobs.erase(job)
+
+
+func _give_back_promises(job: Job) -> void:
+	if not job.reserved:
+		return
+	job.source.storage.cancel_reserved_take(job.resource, job.amount)
+	job.target.storage.cancel_reserved_space(job.resource, job.amount)
+	job.reserved = false

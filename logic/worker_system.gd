@@ -45,6 +45,7 @@ func tick(delta: float) -> void:
 	_plan_timer += delta
 	if _plan_timer >= PLAN_INTERVAL:
 		_plan_timer = 0.0
+		board.prune_stale_requests()
 		_remove_finished_piles()
 		plan_jobs()
 	_claim_timer += delta
@@ -68,6 +69,7 @@ func plan_jobs() -> void:
 
 ## Posts haul jobs only for piles of goods (used when a new warehouse appears).
 func plan_pile_jobs() -> void:
+	board.prune_stale_requests()
 	for source in _state.buildings:
 		if source.type.is_pile:
 			_post_pile_hauls(source)
@@ -100,7 +102,7 @@ func _post_hauls(source: PlacedBuilding, resource: ResourceDef) -> void:
 	for store in _stores_by_walking_cost(source, resource, first_load):
 		while true:
 			var amount := _load_size(source, resource)
-			if amount <= 0 or store.storage.free_space(resource) < amount:
+			if amount <= 0 or board.unrequested_room(store, resource) < amount:
 				break
 			if board.post_haul(source, store, resource, amount) == null:
 				break
@@ -111,7 +113,7 @@ func _post_hauls(source: PlacedBuilding, resource: ResourceDef) -> void:
 ## How much to carry in the next job from this building: a full `job_size` from a producer
 ## (nothing until it has that much), or whatever is left, up to `job_size`, from a pile.
 func _load_size(source: PlacedBuilding, resource: ResourceDef) -> int:
-	var available := source.storage.available_to_take(resource)
+	var available := board.unrequested_goods(source, resource)
 	if source.type.is_pile:
 		return mini(available, job_size)
 	return job_size if available >= job_size else 0
@@ -156,7 +158,7 @@ func _stores_by_walking_cost(source: PlacedBuilding, resource: ResourceDef, amou
 	for candidate in _state.buildings:
 		if candidate == source or not candidate.type.is_warehouse:
 			continue
-		if candidate.storage.free_space(resource) < amount:
+		if board.unrequested_room(candidate, resource) < amount:
 			continue
 		var cost := _service.building_route_cost(source, candidate)
 		if cost >= 0.0:

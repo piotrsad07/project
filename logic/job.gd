@@ -18,6 +18,9 @@ var amount: int
 var state: State = State.OPEN
 ## Whoever claimed it (a Worker), or null while open.
 var claimed_by: RefCounted
+## True while the goods at the source and the room at the target are promised to this job.
+## That only happens while a worker has claimed it: an open job is just a request.
+var reserved: bool = false
 
 
 func _init(job_id: int, haul_source: PlacedBuilding, haul_target: PlacedBuilding,

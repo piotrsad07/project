@@ -38,6 +38,7 @@ func _initialize() -> void:
 	_test_last_warehouse_gone_pile_pays_for_a_new_one()
 	_test_workers_prefer_pile_jobs()
 	_test_new_warehouse_empties_piles_at_once()
+	_test_no_worker_means_nothing_is_promised()
 	_test_workers_empty_a_pile_and_it_disappears()
 	_test_pile_stays_while_a_job_needs_it()
 	await _test_starting_pile_and_resource_bar()
@@ -411,6 +412,27 @@ func _test_new_warehouse_empties_piles_at_once() -> void:
 	_check(from_pile == 60, "placing a new warehouse posts the hauling jobs of the pile at once (all 60 wood: 20 + the 40 refund)")
 
 
+func _test_no_worker_means_nothing_is_promised() -> void:
+	var state := _state()
+	var service := PathfindingService.new(state, _terrain)
+	var system := WorkerSystem.new(state, service)
+	var gone := state.add_building(_store, Vector2i(18, 8))
+	gone.storage.add_produced(_wood, 50)
+	state.execute(DemolishBuildingCommand.new(Vector2i(18, 8)))
+	var before := state.stockpile.total(_wood)
+	state.add_building(_store, Vector2i(2, 2))
+	system.tick(100.0)
+	_check(not system.board.open_jobs().is_empty() and system.workers.is_empty(), "(setup) haul requests exist, but there is no worker")
+	_check(state.stockpile.total(_wood) == before and before == 90, "the total is untouched: all 90 wood are still counted and spendable")
+	_check(state.stockpile.spend({_wood: 90}), "and can all be spent on a building")
+	system.tick(100.0)
+	var wood_requests := 0
+	for job in system.board.open_jobs():
+		if job.resource == _wood:
+			wood_requests += 1
+	_check(wood_requests == 0, "the requests for the spent wood are dropped (the unspent stone stays requested)")
+
+
 func _test_workers_empty_a_pile_and_it_disappears() -> void:
 	var state := _state()
 	var service := PathfindingService.new(state, _terrain)
@@ -498,10 +520,13 @@ func _test_starting_pile_and_resource_bar() -> void:
 	var spot: Variant = state.find_building_spot(_store, Vector2i(5, 12))
 	var warehouse := state.add_building(_store, spot as Vector2i)
 	_check(not system.board.open_jobs().is_empty() and system.board.open_jobs()[0].source == pile and system.board.open_jobs()[0].target == warehouse, "building a storehouse posts jobs that carry the pile's goods into it")
+	_check(state.stockpile.total(_wood) == 70 and label.text.contains("Wood 70"), "posted jobs promise nothing: the bar still shows 70 wood: '%s'" % label.text)
+	var worker := system.workers[0]
+	_check(worker.try_claim(system.board, service), "a worker claims a job")
 	var promised := state.stockpile.total(_wood)
-	_check(label.text.contains("Wood %d" % promised) and promised < 70, "goods promised to haul jobs leave the total, and the bar follows: '%s'" % label.text)
+	_check(promised == 60 and label.text.contains("Wood 60"), "only its load (10 wood) is promised, the bar shows 60: '%s'" % label.text)
 	warehouse.storage.add_produced(_wood, 25)   # like a worker's delivery
-	_check(label.text.contains("Wood %d" % (promised + 25)), "a delivery changes the bar at once: '%s'" % label.text)
+	_check(label.text.contains("Wood 85"), "a delivery changes the bar at once: '%s'" % label.text)
 	main.queue_free()
 	await process_frame
 

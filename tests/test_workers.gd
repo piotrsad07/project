@@ -118,7 +118,7 @@ func _test_full_work_loop_and_delivery() -> void:
 	_check(world.store.storage.get_amount(_wood) == 10, "delivery adds 10 wood to the storehouse")
 	_check(worker.state == Worker.State.IDLE and worker.carried_amount == 0 and worker.job == null, "the worker is idle again with empty hands")
 	_check(world.system.board.claimed_jobs().is_empty() and world.system.board.open_jobs().size() == 1, "the finished job is gone, the other one is still open")
-	_check(world.store.storage.free_space(_wood) == 180, "room is counted correctly (200 - 10 in - 10 still promised)")
+	_check(world.store.storage.free_space(_wood) == 190, "room is counted correctly (200 - 10 in; the other job promises nothing yet)")
 
 
 func _test_two_workers_take_different_jobs() -> void:
@@ -146,7 +146,7 @@ func _test_blocked_before_pickup_releases_the_job() -> void:
 		world.state.add_building(_wall_def(), cell)
 	_check(worker.state == Worker.State.IDLE and worker.job == null, "walled in: the worker gives up the job and goes idle")
 	_check(job.state == Job.State.OPEN and job.claimed_by == null and world.system.board.open_jobs().has(job), "the job is back on the board")
-	_check(world.cutter.storage.available_to_take(_wood) == 0 and world.cutter.storage.get_amount(_wood) == 20, "its wood stays promised and untouched")
+	_check(world.cutter.storage.available_to_take(_wood) == 20 and world.cutter.storage.get_amount(_wood) == 20, "its wood is untouched and no longer promised")
 
 
 func _test_blocked_while_carrying_returns_the_goods() -> void:
@@ -165,7 +165,7 @@ func _test_blocked_while_carrying_returns_the_goods() -> void:
 			world.state.add_building(_wall_def(), cell)
 	_check(worker.state == Worker.State.IDLE and worker.carried_amount == 0, "boxed in while carrying: the worker drops the job")
 	_check(world.cutter.storage.get_amount(_wood) == 20, "the carried wood went back to the woodcutter")
-	_check(job.state == Job.State.OPEN and world.cutter.storage.available_to_take(_wood) == 0, "the job is open again and its wood is promised again")
+	_check(job.state == Job.State.OPEN and world.cutter.storage.available_to_take(_wood) == 20, "the job is open again and its wood is free again")
 
 
 func _test_route_is_replanned_when_a_way_remains() -> void:

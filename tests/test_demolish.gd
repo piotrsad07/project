@@ -180,7 +180,7 @@ func _test_jobs_of_a_demolished_store_are_cancelled() -> void:
 	world.system.plan_jobs()
 	var worker := world.system.workers[0]
 	_check(world.system.board.open_jobs().size() == 2, "(setup) two jobs of 10 wood are posted")
-	_check(world.cutter.storage.available_to_take(_wood) == 0 and world.store.storage.free_space(_wood) == 180, "(setup) the goods and the room are reserved")
+	_check(world.cutter.storage.available_to_take(_wood) == 20 and world.store.storage.free_space(_wood) == 200, "(setup) posting promises nothing: the wood and the room are still free")
 	# One open and one claimed (worker still walking to the pickup).
 	worker.try_claim(world.system.board, world.service)
 	_check(worker.state == Worker.State.TO_PICKUP, "(setup) the worker is on its way to the pickup")
@@ -230,7 +230,7 @@ func _test_other_jobs_are_untouched() -> void:
 	var before := world.system.board.open_jobs().size()
 	_demolish(world.state, spare.grid_position)
 	_check(world.system.board.open_jobs().size() == before and before == 2, "demolishing a building with no jobs leaves the jobs alone")
-	_check(world.cutter.storage.available_to_take(_wood) == 0, "and their reservations stay")
+	_check(world.cutter.storage.available_to_take(_wood) == 20, "and nothing is promised (no worker has claimed a job)")
 	_check(house != null, "(setup done)")
 
 
