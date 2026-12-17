@@ -14,6 +14,7 @@ func _initialize() -> void:
 	_test_tile_weights()
 	_test_straight_path_on_grass()
 	_test_road_beats_shorter_grass_route()
+	_test_far_road_is_not_worth_it()
 	_test_building_blocks_path()
 	_test_water_and_stone_block()
 	_test_no_route_gives_empty_path()
@@ -39,15 +40,16 @@ func _make_state(width: int = 10, height: int = 10) -> GameState:
 func _test_tile_weights() -> void:
 	var state := _make_state()
 	var service := PathfindingService.new(state, _terrain)
-	var grass_cost := service.get_cost(Vector2i(0, 5))
-	var tree_cost := service.get_cost(Vector2i(1, 0))
-	_check(grass_cost == _terrain.find(MapData.Tile.GRASS).movement_cost, "grass weight comes from the terrain data")
-	_check(tree_cost > grass_cost, "trees are slower than grass")
+	var grass_weight := service.get_cost(Vector2i(0, 5))
+	var tree_weight := service.get_cost(Vector2i(1, 0))
+	_check(is_equal_approx(grass_weight, 1.0), "grass weight is 1.0")
+	_check(is_equal_approx(tree_weight, 2.0), "tree weight is 2.0 (speed 0.5)")
 	_check(not service.is_walkable(Vector2i(2, 0)) and service.get_cost(Vector2i(2, 0)) == 0.0, "stone is solid")
 	_check(not service.is_walkable(Vector2i(3, 0)), "water is solid")
 	state.execute(PlaceRoadCommand.new(_road, Vector2i(0, 5)))
-	_check(service.get_cost(Vector2i(0, 5)) == _road.movement_cost, "a road tile gets the road weight")
-	_check(_road.movement_cost < grass_cost, "roads cost less than grass")
+	_check(is_equal_approx(_road.speed_multiplier, 1.12), "the dirt road has speed multiplier 1.12")
+	_check(is_equal_approx(service.get_cost(Vector2i(0, 5)), 1.0 / 1.12), "a road tile weighs 1 / 1.12 (about 0.893)")
+	_check(service.get_cost(Vector2i(0, 5)) < grass_weight, "roads weigh less than grass")
 
 
 func _test_straight_path_on_grass() -> void:
@@ -57,25 +59,45 @@ func _test_straight_path_on_grass() -> void:
 	_check(path.size() < 2 or _is_connected(path), "path steps are all one tile (straight or diagonal)")
 
 
-## Start (0,2), end (8,2). Straight line over grass costs 8 steps x grass.
-## A road along row 4 is 12 steps (2 down, 8 across, 2 up) but cheaper per step.
+## A 20-wide strip with two channels joined at both ends: grass along the top (row 0)
+## and a road along the bottom row. A stone wall fills the rows between, so the only
+## ways from (0,1) to (19,1) are the two channels. `height` sets how far the bottom
+## channel is (and so how many extra tiles the road route needs).
+func _make_channels(height: int, with_road: bool) -> GameState:
+	var map := MapData.new(20, height)
+	for y in range(1, height - 1):
+		for x in range(1, 19):
+			map.set_tile(x, y, MapData.Tile.STONE)
+	var state := GameState.new(map, {_wood: 9999})
+	if with_road:
+		var bottom := height - 1
+		for y in range(1, bottom + 1):
+			state.execute(PlaceRoadCommand.new(_road, Vector2i(0, y)))
+			state.execute(PlaceRoadCommand.new(_road, Vector2i(19, y)))
+		for x in range(0, 20):
+			state.execute(PlaceRoadCommand.new(_road, Vector2i(x, bottom)))
+	return state
+
+
+## Top channel: 21 tiles stepped, all grass = cost 21. Bottom channel (height 4): 23 steps,
+## all road = 23 / 1.12 = about 20.5. The road route is longer but cheaper, so it wins.
 func _test_road_beats_shorter_grass_route() -> void:
-	var state := _make_state()
-	var service := PathfindingService.new(state, _terrain)
-	var from := Vector2i(0, 2)
-	var to := Vector2i(8, 2)
-	var before := service.find_path(from, to)
-	_check(before.size() == 9, "before the road: the shortest route is 9 tiles")
-	for x in range(0, 9):
-		state.execute(PlaceRoadCommand.new(_road, Vector2i(x, 4)))
-	state.execute(PlaceRoadCommand.new(_road, Vector2i(0, 3)))
-	state.execute(PlaceRoadCommand.new(_road, Vector2i(8, 3)))
-	state.execute(PlaceRoadCommand.new(_road, Vector2i(0, 2)))
-	state.execute(PlaceRoadCommand.new(_road, Vector2i(8, 2)))
-	var after := service.find_path(from, to)
-	_check(after.size() > before.size(), "with the road: the chosen route is longer (%d tiles)" % after.size())
-	_check(service.path_cost(after) < service.path_cost(before), "...but it costs less")
-	_check(after.has(Vector2i(4, 4)), "...and it runs along the road")
+	var service := PathfindingService.new(_make_channels(4, false), _terrain)
+	var before := service.find_path(Vector2i(0, 1), Vector2i(19, 1))
+	_check(before.size() == 22 and before.has(Vector2i(10, 0)), "without a road the top (grass) channel is used, 21 steps")
+	service = PathfindingService.new(_make_channels(4, true), _terrain)
+	var after := service.find_path(Vector2i(0, 1), Vector2i(19, 1))
+	_check(after.size() == 24, "with the road the chosen route is longer: 23 steps (got %d tiles)" % after.size())
+	_check(after.has(Vector2i(10, 3)) and not after.has(Vector2i(10, 0)), "...and it runs along the road")
+	_check(service.path_cost(after) < 21.0, "...and costs less than the grass route (%.2f < 21)" % service.path_cost(after))
+
+
+## With only a 12% boost, a road that needs too many extra tiles is not worth it.
+## Height 5: the road route is 25 steps = 22.3, more than the 21 of the grass route.
+func _test_far_road_is_not_worth_it() -> void:
+	var service := PathfindingService.new(_make_channels(5, true), _terrain)
+	var path := service.find_path(Vector2i(0, 1), Vector2i(19, 1))
+	_check(path.size() == 22 and path.has(Vector2i(10, 0)), "a road 12% boost can't pay for 4 extra tiles: grass is used")
 
 
 func _test_building_blocks_path() -> void:
@@ -137,19 +159,18 @@ func _test_speed_factor() -> void:
 	var state := _make_state()
 	var service := PathfindingService.new(state, _terrain)
 	state.execute(PlaceRoadCommand.new(_road, Vector2i(0, 5)))
-	_check(is_equal_approx(service.speed_factor(Vector2i(1, 5)), 1.0), "speed factor on grass is 1")
-	var grass := _terrain.find(MapData.Tile.GRASS).movement_cost
-	_check(is_equal_approx(service.speed_factor(Vector2i(0, 5)), grass / _road.movement_cost), "speed factor on a road is grass cost / road cost")
-	_check(service.speed_factor(Vector2i(0, 5)) > 1.0, "units are faster on roads")
-	_check(service.speed_factor(Vector2i(1, 0)) < 1.0, "units are slower in trees")
+	_check(is_equal_approx(service.speed_factor(Vector2i(1, 5)), 1.0), "speed factor on grass is 1.0")
+	_check(is_equal_approx(service.speed_factor(Vector2i(0, 5)), 1.12), "speed factor on a road is 1.12")
+	_check(is_equal_approx(service.speed_factor(Vector2i(1, 0)), 0.5), "speed factor in trees is 0.5")
 	_check(service.speed_factor(Vector2i(2, 0)) == 0.0 and service.speed_factor(Vector2i(-1, 0)) == 0.0, "no speed on solid tiles or off the map")
+	_check(is_equal_approx(service.speed_factor(Vector2i(0, 5)) * service.get_cost(Vector2i(0, 5)), 1.0), "weight is always 1 / speed factor")
 
 
 func _test_diagonal_shortcut() -> void:
 	var service := PathfindingService.new(_make_state(), _terrain)
 	var path := service.find_path(Vector2i(0, 5), Vector2i(4, 9))
 	_check(path.size() == 5, "open grass: a diagonal route takes 5 tiles, not 9 (got %d)" % path.size())
-	_check(is_equal_approx(service.path_cost(path), 4.0 * sqrt(2.0) * 2.0), "diagonal steps cost sqrt(2) times the tile weight")
+	_check(is_equal_approx(service.path_cost(path), 4.0 * sqrt(2.0)), "diagonal steps cost sqrt(2) times the tile weight")
 
 
 ## A building at (1,0) blocks the diagonal step (0,0) -> (1,1): its corner touches the path.
@@ -159,7 +180,7 @@ func _test_no_corner_cutting() -> void:
 	state.add_building(_house, Vector2i(1, 0))
 	var path := service.find_path(Vector2i(0, 0), Vector2i(1, 1))
 	_check(path == [Vector2i(0, 0), Vector2i(0, 1), Vector2i(1, 1)], "no diagonal step past the corner of a building")
-	_check(service.path_cost(path) == 4.0, "the detour costs two straight steps")
+	_check(is_equal_approx(service.path_cost(path), 2.0), "the detour costs two straight steps")
 
 
 func _is_connected(path: Array[Vector2i]) -> bool:

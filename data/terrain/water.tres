@@ -7,4 +7,4 @@ script = ExtResource("1_terrain")
 tile = 3
 display_name = "Water"
 walkable = false
-movement_cost = 2.0
+speed_multiplier = 1.0

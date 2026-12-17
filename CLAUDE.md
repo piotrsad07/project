@@ -18,7 +18,7 @@ Top-down 3D settlement builder with squad battles and a 4-player PvP "Blitz" mod
 ## What exists so far
 - **/data** (definitions, all editable in the Inspector):
   - `ResourceDef` (files in data/resources/), `BuildingDef` (data/buildings/), `UnitDef` (data/units/).
-  - `TerrainDef` (data/terrain/, one per map tile kind: `walkable` and `movement_cost`), listed in `terrain_catalog.tres`. `RoadDef` (data/roads/): `movement_cost`, `cost`, `color`. Keep every movement cost at 1 or above (A* assumes it).
+  - `TerrainDef` (data/terrain/, one per map tile kind: `walkable` and `speed_multiplier`), listed in `terrain_catalog.tres`. `RoadDef` (data/roads/): `speed_multiplier` (dirt road 1.12 = 12% faster than grass), `cost`, `color`. The pathfinding weight is always `weight()` = 1 / speed_multiplier (grass 1.0, road about 0.893, trees 2.0), so travel time and pathfinding agree.
   - `resource_catalog.tres` lists every resource. To add one, make a `ResourceDef` file and add it to the catalog. No code change needed.
   - `start_settings.tres` (starting amounts), `default_map_settings.tres` (map seed and size).
   - Costs, storage and production are lists of resource -> amount. Build time, production, storage and units are data only so far (no rule uses them yet).
@@ -27,7 +27,7 @@ Top-down 3D settlement builder with squad battles and a 4-player PvP "Blitz" mod
   - `Command` is the base for player actions: `PlaceBuildingCommand` (type, grid position, rotation, and it pays the cost), `PlaceRoadCommand` (one road tile on free grass, pays the cost) and `AddResourcesCommand` (debug).
   - `GameState.execute(command)` checks the command and applies it only if valid.
   - `Footprint` (rotated tiles), `MapData` and `MapGenerator` (seeded noise map), `ResourceStock` (amounts, with a `changed` signal).
-  - `PathfindingService` wraps `AStarGrid2D` (8 directions; a diagonal step needs both side tiles free, so no corner cutting). `speed_factor(cell)` = grass cost / tile cost (grass 1, road 2, trees 0.5). Tile weight = road cost or terrain cost; buildings, stone and water are solid. It updates itself on `building_placed` and `road_placed`. `find_path(from, to)` returns tiles (empty if blocked). The map has a WATER tile but the generator makes no lakes yet.
+  - `PathfindingService` wraps `WeightedGrid` (an `AStarGrid2D` whose distance guess is scaled by the lowest tile weight, because weights below 1 would otherwise give slightly dearer routes). 8 directions; a diagonal step needs both side tiles free, so no corner cutting. `speed_factor(cell)` = the tile's speed_multiplier (grass 1.0, road 1.12, trees 0.5, 0 if solid). Buildings, stone and water are solid. It updates itself on `building_placed` and `road_placed`. `find_path(from, to)` returns tiles (empty if blocked). The map has a WATER tile but the generator makes no lakes yet.
   - `PathSmoother` removes waypoints that have a clear straight line between their neighbours, but only if the line costs no more than the route it replaces (so roads are kept). Returns tiles.
 - **/scripts** (scene and input scripts): camera controller, map view, building placer (preview, rotate, place), buildings view, building model, road placer, roads view, `UnitMover` (smooth movement along world-space waypoints at `base_speed` x a speed factor you give it; knows nothing about the grid), debug path tool, main.
 - **/ui**: build panel, resource bar, fading message label.
@@ -43,7 +43,7 @@ Top-down 3D settlement builder with squad battles and a 4-player PvP "Blitz" mod
 ## Testing
 - Tests are scripts in /tests. Run one from the project folder with the console exe in the parent folder:
   `..\..\Godot_v4.8-stable_win64_console.exe --headless --path . -s res://tests/test_game_state.gd`
-- Current tests: `test_map_generator`, `test_game_state`, `test_building_rotation`, `test_resource_stock`, `test_definitions`, `test_roads`, `test_pathfinding`, `test_path_smoother`, `test_unit_mover`, and the window tests `test_debug_resources_input` and `test_debug_path_input` (run these without `--headless`).
+- Current tests: `test_map_generator`, `test_game_state`, `test_building_rotation`, `test_resource_stock`, `test_definitions`, `test_roads`, `test_pathfinding`, `test_pathfinding_optimal` (compares routes with an exhaustive search), `test_path_smoother`, `test_unit_mover`, `test_road_speed` (a unit is about 12% faster on a road), and the window tests `test_debug_resources_input` and `test_debug_path_input` (run these without `--headless`).
 - Headless runs don't print GDScript warnings. Those only show in the editor, so ask me to check the warning list there.
 
 ## Workflow

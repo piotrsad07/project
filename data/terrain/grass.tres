@@ -7,4 +7,4 @@ script = ExtResource("1_terrain")
 tile = 0
 display_name = "Grass"
 walkable = true
-movement_cost = 2.0
+speed_multiplier = 1.0

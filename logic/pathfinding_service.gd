@@ -8,7 +8,7 @@ extends RefCounted
 
 var _state: GameState
 var _terrain: TerrainCatalog
-var _grid: AStarGrid2D = AStarGrid2D.new()
+var _grid: WeightedGrid = WeightedGrid.new()
 
 
 func _init(state: GameState, terrain_catalog: TerrainCatalog) -> void:
@@ -20,7 +20,7 @@ func _init(state: GameState, terrain_catalog: TerrainCatalog) -> void:
 	# so routes never squeeze past the corner of a building.
 	_grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	_grid.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
-	_grid.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+	_grid.min_weight = _cheapest_terrain_weight()
 	_grid.update()
 	for y in state.map.height:
 		for x in state.map.width:
@@ -46,21 +46,24 @@ func is_walkable(cell: Vector2i) -> bool:
 	return _grid.is_in_boundsv(cell) and not _grid.is_point_solid(cell)
 
 
-## Cost of stepping onto this tile. 0 if the tile is solid or off the map.
+## Weight of stepping onto this tile: 1 / speed multiplier (grass 1.0, road about 0.89).
+## 0 if the tile is solid or off the map.
 func get_cost(cell: Vector2i) -> float:
 	if not is_walkable(cell):
 		return 0.0
 	return _grid.get_point_weight_scale(cell)
 
 
-## How fast a unit moves on this tile compared with grass: grass is 1.0,
-## a road is grass cost / road cost (so 2.0 with the default numbers), trees are slower.
+## How fast a unit moves on this tile compared with grass: the speed_multiplier
+## of the road on it, or of the terrain (grass 1.0, road 1.12, trees 0.5).
 ## Returns 0.0 on solid tiles and off the map.
 func speed_factor(cell: Vector2i) -> float:
-	var cost := get_cost(cell)
-	if cost <= 0.0:
+	if not is_walkable(cell):
 		return 0.0
-	return _terrain.find(MapData.Tile.GRASS).movement_cost / cost
+	var road := _state.road_at(cell)
+	if road != null:
+		return road.speed_multiplier
+	return _terrain.find(_state.map.get_tile(cell.x, cell.y)).speed_multiplier
 
 
 ## Total cost of a route: each step costs the weight of the tile it enters,
@@ -79,7 +82,7 @@ func _on_building_placed(building: PlacedBuilding) -> void:
 		_refresh_tile(cell)
 
 
-func _on_road_placed(cell: Vector2i, _road: RoadDef) -> void:
+func _on_road_placed(cell: Vector2i, road: RoadDef) -> void:
 	_refresh_tile(cell)
 
 
@@ -91,11 +94,22 @@ func _refresh_tile(cell: Vector2i) -> void:
 	var road := _state.road_at(cell)
 	if road != null:
 		_grid.set_point_solid(cell, false)
-		_grid.set_point_weight_scale(cell, road.movement_cost)
+		_grid.set_point_weight_scale(cell, road.weight())
+		# Keep the search's distance guess from ever being higher than a real step.
+		_grid.min_weight = minf(_grid.min_weight, road.weight())
 		return
 	var terrain := _terrain.find(_state.map.get_tile(cell.x, cell.y))
 	if terrain == null or not terrain.walkable:
 		_grid.set_point_solid(cell, true)
 		return
 	_grid.set_point_solid(cell, false)
-	_grid.set_point_weight_scale(cell, terrain.movement_cost)
+	_grid.set_point_weight_scale(cell, terrain.weight())
+
+
+## The lowest weight of any walkable terrain (the starting guess for the search).
+func _cheapest_terrain_weight() -> float:
+	var cheapest := 1.0
+	for terrain in _terrain.terrains:
+		if terrain.walkable:
+			cheapest = minf(cheapest, terrain.weight())
+	return cheapest

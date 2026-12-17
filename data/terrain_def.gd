@@ -9,6 +9,11 @@ extends Resource
 @export var display_name: String = ""
 ## False = solid: nothing can walk through this tile.
 @export var walkable: bool = true
-## How expensive one step onto this tile is. 1 is the cheapest allowed
-## (a road), so keep every cost at 1 or above or paths can come out wrong.
-@export_range(1.0, 100.0) var movement_cost: float = 2.0
+## Walking speed on this tile compared with grass (grass = 1.0, 0.5 = half speed).
+## The pathfinding weight is worked out from this as 1 / speed_multiplier.
+@export_range(0.1, 10.0) var speed_multiplier: float = 1.0
+
+
+## Pathfinding weight of this tile: lower = preferred.
+func weight() -> float:
+	return 1.0 / speed_multiplier

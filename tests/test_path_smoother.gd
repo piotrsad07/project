@@ -81,31 +81,31 @@ func _test_corner_is_not_cut() -> void:
 	_check(PathSmoother.line_cost(Vector2i(0, 0), Vector2i(1, 1), service) < 0.0, "that diagonal line counts as blocked")
 
 
-## A road along row 4 with short roads up to the ends. The straight grass line
-## from (0,2) to (8,2) is cheaper in tiles but dearer in cost than going by road.
+## A road runs along row 1, right next to the straight grass line along row 0.
+## The road is only 12% faster, so cutting back across grass would cost more:
+## smoothing must keep the route on the road.
 func _test_road_is_not_abandoned() -> void:
-	var state := _make_state()
-	for x in range(0, 9):
-		state.execute(PlaceRoadCommand.new(_road, Vector2i(x, 4)))
-	for y in [2, 3]:
-		state.execute(PlaceRoadCommand.new(_road, Vector2i(0, y)))
-		state.execute(PlaceRoadCommand.new(_road, Vector2i(8, y)))
+	var state := _make_state(30, 6)
+	for x in range(1, 29):
+		state.execute(PlaceRoadCommand.new(_road, Vector2i(x, 1)))
 	var service := PathfindingService.new(state, _terrain)
-	var from := Vector2i(0, 2)
-	var to := Vector2i(8, 2)
+	var from := Vector2i(0, 0)
+	var to := Vector2i(29, 0)
 	var raw := service.find_path(from, to)
 	var smooth := PathSmoother.smooth(raw, service)
-	_check(smooth.size() > 2, "smoothing keeps the detour along the road")
-	_check(smooth.any(func(cell: Vector2i) -> bool: return cell.y == 4), "the smoothed route still uses the road row")
-	_check(PathSmoother.route_cost(smooth, service) < PathSmoother.line_cost(from, to, service),
-		"the smoothed route is cheaper than the direct line over grass")
+	_check(raw.any(func(cell: Vector2i) -> bool: return cell.y == 1), "the raw route uses the road row")
+	_check(smooth.size() > 2, "smoothing keeps a bend onto the road (%d waypoints)" % smooth.size())
+	_check(smooth.any(func(cell: Vector2i) -> bool: return cell.y == 1), "the smoothed route still uses the road row")
+	var smooth_cost := PathSmoother.route_cost(smooth, service)
+	_check(smooth_cost <= PathSmoother.route_cost(raw, service) + 0.001, "smoothing doesn't make the route dearer")
+	_check(smooth_cost < PathSmoother.line_cost(from, to, service), "the smoothed route is cheaper than the direct line over grass")
 
 
 func _test_line_cost_and_blocked_lines() -> void:
 	var map := MapData.new(6, 3)
 	map.set_tile(3, 1, MapData.Tile.WATER)
 	var service := PathfindingService.new(GameState.new(map), _terrain)
-	var grass := _terrain.find(MapData.Tile.GRASS).movement_cost
+	var grass := _terrain.find(MapData.Tile.GRASS).weight()
 	_check(is_equal_approx(PathSmoother.line_cost(Vector2i(0, 0), Vector2i(4, 0), service), 4.0 * grass),
 		"a straight line over grass costs length x grass cost")
 	_check(PathSmoother.line_cost(Vector2i(0, 1), Vector2i(5, 1), service) < 0.0, "a line through water is blocked")

@@ -91,19 +91,23 @@ func _test_terrain() -> void:
 		var def := catalog.find(tile)
 		_check(def != null and def.display_name != "", "terrain for tile %d exists and has a name" % tile)
 		if def != null:
-			_check(def.movement_cost >= 1.0, "terrain '%s' movement cost is at least 1" % def.display_name)
+			_check(def.speed_multiplier > 0.0, "terrain '%s' speed multiplier is above zero" % def.display_name)
 	_check(catalog.find(MapData.Tile.GRASS).walkable, "grass is walkable")
+	_check(catalog.find(MapData.Tile.GRASS).speed_multiplier == 1.0, "grass speed is exactly 1.0")
 	_check(not catalog.find(MapData.Tile.WATER).walkable, "water is solid")
 
 
 func _test_roads(roads: Array[Resource]) -> void:
 	_check(roads.size() >= 1, "found the road files (%d)" % roads.size())
+	var dirt: RoadDef = load("res://data/roads/dirt_road.tres")
+	_check(is_equal_approx(dirt.speed_multiplier, 1.12), "dirt road speed multiplier is 1.12 (12% faster)")
 	var grass: TerrainDef = (load("res://data/terrain_catalog.tres") as TerrainCatalog).find(MapData.Tile.GRASS)
 	for resource in roads:
 		var def := resource as RoadDef
 		_check(def != null and def.id != &"" and def.display_name != "", "road has an id and a name")
-		_check(def.movement_cost >= 1.0, "road '%s' movement cost is at least 1" % def.id)
-		_check(def.movement_cost < grass.movement_cost, "road '%s' is cheaper to walk than grass" % def.id)
+		_check(def.speed_multiplier > 0.0, "road '%s' speed multiplier is above zero" % def.id)
+		_check(def.speed_multiplier > grass.speed_multiplier, "road '%s' is faster than grass" % def.id)
+		_check(is_equal_approx(def.weight(), 1.0 / def.speed_multiplier), "road '%s' weight is 1 / speed multiplier" % def.id)
 		_check_amounts(def.cost, "road '%s' cost" % def.id)
 
 

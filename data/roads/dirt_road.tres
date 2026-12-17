@@ -8,7 +8,7 @@
 script = ExtResource("3_road")
 id = &"dirt_road"
 display_name = "Dirt road"
-movement_cost = 1.0
+speed_multiplier = 1.12
 color = Color(0.55, 0.42, 0.28, 1)
 cost = Dictionary[ExtResource("1_res"), int]({
 ExtResource("2_wood"): 1
