@@ -22,6 +22,7 @@ func _initialize() -> void:
 	_test_updates_after_road_placed()
 	_test_updates_after_building_placed()
 	_test_speed_factor()
+	_test_route_to_building()
 	_test_diagonal_shortcut()
 	_test_no_corner_cutting()
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
@@ -164,6 +165,24 @@ func _test_speed_factor() -> void:
 	_check(is_equal_approx(service.speed_factor(Vector2i(1, 0)), 0.5), "speed factor in trees is 0.5")
 	_check(service.speed_factor(Vector2i(2, 0)) == 0.0 and service.speed_factor(Vector2i(-1, 0)) == 0.0, "no speed on solid tiles or off the map")
 	_check(is_equal_approx(service.speed_factor(Vector2i(0, 5)) * service.get_cost(Vector2i(0, 5)), 1.0), "weight is always 1 / speed factor")
+
+
+func _test_route_to_building() -> void:
+	var state := GameState.new(MapData.new(12, 12))
+	var store: BuildingDef = load("res://data/buildings/storehouse.tres")
+	var building := state.add_building(store, Vector2i(5, 5))
+	var service := PathfindingService.new(state, _terrain)
+	_check(service.border_cells(building).size() == 8, "a 2x2 building has 8 tiles touching it")
+	var path := service.find_path_to_building(Vector2i(0, 5), building)
+	_check(not path.is_empty() and service.border_cells(building).has(path[-1]), "the route ends on a tile beside the building")
+	_check(path[-1] == Vector2i(4, 5) or path[-1] == Vector2i(4, 6), "...on the side facing the worker (%s)" % path[-1])
+	_check(service.find_path_to_building(Vector2i(4, 5), building) == [Vector2i(4, 5)], "already beside it: the route is just that tile")
+	var walled := GameState.new(MapData.new(12, 12))
+	var walled_building := walled.add_building(store, Vector2i(5, 5))
+	for cell in PathfindingService.new(walled, _terrain).border_cells(walled_building):
+		walled.add_building(load("res://data/buildings/house.tres"), cell)
+	var walled_service := PathfindingService.new(walled, _terrain)
+	_check(walled_service.find_path_to_building(Vector2i(0, 5), walled_building).is_empty(), "walled in on every side: no route")
 
 
 func _test_diagonal_shortcut() -> void:

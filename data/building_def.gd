@@ -31,3 +31,9 @@ extends Resource
 @export_group("Storage")
 ## How much of each resource this building can store. Not used by the rules yet.
 @export var storage: Dictionary[ResourceDef, int] = {}
+
+@export_group("Housing")
+## The unit that moves in when this building is placed (leave empty for none).
+@export var spawns_unit: UnitDef
+## How many of that unit this building supplies.
+@export var spawn_limit: int = 1

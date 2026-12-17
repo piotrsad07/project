@@ -1,0 +1,100 @@
+class_name BuildingStorage
+extends RefCounted
+## What one building holds. Capacity per resource comes from the building's `storage` data.
+## Jobs reserve goods (so two jobs never promise the same wood) and space (so two jobs
+## never promise the same free room). Amounts are whole numbers, never below zero.
+
+## Sent whenever an amount changes.
+signal changed
+
+var _capacity: Dictionary[ResourceDef, int] = {}
+var _amounts: Dictionary[ResourceDef, int] = {}
+## Goods that are inside but already promised to a job that will carry them away.
+var _reserved_out: Dictionary[ResourceDef, int] = {}
+## Room that is free but already promised to a job that will bring goods here.
+var _reserved_in: Dictionary[ResourceDef, int] = {}
+
+
+func _init(capacity: Dictionary[ResourceDef, int] = {}) -> void:
+	_capacity = capacity.duplicate()
+
+
+## True if this building can hold this resource at all.
+func can_hold(resource: ResourceDef) -> bool:
+	return capacity_of(resource) > 0
+
+
+func capacity_of(resource: ResourceDef) -> int:
+	return _capacity.get(resource, 0)
+
+
+## How much is inside (including goods promised to jobs).
+func get_amount(resource: ResourceDef) -> int:
+	return _amounts.get(resource, 0)
+
+
+## Goods inside that no job has claimed yet.
+func available_to_take(resource: ResourceDef) -> int:
+	return get_amount(resource) - _reserved_out.get(resource, 0)
+
+
+## Room left that no job has claimed yet.
+func free_space(resource: ResourceDef) -> int:
+	return maxi(capacity_of(resource) - get_amount(resource) - _reserved_in.get(resource, 0), 0)
+
+
+## Adds goods made here (e.g. by production). Adds as much as fits and returns how much that was.
+func add_produced(resource: ResourceDef, amount: int) -> int:
+	var added := clampi(amount, 0, free_space(resource))
+	if added > 0:
+		_amounts[resource] = get_amount(resource) + added
+		changed.emit()
+	return added
+
+
+## Promises `amount` of goods already inside to a job. False (and no change) if there isn't that much free.
+func reserve_take(resource: ResourceDef, amount: int) -> bool:
+	if amount <= 0 or amount > available_to_take(resource):
+		return false
+	_reserved_out[resource] = _reserved_out.get(resource, 0) + amount
+	return true
+
+
+## Promises `amount` of free room to a job. False (and no change) if there isn't that much room.
+func reserve_space(resource: ResourceDef, amount: int) -> bool:
+	if amount <= 0 or amount > free_space(resource):
+		return false
+	_reserved_in[resource] = _reserved_in.get(resource, 0) + amount
+	return true
+
+
+## A worker picks up goods that were promised to its job.
+func take_reserved(resource: ResourceDef, amount: int) -> void:
+	_reserved_out[resource] = maxi(_reserved_out.get(resource, 0) - amount, 0)
+	_amounts[resource] = maxi(get_amount(resource) - amount, 0)
+	changed.emit()
+
+
+## A worker delivers goods into room that was promised to its job.
+func receive_reserved(resource: ResourceDef, amount: int) -> void:
+	_reserved_in[resource] = maxi(_reserved_in.get(resource, 0) - amount, 0)
+	_amounts[resource] = get_amount(resource) + amount
+	changed.emit()
+
+
+## Gives back a promise of goods without taking them (the job was cancelled).
+func cancel_reserved_take(resource: ResourceDef, amount: int) -> void:
+	_reserved_out[resource] = maxi(_reserved_out.get(resource, 0) - amount, 0)
+
+
+## Gives back a promise of room (the job was cancelled).
+func cancel_reserved_space(resource: ResourceDef, amount: int) -> void:
+	_reserved_in[resource] = maxi(_reserved_in.get(resource, 0) - amount, 0)
+
+
+## Puts goods back that a worker had picked up but couldn't deliver. They are not
+## promised to any job any more. May go a little over capacity if production
+## refilled the room in the meantime; production just waits until it drops again.
+func put_back(resource: ResourceDef, amount: int) -> void:
+	_amounts[resource] = get_amount(resource) + amount
+	changed.emit()

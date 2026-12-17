@@ -17,7 +17,7 @@ Top-down 3D settlement builder with squad battles and a 4-player PvP "Blitz" mod
 
 ## What exists so far
 - **/data** (definitions, all editable in the Inspector):
-  - `ResourceDef` (files in data/resources/), `BuildingDef` (data/buildings/), `UnitDef` (data/units/).
+  - `ResourceDef` (files in data/resources/), `BuildingDef` (data/buildings/), `UnitDef` (data/units/, with `move_speed` in tiles per second and `carry_capacity`). `BuildingDef` also has `spawns_unit` and `spawn_limit` (houses spawn a worker).
   - `TerrainDef` (data/terrain/, one per map tile kind: `walkable` and `speed_multiplier`), listed in `terrain_catalog.tres`. `RoadDef` (data/roads/): `speed_multiplier` (dirt road 1.12 = 12% faster than grass), `cost`, `color`. The pathfinding weight is always `weight()` = 1 / speed_multiplier (grass 1.0, road about 0.893, trees 2.0), so travel time and pathfinding agree.
   - `resource_catalog.tres` lists every resource. To add one, make a `ResourceDef` file and add it to the catalog. No code change needed.
   - `start_settings.tres` (starting amounts), `default_map_settings.tres` (map seed and size).
@@ -29,7 +29,8 @@ Top-down 3D settlement builder with squad battles and a 4-player PvP "Blitz" mod
   - `Footprint` (rotated tiles), `MapData` and `MapGenerator` (seeded noise map), `ResourceStock` (amounts, with a `changed` signal).
   - `PathfindingService` wraps `WeightedGrid` (an `AStarGrid2D` whose distance guess is scaled by the lowest tile weight, because weights below 1 would otherwise give slightly dearer routes). 8 directions; a diagonal step needs both side tiles free, so no corner cutting. `speed_factor(cell)` = the tile's speed_multiplier (grass 1.0, road 1.12, trees 0.5, 0 if solid). Buildings, stone and water are solid. It updates itself on `building_placed` and `road_placed`. `find_path(from, to)` returns tiles (empty if blocked). The map has a WATER tile but the generator makes no lakes yet.
   - `PathSmoother` removes waypoints that have a clear straight line between their neighbours, but only if the line costs no more than the route it replaces (so roads are kept). Returns tiles.
-- **/scripts** (scene and input scripts): camera controller, map view, building placer (preview, rotate, place), buildings view, building model, road placer, roads view, `UnitMover` (smooth movement along world-space waypoints at `base_speed` x a speed factor you give it; knows nothing about the grid), debug path tool, main.
+  - Jobs and workers: `BuildingStorage` (one per building, capacity from `BuildingDef.storage`; goods and room can be reserved by jobs). `Job` (HAUL: source building -> target building, resource, amount, OPEN/CLAIMED/DONE) and `JobBoard` (`post_haul` reserves goods and room, `claim_nearest` picks the open job with the cheapest walk to its pickup, `release`, `complete`). `Worker` (IDLE -> TO_PICKUP -> TO_TARGET -> IDLE; decides only, never moves) and `WorkerSystem` (production ticks, posts haul jobs from producers to the nearest non-producing store with room, spawns a worker for each house via `BuildingDef.spawns_unit`, and on every new building or road makes busy workers re-plan or release a blocked job). Create `PathfindingService` before `WorkerSystem`. Delivery fills the target building's storage only; the top resource bar is not connected to it yet. `PathfindingService.find_path_to_building` ends on a free tile beside a building.
+- **/scripts** (scene and input scripts): camera controller, map view, building placer (preview, rotate, place), buildings view, building model, road placer, roads view, `UnitMover` (smooth movement along world-space waypoints at `base_speed` x a speed factor you give it; knows nothing about the grid), debug path tool, `WorkerAgent` (the visible worker, extends UnitMover, with a state label above it) and `WorkersView`, main (ticks the `WorkerSystem` every frame).
 - **/ui**: build panel, resource bar, fading message label.
 - **/scenes**: `Main.tscn` and `MapView.tscn`.
 
@@ -43,7 +44,7 @@ Top-down 3D settlement builder with squad battles and a 4-player PvP "Blitz" mod
 ## Testing
 - Tests are scripts in /tests. Run one from the project folder with the console exe in the parent folder:
   `..\..\Godot_v4.8-stable_win64_console.exe --headless --path . -s res://tests/test_game_state.gd`
-- Current tests: `test_map_generator`, `test_game_state`, `test_building_rotation`, `test_resource_stock`, `test_definitions`, `test_roads`, `test_pathfinding`, `test_pathfinding_optimal` (compares routes with an exhaustive search), `test_path_smoother`, `test_unit_mover`, `test_road_speed` (a unit is about 12% faster on a road), and the window tests `test_debug_resources_input` and `test_debug_path_input` (run these without `--headless`).
+- Current tests: `test_map_generator`, `test_game_state`, `test_building_rotation`, `test_resource_stock`, `test_definitions`, `test_roads`, `test_pathfinding`, `test_pathfinding_optimal` (compares routes with an exhaustive search), `test_path_smoother`, `test_unit_mover`, `test_road_speed` (a unit is about 12% faster on a road), `test_building_storage`, `test_job_board`, `test_workers` (rules for the whole work loop), `test_worker_agent` (the loop in the real scene, no window needed), and the window tests `test_debug_resources_input` and `test_debug_path_input` (run these without `--headless`).
 - Headless runs don't print GDScript warnings. Those only show in the editor, so ask me to check the warning list there.
 
 ## Workflow

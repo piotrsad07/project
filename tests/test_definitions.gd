@@ -63,6 +63,10 @@ func _test_buildings(buildings: Array[Resource]) -> void:
 	_check(cutter.produces == _catalog.find(&"wood"), "woodcutter produces wood")
 	var store: BuildingDef = load("res://data/buildings/storehouse.tres")
 	_check(not store.storage.is_empty(), "storehouse stores something")
+	var house: BuildingDef = load("res://data/buildings/house.tres")
+	_check(house.spawns_unit != null and house.spawn_limit >= 1, "the house supplies a unit")
+	_check(house.spawns_unit.carry_capacity == 10, "the house's worker carries 10")
+	_check(cutter.storage.get(_catalog.find(&"wood"), 0) > 0, "the woodcutter has room for its wood")
 
 
 func _test_units(units: Array[Resource]) -> void:
@@ -72,6 +76,7 @@ func _test_units(units: Array[Resource]) -> void:
 		_check(def != null and def.id != &"" and def.display_name != "", "unit has an id and a name")
 		_check(def.footprint.x >= 1 and def.footprint.y >= 1, "unit '%s' footprint is at least 1x1" % def.id)
 		_check(def.train_time_seconds >= 0.0 and def.move_speed > 0.0, "unit '%s' times and speed are valid" % def.id)
+		_check(def.carry_capacity > 0, "unit '%s' carry capacity is above zero" % def.id)
 		_check_amounts(def.cost, "unit '%s' cost" % def.id)
 
 

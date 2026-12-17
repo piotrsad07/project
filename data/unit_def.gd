@@ -20,3 +20,7 @@ extends Resource
 @export_group("Movement")
 ## Tiles per second.
 @export var move_speed: float = 2.0
+
+@export_group("Work")
+## How much of one resource this unit can carry at a time.
+@export var carry_capacity: int = 10

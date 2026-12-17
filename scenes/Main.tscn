@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://scripts/roads_view.gd" id="11_roads"]
 [ext_resource type="Script" path="res://scripts/road_placer.gd" id="12_roadplacer"]
 [ext_resource type="Script" path="res://scripts/debug_path_tool.gd" id="13_debugpath"]
+[ext_resource type="Script" path="res://scripts/workers_view.gd" id="16_workers"]
 [ext_resource type="Resource" path="res://data/terrain_catalog.tres" id="14_terrain"]
 [ext_resource type="Resource" path="res://data/units/worker.tres" id="15_worker"]
 [ext_resource type="PackedScene" path="res://ui/BuildPanel.tscn" id="6_panel"]
@@ -47,6 +48,9 @@ script = ExtResource("11_roads")
 
 [node name="RoadPlacer" type="Node3D" parent="."]
 script = ExtResource("12_roadplacer")
+
+[node name="WorkersView" type="Node3D" parent="."]
+script = ExtResource("16_workers")
 
 [node name="DebugPathTool" type="Node3D" parent="."]
 script = ExtResource("13_debugpath")

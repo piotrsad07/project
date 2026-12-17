@@ -1,0 +1,28 @@
+class_name Job
+extends RefCounted
+## One piece of work on the job board. For now the only kind is HAUL: carry some
+## of a resource from a source building to a target building.
+
+enum Type { HAUL }
+enum State { OPEN, CLAIMED, DONE }
+
+var id: int
+var type: Type = Type.HAUL
+## Where the goods are picked up.
+var source: PlacedBuilding
+## Where the goods are delivered (the "target building").
+var target: PlacedBuilding
+var resource: ResourceDef
+var amount: int
+var state: State = State.OPEN
+## Whoever claimed it (a Worker), or null while open.
+var claimed_by: RefCounted
+
+
+func _init(job_id: int, haul_source: PlacedBuilding, haul_target: PlacedBuilding,
+		haul_resource: ResourceDef, haul_amount: int) -> void:
+	id = job_id
+	source = haul_source
+	target = haul_target
+	resource = haul_resource
+	amount = haul_amount

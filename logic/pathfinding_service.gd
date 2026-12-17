@@ -66,6 +66,37 @@ func speed_factor(cell: Vector2i) -> float:
 	return _terrain.find(_state.map.get_tile(cell.x, cell.y)).speed_multiplier
 
 
+## The free tiles that touch a building's footprint (the places a worker can stand to use it).
+func border_cells(building: PlacedBuilding) -> Array[Vector2i]:
+	var inside := building.cells()
+	var result: Array[Vector2i] = []
+	for cell in inside:
+		for offset in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var next: Vector2i = cell + offset
+			if not inside.has(next) and not result.has(next) and is_walkable(next):
+				result.append(next)
+	return result
+
+
+## The cheapest route from a tile to a free tile beside a building (buildings are solid,
+## so you can't walk onto one). Just [from] if already standing beside it.
+## Empty if there is no way.
+func find_path_to_building(from: Vector2i, building: PlacedBuilding) -> Array[Vector2i]:
+	var best: Array[Vector2i] = []
+	var best_cost := INF
+	for cell in border_cells(building):
+		if cell == from:
+			return [from]
+		var path := find_path(from, cell)
+		if path.is_empty():
+			continue
+		var cost := path_cost(path)
+		if cost < best_cost:
+			best_cost = cost
+			best = path
+	return best
+
+
 ## Total cost of a route: each step costs the weight of the tile it enters,
 ## times the square root of 2 for a diagonal step (the same sum the search uses).
 func path_cost(path: Array[Vector2i]) -> float:

@@ -16,6 +16,7 @@ const DEBUG_RESOURCE_AMOUNT := 100
 
 var game_state: GameState
 var pathfinding: PathfindingService
+var worker_system: WorkerSystem
 
 @onready var _map_view: MapView = $MapView
 @onready var _camera_rig: CameraController = $CameraRig
@@ -24,6 +25,7 @@ var pathfinding: PathfindingService
 @onready var _roads_view: RoadsView = $RoadsView
 @onready var _road_placer: RoadPlacer = $RoadPlacer
 @onready var _debug_path: DebugPathTool = $DebugPathTool
+@onready var _workers_view: WorkersView = $WorkersView
 @onready var _build_panel: BuildPanel = $UI/BuildPanel
 @onready var _resource_bar: ResourceBar = $UI/ResourceBar
 @onready var _message_label: MessageLabel = $UI/MessageLabel
@@ -38,6 +40,8 @@ func _ready() -> void:
 	pathfinding = PathfindingService.new(game_state, terrain_catalog)
 	_debug_path.setup(game_state, pathfinding, _map_view, _camera_rig, debug_unit)
 	_debug_path.status.connect(_message_label.show_message)
+	worker_system = WorkerSystem.new(game_state, pathfinding)
+	_workers_view.setup(worker_system, pathfinding, _map_view)
 	_roads_view.setup(game_state, _map_view)
 	_road_placer.setup(game_state, _map_view, _camera_rig)
 	_build_panel.building_selected.connect(_on_building_selected)
@@ -69,3 +73,7 @@ func _on_building_selected(type: BuildingDef) -> void:
 func _on_road_selected(road: RoadDef) -> void:
 	_placer.cancel()
 	_road_placer.start_placing(road)
+
+
+func _process(delta: float) -> void:
+	worker_system.tick(delta)

@@ -1,0 +1,76 @@
+extends SceneTree
+## Runs the whole worker loop in the real Main scene, stepping time by hand:
+## a house spawns a worker, the woodcutter makes wood, the worker walks it to the storehouse,
+## and its label shows each state. Needs no window.
+## Run from the project folder:
+##   Godot_v4.8-stable_win64_console.exe --headless --path . -s res://tests/test_worker_agent.gd
+
+var _failures: int = 0
+var _wood: ResourceDef = load("res://data/resources/wood.tres")
+
+
+func _initialize() -> void:
+	var main: Node = (load("res://scenes/Main.tscn") as PackedScene).instantiate()
+	root.add_child(main)
+	await process_frame
+	# Time is stepped by hand below, so switch off the real-time updates.
+	main.set_process(false)
+	var state: GameState = main.game_state
+	var system: WorkerSystem = main.worker_system
+	var view: WorkersView = main.get_node("WorkersView")
+
+	var spot := _find_grass_area(state.map, 12, 4)
+	_check(spot != Vector2i(-1, -1), "found a grass area for the test")
+	state.add_building(load("res://data/buildings/house.tres"), spot)
+	state.add_building(load("res://data/buildings/woodcutter.tres"), spot + Vector2i(4, 0))
+	var store := state.add_building(load("res://data/buildings/storehouse.tres"), spot + Vector2i(8, 0))
+	_check(view.agents.size() == 1, "the house's worker appears in the scene")
+	var agent := view.agents[0]
+	agent.set_process(false)
+	var label: Label3D = agent.get_node("StateLabel")
+	_check(label.text == "Idle", "the label starts as Idle")
+
+	var seen_labels: Dictionary = {}
+	var seen_between_tiles := false
+	var step := 0.1
+	var seconds := 0.0
+	while store.storage.get_amount(_wood) < 10 and seconds < 300.0:
+		system.tick(step)
+		agent.advance(step)
+		agent.worker.tile = main.get_node("MapView").world_to_grid(agent.position)
+		seen_labels[label.text] = true
+		var centre: Vector3 = main.get_node("MapView").footprint_center(agent.worker.tile, Vector2i.ONE)
+		if agent.is_moving() and not agent.position.is_equal_approx(centre):
+			seen_between_tiles = true
+		seconds += step
+	_check(store.storage.get_amount(_wood) == 10, "10 wood reached the storehouse (%.0f s of game time)" % seconds)
+	_check(seen_labels.has("To pickup") and seen_labels.has("Carrying 10 wood"), "the label showed 'To pickup' and 'Carrying 10 wood' on the way")
+	_check(seen_between_tiles, "the worker was seen walking between tile centres")
+	# One more step lets it register arrival and go idle.
+	for i in 5:
+		system.tick(step)
+		agent.advance(step)
+	_check(agent.worker.state == Worker.State.IDLE or agent.worker.state == Worker.State.TO_PICKUP, "afterwards it is back at work, not stuck")
+
+	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
+	quit(1 if _failures > 0 else 0)
+
+
+## The top-left tile of a width x height block that is all grass, or (-1,-1).
+func _find_grass_area(map: MapData, width: int, height: int) -> Vector2i:
+	for y in range(8, map.height - height - 8):
+		for x in range(8, map.width - width - 8):
+			var clear := true
+			for dy in height:
+				for dx in width:
+					if map.get_tile(x + dx, y + dy) != MapData.Tile.GRASS:
+						clear = false
+			if clear:
+				return Vector2i(x, y)
+	return Vector2i(-1, -1)
+
+
+func _check(condition: bool, label: String) -> void:
+	print(("PASS: " if condition else "FAIL: ") + label)
+	if not condition:
+		_failures += 1
