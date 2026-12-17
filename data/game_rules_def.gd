@@ -1,0 +1,7 @@
+class_name GameRulesDef
+extends Resource
+## Rules that can differ between games, such as by difficulty. Make a new .tres file to add a
+## set; the game uses the one given to GameState.rules (see Main).
+
+## Share of a building's cost paid back when it is demolished (0.5 = half, rounded down).
+@export_range(0.0, 1.0) var refund_ratio: float = 0.5

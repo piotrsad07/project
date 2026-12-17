@@ -33,6 +33,7 @@ func _init(state: GameState, service: PathfindingService) -> void:
 	_service = service
 	state.building_placed.connect(_on_building_placed)
 	state.road_placed.connect(_on_road_placed)
+	state.building_removed.connect(_on_building_removed)
 	state.unit_tile_check = _has_worker_at
 	for building in state.buildings:
 		_spawn_workers_for(building)
@@ -169,3 +170,27 @@ func _cancel_jobs_with_unreachable_targets() -> void:
 func _on_worker_tile_entered(cell: Vector2i) -> void:
 	if wear != null:
 		wear.record_step(cell)
+
+
+## A building was demolished: its jobs are cancelled, its workers lose their home, and
+## everyone busy plans again (the freed tiles may give shorter routes).
+func _on_building_removed(building: PlacedBuilding) -> void:
+	_production_timers.erase(building)
+	_cancel_jobs_of(building)
+	for worker in workers_of(building):
+		worker.home = null
+	_revalidate_all()
+
+
+## Cancels every job that picks up from or delivers to this building. A worker on such a
+## job lets go of it first (goods being carried go back to the pickup building), and the
+## promises made on the other building are given back.
+func _cancel_jobs_of(building: PlacedBuilding) -> void:
+	var jobs: Array[Job] = board.open_jobs() + board.claimed_jobs()
+	for job in jobs:
+		if job.source != building and job.target != building:
+			continue
+		var worker := job.claimed_by as Worker
+		if worker != null:
+			worker.release_job(board)
+		board.cancel(job)

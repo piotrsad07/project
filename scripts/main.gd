@@ -12,6 +12,8 @@ extends Node3D
 @export var debug_unit: UnitDef
 ## How foot traffic wears grass into paths.
 @export var path_wear_def: PathWearDef
+## The rules of this game, such as the demolish refund. A difficulty setting will pick which one.
+@export var game_rules: GameRulesDef
 
 ## How much of each resource the B debug key adds.
 const DEBUG_RESOURCE_AMOUNT := 100
@@ -27,6 +29,7 @@ var path_wear: PathWearSystem
 @onready var _placer: BuildingPlacer = $BuildingPlacer
 @onready var _roads_view: RoadsView = $RoadsView
 @onready var _road_placer: RoadPlacer = $RoadPlacer
+@onready var _demolish_tool: DemolishTool = $DemolishTool
 @onready var _debug_path: DebugPathTool = $DebugPathTool
 @onready var _workers_view: WorkersView = $WorkersView
 @onready var _path_wear_view: PathWearView = $PathWearView
@@ -38,6 +41,7 @@ var path_wear: PathWearSystem
 func _ready() -> void:
 	_camera_rig.set_map_bounds(_map_view.get_world_bounds())
 	game_state = GameState.new(_map_view.map, start_settings.starting_amounts)
+	game_state.rules = game_rules
 	_buildings_view.setup(game_state, _map_view)
 	_placer.setup(game_state, _map_view, _camera_rig)
 	_resource_bar.setup(game_state.stock, resource_catalog)
@@ -51,6 +55,9 @@ func _ready() -> void:
 	_workers_view.setup(worker_system, pathfinding, _map_view)
 	_roads_view.setup(game_state, _map_view)
 	_road_placer.setup(game_state, _map_view, _camera_rig)
+	_demolish_tool.setup(game_state, _map_view, _camera_rig)
+	_demolish_tool.demolished.connect(_message_label.show_message)
+	_build_panel.demolish_selected.connect(_on_demolish_selected)
 	_build_panel.building_selected.connect(_on_building_selected)
 	_build_panel.road_selected.connect(_on_road_selected)
 	_placer.placement_problem.connect(_message_label.show_message)
@@ -71,15 +78,23 @@ func _each_resource(amount: int) -> Dictionary[ResourceDef, int]:
 	return amounts
 
 
-## Only one placing mode at a time: choosing a building stops road laying, and the other way round.
+## Only one mode at a time: choosing a building stops road laying and demolishing, and so on.
 func _on_building_selected(type: BuildingDef) -> void:
 	_road_placer.cancel()
+	_demolish_tool.cancel()
 	_placer.start_placing(type)
 
 
 func _on_road_selected(road: RoadDef) -> void:
 	_placer.cancel()
+	_demolish_tool.cancel()
 	_road_placer.start_placing(road)
+
+
+func _on_demolish_selected() -> void:
+	_placer.cancel()
+	_road_placer.cancel()
+	_demolish_tool.start()
 
 
 func _process(delta: float) -> void:

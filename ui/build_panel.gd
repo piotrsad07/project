@@ -7,6 +7,8 @@ extends PanelContainer
 signal building_selected(type: BuildingDef)
 ## Sent when the player clicks a road button.
 signal road_selected(road: RoadDef)
+## Sent when the player clicks the Demolish button.
+signal demolish_selected
 
 ## Which buildings appear in the panel. Add more .tres files here in the Inspector.
 @export var building_types: Array[BuildingDef] = []
@@ -21,6 +23,7 @@ func _ready() -> void:
 		_add_button(type)
 	for road in road_types:
 		_add_road_button(road)
+	_make_button("Demolish").pressed.connect(demolish_selected.emit)
 
 
 func _add_button(type: BuildingDef) -> void:

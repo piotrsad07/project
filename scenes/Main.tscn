@@ -7,6 +7,8 @@
 [ext_resource type="Script" path="res://scripts/building_placer.gd" id="5_placer"]
 [ext_resource type="Script" path="res://scripts/roads_view.gd" id="11_roads"]
 [ext_resource type="Script" path="res://scripts/road_placer.gd" id="12_roadplacer"]
+[ext_resource type="Script" path="res://scripts/demolish_tool.gd" id="19_demolish"]
+[ext_resource type="Resource" path="res://data/game_rules.tres" id="20_rules"]
 [ext_resource type="Script" path="res://scripts/debug_path_tool.gd" id="13_debugpath"]
 [ext_resource type="Script" path="res://scripts/workers_view.gd" id="16_workers"]
 [ext_resource type="Script" path="res://scripts/path_wear_view.gd" id="17_wearview"]
@@ -26,6 +28,7 @@ start_settings = ExtResource("9_start")
 terrain_catalog = ExtResource("14_terrain")
 debug_unit = ExtResource("15_worker")
 path_wear_def = ExtResource("18_wear")
+game_rules = ExtResource("20_rules")
 
 [node name="MapView" parent="." unique_id=1214027700 instance=ExtResource("3_map")]
 
@@ -51,6 +54,9 @@ script = ExtResource("17_wearview")
 
 [node name="RoadsView" type="Node3D" parent="."]
 script = ExtResource("11_roads")
+
+[node name="DemolishTool" type="Node3D" parent="."]
+script = ExtResource("19_demolish")
 
 [node name="RoadPlacer" type="Node3D" parent="."]
 script = ExtResource("12_roadplacer")

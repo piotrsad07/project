@@ -7,9 +7,13 @@ extends RefCounted
 signal building_placed(building: PlacedBuilding)
 ## Sent after a road tile has been added.
 signal road_placed(cell: Vector2i, road: RoadDef)
+## Sent after a building has been removed (demolished), so visuals and workers can react.
+signal building_removed(building: PlacedBuilding)
 
 var map: MapData
 var stock: ResourceStock = ResourceStock.new()
+## The rules of this game (refund ratio and so on). Main gives it the chosen set.
+var rules: GameRulesDef = GameRulesDef.new()
 var buildings: Array[PlacedBuilding] = []
 ## Which building stands on each taken tile.
 var _occupied: Dictionary[Vector2i, PlacedBuilding] = {}
@@ -96,3 +100,13 @@ func add_building(type: BuildingDef, grid_position: Vector2i, rotation_degrees: 
 ## True if some unit stands on this tile (see unit_tile_check).
 func _has_unit_on(cell: Vector2i) -> bool:
 	return unit_tile_check.is_valid() and unit_tile_check.call(cell)
+
+
+## Removes a building and frees its tiles, without checks or refunds. Use
+## execute(DemolishBuildingCommand) instead.
+func remove_building(building: PlacedBuilding) -> void:
+	buildings.erase(building)
+	for cell in building.cells():
+		if _occupied.get(cell) == building:
+			_occupied.erase(cell)
+	building_removed.emit(building)

@@ -29,6 +29,7 @@ func _init(state: GameState, terrain_catalog: TerrainCatalog) -> void:
 			_refresh_tile(Vector2i(x, y))
 	state.building_placed.connect(_on_building_placed)
 	state.road_placed.connect(_on_road_placed)
+	state.building_removed.connect(_on_building_removed)
 
 
 ## The cheapest route from `from` to `to`, including both ends, as a list of tiles.
@@ -150,6 +151,11 @@ func path_cost(path: Array[Vector2i]) -> float:
 
 
 func _on_building_placed(building: PlacedBuilding) -> void:
+	for cell in building.cells():
+		_refresh_tile(cell)
+
+
+func _on_building_removed(building: PlacedBuilding) -> void:
 	for cell in building.cells():
 		_refresh_tile(cell)
 
