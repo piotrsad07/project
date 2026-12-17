@@ -18,15 +18,17 @@ Top-down 3D settlement builder with squad battles and a 4-player PvP "Blitz" mod
 ## What exists so far
 - **/data** (definitions, all editable in the Inspector):
   - `ResourceDef` (files in data/resources/), `BuildingDef` (data/buildings/), `UnitDef` (data/units/).
+  - `TerrainDef` (data/terrain/, one per map tile kind: `walkable` and `movement_cost`), listed in `terrain_catalog.tres`. `RoadDef` (data/roads/): `movement_cost`, `cost`, `color`. Keep every movement cost at 1 or above (A* assumes it).
   - `resource_catalog.tres` lists every resource. To add one, make a `ResourceDef` file and add it to the catalog. No code change needed.
   - `start_settings.tres` (starting amounts), `default_map_settings.tres` (map seed and size).
   - Costs, storage and production are lists of resource -> amount. Build time, production, storage and units are data only so far (no rule uses them yet).
 - **/logic** (rules, no nodes):
-  - `GameState` owns the map, placed buildings and the `ResourceStock`.
-  - `Command` is the base for player actions: `PlaceBuildingCommand` (type, grid position, rotation, and it pays the cost) and `AddResourcesCommand` (debug).
+  - `GameState` owns the map, placed buildings, roads (a layer on top of grass) and the `ResourceStock`. Signals: `building_placed`, `road_placed`.
+  - `Command` is the base for player actions: `PlaceBuildingCommand` (type, grid position, rotation, and it pays the cost), `PlaceRoadCommand` (one road tile on free grass, pays the cost) and `AddResourcesCommand` (debug).
   - `GameState.execute(command)` checks the command and applies it only if valid.
   - `Footprint` (rotated tiles), `MapData` and `MapGenerator` (seeded noise map), `ResourceStock` (amounts, with a `changed` signal).
-- **/scripts** (scene and input scripts): camera controller, map view, building placer (preview, rotate, place), buildings view, building model, main.
+  - `PathfindingService` wraps `AStarGrid2D` (4 directions, no diagonals). Tile weight = road cost or terrain cost; buildings, stone and water are solid. It updates itself on `building_placed` and `road_placed`. `find_path(from, to)` returns tiles (empty if blocked). The map has a WATER tile but the generator makes no lakes yet.
+- **/scripts** (scene and input scripts): camera controller, map view, building placer (preview, rotate, place), buildings view, building model, road placer, roads view, debug path tool, main.
 - **/ui**: build panel, resource bar, fading message label.
 - **/scenes**: `Main.tscn` and `MapView.tscn`.
 
@@ -34,11 +36,13 @@ Top-down 3D settlement builder with squad battles and a 4-player PvP "Blitz" mod
 - Camera: WASD pans (`camera_pan_*`), middle mouse drag pans, scroll wheel zooms.
 - Building: pick from the panel, left-click places, right-click or Esc cancels (`build_cancel`), R rotates clockwise (`build_rotate_cw`), Shift+R counter-clockwise (`build_rotate_ccw`).
 - Debug: B adds 100 of each resource (`debug_add_resources`). It was F9, which clashes with a Godot editor shortcut.
+- Roads: pick a road in the build panel, click or hold and drag the left mouse button to lay tiles, right-click or Esc cancels.
+- Debug: P (`debug_path`) toggles the path tool: click a start tile, then an end tile, and the route is drawn. Esc or P turns it off.
 
 ## Testing
 - Tests are scripts in /tests. Run one from the project folder with the console exe in the parent folder:
   `..\..\Godot_v4.8-stable_win64_console.exe --headless --path . -s res://tests/test_game_state.gd`
-- Current tests: `test_map_generator`, `test_game_state`, `test_building_rotation`, `test_resource_stock`, `test_definitions`, and `test_debug_resources_input` (this one needs a window, so run it without `--headless`).
+- Current tests: `test_map_generator`, `test_game_state`, `test_building_rotation`, `test_resource_stock`, `test_definitions`, `test_roads`, `test_pathfinding`, and the window tests `test_debug_resources_input` and `test_debug_path_input` (run these without `--headless`).
 - Headless runs don't print GDScript warnings. Those only show in the editor, so ask me to check the warning list there.
 
 ## Workflow

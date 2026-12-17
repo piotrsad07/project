@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="TerrainCatalog" format=3]
+
+[ext_resource type="Script" path="res://data/terrain_def.gd" id="1_def"]
+[ext_resource type="Script" path="res://data/terrain_catalog.gd" id="2_catalog"]
+[ext_resource type="Resource" path="res://data/terrain/grass.tres" id="3_grass"]
+[ext_resource type="Resource" path="res://data/terrain/trees.tres" id="4_trees"]
+[ext_resource type="Resource" path="res://data/terrain/stone.tres" id="5_stone"]
+[ext_resource type="Resource" path="res://data/terrain/water.tres" id="6_water"]
+
+[resource]
+script = ExtResource("2_catalog")
+terrains = Array[ExtResource("1_def")]([ExtResource("3_grass"), ExtResource("4_trees"), ExtResource("5_stone"), ExtResource("6_water")])

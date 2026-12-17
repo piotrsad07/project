@@ -1,5 +1,5 @@
 extends SceneTree
-## Checks every definition file (resources, buildings, units) and that new resources need no code.
+## Checks every definition file (resources, buildings, units, terrain, roads) and that new resources need no code.
 ## Run from the project folder:
 ##   Godot_v4.8-stable_win64_console.exe --headless --path . -s res://tests/test_definitions.gd
 
@@ -14,6 +14,8 @@ func _initialize() -> void:
 	_test_resources(resources)
 	_test_buildings(buildings)
 	_test_units(units)
+	_test_terrain()
+	_test_roads(_load_all("res://data/roads"))
 	_test_new_resource_needs_no_code()
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
 	quit(1 if _failures > 0 else 0)
@@ -78,6 +80,31 @@ func _check_amounts(amounts: Dictionary[ResourceDef, int], label: String) -> voi
 	for resource in amounts:
 		_check(resource in _catalog.resources, label + ": '%s' is in the catalog" % resource.id)
 		_check(amounts[resource] > 0, label + ": amount of '%s' is above zero" % resource.id)
+
+
+## Every tile kind has exactly one terrain definition, with sensible movement rules.
+func _test_terrain() -> void:
+	var catalog: TerrainCatalog = load("res://data/terrain_catalog.tres")
+	var files := _load_all("res://data/terrain")
+	_check(catalog.terrains.size() == files.size(), "terrain catalog lists exactly the terrain files")
+	for tile: MapData.Tile in MapData.Tile.values():
+		var def := catalog.find(tile)
+		_check(def != null and def.display_name != "", "terrain for tile %d exists and has a name" % tile)
+		if def != null:
+			_check(def.movement_cost >= 1.0, "terrain '%s' movement cost is at least 1" % def.display_name)
+	_check(catalog.find(MapData.Tile.GRASS).walkable, "grass is walkable")
+	_check(not catalog.find(MapData.Tile.WATER).walkable, "water is solid")
+
+
+func _test_roads(roads: Array[Resource]) -> void:
+	_check(roads.size() >= 1, "found the road files (%d)" % roads.size())
+	var grass: TerrainDef = (load("res://data/terrain_catalog.tres") as TerrainCatalog).find(MapData.Tile.GRASS)
+	for resource in roads:
+		var def := resource as RoadDef
+		_check(def != null and def.id != &"" and def.display_name != "", "road has an id and a name")
+		_check(def.movement_cost >= 1.0, "road '%s' movement cost is at least 1" % def.id)
+		_check(def.movement_cost < grass.movement_cost, "road '%s' is cheaper to walk than grass" % def.id)
+		_check_amounts(def.cost, "road '%s' cost" % def.id)
 
 
 ## Makes a brand-new resource ("gold") in memory and uses it with the existing code.

@@ -5,6 +5,7 @@
 [ext_resource type="Resource" path="res://data/buildings/workshop.tres" id="3_workshop"]
 [ext_resource type="Resource" path="res://data/buildings/storehouse.tres" id="4_storehouse"]
 [ext_resource type="Resource" path="res://data/buildings/woodcutter.tres" id="5_woodcutter"]
+[ext_resource type="Resource" path="res://data/roads/dirt_road.tres" id="6_road"]
 
 [node name="BuildPanel" type="PanelContainer"]
 offset_left = 12.0
@@ -13,6 +14,7 @@ offset_right = 172.0
 offset_bottom = 60.0
 script = ExtResource("1_panel")
 building_types = Array[Resource]([ExtResource("2_house"), ExtResource("3_workshop"), ExtResource("4_storehouse"), ExtResource("5_woodcutter")])
+road_types = Array[Resource]([ExtResource("6_road")])
 
 [node name="Margin" type="MarginContainer" parent="."]
 layout_mode = 2

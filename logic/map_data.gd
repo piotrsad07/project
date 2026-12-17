@@ -2,7 +2,8 @@ class_name MapData
 extends RefCounted
 ## A grid that records what is on each tile. Pure data: nothing is drawn here.
 
-enum Tile { GRASS, TREE, STONE }
+## WATER is new: the map generator doesn't make lakes yet, so for now it only appears in tests.
+enum Tile { GRASS, TREE, STONE, WATER }
 
 var width: int
 var height: int

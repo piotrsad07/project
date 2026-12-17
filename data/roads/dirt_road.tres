@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="RoadDef" format=3]
+
+[ext_resource type="Script" path="res://data/resource_def.gd" id="1_res"]
+[ext_resource type="Resource" path="res://data/resources/wood.tres" id="2_wood"]
+[ext_resource type="Script" path="res://data/road_def.gd" id="3_road"]
+
+[resource]
+script = ExtResource("3_road")
+id = &"dirt_road"
+display_name = "Dirt road"
+movement_cost = 1.0
+color = Color(0.55, 0.42, 0.28, 1)
+cost = Dictionary[ExtResource("1_res"), int]({
+ExtResource("2_wood"): 1
+})

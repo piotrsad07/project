@@ -5,12 +5,16 @@ extends RefCounted
 
 ## Sent after a building has been added, so visuals can draw it.
 signal building_placed(building: PlacedBuilding)
+## Sent after a road tile has been added.
+signal road_placed(cell: Vector2i, road: RoadDef)
 
 var map: MapData
 var stock: ResourceStock = ResourceStock.new()
 var buildings: Array[PlacedBuilding] = []
 ## Which building stands on each taken tile.
 var _occupied: Dictionary[Vector2i, PlacedBuilding] = {}
+## Which road lies on each road tile. Roads sit on top of the terrain (always grass).
+var _roads: Dictionary[Vector2i, RoadDef] = {}
 
 
 func _init(game_map: MapData, starting_resources: Dictionary[ResourceDef, int] = {}) -> void:
@@ -37,12 +41,38 @@ func can_place(type: BuildingDef, grid_position: Vector2i, rotation_degrees: int
 	return true
 
 
+## True if the tile is on the map, grass, and has no building or road on it.
 func is_tile_buildable(cell: Vector2i) -> bool:
-	if cell.x < 0 or cell.y < 0 or cell.x >= map.width or cell.y >= map.height:
+	if not is_on_map(cell):
 		return false
 	if map.get_tile(cell.x, cell.y) != MapData.Tile.GRASS:
 		return false
-	return not _occupied.has(cell)
+	return not _occupied.has(cell) and not _roads.has(cell)
+
+
+func is_on_map(cell: Vector2i) -> bool:
+	return cell.x >= 0 and cell.y >= 0 and cell.x < map.width and cell.y < map.height
+
+
+## The building on a tile, or null.
+func building_at(cell: Vector2i) -> PlacedBuilding:
+	return _occupied.get(cell)
+
+
+## The road on a tile, or null.
+func road_at(cell: Vector2i) -> RoadDef:
+	return _roads.get(cell)
+
+
+## True if a road can go on this tile: same rules as a building (grass, free).
+func can_place_road(cell: Vector2i) -> bool:
+	return is_tile_buildable(cell)
+
+
+## Adds a road tile without checking. Use execute(PlaceRoadCommand) instead.
+func add_road(road: RoadDef, cell: Vector2i) -> void:
+	_roads[cell] = road
+	road_placed.emit(cell, road)
 
 
 ## True if the player has enough resources for this building.

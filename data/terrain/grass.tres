@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="TerrainDef" format=3]
+
+[ext_resource type="Script" path="res://data/terrain_def.gd" id="1_terrain"]
+
+[resource]
+script = ExtResource("1_terrain")
+tile = 0
+display_name = "Grass"
+walkable = true
+movement_cost = 2.0

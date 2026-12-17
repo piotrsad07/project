@@ -1,0 +1,21 @@
+class_name PlaceRoadCommand
+extends Command
+## "Put one tile of this road here."
+## Only valid on a free grass tile when the player can pay; applying it pays the cost.
+
+var road_type: RoadDef
+var cell: Vector2i
+
+
+func _init(type: RoadDef, tile: Vector2i) -> void:
+	road_type = type
+	cell = tile
+
+
+func is_valid(state: GameState) -> bool:
+	return state.can_place_road(cell) and state.stock.can_afford(road_type.cost)
+
+
+func apply(state: GameState) -> void:
+	state.stock.spend(road_type.cost)
+	state.add_road(road_type, cell)

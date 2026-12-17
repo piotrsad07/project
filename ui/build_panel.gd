@@ -1,12 +1,17 @@
 class_name BuildPanel
 extends PanelContainer
-## Small panel with one button per building type, showing size and cost.
+## Small panel with one button per building type (showing size and cost)
+## and one per road type.
 
 ## Sent when the player clicks a building button.
 signal building_selected(type: BuildingDef)
+## Sent when the player clicks a road button.
+signal road_selected(road: RoadDef)
 
 ## Which buildings appear in the panel. Add more .tres files here in the Inspector.
 @export var building_types: Array[BuildingDef] = []
+## Which roads appear in the panel.
+@export var road_types: Array[RoadDef] = []
 
 @onready var _buttons: VBoxContainer = $Margin/Buttons
 
@@ -14,13 +19,25 @@ signal building_selected(type: BuildingDef)
 func _ready() -> void:
 	for type in building_types:
 		_add_button(type)
+	for road in road_types:
+		_add_road_button(road)
 
 
 func _add_button(type: BuildingDef) -> void:
-	var button := Button.new()
-	button.text = "%s %dx%d · %s" % [type.display_name, type.footprint.x, type.footprint.y,
+	var text := "%s %dx%d · %s" % [type.display_name, type.footprint.x, type.footprint.y,
 		ResourceStock.describe(type.cost)]
+	_make_button(text).pressed.connect(building_selected.emit.bind(type))
+
+
+func _add_road_button(road: RoadDef) -> void:
+	var text := "%s · %s per tile" % [road.display_name, ResourceStock.describe(road.cost)]
+	_make_button(text).pressed.connect(road_selected.emit.bind(road))
+
+
+func _make_button(text: String) -> Button:
+	var button := Button.new()
+	button.text = text
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.focus_mode = Control.FOCUS_NONE
-	button.pressed.connect(building_selected.emit.bind(type))
 	_buttons.add_child(button)
+	return button

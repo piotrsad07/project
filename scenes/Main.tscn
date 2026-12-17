@@ -5,6 +5,10 @@
 [ext_resource type="PackedScene" path="res://scenes/MapView.tscn" id="3_map"]
 [ext_resource type="Script" path="res://scripts/buildings_view.gd" id="4_buildings"]
 [ext_resource type="Script" path="res://scripts/building_placer.gd" id="5_placer"]
+[ext_resource type="Script" path="res://scripts/roads_view.gd" id="11_roads"]
+[ext_resource type="Script" path="res://scripts/road_placer.gd" id="12_roadplacer"]
+[ext_resource type="Script" path="res://scripts/debug_path_tool.gd" id="13_debugpath"]
+[ext_resource type="Resource" path="res://data/terrain_catalog.tres" id="14_terrain"]
 [ext_resource type="PackedScene" path="res://ui/BuildPanel.tscn" id="6_panel"]
 [ext_resource type="PackedScene" path="res://ui/ResourceBar.tscn" id="7_bar"]
 [ext_resource type="PackedScene" path="res://ui/MessageLabel.tscn" id="8_msg"]
@@ -15,6 +19,7 @@
 script = ExtResource("1_main")
 resource_catalog = ExtResource("10_catalog")
 start_settings = ExtResource("9_start")
+terrain_catalog = ExtResource("14_terrain")
 
 [node name="MapView" parent="." unique_id=1214027700 instance=ExtResource("3_map")]
 
@@ -34,6 +39,15 @@ script = ExtResource("4_buildings")
 
 [node name="BuildingPlacer" type="Node3D" parent="."]
 script = ExtResource("5_placer")
+
+[node name="RoadsView" type="Node3D" parent="."]
+script = ExtResource("11_roads")
+
+[node name="RoadPlacer" type="Node3D" parent="."]
+script = ExtResource("12_roadplacer")
+
+[node name="DebugPathTool" type="Node3D" parent="."]
+script = ExtResource("13_debugpath")
 
 [node name="UI" type="CanvasLayer" parent="."]
 

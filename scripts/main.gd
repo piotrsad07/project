@@ -6,16 +6,22 @@ extends Node3D
 @export var resource_catalog: ResourceCatalog
 ## What the player starts with.
 @export var start_settings: StartSettings
+## How expensive each kind of tile is to walk over (used by pathfinding).
+@export var terrain_catalog: TerrainCatalog
 
 ## How much of each resource the B debug key adds.
 const DEBUG_RESOURCE_AMOUNT := 100
 
 var game_state: GameState
+var pathfinding: PathfindingService
 
 @onready var _map_view: MapView = $MapView
 @onready var _camera_rig: CameraController = $CameraRig
 @onready var _buildings_view: BuildingsView = $BuildingsView
 @onready var _placer: BuildingPlacer = $BuildingPlacer
+@onready var _roads_view: RoadsView = $RoadsView
+@onready var _road_placer: RoadPlacer = $RoadPlacer
+@onready var _debug_path: DebugPathTool = $DebugPathTool
 @onready var _build_panel: BuildPanel = $UI/BuildPanel
 @onready var _resource_bar: ResourceBar = $UI/ResourceBar
 @onready var _message_label: MessageLabel = $UI/MessageLabel
@@ -27,8 +33,15 @@ func _ready() -> void:
 	_buildings_view.setup(game_state, _map_view)
 	_placer.setup(game_state, _map_view, _camera_rig)
 	_resource_bar.setup(game_state.stock, resource_catalog)
-	_build_panel.building_selected.connect(_placer.start_placing)
+	pathfinding = PathfindingService.new(game_state, terrain_catalog)
+	_debug_path.setup(game_state, pathfinding, _map_view, _camera_rig)
+	_debug_path.status.connect(_message_label.show_message)
+	_roads_view.setup(game_state, _map_view)
+	_road_placer.setup(game_state, _map_view, _camera_rig)
+	_build_panel.building_selected.connect(_on_building_selected)
+	_build_panel.road_selected.connect(_on_road_selected)
 	_placer.placement_problem.connect(_message_label.show_message)
+	_road_placer.placement_problem.connect(_message_label.show_message)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -43,3 +56,14 @@ func _each_resource(amount: int) -> Dictionary[ResourceDef, int]:
 	for resource in resource_catalog.resources:
 		amounts[resource] = amount
 	return amounts
+
+
+## Only one placing mode at a time: choosing a building stops road laying, and the other way round.
+func _on_building_selected(type: BuildingDef) -> void:
+	_road_placer.cancel()
+	_placer.start_placing(type)
+
+
+func _on_road_selected(road: RoadDef) -> void:
+	_placer.cancel()
+	_road_placer.start_placing(road)
