@@ -18,10 +18,10 @@ var _counts: Dictionary[Vector2i, float] = {}
 var _stages: Dictionary[Vector2i, int] = {}
 
 
-func _init(state: GameState, service: PathfindingService, definition: PathWearDef) -> void:
+func _init(state: GameState, service: PathfindingService, wear_def: PathWearDef) -> void:
 	_state = state
 	_service = service
-	_def = definition
+	_def = wear_def
 	state.building_placed.connect(_on_building_placed)
 	state.road_placed.connect(_on_road_placed)
 
