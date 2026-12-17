@@ -29,6 +29,9 @@ func _initialize() -> void:
 	agent.set_process(false)
 	var label: Label3D = agent.get_node("StateLabel")
 	_check(label.text == "Idle", "the label starts as Idle")
+	_check(agent.model != null and agent.model.get_node_or_null("Nose") != null, "the visible worker has a model with a nose")
+	_check(agent.turn_speed == agent.worker.type.turn_speed, "it turns at the speed from its UnitDef")
+	_check(agent.corner_radius > 0.0 and agent.corner_check.is_valid(), "it rounds corners, using the walkability check")
 
 	var seen_labels: Dictionary = {}
 	var seen_between_tiles := false

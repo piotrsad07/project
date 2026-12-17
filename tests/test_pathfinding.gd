@@ -23,6 +23,8 @@ func _initialize() -> void:
 	_test_updates_after_building_placed()
 	_test_speed_factor()
 	_test_route_to_building()
+	_test_building_route_cost()
+	_test_nearest_walkable()
 	_test_diagonal_shortcut()
 	_test_no_corner_cutting()
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
@@ -183,6 +185,36 @@ func _test_route_to_building() -> void:
 		walled.add_building(load("res://data/buildings/house.tres"), cell)
 	var walled_service := PathfindingService.new(walled, _terrain)
 	_check(walled_service.find_path_to_building(Vector2i(0, 5), walled_building).is_empty(), "walled in on every side: no route")
+
+
+func _test_building_route_cost() -> void:
+	var state := GameState.new(MapData.new(30, 12))
+	var store: BuildingDef = load("res://data/buildings/storehouse.tres")
+	var from_building := state.add_building(store, Vector2i(2, 2))
+	var near := state.add_building(store, Vector2i(8, 2))
+	var far := state.add_building(store, Vector2i(22, 2))
+	var service := PathfindingService.new(state, _terrain)
+	var near_cost := service.building_route_cost(from_building, near)
+	var far_cost := service.building_route_cost(from_building, far)
+	_check(near_cost > 0.0 and far_cost > near_cost, "a store further away costs more to walk to (%.1f < %.1f)" % [near_cost, far_cost])
+	for cell in service.border_cells(far):
+		state.add_building(load("res://data/buildings/house.tres"), cell)
+	_check(service.building_route_cost(from_building, far) == -1.0, "a store that is walled in has cost -1")
+
+
+func _test_nearest_walkable() -> void:
+	var map := MapData.new(8, 8)
+	map.set_tile(4, 4, MapData.Tile.STONE)
+	var service := PathfindingService.new(GameState.new(map), _terrain)
+	_check(service.nearest_walkable(Vector2i(2, 2)) == Vector2i(2, 2), "a walkable tile is its own nearest")
+	var found: Variant = service.nearest_walkable(Vector2i(4, 4))
+	_check(found != null and service.is_walkable(found) and maxi(absi(found.x - 4), absi(found.y - 4)) == 1, "from a stone tile: a walkable tile right next to it")
+	var all_stone := MapData.new(4, 4)
+	for y in 4:
+		for x in 4:
+			all_stone.set_tile(x, y, MapData.Tile.STONE)
+	var blocked := PathfindingService.new(GameState.new(all_stone), _terrain)
+	_check(blocked.nearest_walkable(Vector2i(1, 1)) == null, "no walkable tile anywhere: null")
 
 
 func _test_diagonal_shortcut() -> void:

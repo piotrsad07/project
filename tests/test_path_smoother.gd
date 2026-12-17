@@ -18,6 +18,7 @@ func _initialize() -> void:
 	_test_corner_is_not_cut()
 	_test_road_is_not_abandoned()
 	_test_line_cost_and_blocked_lines()
+	_test_line_clear_between_any_points()
 	_test_smoothing_never_makes_things_worse()
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
 	quit(1 if _failures > 0 else 0)
@@ -110,6 +111,20 @@ func _test_line_cost_and_blocked_lines() -> void:
 		"a straight line over grass costs length x grass cost")
 	_check(PathSmoother.line_cost(Vector2i(0, 1), Vector2i(5, 1), service) < 0.0, "a line through water is blocked")
 	_check(PathSmoother.line_cost(Vector2i(0, 2), Vector2i(5, 2), service) >= 0.0, "a line that misses the water is clear")
+
+
+## The check works for points anywhere in a tile, not only tile centres.
+func _test_line_clear_between_any_points() -> void:
+	var map := MapData.new(8, 8)
+	map.set_tile(4, 3, MapData.Tile.STONE)
+	var service := PathfindingService.new(GameState.new(map), _terrain)
+	_check(PathSmoother.is_line_clear(Vector2(0.2, 0.9), Vector2(7.7, 1.1), service), "a line over open grass, between off-centre points, is clear")
+	_check(PathSmoother.is_line_clear(Vector2(1.1, 1.1), Vector2(1.9, 1.4), service), "a short line inside one tile is clear")
+	_check(not PathSmoother.is_line_clear(Vector2(3.2, 3.5), Vector2(5.8, 3.5), service), "a line through a stone tile is blocked")
+	_check(PathSmoother.is_line_clear(Vector2(3.2, 2.5), Vector2(5.8, 2.5), service), "the same line one row up is clear")
+	_check(not PathSmoother.is_line_clear(Vector2(3.5, 4.5), Vector2(4.5, 3.5), service), "a line exactly through a corner next to a stone tile is blocked")
+	_check(not PathSmoother.is_line_clear(Vector2(6.5, 6.5), Vector2(9.5, 6.5), service), "a line that leaves the map is blocked")
+	_check(PathSmoother.is_line_clear(Vector2(0.5, 0.5), Vector2(2.5, 2.5), service) == (PathSmoother.line_cost(Vector2i(0, 0), Vector2i(2, 2), service) >= 0.0), "it agrees with line_cost between tile centres")
 
 
 ## On a generated map with a few roads: for many random trips the smoothed

@@ -22,6 +22,12 @@ func _initialize() -> void:
 	_test_blocked_before_pickup_releases_the_job()
 	_test_blocked_while_carrying_returns_the_goods()
 	_test_route_is_replanned_when_a_way_remains()
+	_test_release_tells_the_visible_worker_to_stop()
+	_test_no_building_on_a_worker()
+	_test_target_store_is_chosen_by_walking_cost()
+	_test_unreachable_stores_are_never_chosen()
+	_test_open_job_is_cancelled_when_target_unreachable()
+	_test_claimed_jobs_are_cancelled_when_target_unreachable()
 	_test_state_text()
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
 	quit(1 if _failures > 0 else 0)
@@ -144,6 +150,7 @@ func _test_blocked_before_pickup_releases_the_job() -> void:
 
 
 func _test_blocked_while_carrying_returns_the_goods() -> void:
+	# The worker itself is boxed in while the target is fine: the job reopens, the wood goes back.
 	var world := _make_world()
 	_add_house(world, 8, 8)
 	var worker := world.system.workers[0]
@@ -152,9 +159,11 @@ func _test_blocked_while_carrying_returns_the_goods() -> void:
 	_walk(worker, world)
 	_check(worker.state == Worker.State.TO_TARGET and world.cutter.storage.get_amount(_wood) == 10, "picked up 10 wood")
 	var job := worker.job
-	for cell in world.service.border_cells(world.store):
-		world.state.add_building(_wall_def(), cell)
-	_check(worker.state == Worker.State.IDLE and worker.carried_amount == 0, "the storehouse is walled in: the worker drops the job")
+	for offset in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		var cell: Vector2i = worker.tile + offset
+		if world.state.is_on_map(cell) and world.service.is_walkable(cell):
+			world.state.add_building(_wall_def(), cell)
+	_check(worker.state == Worker.State.IDLE and worker.carried_amount == 0, "boxed in while carrying: the worker drops the job")
 	_check(world.cutter.storage.get_amount(_wood) == 20, "the carried wood went back to the woodcutter")
 	_check(job.state == Job.State.OPEN and world.cutter.storage.available_to_take(_wood) == 0, "the job is open again and its wood is promised again")
 
@@ -175,6 +184,113 @@ func _test_route_is_replanned_when_a_way_remains() -> void:
 	world.state.add_building(_wall_def(), blocked_tile)
 	_check(worker.state == Worker.State.TO_PICKUP and routes_heard[0] == 1, "a building on the way: the worker plans a new route")
 	_check(not worker.route.has(blocked_tile), "the new route avoids the new building")
+
+
+## Finding 1: when a job is released, `route_changed` is sent with an empty route,
+## so whatever draws the worker stops walking the old route.
+func _test_release_tells_the_visible_worker_to_stop() -> void:
+	var world := _make_world()
+	_add_house(world, 8, 8)
+	var worker := world.system.workers[0]
+	world.system.plan_jobs()
+	worker.try_claim(world.system.board, world.service)
+	var heard: Array[bool] = []   # one entry per route_changed: was the route empty?
+	worker.route_changed.connect(func() -> void: heard.append(worker.route.is_empty()))
+	for cell in world.service.border_cells(world.cutter):
+		world.state.add_building(_wall_def(), cell)
+	_check(worker.state == Worker.State.IDLE and heard.has(true), "released while walking to the pickup: an empty route is announced")
+	# And again while carrying.
+	var world2 := _make_world()
+	_add_house(world2, 8, 8)
+	var worker2 := world2.system.workers[0]
+	world2.system.plan_jobs()
+	worker2.try_claim(world2.system.board, world2.service)
+	_walk(worker2, world2)
+	var heard2: Array[bool] = []
+	worker2.route_changed.connect(func() -> void: heard2.append(worker2.route.is_empty()))
+	for cell in world2.service.border_cells(world2.store):
+		world2.state.add_building(_wall_def(), cell)
+	_check(worker2.state == Worker.State.IDLE and heard2.has(true), "released while carrying: an empty route is announced")
+
+
+## Finding 2: a building can't be placed on a tile a worker is standing on.
+func _test_no_building_on_a_worker() -> void:
+	var world := _make_world()
+	world.state.stock.add({_wood: 999})
+	_add_house(world, 14, 2)
+	var worker := world.system.workers[0]
+	var stand := worker.tile
+	_check(not world.state.can_place(_house, stand), "can't place a 1x1 building on the worker's tile")
+	_check(not world.state.execute(PlaceBuildingCommand.new(_house, stand)), "PlaceBuildingCommand is refused there too")
+	var overlapping := stand - Vector2i(1, 0)
+	_check(not world.state.can_place(_cutter, overlapping), "can't place a 2x2 building that covers the worker's tile with one of its tiles")
+	worker.tile = Vector2i(0, 12)   # the worker walks away
+	_check(world.state.can_place(_house, stand), "the same tile is fine once the worker has left")
+	_check(world.state.can_place(_house, Vector2i(0, 12)) == false, "...and now the new tile is the blocked one")
+
+
+## Finding 3: of two stores, the one that is cheaper to WALK to gets the wood, even if the other is closer on the map.
+func _test_target_store_is_chosen_by_walking_cost() -> void:
+	var map := MapData.new(30, 14)
+	for y in range(0, 13):
+		map.set_tile(5, y, MapData.Tile.STONE)   # a wall with a gap only at y = 13
+	var state := GameState.new(map)
+	var service := PathfindingService.new(state, _terrain)
+	var system := WorkerSystem.new(state, service)
+	var cutter := state.add_building(_cutter, Vector2i(2, 4))
+	cutter.storage.add_produced(_wood, 10)
+	var behind_wall := state.add_building(_storehouse, Vector2i(7, 4))   # 5 tiles away, behind the wall
+	var open_store := state.add_building(_storehouse, Vector2i(2, 10))   # 6 tiles away, open ground
+	system.plan_jobs()
+	var jobs := system.board.open_jobs()
+	_check(jobs.size() == 1 and jobs[0].target == open_store, "the store that is cheaper to walk to wins, not the one nearer on the map")
+	_check(behind_wall.storage.free_space(_wood) == 200, "nothing was promised at the store behind the wall")
+
+
+func _test_unreachable_stores_are_never_chosen() -> void:
+	var world := _make_world()
+	for cell in world.service.border_cells(world.store):
+		world.state.add_building(_wall_def(), cell)
+	world.system.plan_jobs()
+	_check(world.system.board.open_jobs().is_empty(), "the only store is walled in: no job is posted")
+	_check(world.cutter.storage.available_to_take(_wood) == 20, "and the woodcutter's wood stays unpromised")
+
+
+func _test_open_job_is_cancelled_when_target_unreachable() -> void:
+	var world := _make_world()
+	world.system.plan_jobs()
+	_check(world.system.board.open_jobs().size() == 2, "two open jobs to start with")
+	for cell in world.service.border_cells(world.store):
+		world.state.add_building(_wall_def(), cell)
+	_check(world.system.board.open_jobs().is_empty(), "the target got walled in: the open jobs are removed from the board")
+	_check(world.cutter.storage.available_to_take(_wood) == 20, "the promised wood is given back")
+	_check(world.store.storage.free_space(_wood) == 200, "the promised room is given back")
+
+
+func _test_claimed_jobs_are_cancelled_when_target_unreachable() -> void:
+	# Claimed, still walking to the pickup.
+	var world := _make_world()
+	_add_house(world, 8, 8)
+	var worker := world.system.workers[0]
+	world.system.plan_jobs()
+	worker.try_claim(world.system.board, world.service)
+	for cell in world.service.border_cells(world.store):
+		world.state.add_building(_wall_def(), cell)
+	_check(worker.state == Worker.State.IDLE and worker.job == null, "walking to the pickup, target walled in: the worker goes idle")
+	_check(world.system.board.open_jobs().is_empty() and world.system.board.claimed_jobs().is_empty(), "no jobs are left on the board")
+	_check(world.cutter.storage.available_to_take(_wood) == 20 and world.store.storage.free_space(_wood) == 200, "both promises were given back")
+	# Already carrying.
+	var world2 := _make_world()
+	_add_house(world2, 8, 8)
+	var worker2 := world2.system.workers[0]
+	world2.system.plan_jobs()
+	worker2.try_claim(world2.system.board, world2.service)
+	_walk(worker2, world2)
+	for cell in world2.service.border_cells(world2.store):
+		world2.state.add_building(_wall_def(), cell)
+	_check(worker2.state == Worker.State.IDLE and worker2.carried_amount == 0, "carrying, target walled in: the worker drops the job")
+	_check(world2.cutter.storage.get_amount(_wood) == 20 and world2.cutter.storage.available_to_take(_wood) == 20, "the wood is back at the woodcutter, and free to use again")
+	_check(world2.system.board.open_jobs().is_empty() and world2.store.storage.free_space(_wood) == 200, "the job is gone and the room promise is given back")
 
 
 func _test_state_text() -> void:

@@ -73,7 +73,8 @@ func show_path(from: Vector2i, to: Vector2i) -> void:
 	_add_marker(to, END_COLOR)
 	last_smoothed = PathSmoother.smooth(path, _pathfinding)
 	_draw_line(last_smoothed)
-	_send_worker(last_smoothed)
+	if last_smoothed.size() >= 2:
+		_send_worker(last_smoothed)
 	status.emit("Path: %d tiles, smoothed to %d waypoints, cost %.1f. Click a new start tile." % [
 		path.size(), last_smoothed.size(), PathSmoother.route_cost(last_smoothed, _pathfinding)])
 
@@ -117,7 +118,11 @@ func _send_worker(route: Array[Vector2i]) -> void:
 	_worker.name = "Worker"
 	_worker.base_speed = _worker_type.move_speed * _map_view.settings.tile_size
 	_worker.speed_factor = _speed_factor_at
-	_worker.add_child(_make_worker_body())
+	_worker.model = UnitModel.create(_worker_type.color, _map_view.settings.tile_size, true)
+	_worker.turn_speed = _worker_type.turn_speed
+	_worker.corner_radius = _worker_type.corner_radius * _map_view.settings.tile_size
+	_worker.corner_check = CornerCheck.make(_map_view, _pathfinding)
+	_worker.add_child(_worker.model)
 	add_child(_worker)
 	var waypoints: Array[Vector3] = []
 	for cell in route:
@@ -131,35 +136,37 @@ func _speed_factor_at(world_position: Vector3) -> float:
 	return _pathfinding.speed_factor(_map_view.world_to_grid(world_position))
 
 
-func _make_worker_body() -> MeshInstance3D:
-	var body := MeshInstance3D.new()
-	var mesh := CapsuleMesh.new()
-	mesh.radius = _map_view.settings.tile_size * 0.2
-	mesh.height = _map_view.settings.tile_size * 0.8
-	mesh.material = _unshaded(_worker_type.color)
-	body.mesh = mesh
-	body.position = Vector3(0, mesh.height / 2.0, 0)
-	return body
-
-
 func _remove_worker() -> void:
 	if _worker != null:
 		_worker.queue_free()
 		_worker = null
 
 
+## Adds the smoothed route as a line. A line needs at least 2 points, so a shorter route
+## (empty, or a single tile) draws nothing; the old line is already gone because
+## `_clear_markers` runs at the start of every `show_path`.
 func _draw_line(route: Array[Vector2i]) -> void:
+	var line := _build_line(route)
+	if line == null:
+		return
+	var instance := MeshInstance3D.new()
+	instance.name = "SmoothedLine"
+	instance.mesh = line
+	_markers.add_child(instance)
+
+
+## The line mesh for a route, or null when the route has fewer than 2 points
+## (Godot logs an error every frame for a line with a single vertex).
+func _build_line(route: Array[Vector2i]) -> ImmediateMesh:
+	if route.size() < 2:
+		return null
 	var line := ImmediateMesh.new()
 	line.surface_begin(Mesh.PRIMITIVE_LINE_STRIP)
 	for cell in route:
 		line.surface_add_vertex(_map_view.footprint_center(cell, Vector2i.ONE) + Vector3(0, LINE_HEIGHT, 0))
 	line.surface_end()
 	line.surface_set_material(0, _unshaded(SMOOTH_COLOR))
-	var instance := MeshInstance3D.new()
-	instance.name = "SmoothedLine"
-	instance.mesh = line
-	_markers.add_child(instance)
-
+	return line
 
 func _add_marker(cell: Vector2i, color: Color) -> void:
 	var marker := MeshInstance3D.new()

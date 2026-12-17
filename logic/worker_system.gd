@@ -30,6 +30,7 @@ func _init(state: GameState, service: PathfindingService) -> void:
 	_service = service
 	state.building_placed.connect(_on_building_placed)
 	state.road_placed.connect(_on_road_placed)
+	state.unit_tile_check = _has_worker_at
 	for building in state.buildings:
 		_spawn_workers_for(building)
 
@@ -48,25 +49,29 @@ func tick(delta: float) -> void:
 			worker.try_claim(board, _service)
 
 
-## Posts a haul job for every full load of goods a producing building has waiting,
-## taking it to the nearest building that holds that resource but doesn't make it.
+## Posts a haul job for every full load of goods a producing building has waiting.
+## The goods go to the store that is cheapest to WALK to (not just nearest on the map),
+## skipping stores that can't be reached. When a store is full the next one is tried.
 func plan_jobs() -> void:
 	for source in _state.buildings:
 		var resource := source.type.produces
-		if resource == null:
+		if resource == null or source.storage.available_to_take(resource) < job_size:
 			continue
-		while source.storage.available_to_take(resource) >= job_size:
-			var target := _nearest_store(source, resource, job_size)
-			if target == null or board.post_haul(source, target, resource, job_size) == null:
+		for store in _stores_by_walking_cost(source, resource):
+			while source.storage.available_to_take(resource) >= job_size \
+					and store.storage.free_space(resource) >= job_size:
+				if board.post_haul(source, store, resource, job_size) == null:
+					break
+			if source.storage.available_to_take(resource) < job_size:
 				break
 
 
 ## Adds a worker to a house without going through placement (used by spawning and tests).
 func spawn_worker(type: UnitDef, home: PlacedBuilding) -> Worker:
-	var start: Variant = _free_tile_beside(home)
-	if start == null:
+	var free_tiles := _service.border_cells(home)
+	if free_tiles.is_empty():
 		return null
-	var worker := Worker.new(type, home, start)
+	var worker := Worker.new(type, home, free_tiles[0])
 	workers.append(worker)
 	worker_spawned.emit(worker)
 	return worker
@@ -91,25 +96,23 @@ func _produce(delta: float) -> void:
 		_production_timers[building] = timer
 
 
-func _nearest_store(source: PlacedBuilding, resource: ResourceDef, amount: int) -> PlacedBuilding:
-	var best: PlacedBuilding = null
-	var best_distance := INF
+## Buildings that can take `job_size` of the resource (and don't make it themselves),
+## cheapest walk from the source first. Stores nobody can walk to are left out.
+func _stores_by_walking_cost(source: PlacedBuilding, resource: ResourceDef) -> Array[PlacedBuilding]:
+	var ranked: Array[Array] = []
 	for candidate in _state.buildings:
 		if candidate == source or candidate.type.produces == resource:
 			continue
-		if candidate.storage.free_space(resource) < amount:
+		if candidate.storage.free_space(resource) < job_size:
 			continue
-		var distance := (candidate.grid_position - source.grid_position).abs()
-		var manhattan: float = distance.x + distance.y
-		if manhattan < best_distance:
-			best = candidate
-			best_distance = manhattan
-	return best
-
-
-func _free_tile_beside(building: PlacedBuilding) -> Variant:
-	var cells := _service.border_cells(building)
-	return cells[0] if not cells.is_empty() else null
+		var cost := _service.building_route_cost(source, candidate)
+		if cost >= 0.0:
+			ranked.append([cost, candidate])
+	ranked.sort_custom(func(a: Array, b: Array) -> bool: return (a[0] as float) < (b[0] as float))
+	var result: Array[PlacedBuilding] = []
+	for entry in ranked:
+		result.append(entry[1])
+	return result
 
 
 func _spawn_workers_for(building: PlacedBuilding) -> void:
@@ -129,7 +132,31 @@ func _on_road_placed(_cell: Vector2i, _road: RoadDef) -> void:
 	_revalidate_all()
 
 
-## A new building or road can block or change routes: every busy worker checks.
+## True if any worker stands on this tile (buildings can't be placed there).
+func _has_worker_at(cell: Vector2i) -> bool:
+	for worker in workers:
+		if worker.tile == cell:
+			return true
+	return false
+
+
+## A new building or road can block or change routes. Every busy worker checks its
+## route, then every job whose target can no longer be reached is cancelled.
 func _revalidate_all() -> void:
 	for worker in workers:
 		worker.revalidate(board, _service)
+	_cancel_jobs_with_unreachable_targets()
+
+
+func _cancel_jobs_with_unreachable_targets() -> void:
+	var jobs: Array[Job] = board.open_jobs() + board.claimed_jobs()
+	for job in jobs:
+		# A walled-in pickup is not the target's fault: that job just waits (it stays open).
+		if _service.border_cells(job.source).is_empty():
+			continue
+		if _service.building_route_cost(job.source, job.target) >= 0.0:
+			continue
+		var worker := job.claimed_by as Worker
+		if worker != null:
+			worker.release_job(board)
+		board.cancel(job)

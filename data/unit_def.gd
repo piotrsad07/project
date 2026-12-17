@@ -24,3 +24,10 @@ extends Resource
 @export_group("Work")
 ## How much of one resource this unit can carry at a time.
 @export var carry_capacity: int = 10
+
+@export_group("Turning")
+## How quickly the model turns toward where it walks, in 1/seconds. 8 closes most of a
+## quarter turn in about a third of a second. Higher = snappier.
+@export var turn_speed: float = 8.0
+## How far before a corner (in tiles) the unit starts curving round it. 0 = no rounding.
+@export_range(0.0, 1.0) var corner_radius: float = 0.35

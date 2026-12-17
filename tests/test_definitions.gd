@@ -77,6 +77,8 @@ func _test_units(units: Array[Resource]) -> void:
 		_check(def.footprint.x >= 1 and def.footprint.y >= 1, "unit '%s' footprint is at least 1x1" % def.id)
 		_check(def.train_time_seconds >= 0.0 and def.move_speed > 0.0, "unit '%s' times and speed are valid" % def.id)
 		_check(def.carry_capacity > 0, "unit '%s' carry capacity is above zero" % def.id)
+		_check(def.turn_speed > 0.0, "unit '%s' turn speed is above zero" % def.id)
+		_check(def.corner_radius >= 0.0 and def.corner_radius <= 1.0, "unit '%s' corner radius is between 0 and 1 tile" % def.id)
 		_check_amounts(def.cost, "unit '%s' cost" % def.id)
 
 

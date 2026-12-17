@@ -30,7 +30,7 @@ static func smooth(path: Array[Vector2i], service: PathfindingService) -> Array[
 ## times the length of line inside it. Returns -1.0 if the line is blocked.
 static func line_cost(from: Vector2i, to: Vector2i, service: PathfindingService) -> float:
 	var total := 0.0
-	for crossing in _crossings(from, to):
+	for crossing in _crossings(Vector2(from) + Vector2(0.5, 0.5), Vector2(to) + Vector2(0.5, 0.5)):
 		var cell: Vector2i = crossing[0]
 		if not service.is_walkable(cell):
 			return -1.0
@@ -62,26 +62,48 @@ static func _farthest_shortcut(path: Array[Vector2i], anchor: int, service: Path
 	return anchor + 1
 
 
-## Every tile a line from one tile centre to another passes through, as
-## [tile, length of line inside it]. A line through a tile corner also lists
-## the two tiles beside that corner, with length 0, so solid tiles there block it.
-static func _crossings(from: Vector2i, to: Vector2i) -> Array:
+## True if a straight line between two points is clear: every tile it passes through is
+## walkable, and a line through a tile corner also needs both tiles beside that corner.
+## Points are in tile units (tile (3, 5) covers x 3 to 4 and y 5 to 6), so they can be
+## anywhere, not just tile centres. This is the same check the smoothing uses.
+static func is_line_clear(from_point: Vector2, to_point: Vector2, service: PathfindingService) -> bool:
+	for crossing in _crossings(from_point, to_point):
+		if not service.is_walkable(crossing[0] as Vector2i):
+			return false
+	return true
+
+
+## Every tile a line passes through, as [tile, length of line inside it]. A line through
+## a tile corner also lists the two tiles beside that corner, with length 0, so solid
+## tiles there block it.
+static func _crossings(from_point: Vector2, to_point: Vector2) -> Array:
 	var result: Array = []
-	var delta := Vector2(to - from)
+	var delta := to_point - from_point
 	var total := delta.length()
-	var cell := from
-	if total == 0.0:
-		result.append([cell, 0.0])
+	var cell := Vector2i(floori(from_point.x), floori(from_point.y))
+	var end_cell := Vector2i(floori(to_point.x), floori(to_point.y))
+	if cell == end_cell:
+		result.append([cell, total])
 		return result
-	var step := Vector2i(signi(to.x - from.x), signi(to.y - from.y))
+	var step := Vector2i(int(signf(delta.x)), int(signf(delta.y)))
 	# How far along the line (0 to 1) one whole tile is crossed in x, and in y.
 	var delta_x := 1.0 / absf(delta.x) if delta.x != 0.0 else INF
 	var delta_y := 1.0 / absf(delta.y) if delta.y != 0.0 else INF
-	# The line starts in the middle of a tile, so the first edge is half a tile away.
-	var next_x := delta_x * 0.5
-	var next_y := delta_y * 0.5
+	# How far along the line the first tile edge is, in x and in y.
+	var next_x := INF
+	if delta.x > 0.0:
+		next_x = (cell.x + 1.0 - from_point.x) * delta_x
+	elif delta.x < 0.0:
+		next_x = (from_point.x - cell.x) * delta_x
+	var next_y := INF
+	if delta.y > 0.0:
+		next_y = (cell.y + 1.0 - from_point.y) * delta_y
+	elif delta.y < 0.0:
+		next_y = (from_point.y - cell.y) * delta_y
 	var entered := 0.0
-	while cell != to:
+	var guard := absi(end_cell.x - cell.x) + absi(end_cell.y - cell.y) + 2
+	while cell != end_cell and guard > 0:
+		guard -= 1
 		var edge := minf(next_x, next_y)
 		result.append([cell, (edge - entered) * total])
 		entered = edge

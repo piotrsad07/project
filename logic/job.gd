@@ -4,7 +4,8 @@ extends RefCounted
 ## of a resource from a source building to a target building.
 
 enum Type { HAUL }
-enum State { OPEN, CLAIMED, DONE }
+## CANCELLED: the job can no longer be done (e.g. its target is walled in) and was removed.
+enum State { OPEN, CLAIMED, DONE, CANCELLED }
 
 var id: int
 var type: Type = Type.HAUL

@@ -97,6 +97,43 @@ func find_path_to_building(from: Vector2i, building: PlacedBuilding) -> Array[Ve
 	return best
 
 
+## Walking cost from one building to another (-1.0 if there is no way). Starts from the
+## free tile beside the first building that is nearest the second and has a route.
+## That is a close estimate, and much cheaper than trying every tile beside it.
+func building_route_cost(from_building: PlacedBuilding, to_building: PlacedBuilding) -> float:
+	var starts := border_cells(from_building)
+	var goal := to_building.grid_position
+	starts.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+		return (a - goal).length_squared() < (b - goal).length_squared())
+	for start in starts:
+		var path := find_path_to_building(start, to_building)
+		if not path.is_empty():
+			return path_cost(path)
+	return -1.0
+
+
+## The walkable tile nearest to `cell` (the tile itself if it is walkable), found by
+## searching in widening rings. Returns null if there is none within `max_radius` tiles.
+func nearest_walkable(cell: Vector2i, max_radius: int = 30) -> Variant:
+	if is_walkable(cell):
+		return cell
+	for radius in range(1, max_radius + 1):
+		var best: Variant = null
+		var best_distance := INF
+		for dy in range(-radius, radius + 1):
+			for dx in range(-radius, radius + 1):
+				if maxi(absi(dx), absi(dy)) != radius:
+					continue
+				var candidate := cell + Vector2i(dx, dy)
+				var distance := Vector2(dx, dy).length_squared()
+				if is_walkable(candidate) and distance < best_distance:
+					best = candidate
+					best_distance = distance
+		if best != null:
+			return best
+	return null
+
+
 ## Total cost of a route: each step costs the weight of the tile it enters,
 ## times the square root of 2 for a diagonal step (the same sum the search uses).
 func path_cost(path: Array[Vector2i]) -> float:
@@ -113,7 +150,7 @@ func _on_building_placed(building: PlacedBuilding) -> void:
 		_refresh_tile(cell)
 
 
-func _on_road_placed(cell: Vector2i, road: RoadDef) -> void:
+func _on_road_placed(cell: Vector2i, _road: RoadDef) -> void:
 	_refresh_tile(cell)
 
 

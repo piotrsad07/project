@@ -79,3 +79,15 @@ func complete(job: Job) -> void:
 		job.state = Job.State.DONE
 		job.claimed_by = null
 		_jobs.erase(job)
+
+
+## Removes a job that can no longer be done and gives back both promises
+## (the goods at the source and the room at the target).
+func cancel(job: Job) -> void:
+	if job.state == Job.State.DONE or job.state == Job.State.CANCELLED:
+		return
+	job.source.storage.cancel_reserved_take(job.resource, job.amount)
+	job.target.storage.cancel_reserved_space(job.resource, job.amount)
+	job.state = Job.State.CANCELLED
+	job.claimed_by = null
+	_jobs.erase(job)

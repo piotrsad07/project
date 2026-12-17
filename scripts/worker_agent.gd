@@ -5,6 +5,8 @@ extends UnitMover
 ## It keeps the Worker's `tile` up to date and tells it when a route is finished.
 
 const LABEL_HEIGHT_FACTOR := 1.3
+## Seconds to wait between two safety-net rescues, so a broken state can't repeat every frame.
+const RESCUE_COOLDOWN := 0.5
 
 var worker: Worker
 var _board: JobBoard
@@ -12,6 +14,7 @@ var _service: PathfindingService
 var _map_view: MapView
 var _label: Label3D
 var _last_route_end: Vector2i
+var _rescue_wait: float = 0.0
 
 
 func setup(worker_logic: Worker, system: WorkerSystem, service: PathfindingService, map_view: MapView) -> void:
@@ -21,6 +24,9 @@ func setup(worker_logic: Worker, system: WorkerSystem, service: PathfindingServi
 	_map_view = map_view
 	base_speed = worker.type.move_speed * map_view.settings.tile_size
 	speed_factor = _speed_factor_at
+	turn_speed = worker.type.turn_speed
+	corner_radius = worker.type.corner_radius * map_view.settings.tile_size
+	corner_check = CornerCheck.make(map_view, service)
 	position = map_view.footprint_center(worker.tile, Vector2i.ONE)
 	_add_body()
 	_add_label()
@@ -32,6 +38,28 @@ func setup(worker_logic: Worker, system: WorkerSystem, service: PathfindingServi
 func _process(delta: float) -> void:
 	super._process(delta)
 	worker.tile = _map_view.world_to_grid(position)
+	_rescue_wait = maxf(_rescue_wait - delta, 0.0)
+	check_stuck()
+
+
+## Safety net: if the worker is on a solid tile, or should be moving but has speed 0,
+## put it in the middle of the nearest walkable tile and plan again (or give up its
+## job if there is no way). Does nothing in normal play.
+func check_stuck() -> void:
+	if _rescue_wait > 0.0:
+		return
+	var on_solid_tile := not _service.is_walkable(worker.tile)
+	var cannot_move := is_moving() and current_speed() <= 0.0
+	if not on_solid_tile and not cannot_move:
+		return
+	var rescue_tile: Variant = _service.nearest_walkable(worker.tile)
+	if rescue_tile == null:
+		return
+	_rescue_wait = RESCUE_COOLDOWN
+	worker.tile = rescue_tile
+	position = _map_view.footprint_center(worker.tile, Vector2i.ONE)
+	follow([])
+	worker.revalidate(_board, _service)
 
 
 func _speed_factor_at(world_position: Vector3) -> float:
@@ -39,18 +67,17 @@ func _speed_factor_at(world_position: Vector3) -> float:
 
 
 ## Turns the worker's tile route into world positions and starts walking.
-## The first tile is where the worker already stands, so it is skipped.
+## The first tile is the one the worker stands on. It is kept, so a worker that is
+## off-centre (re-planning mid-walk) first returns to the middle of its own tile, which
+## is known to be walkable, instead of cutting straight towards the second tile.
+## An empty route means "stop".
 func _follow_route() -> void:
 	var waypoints: Array[Vector3] = []
-	for i in range(1, worker.route.size()):
-		waypoints.append(_map_view.footprint_center(worker.route[i], Vector2i.ONE))
-	_last_route_end = worker.route[-1]
-	if waypoints.is_empty():
-		# Already beside the building: nothing to walk, so it has arrived.
-		follow(waypoints)
-		_on_finished.call_deferred()
-	else:
-		follow(waypoints)
+	for cell in worker.route:
+		waypoints.append(_map_view.footprint_center(cell, Vector2i.ONE))
+	if not worker.route.is_empty():
+		_last_route_end = worker.route[-1]
+	follow(waypoints)
 
 
 func _on_finished() -> void:
@@ -59,19 +86,8 @@ func _on_finished() -> void:
 
 
 func _add_body() -> void:
-	var tile_size := _map_view.settings.tile_size
-	var body := MeshInstance3D.new()
-	body.name = "Body"
-	var mesh := CapsuleMesh.new()
-	mesh.radius = tile_size * 0.2
-	mesh.height = tile_size * 0.8
-	var material := StandardMaterial3D.new()
-	material.albedo_color = worker.type.color
-	mesh.material = material
-	body.mesh = mesh
-	body.position = Vector3(0, mesh.height / 2.0, 0)
-	add_child(body)
-
+	model = UnitModel.create(worker.type.color, _map_view.settings.tile_size)
+	add_child(model)
 
 func _add_label() -> void:
 	_label = Label3D.new()

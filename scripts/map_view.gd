@@ -27,10 +27,15 @@ func get_world_bounds() -> Rect2:
 
 ## Which grid tile a world position falls on (may be outside the map).
 func world_to_grid(world_position: Vector3) -> Vector2i:
+	var units := world_to_tile_units(world_position)
+	return Vector2i(floori(units.x), floori(units.y))
+
+
+## Where a world position is on the map, in tile units with fractions (tile (3, 5) covers
+## x 3 to 4 and y 5 to 6), so it can be compared with the pathfinding grid exactly.
+func world_to_tile_units(world_position: Vector3) -> Vector2:
 	var t := settings.tile_size
-	return Vector2i(
-		floori(world_position.x / t + map.width / 2.0),
-		floori(world_position.z / t + map.height / 2.0))
+	return Vector2(world_position.x / t + map.width / 2.0, world_position.z / t + map.height / 2.0)
 
 
 ## World position of the middle of a building footprint whose corner is on `corner`.

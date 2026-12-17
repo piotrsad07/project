@@ -15,6 +15,9 @@ var buildings: Array[PlacedBuilding] = []
 var _occupied: Dictionary[Vector2i, PlacedBuilding] = {}
 ## Which road lies on each road tile. Roads sit on top of the terrain (always grass).
 var _roads: Dictionary[Vector2i, RoadDef] = {}
+## Optional question "is a unit standing on this tile?" (Callable taking a Vector2i, returning bool).
+## The worker system sets it, so buildings can't be placed on top of workers.
+var unit_tile_check: Callable = Callable()
 
 
 func _init(game_map: MapData, starting_resources: Dictionary[ResourceDef, int] = {}) -> void:
@@ -31,12 +34,12 @@ func execute(command: Command) -> bool:
 
 
 ## True if the rotation is allowed and every tile under the rotated
-## building is on the map, grass, and free.
+## building is on the map, grass, free, and has no unit standing on it.
 func can_place(type: BuildingDef, grid_position: Vector2i, rotation_degrees: int = 0) -> bool:
 	if not Footprint.is_valid_rotation(rotation_degrees):
 		return false
 	for cell in Footprint.cells(type.footprint, grid_position, rotation_degrees):
-		if not is_tile_buildable(cell):
+		if not is_tile_buildable(cell) or _has_unit_on(cell):
 			return false
 	return true
 
@@ -88,3 +91,8 @@ func add_building(type: BuildingDef, grid_position: Vector2i, rotation_degrees: 
 		_occupied[cell] = building
 	building_placed.emit(building)
 	return building
+
+
+## True if some unit stands on this tile (see unit_tile_check).
+func _has_unit_on(cell: Vector2i) -> bool:
+	return unit_tile_check.is_valid() and unit_tile_check.call(cell)

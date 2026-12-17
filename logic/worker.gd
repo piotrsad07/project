@@ -94,6 +94,8 @@ func release_job(board: JobBoard) -> void:
 	board.release(job)
 	job = null
 	route = []
+	# Tell whatever draws the worker that the old route no longer applies.
+	route_changed.emit()
 	_set_state(State.IDLE)
 
 

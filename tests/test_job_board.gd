@@ -19,6 +19,7 @@ func _initialize() -> void:
 	_test_too_big_and_unreachable_jobs_are_skipped()
 	_test_releasing_a_job()
 	_test_completing_a_job()
+	_test_cancelling_a_job()
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
 	quit(1 if _failures > 0 else 0)
 
@@ -170,6 +171,26 @@ func _test_completing_a_job() -> void:
 	board.claim_nearest(RefCounted.new(), Vector2i(5, 5), service, 10)
 	board.complete(job)
 	_check(job.state == Job.State.DONE and board.open_jobs().is_empty() and board.claimed_jobs().is_empty(), "a completed job leaves the board")
+
+
+func _test_cancelling_a_job() -> void:
+	var state := _make_state()
+	var source := _add_cutter(state, 2)
+	var target := _add_store(state)
+	var service := PathfindingService.new(state, _terrain)
+	var board := JobBoard.new()
+	var open_job := board.post_haul(source, target, _wood, 10)
+	board.cancel(open_job)
+	_check(open_job.state == Job.State.CANCELLED and board.open_jobs().is_empty(), "a cancelled open job leaves the board")
+	_check(source.storage.available_to_take(_wood) == 20 and target.storage.free_space(_wood) == 200, "cancelling gives back both promises")
+	var claimed_job := board.post_haul(source, target, _wood, 10)
+	var worker := RefCounted.new()
+	board.claim_nearest(worker, Vector2i(5, 5), service, 10)
+	board.cancel(claimed_job)
+	_check(claimed_job.state == Job.State.CANCELLED and claimed_job.claimed_by == null and board.claimed_jobs().is_empty(), "a cancelled claimed job is removed too")
+	_check(source.storage.available_to_take(_wood) == 20 and target.storage.free_space(_wood) == 200, "and its promises are given back")
+	board.cancel(claimed_job)
+	_check(source.storage.available_to_take(_wood) == 20, "cancelling twice changes nothing")
 
 
 func _check(condition: bool, label: String) -> void:
