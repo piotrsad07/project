@@ -1,7 +1,8 @@
 class_name BuildingModel
 extends Node3D
-## Placeholder look of a building: a box plus a dark strip marking its front.
-## Built unrotated (front facing +Z, towards the camera); turn it with set_rotation_degrees_cw().
+## Placeholder look of a building: a box plus a dark strip marking its door.
+## Built unrotated; the door is where the type's entrance_offset says (south side for all the
+## current buildings). Turn it with set_rotation_degrees_cw().
 
 const FRONT_COLOR := Color(0.15, 0.1, 0.08)
 const GAP := 0.2
@@ -17,9 +18,7 @@ static func create(type: BuildingDef, tile_size: float, body_material: StandardM
 	var front_color := FRONT_COLOR
 	if body_material != null:
 		front_color.a = 0.6
-	var strip_size := Vector3(size.x * 0.4, size.y * 0.6, 0.1)
-	var strip_position := Vector3(0, strip_size.y / 2.0, size.z / 2.0 + 0.05)
-	model.add_child(_box(strip_size, strip_position, _solid(front_color)))
+	model.add_child(_door(type, size, tile_size, _solid(front_color)))
 	if body_material != null:
 		for child in model.get_children():
 			(child as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -29,6 +28,23 @@ static func create(type: BuildingDef, tile_size: float, body_material: StandardM
 ## Turns the model clockwise as seen from above (0, 90, 180 or 270).
 func set_rotation_degrees_cw(degrees: int) -> void:
 	rotation.y = -deg_to_rad(degrees)
+
+
+## The dark strip on the door: on the face the entrance is on, over the door tile.
+static func _door(type: BuildingDef, body_size: Vector3, tile_size: float, material: StandardMaterial3D) -> MeshInstance3D:
+	var direction := type.door_direction()
+	var cell := type.door_cell()
+	var width := tile_size * 0.5
+	var height := body_size.y * 0.6
+	var centre_x := (cell.x + 0.5 - type.footprint.x / 2.0) * tile_size
+	var centre_z := (cell.y + 0.5 - type.footprint.y / 2.0) * tile_size
+	var strip := Vector3(width, height, 0.1) if direction.y != 0 else Vector3(0.1, height, width)
+	var place := Vector3(centre_x, height / 2.0, centre_z)
+	if direction.y != 0:
+		place.z = direction.y * (body_size.z / 2.0 + 0.05)
+	else:
+		place.x = direction.x * (body_size.x / 2.0 + 0.05)
+	return _box(strip, place, material)
 
 
 static func _box(size: Vector3, local_position: Vector3, material: StandardMaterial3D) -> MeshInstance3D:

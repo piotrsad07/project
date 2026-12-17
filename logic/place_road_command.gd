@@ -13,9 +13,9 @@ func _init(type: RoadDef, tile: Vector2i) -> void:
 
 
 func is_valid(state: GameState) -> bool:
-	return state.can_place_road(cell) and state.stock.can_afford(road_type.cost)
+	return state.can_place_road(cell) and state.stockpile.can_afford(road_type.cost)
 
 
 func apply(state: GameState) -> void:
-	state.stock.spend(road_type.cost)
+	state.stockpile.spend(road_type.cost)
 	state.add_road(road_type, cell)

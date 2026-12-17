@@ -8,6 +8,7 @@ description: Write or update a test script in /tests for any change in /logic or
 Every logic change gets a test. Tests are plain scripts, no test plugin.
 
 ## Pattern (copy from an existing test such as `tests/test_roads.gd`)
+To give a test GameState some goods (costs are paid from warehouses), use `StateFactory.with_goods(map, {wood: 100})` from `tests/state_factory.gd`: a virtual warehouse that covers no tile, so maps stay as drawn.
 - `extends SceneTree`, a `##` comment saying what it checks and the run command.
 - `var _failures: int = 0`; load defs with `load("res://data/...tres")`.
 - `_initialize()` calls each `_test_*()` function, then prints `ALL TESTS PASSED` or `N TEST(S) FAILED` and calls `quit(1 if _failures > 0 else 0)`.

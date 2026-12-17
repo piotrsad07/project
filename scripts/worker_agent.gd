@@ -82,8 +82,17 @@ func _follow_route() -> void:
 
 func _on_finished() -> void:
 	worker.tile = _last_route_end
+	_face_the_door(worker.destination_building())
 	worker.on_route_finished(_board, _service)
 
+
+## On arrival the worker looks at the door it came to use. (door_direction points from the
+## building out to the entrance tile, so the worker looks the opposite way.)
+func _face_the_door(building: PlacedBuilding) -> void:
+	if building == null:
+		return
+	var door := building.door_direction()
+	face(Vector3(-door.x, 0.0, -door.y))
 
 func _add_body() -> void:
 	model = UnitModel.create(worker.type.color, _map_view.settings.tile_size)

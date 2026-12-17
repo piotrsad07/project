@@ -57,10 +57,10 @@ func _initialize() -> void:
 	var seconds := 0.0
 	var peak := 0.0
 	var map_view: MapView = main.get_node("MapView")
-	var store: PlacedBuilding = state.buildings[2]
+	var start_wood := state.stockpile.total(load("res://data/resources/wood.tres"))
 	var wood: ResourceDef = load("res://data/resources/wood.tres")
-	# Run until the storehouse is full (the worker has nothing more to haul).
-	while store.storage.get_amount(wood) < 200 and seconds < 900.0:
+	# Run until 100 wood have been delivered to the warehouses.
+	while state.stockpile.total(wood) < start_wood + 100 and seconds < 900.0:
 		main.worker_system.tick(step)
 		wear.tick(step)
 		agent.advance(step)
@@ -68,7 +68,7 @@ func _initialize() -> void:
 		for count in wear.counts().values():
 			peak = maxf(peak, count)
 		seconds += step
-	_check(store.storage.get_amount(wood) == 200, "the worker filled the storehouse (%.0f s of game time)" % seconds)
+	_check(state.stockpile.total(wood) >= start_wood + 100, "the worker delivered 100 wood to the warehouses (%.0f s of game time)" % seconds)
 	_check(peak >= 8.0, "the busiest tile counted many footsteps on the way (peak %.1f)" % peak)
 	for worn_cell in wear.counts():
 		var on_building := state.building_at(worn_cell) != null or state.road_at(worn_cell) != null

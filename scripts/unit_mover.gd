@@ -61,6 +61,14 @@ func is_moving() -> bool:
 	return _is_moving
 
 
+## Makes the unit turn to look along a direction (the height is ignored). It turns smoothly,
+## like any other turn, and only if it has a `model`.
+func face(direction: Vector3) -> void:
+	var flat := Vector3(direction.x, 0.0, direction.z)
+	if flat.length() > 0.0001:
+		heading = flat.normalized()
+
+
 ## The waypoints it still has to reach, in order (empty when it isn't moving).
 func upcoming_waypoints() -> Array[Vector3]:
 	var result: Array[Vector3] = []

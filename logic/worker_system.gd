@@ -45,6 +45,7 @@ func tick(delta: float) -> void:
 	_plan_timer += delta
 	if _plan_timer >= PLAN_INTERVAL:
 		_plan_timer = 0.0
+		_remove_finished_piles()
 		plan_jobs()
 	_claim_timer += delta
 	if _claim_timer >= CLAIM_INTERVAL:
@@ -53,29 +54,75 @@ func tick(delta: float) -> void:
 			worker.try_claim(board, _service)
 
 
-## Posts a haul job for every full load of goods a producing building has waiting.
-## The goods go to the store that is cheapest to WALK to (not just nearest on the map),
-## skipping stores that can't be reached. When a store is full the next one is tried.
+## Posts haul jobs: a full load for every `job_size` of goods a producing building has waiting,
+## and loads (the last one possibly smaller) for everything inside a pile on the ground.
+## The goods go to the warehouse that is cheapest to WALK to (not just nearest on the map),
+## skipping warehouses that can't be reached. When a warehouse is full the next one is tried.
 func plan_jobs() -> void:
 	for source in _state.buildings:
-		var resource := source.type.produces
-		if resource == null or source.storage.available_to_take(resource) < job_size:
-			continue
-		for store in _stores_by_walking_cost(source, resource):
-			while source.storage.available_to_take(resource) >= job_size \
-					and store.storage.free_space(resource) >= job_size:
-				if board.post_haul(source, store, resource, job_size) == null:
-					break
-			if source.storage.available_to_take(resource) < job_size:
+		if source.type.is_pile:
+			_post_pile_hauls(source)
+		elif source.type.produces != null:
+			_post_hauls(source, source.type.produces)
+
+
+## Posts haul jobs only for piles of goods (used when a new warehouse appears).
+func plan_pile_jobs() -> void:
+	for source in _state.buildings:
+		if source.type.is_pile:
+			_post_pile_hauls(source)
+
+
+func _post_pile_hauls(pile: PlacedBuilding) -> void:
+	for resource in pile.storage.resources_inside():
+		_post_hauls(pile, resource)
+
+
+## A pile with nothing left in it disappears, but only when no job still starts or ends
+## there (a worker may still be on the way with the last load).
+func _remove_finished_piles() -> void:
+	for building in _state.buildings.duplicate():
+		if building.type.is_pile and building.storage.is_empty() and not _has_job_at(building):
+			_state.remove_building(building)
+
+
+func _has_job_at(building: PlacedBuilding) -> bool:
+	for job in board.open_jobs() + board.claimed_jobs():
+		if job.source == building or job.target == building:
+			return true
+	return false
+
+
+func _post_hauls(source: PlacedBuilding, resource: ResourceDef) -> void:
+	var first_load := _load_size(source, resource)
+	if first_load <= 0:
+		return
+	for store in _stores_by_walking_cost(source, resource, first_load):
+		while true:
+			var amount := _load_size(source, resource)
+			if amount <= 0 or store.storage.free_space(resource) < amount:
 				break
+			if board.post_haul(source, store, resource, amount) == null:
+				break
+		if _load_size(source, resource) <= 0:
+			return
 
 
-## Adds a worker to a house without going through placement (used by spawning and tests).
+## How much to carry in the next job from this building: a full `job_size` from a producer
+## (nothing until it has that much), or whatever is left, up to `job_size`, from a pile.
+func _load_size(source: PlacedBuilding, resource: ResourceDef) -> int:
+	var available := source.storage.available_to_take(resource)
+	if source.type.is_pile:
+		return mini(available, job_size)
+	return job_size if available >= job_size else 0
+
+
+## Adds a worker to a house, standing on its entrance tile (none if the entrance is blocked).
+## Used by spawning and tests.
 func spawn_worker(type: UnitDef, home: PlacedBuilding) -> Worker:
-	var free_tiles := _service.border_cells(home)
-	if free_tiles.is_empty():
+	if not _service.is_entrance_open(home):
 		return null
-	var worker := Worker.new(type, home, free_tiles[0])
+	var worker := Worker.new(type, home, home.entrance_cell())
 	workers.append(worker)
 	worker.tile_entered.connect(_on_worker_tile_entered)
 	worker_spawned.emit(worker)
@@ -101,14 +148,15 @@ func _produce(delta: float) -> void:
 		_production_timers[building] = timer
 
 
-## Buildings that can take `job_size` of the resource (and don't make it themselves),
-## cheapest walk from the source first. Stores nobody can walk to are left out.
-func _stores_by_walking_cost(source: PlacedBuilding, resource: ResourceDef) -> Array[PlacedBuilding]:
+## Warehouses that can take `amount` of the resource, cheapest walk from the source first.
+## Warehouses nobody can walk to are left out. Only warehouses take deliveries: piles and
+## producers never do.
+func _stores_by_walking_cost(source: PlacedBuilding, resource: ResourceDef, amount: int) -> Array[PlacedBuilding]:
 	var ranked: Array[Array] = []
 	for candidate in _state.buildings:
-		if candidate == source or candidate.type.produces == resource:
+		if candidate == source or not candidate.type.is_warehouse:
 			continue
-		if candidate.storage.free_space(resource) < job_size:
+		if candidate.storage.free_space(resource) < amount:
 			continue
 		var cost := _service.building_route_cost(source, candidate)
 		if cost >= 0.0:
@@ -131,6 +179,8 @@ func _spawn_workers_for(building: PlacedBuilding) -> void:
 func _on_building_placed(building: PlacedBuilding) -> void:
 	_revalidate_all()
 	_spawn_workers_for(building)
+	if building.type.is_warehouse:
+		plan_pile_jobs()   # piles can move into the new warehouse right away
 
 
 func _on_road_placed(_cell: Vector2i, _road: RoadDef) -> void:
@@ -156,8 +206,8 @@ func _revalidate_all() -> void:
 func _cancel_jobs_with_unreachable_targets() -> void:
 	var jobs: Array[Job] = board.open_jobs() + board.claimed_jobs()
 	for job in jobs:
-		# A walled-in pickup is not the target's fault: that job just waits (it stays open).
-		if _service.border_cells(job.source).is_empty():
+		# A pickup whose entrance is blocked or boxed in is not the target's fault: that job just waits (it stays open).
+		if not _service.is_entrance_open(job.source) or _service.is_boxed_in(job.source.entrance_cell()):
 			continue
 		if _service.building_route_cost(job.source, job.target) >= 0.0:
 			continue

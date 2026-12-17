@@ -3,23 +3,24 @@
 [ext_resource type="Script" uid="uid://b18q20jvm68yv" path="res://scripts/main.gd" id="1_main"]
 [ext_resource type="Script" uid="uid://b1ffer58tpf74" path="res://scripts/camera_controller.gd" id="2_camera"]
 [ext_resource type="PackedScene" path="res://scenes/MapView.tscn" id="3_map"]
-[ext_resource type="Script" path="res://scripts/buildings_view.gd" id="4_buildings"]
-[ext_resource type="Script" path="res://scripts/building_placer.gd" id="5_placer"]
-[ext_resource type="Script" path="res://scripts/roads_view.gd" id="11_roads"]
-[ext_resource type="Script" path="res://scripts/road_placer.gd" id="12_roadplacer"]
-[ext_resource type="Script" path="res://scripts/demolish_tool.gd" id="19_demolish"]
-[ext_resource type="Resource" path="res://data/game_rules.tres" id="20_rules"]
-[ext_resource type="Script" path="res://scripts/debug_path_tool.gd" id="13_debugpath"]
-[ext_resource type="Script" path="res://scripts/workers_view.gd" id="16_workers"]
-[ext_resource type="Script" path="res://scripts/path_wear_view.gd" id="17_wearview"]
-[ext_resource type="Resource" path="res://data/path_wear.tres" id="18_wear"]
-[ext_resource type="Resource" path="res://data/terrain_catalog.tres" id="14_terrain"]
-[ext_resource type="Resource" path="res://data/units/worker.tres" id="15_worker"]
+[ext_resource type="Script" uid="uid://bhltmgx6mofsb" path="res://scripts/buildings_view.gd" id="4_buildings"]
+[ext_resource type="Script" uid="uid://dmatxci1is0k4" path="res://scripts/building_placer.gd" id="5_placer"]
 [ext_resource type="PackedScene" path="res://ui/BuildPanel.tscn" id="6_panel"]
 [ext_resource type="PackedScene" path="res://ui/ResourceBar.tscn" id="7_bar"]
 [ext_resource type="PackedScene" path="res://ui/MessageLabel.tscn" id="8_msg"]
 [ext_resource type="Resource" path="res://data/start_settings.tres" id="9_start"]
 [ext_resource type="Resource" path="res://data/resource_catalog.tres" id="10_catalog"]
+[ext_resource type="Script" uid="uid://ce7j5qehilbug" path="res://scripts/roads_view.gd" id="11_roads"]
+[ext_resource type="Script" uid="uid://byiym1rxchfvx" path="res://scripts/road_placer.gd" id="12_roadplacer"]
+[ext_resource type="Script" uid="uid://c1tlonfjd267v" path="res://scripts/debug_path_tool.gd" id="13_debugpath"]
+[ext_resource type="Resource" path="res://data/terrain_catalog.tres" id="14_terrain"]
+[ext_resource type="Resource" path="res://data/units/worker.tres" id="15_worker"]
+[ext_resource type="Script" uid="uid://y6ouptnrew4y" path="res://scripts/workers_view.gd" id="16_workers"]
+[ext_resource type="Script" uid="uid://cb3olfuspfi0n" path="res://scripts/path_wear_view.gd" id="17_wearview"]
+[ext_resource type="Resource" uid="uid://b64wklst0yop7" path="res://data/path_wear.tres" id="18_wear"]
+[ext_resource type="Script" uid="uid://md7esbn4n2u0" path="res://scripts/demolish_tool.gd" id="19_demolish"]
+[ext_resource type="Resource" path="res://data/game_rules.tres" id="20_rules"]
+[ext_resource type="Script" uid="uid://b2tl0ukjsaarh" path="res://scripts/entrance_markers.gd" id="21_entrances"]
 
 [node name="Main" type="Node3D" unique_id=2127449370]
 script = ExtResource("1_main")
@@ -43,34 +44,37 @@ script = ExtResource("2_camera")
 transform = Transform3D(1, 0, 0, 0, 0.5735764, 0.819152, 0, -0.819152, 0.5735764, 0, 16.383041, 11.471529)
 current = true
 
-[node name="BuildingsView" type="Node3D" parent="."]
+[node name="BuildingsView" type="Node3D" parent="." unique_id=1640628010]
 script = ExtResource("4_buildings")
 
-[node name="BuildingPlacer" type="Node3D" parent="."]
+[node name="BuildingPlacer" type="Node3D" parent="." unique_id=307452048]
 script = ExtResource("5_placer")
 
-[node name="PathWearView" type="Node3D" parent="."]
+[node name="EntranceMarkers" type="Node3D" parent="." unique_id=1830574947]
+script = ExtResource("21_entrances")
+
+[node name="PathWearView" type="Node3D" parent="." unique_id=2002659962]
 script = ExtResource("17_wearview")
 
-[node name="RoadsView" type="Node3D" parent="."]
+[node name="RoadsView" type="Node3D" parent="." unique_id=2119732238]
 script = ExtResource("11_roads")
 
-[node name="DemolishTool" type="Node3D" parent="."]
+[node name="DemolishTool" type="Node3D" parent="." unique_id=786525108]
 script = ExtResource("19_demolish")
 
-[node name="RoadPlacer" type="Node3D" parent="."]
+[node name="RoadPlacer" type="Node3D" parent="." unique_id=2033438275]
 script = ExtResource("12_roadplacer")
 
-[node name="WorkersView" type="Node3D" parent="."]
+[node name="WorkersView" type="Node3D" parent="." unique_id=1886994767]
 script = ExtResource("16_workers")
 
-[node name="DebugPathTool" type="Node3D" parent="."]
+[node name="DebugPathTool" type="Node3D" parent="." unique_id=1974317816]
 script = ExtResource("13_debugpath")
 
-[node name="UI" type="CanvasLayer" parent="."]
+[node name="UI" type="CanvasLayer" parent="." unique_id=854687890]
 
-[node name="BuildPanel" parent="UI" instance=ExtResource("6_panel")]
+[node name="BuildPanel" parent="UI" unique_id=1282585906 instance=ExtResource("6_panel")]
 
-[node name="ResourceBar" parent="UI" instance=ExtResource("7_bar")]
+[node name="ResourceBar" parent="UI" unique_id=1407844225 instance=ExtResource("7_bar")]
 
-[node name="MessageLabel" parent="UI" instance=ExtResource("8_msg")]
+[node name="MessageLabel" parent="UI" unique_id=1894130910 instance=ExtResource("8_msg")]

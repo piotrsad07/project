@@ -26,3 +26,14 @@ func cells() -> Array[Vector2i]:
 ## Width and depth in tiles after rotating.
 func size() -> Vector2i:
 	return Footprint.rotated_size(type.footprint, rotation_degrees)
+
+
+## The tile just outside the door, where workers go to use this building. It turns with
+## the building's rotation.
+func entrance_cell() -> Vector2i:
+	return grid_position + Footprint.rotate_offset(type.entrance_offset, type.footprint, rotation_degrees)
+
+
+## Which way the door faces on the map, pointing from the building out to the entrance tile.
+func door_direction() -> Vector2i:
+	return Footprint.rotate_direction(type.door_direction(), rotation_degrees)

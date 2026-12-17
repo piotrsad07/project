@@ -50,7 +50,7 @@ func _random_state(rng: RandomNumberGenerator) -> GameState:
 	for i in 90:
 		var tile: MapData.Tile = [MapData.Tile.TREE, MapData.Tile.STONE, MapData.Tile.WATER][rng.randi_range(0, 2)]
 		map.set_tile(rng.randi_range(0, 23), rng.randi_range(0, 23), tile)
-	var state := GameState.new(map, {_wood: 99999})
+	var state := StateFactory.with_goods(map, {_wood: 99999})
 	for i in 12:
 		state.execute(PlaceBuildingCommand.new(_house, Vector2i(rng.randi_range(0, 23), rng.randi_range(0, 23))))
 	for i in 5:

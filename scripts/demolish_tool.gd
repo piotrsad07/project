@@ -67,7 +67,8 @@ func _process(_delta: float) -> void:
 
 ## Highlights the building on this tile, if any. (The mouse does this every frame.)
 func hover_cell(cell: Vector2i) -> void:
-	_set_hovered(_state.building_at(cell))
+	var under_mouse := _state.building_at(cell)
+	_set_hovered(null if under_mouse != null and under_mouse.type.is_pile else under_mouse)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -88,10 +89,12 @@ func demolish_hovered() -> void:
 		return
 	var building := _hovered
 	var refund := DemolishBuildingCommand.refund_for(building.type.cost, _state.rules.refund_ratio)
-	if _state.execute(DemolishBuildingCommand.new(building.grid_position)):
+	var command := DemolishBuildingCommand.new(building.grid_position)
+	if _state.execute(command):
 		_set_hovered(null)
-		var refund_text := "refunded %s" % ResourceStock.describe(refund) if not refund.is_empty() else "no refund"
-		demolished.emit("Demolished %s, %s" % [building.type.display_name, refund_text])
+		var refund_text := "refunded %s" % StockpileService.describe(refund) if not refund.is_empty() else "no refund"
+		var pile_text := ", goods fell on the ground" if command.pile != null else ""
+		demolished.emit("Demolished %s, %s%s" % [building.type.display_name, refund_text, pile_text])
 
 
 func _set_hovered(building: PlacedBuilding) -> void:

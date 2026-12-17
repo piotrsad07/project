@@ -91,7 +91,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _try_place() -> void:
 	if _state.execute(PlaceRoadCommand.new(_road, _cell)):
 		return
-	if not _state.stock.can_afford(_road.cost) and _state.can_place_road(_cell):
+	if not _state.stockpile.can_afford(_road.cost) and _state.can_place_road(_cell):
 		placement_problem.emit(_missing_text())
 
 
@@ -103,7 +103,7 @@ func _update_preview() -> void:
 		return
 	_cell = _map_view.world_to_grid(hit as Vector3)
 	_preview.position = _map_view.footprint_center(_cell, Vector2i.ONE) + Vector3(0, PREVIEW_HEIGHT / 2.0, 0)
-	var affordable := _state.stock.can_afford(_road.cost)
+	var affordable := _state.stockpile.can_afford(_road.cost)
 	if not affordable and not _warned_cost:
 		placement_problem.emit(_missing_text())
 	_warned_cost = not affordable
@@ -113,7 +113,7 @@ func _update_preview() -> void:
 
 
 func _missing_text() -> String:
-	var missing := _state.stock.missing(_road.cost)
+	var missing := _state.stockpile.missing(_road.cost)
 	var parts: PackedStringArray = []
 	for resource in missing:
 		parts.append("%d more %s" % [missing[resource], resource.display_name.to_lower()])

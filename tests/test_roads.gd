@@ -28,14 +28,14 @@ func _make_state(wood: int = 9999) -> GameState:
 	map.set_tile(2, 2, MapData.Tile.TREE)
 	map.set_tile(5, 5, MapData.Tile.STONE)
 	map.set_tile(7, 7, MapData.Tile.WATER)
-	return GameState.new(map, {_wood: wood})
+	return StateFactory.with_goods(map, {_wood: wood})
 
 
 func _test_road_on_grass_pays_cost() -> void:
 	var state := _make_state(10)
 	var placed := state.execute(PlaceRoadCommand.new(_road, Vector2i(0, 0)))
 	_check(placed and state.road_at(Vector2i(0, 0)) == _road, "road can go on grass")
-	_check(state.stock.get_amount(_wood) == 10 - _road.cost[_wood], "road cost was paid")
+	_check(state.stockpile.total(_wood) == 10 - _road.cost[_wood], "road cost was paid")
 
 
 func _test_road_sends_signal() -> void:
@@ -62,9 +62,9 @@ func _test_road_blocked_by_building() -> void:
 func _test_road_blocked_by_road() -> void:
 	var state := _make_state(10)
 	state.execute(PlaceRoadCommand.new(_road, Vector2i(1, 1)))
-	var wood_after_first := state.stock.get_amount(_wood)
+	var wood_after_first := state.stockpile.total(_wood)
 	_check(not state.execute(PlaceRoadCommand.new(_road, Vector2i(1, 1))), "no second road on the same tile")
-	_check(state.stock.get_amount(_wood) == wood_after_first, "refused road costs nothing")
+	_check(state.stockpile.total(_wood) == wood_after_first, "refused road costs nothing")
 
 
 func _test_road_blocked_off_map() -> void:

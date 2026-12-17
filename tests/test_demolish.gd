@@ -95,20 +95,20 @@ func _test_rounding_of_floating_point_products() -> void:
 
 
 func _test_refund_is_paid_into_the_stock() -> void:
-	var state := GameState.new(MapData.new(10, 10))
+	var state := StateFactory.with_goods(MapData.new(10, 10))
 	var type := _type_with_cost({_wood: 5, _stone: 3, _food: 1})
 	state.add_building(type, Vector2i(2, 2))
 	var changes: Array[int] = []
-	state.stock.changed.connect(func() -> void: changes.append(1))
+	state.stockpile.changed.connect(func() -> void: changes.append(1))
 	_check(_demolish(state, Vector2i(2, 2)), "demolishing a building works")
-	_check(state.stock.get_amount(_wood) == 2 and state.stock.get_amount(_stone) == 1 and state.stock.get_amount(_food) == 0, "the refund lands in the same stock the cost is paid from (2 wood, 1 stone)")
+	_check(state.stockpile.total(_wood) == 2 and state.stockpile.total(_stone) == 1 and state.stockpile.total(_food) == 0, "the refund lands in the same stock the cost is paid from (2 wood, 1 stone)")
 	_check(not changes.is_empty(), "so the resource bar is told")
 	# Paying and then demolishing never gives back more than half.
-	var rich := GameState.new(MapData.new(10, 10), {_wood: 100})
+	var rich := StateFactory.with_goods(MapData.new(10, 10), {_wood: 100})
 	rich.execute(PlaceBuildingCommand.new(_house, Vector2i(1, 1)))
-	_check(rich.stock.get_amount(_wood) == 70, "(setup) a house costs 30 wood")
+	_check(rich.stockpile.total(_wood) == 70, "(setup) a house costs 30 wood")
 	_demolish(rich, Vector2i(1, 1))
-	_check(rich.stock.get_amount(_wood) == 85, "demolishing the house gives 15 back")
+	_check(rich.stockpile.total(_wood) == 85, "demolishing the house gives 15 back")
 
 
 func _test_ratio_comes_from_the_rules() -> void:
@@ -117,24 +117,24 @@ func _test_ratio_comes_from_the_rules() -> void:
 	_check(shipped != null and shipped.refund_ratio == 0.5, "data/game_rules.tres has refund_ratio 0.5")
 	var cases := {0.0: 0, 0.25: 10, 0.5: 20, 1.0: 40}
 	for ratio in cases:
-		var state := GameState.new(MapData.new(10, 10))
+		var state := StateFactory.with_goods(MapData.new(10, 10))
 		state.rules = GameRulesDef.new()
 		state.rules.refund_ratio = ratio
 		state.add_building(_cutter, Vector2i(2, 2))   # costs 40 wood
 		_demolish(state, Vector2i(2, 2))
-		_check(state.stock.get_amount(_wood) == cases[ratio], "ratio %.2f on a 40 wood building refunds %d" % [ratio, cases[ratio]])
+		_check(state.stockpile.total(_wood) == cases[ratio], "ratio %.2f on a 40 wood building refunds %d" % [ratio, cases[ratio]])
 
 
 func _test_nothing_happens_on_empty_tiles_roads_and_trees() -> void:
 	var map := MapData.new(10, 10)
 	map.set_tile(5, 5, MapData.Tile.TREE)
-	var state := GameState.new(map, {_wood: 7})
+	var state := StateFactory.with_goods(map, {_wood: 7})
 	state.add_road(_road, Vector2i(3, 3))
 	var events: Array[PlacedBuilding] = []
 	state.building_removed.connect(func(building: PlacedBuilding) -> void: events.append(building))
 	for cell in [Vector2i(1, 1), Vector2i(3, 3), Vector2i(5, 5), Vector2i(-1, -1), Vector2i(50, 50)]:
 		_check(not _demolish(state, cell), "demolishing tile %s does nothing" % cell)
-	_check(events.is_empty() and state.stock.get_amount(_wood) == 7, "no signal and no refund")
+	_check(events.is_empty() and state.stockpile.total(_wood) == 7, "no signal and no refund")
 	_check(state.road_at(Vector2i(3, 3)) == _road, "a road is untouched")
 
 
@@ -198,7 +198,7 @@ func _test_jobs_of_a_demolished_source_are_cancelled() -> void:
 	_demolish(world.state, world.cutter.grid_position)
 	_check(world.system.board.open_jobs().is_empty() and world.system.board.claimed_jobs().is_empty(), "every job that picks up from the demolished building is cancelled")
 	_check(worker.state == Worker.State.IDLE and worker.job == null, "the worker on such a job goes idle")
-	_check(world.store.storage.free_space(_wood) == 200, "and the room promised at the store is free again")
+	_check(world.store.storage.free_space(_wood) == 200 - world.store.storage.get_amount(_wood), "and the room promised at the store is free again (only the 20 wood refund is inside)")
 
 
 func _add_house_and_claim(world: World) -> void:

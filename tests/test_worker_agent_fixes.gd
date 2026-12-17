@@ -40,6 +40,8 @@ func _make_scene() -> Scene:
 	scene.state = scene.main.game_state
 	scene.system = scene.main.worker_system
 	scene.map_view = scene.main.get_node("MapView")
+	for start_pile in scene.state.stockpile.piles():   # the starting pile would be hauled first
+		scene.state.remove_building(start_pile)
 	var spot := _find_grass_area(scene.state.map, 12, 4)
 	scene.house = scene.state.add_building(load("res://data/buildings/house.tres"), spot + Vector2i(11, 3))
 	scene.cutter = scene.state.add_building(load("res://data/buildings/woodcutter.tres"), spot + Vector2i(4, 0))
@@ -92,10 +94,10 @@ func _test_replan_returns_to_tile_centre_first() -> void:
 	_check(worker.state == Worker.State.TO_PICKUP and scene.agent.is_moving(), "the worker is mid-walk")
 	var centre := scene.map_view.footprint_center(worker.tile, Vector2i.ONE)
 	_check(not scene.agent.position.is_equal_approx(centre), "it is not exactly on a tile centre")
-	# Build something on the way, two tiles ahead, so the route is re-planned.
+	# Build something on the way, a few tiles ahead, so the route is re-planned.
 	var raw := (scene.main.pathfinding as PathfindingService).find_path_to_building(worker.tile, scene.cutter)
 	_check(raw.size() > 4, "the way to the pickup is long enough for this test (%d tiles)" % raw.size())
-	_wall(scene, raw[2])
+	_wall(scene, raw[3])   # not raw[2]: that tile is the storehouse's entrance, which placement would refuse
 	var upcoming := scene.agent.upcoming_waypoints()
 	_check(not upcoming.is_empty() and upcoming[0].is_equal_approx(centre), "after re-planning it first goes back to its own tile centre")
 	_free_scene(scene)

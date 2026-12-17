@@ -1,15 +1,19 @@
 class_name DemolishBuildingCommand
 extends Command
 ## "Demolish the building standing on this tile."
-## Only valid if a building stands there (roads, trees and empty tiles do nothing).
-## Applying it pays back part of the building's cost into the same stock the cost was paid
-## from, then removes the building. Goods stored inside are lost. The share paid back is
-## `refund_ratio` of the active GameRulesDef, rounded down for each resource.
+## Only valid if a building stands there (roads, trees, empty tiles and piles of goods do
+## nothing). Applying it removes the building and pays back part of its cost into the
+## warehouses. The share is `refund_ratio` of the active GameRulesDef, rounded down for each
+## resource. Goods stored in a demolished warehouse fall on the ground as a pile (the pile
+## type is `GameRulesDef.pile_type`), together with any refund that no warehouse has room for.
+## Goods stored in other buildings (such as a woodcutter) are lost.
 
 ## Allowance for floating point error, so e.g. 0.29 x 100 (28.999999...) still counts as 29.
 const ROUNDING_TOLERANCE := 0.000001
 
 var cell: Vector2i
+## The pile this command left behind, filled in by apply() (null if none).
+var pile: PlacedBuilding = null
 
 
 func _init(target_cell: Vector2i) -> void:
@@ -17,16 +21,23 @@ func _init(target_cell: Vector2i) -> void:
 
 
 func is_valid(state: GameState) -> bool:
-	return state.building_at(cell) != null
+	var building := state.building_at(cell)
+	return building != null and not building.type.is_pile
 
 
 func apply(state: GameState) -> void:
 	var building := state.building_at(cell)
-	state.stock.add(refund_for(building.type.cost, state.rules.refund_ratio))
+	var goods := _stored_goods(building)
 	state.remove_building(building)
+	# The refund goes into the warehouses that are left; what doesn't fit lands on the ground.
+	var refund := refund_for(building.type.cost, state.rules.refund_ratio)
+	_merge(goods, state.stockpile.add(refund))
+	if goods.is_empty() or state.rules.pile_type == null:
+		return
+	pile = state.add_pile(state.rules.pile_type, _pile_tile(building), _pile_rotation(building, state.rules.pile_type), goods)
 
 
-## What a cost gives back at this ratio: floor(amount x ratio) of each resource.
+## What the refund would be at this ratio: floor(amount x ratio) of each resource.
 ## Resources that would refund 0 are left out.
 static func refund_for(cost: Dictionary[ResourceDef, int], ratio: float) -> Dictionary[ResourceDef, int]:
 	var refund: Dictionary[ResourceDef, int] = {}
@@ -35,3 +46,31 @@ static func refund_for(cost: Dictionary[ResourceDef, int], ratio: float) -> Dict
 		if amount > 0:
 			refund[resource] = amount
 	return refund
+
+
+## Everything a demolished warehouse holds (goods promised to jobs included: those jobs end).
+func _stored_goods(building: PlacedBuilding) -> Dictionary[ResourceDef, int]:
+	var goods: Dictionary[ResourceDef, int] = {}
+	if not building.type.is_warehouse:
+		return goods
+	for resource in building.storage.resources_inside():
+		goods[resource] = building.storage.get_amount(resource)
+	return goods
+
+
+func _merge(into: Dictionary[ResourceDef, int], more: Dictionary[ResourceDef, int]) -> void:
+	for resource in more:
+		into[resource] = into.get(resource, 0) + more[resource]
+
+
+## The pile goes on the tile of the old door, so its entrance is the old entrance tile.
+func _pile_tile(building: PlacedBuilding) -> Vector2i:
+	return building.entrance_cell() - building.door_direction()
+
+
+## The turn that makes the pile's door face the way the old door did.
+func _pile_rotation(building: PlacedBuilding, pile_type: BuildingDef) -> int:
+	for rotation in Footprint.VALID_ROTATIONS:
+		if Footprint.rotate_direction(pile_type.door_direction(), rotation) == building.door_direction():
+			return rotation
+	return 0

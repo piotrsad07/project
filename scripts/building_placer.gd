@@ -125,7 +125,7 @@ func _update_preview() -> void:
 
 ## E.g. "Not enough resources: need 30 more wood, 10 more stone".
 func _missing_text() -> String:
-	var missing := _state.stock.missing(_type.cost)
+	var missing := _state.stockpile.missing(_type.cost)
 	var parts: PackedStringArray = []
 	for resource in missing:
 		parts.append("%d more %s" % [missing[resource], resource.display_name.to_lower()])

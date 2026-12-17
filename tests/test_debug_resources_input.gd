@@ -15,14 +15,19 @@ func _initialize() -> void:
 	root.add_child(main)
 	await process_frame
 	var state: GameState = main.game_state
+	# No warehouse exists at the start (only a pile), so add two for the presses to fill.
+	var second_spot: Variant = state.find_building_spot(load("res://data/buildings/storehouse.tres"), Vector2i(5, 5))
+	state.add_building(load("res://data/buildings/storehouse.tres"), second_spot as Vector2i)
+	var third_spot: Variant = state.find_building_spot(load("res://data/buildings/storehouse.tres"), Vector2i(5, 12))
+	state.add_building(load("res://data/buildings/storehouse.tres"), third_spot as Vector2i)
 	var calls: Array[int] = [0]
-	state.stock.changed.connect(func() -> void: calls[0] += 1)
+	state.stockpile.changed.connect(func() -> void: calls[0] += 1)
 	var wood: ResourceDef = load("res://data/resources/wood.tres")
-	var start_wood := state.stock.get_amount(wood)
+	var start_wood := state.stockpile.total(wood)
 
 	_send_key(true, false)
 	await process_frame
-	_check(calls[0] == 1 and state.stock.get_amount(wood) == start_wood + 100,
+	_check(calls[0] == 1 and state.stockpile.total(wood) == start_wood + 100,
 		"one press adds 100 once")
 
 	for i in 30:  # key held down: the OS sends repeat (echo) events

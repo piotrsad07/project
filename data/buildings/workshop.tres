@@ -11,6 +11,7 @@ id = &"workshop"
 display_name = "Workshop"
 footprint = Vector2i(2, 3)
 height = 1.8
+entrance_offset = Vector2i(0, 3)
 color = Color(0.6, 0.45, 0.7, 1)
 cost = Dictionary[ExtResource("1_qxrtd"), int]({
 ExtResource("2_umcs1"): 50,

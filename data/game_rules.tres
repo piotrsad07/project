@@ -1,7 +1,8 @@
-[gd_resource type="Resource" script_class="GameRulesDef" format=3]
+[gd_resource type="Resource" script_class="GameRulesDef" format=3 uid="uid://cbdip4yig5b6k"]
 
-[ext_resource type="Script" path="res://data/game_rules_def.gd" id="1_rules"]
+[ext_resource type="Script" uid="uid://bqk4ihcutyyp5" path="res://data/game_rules_def.gd" id="1_rules"]
+[ext_resource type="Resource" path="res://data/buildings/pile.tres" id="2_pile"]
 
 [resource]
 script = ExtResource("1_rules")
-refund_ratio = 0.5
+pile_type = ExtResource("2_pile")

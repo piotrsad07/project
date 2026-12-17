@@ -128,12 +128,12 @@ func _test_new_resource_needs_no_code() -> void:
 	mint.id = &"mint"
 	mint.display_name = "Mint"
 	mint.cost = {gold: 25}
-	var state := GameState.new(MapData.new(6, 6), {gold: 30})
+	var state := StateFactory.with_goods(MapData.new(6, 6), {gold: 30})
 	_check(state.can_afford(mint), "new resource: can afford with 30 gold")
 	_check(state.execute(PlaceBuildingCommand.new(mint, Vector2i(1, 1))), "new resource: building placed")
-	_check(state.stock.get_amount(gold) == 5, "new resource: cost of 25 gold was paid")
+	_check(state.stockpile.total(gold) == 5, "new resource: cost of 25 gold was paid")
 	_check(not state.execute(PlaceBuildingCommand.new(mint, Vector2i(3, 3))), "new resource: second mint is too expensive")
-	_check(ResourceStock.describe(mint.cost) == "25 gold", "new resource: cost text says '25 gold'")
+	_check(StockpileService.describe(mint.cost) == "25 gold", "new resource: cost text says '25 gold'")
 
 
 func _check(condition: bool, label: String) -> void:

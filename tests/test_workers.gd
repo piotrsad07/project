@@ -176,11 +176,9 @@ func _test_route_is_replanned_when_a_way_remains() -> void:
 	worker.try_claim(world.system.board, world.service)
 	var routes_heard: Array[int] = [0]
 	worker.route_changed.connect(func() -> void: routes_heard[0] += 1)
-	var blocked_tile := worker.route[0]
-	for cell in worker.route:
-		if cell != worker.tile and cell != worker.route[-1]:
-			blocked_tile = cell
-			break
+	# Block a tile in the middle of the real path (the smoothed route may only list its ends).
+	var raw := world.service.find_path(worker.tile, worker.route[-1])
+	var blocked_tile := raw[int(raw.size() / 2.0)]
 	world.state.add_building(_wall_def(), blocked_tile)
 	_check(worker.state == Worker.State.TO_PICKUP and routes_heard[0] == 1, "a building on the way: the worker plans a new route")
 	_check(not worker.route.has(blocked_tile), "the new route avoids the new building")
@@ -216,10 +214,11 @@ func _test_release_tells_the_visible_worker_to_stop() -> void:
 ## Finding 2: a building can't be placed on a tile a worker is standing on.
 func _test_no_building_on_a_worker() -> void:
 	var world := _make_world()
-	world.state.stock.add({_wood: 999})
+	StateFactory.add_virtual_warehouse(world.state, {_wood: 999})
 	_add_house(world, 14, 2)
 	var worker := world.system.workers[0]
-	var stand := worker.tile
+	var stand := Vector2i(10, 12)   # not an entrance tile, which would be refused for another reason
+	worker.tile = stand
 	_check(not world.state.can_place(_house, stand), "can't place a 1x1 building on the worker's tile")
 	_check(not world.state.execute(PlaceBuildingCommand.new(_house, stand)), "PlaceBuildingCommand is refused there too")
 	var overlapping := stand - Vector2i(1, 0)

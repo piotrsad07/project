@@ -141,3 +141,15 @@ func _plan_route_to(building: PlacedBuilding, service: PathfindingService) -> bo
 func _set_state(new_state: State) -> void:
 	state = new_state
 	state_changed.emit()
+
+
+## The building the worker is walking to right now (null when idle).
+func destination_building() -> PlacedBuilding:
+	if job == null:
+		return null
+	match state:
+		State.TO_PICKUP:
+			return job.source
+		State.TO_TARGET:
+			return job.target
+	return null

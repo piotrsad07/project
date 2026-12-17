@@ -11,7 +11,8 @@ signal road_placed(cell: Vector2i, road: RoadDef)
 signal building_removed(building: PlacedBuilding)
 
 var map: MapData
-var stock: ResourceStock = ResourceStock.new()
+## The player's resources: what their warehouses hold (see StockpileService).
+var stockpile: StockpileService = StockpileService.new()
 ## The rules of this game (refund ratio and so on). Main gives it the chosen set.
 var rules: GameRulesDef = GameRulesDef.new()
 var buildings: Array[PlacedBuilding] = []
@@ -24,9 +25,10 @@ var _roads: Dictionary[Vector2i, RoadDef] = {}
 var unit_tile_check: Callable = Callable()
 
 
-func _init(game_map: MapData, starting_resources: Dictionary[ResourceDef, int] = {}) -> void:
+func _init(game_map: MapData) -> void:
 	map = game_map
-	stock.add(starting_resources)
+	building_placed.connect(stockpile.on_building_placed)
+	building_removed.connect(stockpile.on_building_removed)
 
 
 ## Checks a command and applies it if allowed. Returns true if it was applied.
@@ -38,12 +40,13 @@ func execute(command: Command) -> bool:
 
 
 ## True if the rotation is allowed and every tile under the rotated
-## building is on the map, grass, free, and has no unit standing on it.
+## building is on the map, grass, free, has no unit standing on it, and is not the entrance
+## tile of another building (roads may be laid on entrances, buildings may not).
 func can_place(type: BuildingDef, grid_position: Vector2i, rotation_degrees: int = 0) -> bool:
 	if not Footprint.is_valid_rotation(rotation_degrees):
 		return false
 	for cell in Footprint.cells(type.footprint, grid_position, rotation_degrees):
-		if not is_tile_buildable(cell) or _has_unit_on(cell):
+		if not is_tile_buildable(cell) or _has_unit_on(cell) or is_entrance_tile(cell):
 			return false
 	return true
 
@@ -84,17 +87,49 @@ func add_road(road: RoadDef, cell: Vector2i) -> void:
 
 ## True if the player has enough resources for this building.
 func can_afford(type: BuildingDef) -> bool:
-	return stock.can_afford(type.cost)
+	return stockpile.can_afford(type.cost)
 
 
 ## Adds a building without checking. Use execute(PlaceBuildingCommand) instead.
 func add_building(type: BuildingDef, grid_position: Vector2i, rotation_degrees: int = 0) -> PlacedBuilding:
-	var building := PlacedBuilding.new(type, grid_position, rotation_degrees)
+	return _insert(PlacedBuilding.new(type, grid_position, rotation_degrees))
+
+
+## Puts a pile of goods on the ground (see GameRulesDef.pile_type): a building whose storage
+## holds exactly these goods. Without checks. Goods can only be taken out of it.
+func add_pile(type: BuildingDef, grid_position: Vector2i, rotation_degrees: int, goods: Dictionary[ResourceDef, int]) -> PlacedBuilding:
+	var pile := PlacedBuilding.new(type, grid_position, rotation_degrees)
+	pile.storage = BuildingStorage.new(goods)
+	for resource in goods:
+		pile.storage.deposit(resource, goods[resource])
+	return _insert(pile)
+
+
+func _insert(building: PlacedBuilding) -> PlacedBuilding:
 	buildings.append(building)
 	for cell in building.cells():
 		_occupied[cell] = building
 	building_placed.emit(building)
 	return building
+
+
+## A free spot for a building, as near as possible to `near` (searching in widening
+## squares), where it can be placed and its entrance tile can be walked on. Null if none.
+func find_building_spot(type: BuildingDef, near: Vector2i, max_radius: int = 40) -> Variant:
+	for radius in range(0, max_radius + 1):
+		for dy in range(-radius, radius + 1):
+			for dx in range(-radius, radius + 1):
+				if maxi(absi(dx), absi(dy)) != radius:
+					continue
+				var corner := near + Vector2i(dx, dy)
+				if can_place(type, corner) and _entrance_is_free(type, corner):
+					return corner
+	return null
+
+
+func _entrance_is_free(type: BuildingDef, corner: Vector2i) -> bool:
+	var entrance := corner + type.entrance_offset
+	return is_tile_buildable(entrance) and not Footprint.cells(type.footprint, corner, 0).has(entrance)
 
 
 ## True if some unit stands on this tile (see unit_tile_check).
@@ -110,3 +145,11 @@ func remove_building(building: PlacedBuilding) -> void:
 		if _occupied.get(cell) == building:
 			_occupied.erase(cell)
 	building_removed.emit(building)
+
+
+## True if this tile is the entrance (the tile outside the door) of some building.
+func is_entrance_tile(cell: Vector2i) -> bool:
+	for building in buildings:
+		if building.entrance_cell() == cell:
+			return true
+	return false

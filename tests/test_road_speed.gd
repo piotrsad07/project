@@ -27,7 +27,7 @@ func _initialize() -> void:
 
 ## A 40x4 map. Row 1 is road from x = 2 to x = 37 (the middle 36 tiles), rows 0, 2 and 3 are grass.
 func _make_service() -> PathfindingService:
-	var state := GameState.new(MapData.new(MAP_SIZE, 4), {_wood: 9999})
+	var state := StateFactory.with_goods(MapData.new(MAP_SIZE, 4), {_wood: 9999})
 	for x in range(2, 38):
 		state.execute(PlaceRoadCommand.new(_road, Vector2i(x, 1)))
 	return PathfindingService.new(state, _terrain)

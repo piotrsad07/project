@@ -28,7 +28,7 @@ func _make_state() -> GameState:
 	map.set_tile(2, 2, MapData.Tile.TREE)
 	map.set_tile(5, 5, MapData.Tile.STONE)
 	# Plenty of resources, so these tests only check space.
-	return GameState.new(map, {_wood: 9999, _stone: 9999, _food: 9999})
+	return StateFactory.with_goods(map, {_wood: 9999, _stone: 9999, _food: 9999})
 
 
 func _test_can_build_on_grass() -> void:

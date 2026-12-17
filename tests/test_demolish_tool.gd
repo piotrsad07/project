@@ -52,18 +52,19 @@ func _initialize() -> void:
 	_check(state.road_at(spot + Vector2i(0, 3)) == _road and messages.is_empty(), "clicking a road does nothing")
 
 	# Clicking an empty tile does nothing too.
-	var wood_before := state.stock.get_amount(load("res://data/resources/wood.tres"))
+	var wood_before := state.stockpile.total(load("res://data/resources/wood.tres"))
+	var buildings_before := state.buildings.size()
 	_press(tool, "demolish_confirm")
-	_check(state.buildings.size() == 2 and state.stock.get_amount(load("res://data/resources/wood.tres")) == wood_before, "clicking with nothing hovered does nothing")
+	_check(state.buildings.size() == buildings_before and state.stockpile.total(load("res://data/resources/wood.tres")) == wood_before, "clicking with nothing hovered does nothing")
 
 	# Demolish the house.
 	tool.hover_cell(spot)
 	_press(tool, "demolish_confirm")
 	await process_frame
-	_check(not state.buildings.has(house) and state.building_at(spot) == null, "clicking a highlighted building demolishes it")
-	_check(state.stock.get_amount(load("res://data/resources/wood.tres")) == wood_before + 15, "and refunds 15 of its 30 wood")
+	_check(not state.buildings.has(house) and state.building_at(spot) != house, "clicking a highlighted building demolishes it")
+	_check(state.stockpile.total(load("res://data/resources/wood.tres")) == wood_before + 15, "and refunds 15 of its 30 wood")
 	_check(messages.size() == 1 and messages[0].contains("Demolished") and messages[0].contains("wood"), "a message says so: '%s'" % (messages[0] if not messages.is_empty() else ""))
-	_check(buildings_view.get_child_count() == models_before - 1, "its model is removed from the view")
+	_check(buildings_view.get_child_count() == models_before, "its model is replaced in the view by the pile the refund fell into (no warehouse has room)")
 	_check(tool.is_active() and not highlight.visible, "demolish mode stays on and the highlight is gone")
 
 	# Cancel with the right mouse button / Esc.

@@ -39,6 +39,8 @@ func claimed_jobs() -> Array[Job]:
 
 
 ## Gives the claimer the open job whose pickup is cheapest to walk to from `from_tile`.
+## Jobs that pick up from a pile of goods come first: any reachable pile job beats every
+## other job, however close (piles are only temporary storage). Cheapest walk decides among equals.
 ## Skips jobs bigger than `max_amount`, jobs whose pickup can't be reached, and
 ## jobs whose target can't be reached from the pickup. Returns null if none fits.
 ## A job can only be claimed once: after this it is no longer open.
@@ -46,6 +48,7 @@ func claim_nearest(claimer: RefCounted, from_tile: Vector2i, service: Pathfindin
 		max_amount: int) -> Job:
 	var best: Job = null
 	var best_cost := INF
+	var best_is_pile := false
 	for job in open_jobs():
 		if job.amount > max_amount:
 			continue
@@ -54,12 +57,16 @@ func claim_nearest(claimer: RefCounted, from_tile: Vector2i, service: Pathfindin
 			continue
 		var cost := service.path_cost(to_pickup)
 		# Equal cost: the older job (lower id) wins, because open_jobs() is oldest first.
-		if cost >= best_cost:
+		var is_pile := job.source.type.is_pile
+		if is_pile == best_is_pile and cost >= best_cost:
+			continue
+		if best_is_pile and not is_pile:
 			continue
 		if service.find_path_to_building(to_pickup[-1], job.target).is_empty():
 			continue
 		best = job
 		best_cost = cost
+		best_is_pile = is_pile
 	if best != null:
 		best.state = Job.State.CLAIMED
 		best.claimed_by = claimer

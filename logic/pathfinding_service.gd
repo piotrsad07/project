@@ -83,38 +83,41 @@ func border_cells(building: PlacedBuilding) -> Array[Vector2i]:
 	return result
 
 
-## The cheapest route from a tile to a free tile beside a building (buildings are solid,
-## so you can't walk onto one). Just [from] if already standing beside it.
-## Empty if there is no way.
+## True if workers can stand on the building's entrance tile (it isn't stone, water or
+## another building). A building whose entrance is blocked can't be reached at all.
+func is_entrance_open(building: PlacedBuilding) -> bool:
+	return is_walkable(building.entrance_cell())
+
+
+## True if a tile can't be left: none of the four tiles beside it is walkable.
+func is_boxed_in(cell: Vector2i) -> bool:
+	for offset in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		if is_walkable(cell + offset):
+			return false
+	return true
+
+
+## The cheapest route from a tile to the building's entrance tile (the tile just outside its
+## door), so workers use the door and not the nearest wall. Just [from] if already standing
+## there. Empty if the entrance is blocked or there is no way.
 func find_path_to_building(from: Vector2i, building: PlacedBuilding) -> Array[Vector2i]:
-	var best: Array[Vector2i] = []
-	var best_cost := INF
-	for cell in border_cells(building):
-		if cell == from:
-			return [from]
-		var path := find_path(from, cell)
-		if path.is_empty():
-			continue
-		var cost := path_cost(path)
-		if cost < best_cost:
-			best_cost = cost
-			best = path
-	return best
+	var entrance := building.entrance_cell()
+	if not is_walkable(entrance):
+		return []
+	if from == entrance:
+		return [from]
+	return find_path(from, entrance)
 
 
-## Walking cost from one building to another (-1.0 if there is no way). Starts from the
-## free tile beside the first building that is nearest the second and has a route.
-## That is a close estimate, and much cheaper than trying every tile beside it.
+## Walking cost from one building's entrance to another's (-1.0 if there is no way, for
+## instance when either entrance is blocked).
 func building_route_cost(from_building: PlacedBuilding, to_building: PlacedBuilding) -> float:
-	var starts := border_cells(from_building)
-	var goal := to_building.grid_position
-	starts.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
-		return (a - goal).length_squared() < (b - goal).length_squared())
-	for start in starts:
-		var path := find_path_to_building(start, to_building)
-		if not path.is_empty():
-			return path_cost(path)
-	return -1.0
+	if not is_entrance_open(from_building):
+		return -1.0
+	var path := find_path_to_building(from_building.entrance_cell(), to_building)
+	if path.is_empty():
+		return -1.0
+	return path_cost(path)
 
 
 ## The walkable tile nearest to `cell` (the tile itself if it is walkable), found by

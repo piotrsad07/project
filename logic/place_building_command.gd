@@ -21,5 +21,5 @@ func is_valid(state: GameState) -> bool:
 
 
 func apply(state: GameState) -> void:
-	state.stock.spend(building_type.cost)
+	state.stockpile.spend(building_type.cost)
 	state.add_building(building_type, grid_position, rotation_degrees)

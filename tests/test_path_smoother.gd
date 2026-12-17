@@ -25,7 +25,7 @@ func _initialize() -> void:
 
 
 func _make_state(width: int = 10, height: int = 10) -> GameState:
-	return GameState.new(MapData.new(width, height), {_wood: 9999})
+	return StateFactory.with_goods(MapData.new(width, height), {_wood: 9999})
 
 
 func _typed(points: Array) -> Array[Vector2i]:
@@ -131,7 +131,7 @@ func _test_line_clear_between_any_points() -> void:
 ## route keeps its ends, has only clear lines, and never costs more.
 func _test_smoothing_never_makes_things_worse() -> void:
 	var settings: MapSettings = load("res://data/default_map_settings.tres")
-	var state := GameState.new(MapGenerator.generate(settings), {_wood: 9999})
+	var state := StateFactory.with_goods(MapGenerator.generate(settings), {_wood: 9999})
 	for x in range(5, 40):
 		state.execute(PlaceRoadCommand.new(_road, Vector2i(x, 20)))
 	var service := PathfindingService.new(state, _terrain)

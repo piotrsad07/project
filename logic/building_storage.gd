@@ -4,7 +4,8 @@ extends RefCounted
 ## Jobs reserve goods (so two jobs never promise the same wood) and space (so two jobs
 ## never promise the same free room). Amounts are whole numbers, never below zero.
 
-## Sent whenever an amount changes.
+## Sent whenever an amount changes, or goods are promised to / released from a job
+## (that changes what is available to take).
 signal changed
 
 var _capacity: Dictionary[ResourceDef, int] = {}
@@ -57,6 +58,7 @@ func reserve_take(resource: ResourceDef, amount: int) -> bool:
 	if amount <= 0 or amount > available_to_take(resource):
 		return false
 	_reserved_out[resource] = _reserved_out.get(resource, 0) + amount
+	changed.emit()
 	return true
 
 
@@ -85,6 +87,7 @@ func receive_reserved(resource: ResourceDef, amount: int) -> void:
 ## Gives back a promise of goods without taking them (the job was cancelled).
 func cancel_reserved_take(resource: ResourceDef, amount: int) -> void:
 	_reserved_out[resource] = maxi(_reserved_out.get(resource, 0) - amount, 0)
+	changed.emit()
 
 
 ## Gives back a promise of room (the job was cancelled).
@@ -98,3 +101,32 @@ func cancel_reserved_space(resource: ResourceDef, amount: int) -> void:
 func put_back(resource: ResourceDef, amount: int) -> void:
 	_amounts[resource] = get_amount(resource) + amount
 	changed.emit()
+
+
+## Adds goods that fit (never into room promised to a job). Returns how much was added.
+## The same as add_produced; this name is for goods that were not produced here.
+func deposit(resource: ResourceDef, amount: int) -> int:
+	return add_produced(resource, amount)
+
+
+## Takes goods that no job has claimed. Returns how much was taken (at most `amount`).
+func remove_available(resource: ResourceDef, amount: int) -> int:
+	var taken := clampi(amount, 0, available_to_take(resource))
+	if taken > 0:
+		_amounts[resource] = get_amount(resource) - taken
+		changed.emit()
+	return taken
+
+
+## Every resource that is inside right now (at least 1), in no particular order.
+func resources_inside() -> Array[ResourceDef]:
+	var result: Array[ResourceDef] = []
+	for resource in _amounts:
+		if _amounts[resource] > 0:
+			result.append(resource)
+	return result
+
+
+## True if nothing is inside.
+func is_empty() -> bool:
+	return resources_inside().is_empty()

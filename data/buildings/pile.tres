@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3]
+
+[ext_resource type="Script" path="res://data/building_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"pile"
+display_name = "Pile of goods"
+height = 0.5
+entrance_offset = Vector2i(0, 1)
+color = Color(0.62, 0.5, 0.3, 1)
+is_pile = true

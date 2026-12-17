@@ -1,10 +1,11 @@
-[gd_resource type="Resource" script_class="StartSettings" format=3]
+[gd_resource type="Resource" script_class="StartSettings" format=3 uid="uid://dym1wcmsrloqv"]
 
-[ext_resource type="Script" path="res://data/start_settings.gd" id="1_5kpu1"]
-[ext_resource type="Script" path="res://data/resource_def.gd" id="2_6hgyu"]
+[ext_resource type="Script" uid="uid://c408qjfqbds8l" path="res://data/start_settings.gd" id="1_5kpu1"]
+[ext_resource type="Script" uid="uid://blfwgu17cv717" path="res://data/resource_def.gd" id="2_6hgyu"]
 [ext_resource type="Resource" path="res://data/resources/wood.tres" id="3_3x5ni"]
 [ext_resource type="Resource" path="res://data/resources/stone.tres" id="4_33k5t"]
 [ext_resource type="Resource" path="res://data/resources/food.tres" id="5_rh2b4"]
+[ext_resource type="Resource" path="res://data/buildings/pile.tres" id="6_store"]
 
 [resource]
 script = ExtResource("1_5kpu1")
@@ -13,3 +14,4 @@ ExtResource("3_3x5ni"): 100,
 ExtResource("4_33k5t"): 50,
 ExtResource("5_rh2b4"): 50
 })
+starting_pile = ExtResource("6_store")

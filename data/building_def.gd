@@ -9,6 +9,10 @@ extends Resource
 @export var display_name: String = ""
 ## How many tiles the building covers (x = across, y = down the map).
 @export var footprint: Vector2i = Vector2i(1, 1)
+## The entrance: the walkable tile just outside the door, relative to the top-left tile of the
+## unrotated footprint. It must touch one edge of the footprint, e.g. (0, 2) for a 2x2 building
+## with its door on the south side, left column. Turns with the building when it is rotated.
+@export var entrance_offset: Vector2i = Vector2i(0, 1)
 ## Height of the placeholder box in metres.
 @export var height: float = 1.5
 ## Colour of the placeholder box.
@@ -29,11 +33,36 @@ extends Resource
 @export var produce_interval_seconds: float = 0.0
 
 @export_group("Storage")
-## How much of each resource this building can store. Not used by the rules yet.
+## How much of each resource this building can store.
 @export var storage: Dictionary[ResourceDef, int] = {}
+## True for a warehouse: its stored goods are the player's resource total, building costs are paid
+## from warehouses, and workers deliver goods to them. Producers' own storage doesn't count.
+@export var is_warehouse: bool = false
+## True for a pile of goods left on the ground (see GameRulesDef.pile_type). Goods can only be
+## taken out of a pile, never delivered into it, and it can't be demolished.
+@export var is_pile: bool = false
 
 @export_group("Housing")
 ## The unit that moves in when this building is placed (leave empty for none).
 @export var spawns_unit: UnitDef
 ## How many of that unit this building supplies.
 @export var spawn_limit: int = 1
+
+
+## True if the entrance is a tile directly outside one edge of the (unrotated) footprint.
+func is_entrance_valid() -> bool:
+	var e := entrance_offset
+	var beside_column := e.y >= 0 and e.y < footprint.y and (e.x == -1 or e.x == footprint.x)
+	var beside_row := e.x >= 0 and e.x < footprint.x and (e.y == -1 or e.y == footprint.y)
+	return beside_column or beside_row
+
+
+## The footprint tile the door is in (unrotated): the one next to the entrance tile.
+func door_cell() -> Vector2i:
+	return Vector2i(clampi(entrance_offset.x, 0, footprint.x - 1), clampi(entrance_offset.y, 0, footprint.y - 1))
+
+
+## Which way the door faces (unrotated), pointing from the building out to the entrance tile:
+## (0, 1) = south, (0, -1) = north, (1, 0) = east, (-1, 0) = west.
+func door_direction() -> Vector2i:
+	return entrance_offset - door_cell()

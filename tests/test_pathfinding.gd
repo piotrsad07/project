@@ -37,7 +37,7 @@ func _make_state(width: int = 10, height: int = 10) -> GameState:
 	map.set_tile(1, 0, MapData.Tile.TREE)
 	map.set_tile(2, 0, MapData.Tile.STONE)
 	map.set_tile(3, 0, MapData.Tile.WATER)
-	return GameState.new(map, {_wood: 9999})
+	return StateFactory.with_goods(map, {_wood: 9999})
 
 
 func _test_tile_weights() -> void:
@@ -71,7 +71,7 @@ func _make_channels(height: int, with_road: bool) -> GameState:
 	for y in range(1, height - 1):
 		for x in range(1, 19):
 			map.set_tile(x, y, MapData.Tile.STONE)
-	var state := GameState.new(map, {_wood: 9999})
+	var state := StateFactory.with_goods(map, {_wood: 9999})
 	if with_road:
 		var bottom := height - 1
 		for y in range(1, bottom + 1):
@@ -176,9 +176,11 @@ func _test_route_to_building() -> void:
 	var service := PathfindingService.new(state, _terrain)
 	_check(service.border_cells(building).size() == 8, "a 2x2 building has 8 tiles touching it")
 	var path := service.find_path_to_building(Vector2i(0, 5), building)
-	_check(not path.is_empty() and service.border_cells(building).has(path[-1]), "the route ends on a tile beside the building")
-	_check(path[-1] == Vector2i(4, 5) or path[-1] == Vector2i(4, 6), "...on the side facing the worker (%s)" % path[-1])
-	_check(service.find_path_to_building(Vector2i(4, 5), building) == [Vector2i(4, 5)], "already beside it: the route is just that tile")
+	_check(not path.is_empty() and path[-1] == building.entrance_cell(), "the route ends on the entrance tile, not the nearest wall (%s)" % path[-1])
+	_check(building.entrance_cell() == Vector2i(5, 7), "(the storehouse's door is on its south side, left column)")
+	_check(service.find_path_to_building(Vector2i(5, 7), building) == [Vector2i(5, 7)], "already on the entrance: the route is just that tile")
+	var from_beside := service.find_path_to_building(Vector2i(4, 5), building)
+	_check(from_beside.size() > 1 and from_beside[-1] == Vector2i(5, 7), "standing beside the building but not at the door: it still walks round to the door")
 	var walled := GameState.new(MapData.new(12, 12))
 	var walled_building := walled.add_building(store, Vector2i(5, 5))
 	for cell in PathfindingService.new(walled, _terrain).border_cells(walled_building):

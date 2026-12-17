@@ -28,12 +28,12 @@ func _ready() -> void:
 
 func _add_button(type: BuildingDef) -> void:
 	var text := "%s %dx%d · %s" % [type.display_name, type.footprint.x, type.footprint.y,
-		ResourceStock.describe(type.cost)]
+		StockpileService.describe(type.cost)]
 	_make_button(text).pressed.connect(building_selected.emit.bind(type))
 
 
 func _add_road_button(road: RoadDef) -> void:
-	var text := "%s · %s per tile" % [road.display_name, ResourceStock.describe(road.cost)]
+	var text := "%s · %s per tile" % [road.display_name, StockpileService.describe(road.cost)]
 	_make_button(text).pressed.connect(road_selected.emit.bind(road))
 
 

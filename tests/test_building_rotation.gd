@@ -53,7 +53,7 @@ func _test_turn_wraps_around() -> void:
 ## Empty 10x10 grass map.
 func _make_state() -> GameState:
 	# Plenty of resources, so these tests only check space and rotation.
-	return GameState.new(MapData.new(10, 10), {_wood: 9999, _stone: 9999, _food: 9999})
+	return StateFactory.with_goods(MapData.new(10, 10), {_wood: 9999, _stone: 9999, _food: 9999})
 
 
 func _test_fits_upright_but_not_rotated() -> void:
