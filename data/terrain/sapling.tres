@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="TerrainDef" format=3]
+
+[ext_resource type="Script" path="res://data/terrain_def.gd" id="1_terrain"]
+[ext_resource type="Resource" path="res://data/trees/forest_tree.tres" id="2_tree"]
+
+[resource]
+script = ExtResource("1_terrain")
+tile = 5
+display_name = "Sapling"
+walkable = true
+speed_multiplier = 1.0
+sapling_of = ExtResource("2_tree")

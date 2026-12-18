@@ -4,7 +4,8 @@
 [ext_resource type="Resource" path="res://data/professions/hauler.tres" id="2_hauler"]
 [ext_resource type="Resource" path="res://data/professions/woodcutter.tres" id="3_woodcutter"]
 [ext_resource type="Script" path="res://data/profession_catalog.gd" id="4_catalog"]
+[ext_resource type="Resource" path="res://data/professions/forester.tres" id="5_forester"]
 
 [resource]
 script = ExtResource("4_catalog")
-professions = Array[ExtResource("1_def")]([ExtResource("2_hauler"), ExtResource("3_woodcutter")])
+professions = Array[ExtResource("1_def")]([ExtResource("2_hauler"), ExtResource("3_woodcutter"), ExtResource("5_forester")])

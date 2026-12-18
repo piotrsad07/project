@@ -14,6 +14,9 @@ extends Resource
 @export_range(0.1, 10.0) var speed_multiplier: float = 1.0
 ## The tree that grows here, if woodcutters can chop this tile (leave empty for none).
 @export var tree: TreeDef
+## Only on sapling tiles: the tree this young sapling grows into (leave empty for none).
+## Saplings have no `tree`, so woodcutters leave them alone.
+@export var sapling_of: TreeDef
 
 
 ## Pathfinding weight of this tile: lower = preferred.

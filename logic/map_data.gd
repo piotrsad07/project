@@ -3,8 +3,9 @@ extends RefCounted
 ## A grid that records what is on each tile. Pure data: nothing is drawn here.
 
 ## WATER is new: the map generator doesn't make lakes yet, so for now it only appears in tests.
-## STUMP is what a chopped TREE leaves behind (walkable). New kinds go at the end.
-enum Tile { GRASS, TREE, STONE, WATER, STUMP }
+## STUMP is what a chopped TREE leaves behind (walkable). SAPLING is a young tree a forester
+## planted (walkable); it grows into a TREE. New kinds go at the end.
+enum Tile { GRASS, TREE, STONE, WATER, STUMP, SAPLING }
 
 var width: int
 var height: int

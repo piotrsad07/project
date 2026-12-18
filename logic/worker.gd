@@ -14,7 +14,8 @@ extends RefCounted
 ## What the worker is doing, for the UI and tests. Tasks set it.
 ## HaulTask: TO_PICKUP -> TO_TARGET. BuildTask: TO_PICKUP -> WORKING. GoToWorkTask:
 ## TO_WORKPLACE -> AT_WORKPLACE. ChopTreeTask: TO_TREE -> CHOPPING. FetchLogsTask: TO_LOGS -> AT_LOGS.
-enum State { IDLE, TO_PICKUP, TO_TARGET, WORKING, TO_WORKPLACE, AT_WORKPLACE, TO_TREE, CHOPPING, TO_LOGS, AT_LOGS }
+## PlantTreeTask: TO_SPOT -> PLANTING.
+enum State { IDLE, TO_PICKUP, TO_TARGET, WORKING, TO_WORKPLACE, AT_WORKPLACE, TO_TREE, CHOPPING, TO_LOGS, AT_LOGS, TO_SPOT, PLANTING }
 
 ## Sent when there is a new route to walk (after claiming, after pickup, or after re-planning).
 signal route_changed

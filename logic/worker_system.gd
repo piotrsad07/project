@@ -42,6 +42,7 @@ func _init(state: GameState, service: PathfindingService) -> void:
 	state.building_removed.connect(_on_building_removed)
 	state.construction_finished.connect(_on_construction_finished)
 	state.worker_assignment_changed.connect(_on_worker_assignment_changed)
+	state.tile_changed.connect(_on_tile_changed)
 	state.unit_tile_check = _has_worker_at
 	workplaces = WorkplaceSystem.new(state, service)
 	for building in state.buildings:
@@ -330,6 +331,13 @@ func _on_worker_assignment_changed(worker: Worker, building: PlacedBuilding) -> 
 
 func _on_road_placed(_cell: Vector2i, _road: RoadDef) -> void:
 	_revalidate_all()
+
+
+## A map tile changed. If it became solid (a sapling grew into a tree), routes over it re-plan.
+## PathfindingService was created first, so it already knows the tile is solid.
+func _on_tile_changed(cell: Vector2i) -> void:
+	if not _service.is_walkable(cell):
+		_revalidate_all()
 
 
 ## True if any worker stands on this tile (buildings can't be placed there).

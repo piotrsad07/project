@@ -12,3 +12,6 @@ wood_amount = 15
 chop_time_seconds = 6.0
 stump_tile = 4
 pile_type = ExtResource("3_pile")
+grow_time_seconds = 180.0
+sapling_tile = 5
+planted_tile = 1

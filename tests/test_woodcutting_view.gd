@@ -78,7 +78,38 @@ func _initialize() -> void:
 	cutter.set_status("")
 	buildings_view._process(0.0)
 	_check(buildings_view.status_text_of(cutter) == "", "and hides when the problem is gone")
+	_check_sapling_growth(state, map_view, tree as Vector2i)
 	_finish(main)
+
+
+## A stump turns into a sapling, the sapling grows into a tree, and that tree is chopped again:
+## each time only the drawing for the tile's new kind is left.
+func _check_sapling_growth(state: GameState, map_view: MapView, skip: Vector2i) -> void:
+	var cell: Variant = _other_tree(state, skip)
+	_check(cell != null, "(setup) the map has a second tree")
+	if cell == null:
+		return
+	state.set_tile(cell, MapData.Tile.STUMP)
+	_check(map_view.shows_stump(cell), "(setup) the tile is a stump")
+	state.set_tile(cell, MapData.Tile.SAPLING)
+	_check(not map_view.shows_stump(cell), "planting a sapling removes the stump")
+	_check(map_view.shows_sapling(cell) and not map_view.shows_tree(cell), "a sapling is drawn, not a tree")
+	_check(map_view.get_node_or_null("Sapling_%d_%d" % [cell.x, cell.y]) != null, "the sapling node is named after its tile")
+	state.set_tile(cell, MapData.Tile.TREE)
+	_check(not map_view.shows_sapling(cell), "a grown sapling is no longer drawn")
+	_check(map_view.shows_tree(cell), "the grown tree is drawn")
+	state.set_tile(cell, MapData.Tile.STUMP)
+	_check(not map_view.shows_tree(cell) and map_view.shows_stump(cell), "chopping the grown tree leaves only a stump")
+
+
+## Any generated tree other than `skip`.
+func _other_tree(state: GameState, skip: Vector2i) -> Variant:
+	for y in state.map.height:
+		for x in state.map.width:
+			var cell := Vector2i(x, y)
+			if cell != skip and state.map.get_tile(x, y) == MapData.Tile.TREE:
+				return cell
+	return null
 
 
 ## A generated tree with grass beside it that the starting workers can walk to.

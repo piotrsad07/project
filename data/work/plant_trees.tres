@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="PlantTreesWork" format=3]
+
+[ext_resource type="Script" path="res://data/plant_trees_work.gd" id="1_work"]
+[ext_resource type="Resource" path="res://data/trees/forest_tree.tres" id="2_tree"]
+
+[resource]
+script = ExtResource("1_work")
+tree = ExtResource("2_tree")
+plant_time_seconds = 4.0
+no_spot_status = "No room to plant"

@@ -114,7 +114,9 @@ func _test_professions(professions: Array[Resource]) -> void:
 	_check(building_catalog.buildings.size() == buildings.size(), "the building catalog lists exactly the building files")
 	_check(building_catalog.find(&"woodcutter") != null and building_catalog.find(&"nothing") == null, "building catalog.find works")
 	var cutter := building_catalog.find(&"woodcutter")
-	_check(building_catalog.workplaces() == [cutter], "the woodcutter is the only workplace")
+	var forester := building_catalog.find(&"forester")
+	_check(forester != null and building_catalog.workplaces() == [cutter, forester], "the woodcutter and the forester are the workplaces")
+	_check(building_catalog.workplaces_for(catalog.find(&"forester")) == [forester], "foresters work at the forester")
 	_check(building_catalog.workplaces_for(catalog.find(&"woodcutter")) == [cutter], "woodcutters work at the woodcutter")
 	_check(building_catalog.workplaces_for(catalog.find(&"hauler")).is_empty(), "haulers have no workplace")
 	for resource in _load_all("res://data/units"):

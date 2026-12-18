@@ -13,6 +13,9 @@ var state: GameState
 var service: PathfindingService
 ## The map's trees and who has claimed which (used by ChopTreesWork and its tasks).
 var trees: TreeService
+## Saplings growing into trees, and the planting spots foresters claim (`growth.spots`).
+## It is also in the context for PlantTreesWork.
+var growth: TreeGrowthService
 
 var _search_timer: float = 0.0
 
@@ -21,10 +24,12 @@ func _init(game_state: GameState, pathfinding: PathfindingService) -> void:
 	state = game_state
 	service = pathfinding
 	trees = TreeService.new(state, service)
+	growth = TreeGrowthService.new(state, service)
 
 
 ## Every SEARCH_INTERVAL seconds, each worker inside a building with a work behaviour gets its next task.
 func tick(delta: float, workers: Array[Worker]) -> void:
+	growth.tick(delta)
 	trees.release_stale()
 	_search_timer += delta
 	if _search_timer < SEARCH_INTERVAL:

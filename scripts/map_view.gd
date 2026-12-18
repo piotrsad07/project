@@ -11,6 +11,20 @@ const TRUNK_COLOR := Color(0.45, 0.3, 0.18)
 const LEAVES_COLOR := Color(0.16, 0.4, 0.17)
 const STONE_COLOR := Color(0.55, 0.55, 0.55)
 const STUMP_COLOR := Color(0.5, 0.36, 0.22)
+const SAPLING_LEAVES_COLOR := Color(0.3, 0.62, 0.25)
+
+## Tree sizes (map trees and trees grown from saplings look the same).
+const TRUNK_RADIUS := 0.15
+const TRUNK_HEIGHT := 1.2
+const LEAVES_SIZE := 1.0
+const LEAVES_HEIGHT := 1.6
+## Stump sizes.
+const STUMP_RADIUS := 0.18
+const STUMP_HEIGHT := 0.25
+## Sapling sizes: a thin stem with a small crown on top.
+const SAPLING_TRUNK_RADIUS := 0.05
+const SAPLING_TRUNK_HEIGHT := 0.5
+const SAPLING_CROWN_SIZE := 0.35
 
 var map: MapData
 ## Which copy in the tree multimeshes draws the tree on each tile (to hide it once chopped).
@@ -19,6 +33,10 @@ var _trunks: MultiMeshInstance3D
 var _leaves: MultiMeshInstance3D
 ## The stump drawn on each chopped tile.
 var _stumps: Dictionary[Vector2i, MeshInstance3D] = {}
+## The sapling drawn on each planted tile.
+var _saplings: Dictionary[Vector2i, Node3D] = {}
+## Trees that grew from saplings during play (map trees are in the multimeshes instead).
+var _grown_trees: Dictionary[Vector2i, Node3D] = {}
 
 
 func _ready() -> void:
@@ -74,8 +92,8 @@ func _draw_map() -> void:
 
 	var t := settings.tile_size
 	_add_shapes("Grass", _box(Vector3(t, 0.2, t), GRASS_COLOR), grass, Vector3(0, -0.1, 0))
-	_trunks = _add_shapes("TreeTrunks", _cylinder(0.15, 1.2, TRUNK_COLOR), trees, Vector3(0, 0.6, 0))
-	_leaves = _add_shapes("TreeLeaves", _box(Vector3(1.0, 1.0, 1.0), LEAVES_COLOR), trees, Vector3(0, 1.6, 0))
+	_trunks = _add_shapes("TreeTrunks", _tree_trunk_mesh(), trees, Vector3(0, TRUNK_HEIGHT / 2.0, 0))
+	_leaves = _add_shapes("TreeLeaves", _tree_leaves_mesh(), trees, Vector3(0, LEAVES_HEIGHT, 0))
 	_add_shapes("Stones", _box(Vector3(t * 0.9, 0.3, t * 0.9), STONE_COLOR), stones, Vector3(0, 0.15, 0))
 
 
@@ -123,31 +141,112 @@ func _material(color: Color) -> StandardMaterial3D:
 	return material
 
 
-## Starts redrawing tiles that change during play (chopped trees become stumps).
+func _tree_trunk_mesh() -> CylinderMesh:
+	return _cylinder(TRUNK_RADIUS, TRUNK_HEIGHT, TRUNK_COLOR)
+
+
+func _tree_leaves_mesh() -> BoxMesh:
+	return _box(Vector3.ONE * LEAVES_SIZE, LEAVES_COLOR)
+
+
+## Starts redrawing tiles that change during play (chopped trees become stumps,
+## planted saplings appear and grow into trees).
 func watch(state: GameState) -> void:
 	state.tile_changed.connect(refresh_tile)
 
 
-## Draws one tile again after it changed kind: a chopped tree is hidden and a stump appears.
+## Draws one tile again after it changed kind: whatever no longer belongs there is removed
+## (map tree, grown tree, stump, sapling) and the drawing for the new kind is added.
 func refresh_tile(cell: Vector2i) -> void:
 	var tile := map.get_tile(cell.x, cell.y)
-	if tile != MapData.Tile.TREE and _tree_index.has(cell):
-		var hidden := Transform3D(Basis().scaled(Vector3.ZERO), Vector3.ZERO)
-		_trunks.multimesh.set_instance_transform(_tree_index[cell], hidden)
-		_leaves.multimesh.set_instance_transform(_tree_index[cell], hidden)
-		_tree_index.erase(cell)
-	if tile == MapData.Tile.STUMP and not _stumps.has(cell):
-		var stump := MeshInstance3D.new()
-		stump.name = "Stump_%d_%d" % [cell.x, cell.y]
-		stump.mesh = _cylinder(0.18, 0.25, STUMP_COLOR)
-		stump.position = _tile_center(cell.x, cell.y) + Vector3(0, 0.125, 0)
-		add_child(stump)
-		_stumps[cell] = stump
+	if tile != MapData.Tile.TREE:
+		_hide_map_tree(cell)
+		_remove_node(_grown_trees, cell)
+	if tile != MapData.Tile.STUMP:
+		_remove_node(_stumps, cell)
+	if tile != MapData.Tile.SAPLING:
+		_remove_node(_saplings, cell)
+	match tile:
+		MapData.Tile.STUMP:
+			_add_stump(cell)
+		MapData.Tile.SAPLING:
+			_add_sapling(cell)
+		MapData.Tile.TREE:
+			_add_grown_tree(cell)
 
 
-## True if a tree is drawn on this tile (used by tests).
+## Hides the multimesh copy of a generated tree on this tile (if it still shows one).
+func _hide_map_tree(cell: Vector2i) -> void:
+	if not _tree_index.has(cell):
+		return
+	var hidden := Transform3D(Basis().scaled(Vector3.ZERO), Vector3.ZERO)
+	_trunks.multimesh.set_instance_transform(_tree_index[cell], hidden)
+	_leaves.multimesh.set_instance_transform(_tree_index[cell], hidden)
+	_tree_index.erase(cell)
+
+
+## Frees the node drawn on this tile in `nodes` (stumps, saplings or grown trees), if any.
+func _remove_node(nodes: Dictionary, cell: Vector2i) -> void:
+	if not nodes.has(cell):
+		return
+	(nodes[cell] as Node).queue_free()
+	nodes.erase(cell)
+
+
+func _add_stump(cell: Vector2i) -> void:
+	if _stumps.has(cell):
+		return
+	var stump := MeshInstance3D.new()
+	stump.name = "Stump_%d_%d" % [cell.x, cell.y]
+	stump.mesh = _cylinder(STUMP_RADIUS, STUMP_HEIGHT, STUMP_COLOR)
+	stump.position = _tile_center(cell.x, cell.y) + Vector3(0, STUMP_HEIGHT / 2.0, 0)
+	add_child(stump)
+	_stumps[cell] = stump
+
+
+func _add_sapling(cell: Vector2i) -> void:
+	if _saplings.has(cell):
+		return
+	var sapling := Node3D.new()
+	sapling.name = "Sapling_%d_%d" % [cell.x, cell.y]
+	sapling.position = _tile_center(cell.x, cell.y)
+	var stem := _cylinder(SAPLING_TRUNK_RADIUS, SAPLING_TRUNK_HEIGHT, TRUNK_COLOR)
+	var crown := _box(Vector3.ONE * SAPLING_CROWN_SIZE, SAPLING_LEAVES_COLOR)
+	sapling.add_child(_mesh_node(stem, SAPLING_TRUNK_HEIGHT / 2.0))
+	sapling.add_child(_mesh_node(crown, SAPLING_TRUNK_HEIGHT))
+	add_child(sapling)
+	_saplings[cell] = sapling
+
+
+## Draws a tree that grew during play (generated trees are already in the multimeshes).
+func _add_grown_tree(cell: Vector2i) -> void:
+	if _tree_index.has(cell) or _grown_trees.has(cell):
+		return
+	var tree := Node3D.new()
+	tree.name = "GrownTree_%d_%d" % [cell.x, cell.y]
+	tree.position = _tile_center(cell.x, cell.y)
+	tree.add_child(_mesh_node(_tree_trunk_mesh(), TRUNK_HEIGHT / 2.0))
+	tree.add_child(_mesh_node(_tree_leaves_mesh(), LEAVES_HEIGHT))
+	add_child(tree)
+	_grown_trees[cell] = tree
+
+
+## A mesh lifted `height` above its parent's origin.
+func _mesh_node(mesh: Mesh, height: float) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.position = Vector3(0, height, 0)
+	return node
+
+
+## True if a tree is drawn on this tile: a generated one or one grown from a sapling.
 func shows_tree(cell: Vector2i) -> bool:
-	return _tree_index.has(cell)
+	return _tree_index.has(cell) or _grown_trees.has(cell)
+
+
+## True if a sapling is drawn on this tile (used by tests).
+func shows_sapling(cell: Vector2i) -> bool:
+	return _saplings.has(cell)
 
 
 ## True if a stump is drawn on this tile (used by tests).

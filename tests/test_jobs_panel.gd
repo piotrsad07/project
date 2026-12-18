@@ -40,7 +40,7 @@ func _initialize() -> void:
 	for worker in system.workers:
 		_check(texts.has(JobsPanel.worker_line(worker)), "the list shows '%s'" % JobsPanel.worker_line(worker))
 	_check(texts.has("No buildings with worker slots yet."), "with no woodcutter it says there are no workplaces")
-	_check(texts.has("Hauler 2 · Woodcutter 0"), "it counts workers per profession from the catalog")
+	_check(texts.has("Hauler 2 · Woodcutter 0 · Forester 0"), "it counts workers per profession from the catalog")
 
 	# A woodcutter appears with two free slots.
 	var spot: Vector2i = state.find_building_spot(load("res://data/buildings/woodcutter.tres"), Vector2i(int(state.map.width / 2.0) + 6, int(state.map.height / 2.0)))
@@ -56,7 +56,7 @@ func _initialize() -> void:
 	_check(state.workplace_of(nearest) == cutter, "Auto-assign gave the slot to the nearest free worker (%s)" % nearest.display_name)
 	_check(_label_texts(panel).has("Woodcutter at (%d, %d)  1/2" % [spot.x, spot.y]), "the woodcutter shows 1/2")
 	_check(_label_texts(panel).has(JobsPanel.worker_line(nearest)) and nearest.profession_name() == "Woodcutter", "the worker's line says Woodcutter")
-	_check(_label_texts(panel).has("Hauler 1 · Woodcutter 1"), "the profession counts update")
+	_check(_label_texts(panel).has("Hauler 1 · Woodcutter 1 · Forester 0"), "the profession counts update")
 
 	# Picking the other worker by name.
 	var other := system.workers[0] if system.workers[0] != nearest else system.workers[1]

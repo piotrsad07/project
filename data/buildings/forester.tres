@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3]
+
+[ext_resource type="Script" path="res://data/resource_def.gd" id="1_res"]
+[ext_resource type="Resource" path="res://data/resources/wood.tres" id="2_wood"]
+[ext_resource type="Script" path="res://data/building_def.gd" id="3_def"]
+[ext_resource type="Resource" path="res://data/professions/forester.tres" id="4_prof"]
+[ext_resource type="Resource" path="res://data/work/plant_trees.tres" id="5_work"]
+
+[resource]
+script = ExtResource("3_def")
+id = &"forester"
+display_name = "Forester"
+footprint = Vector2i(2, 2)
+height = 1.6
+entrance_offset = Vector2i(0, 2)
+color = Color(0.2, 0.65, 0.4, 1)
+cost = Dictionary[ExtResource("1_res"), int]({
+ExtResource("2_wood"): 30
+})
+build_time_seconds = 20.0
+worker_slots = 1
+required_profession = ExtResource("4_prof")
+work_radius = 8
+work = ExtResource("5_work")
