@@ -72,7 +72,7 @@ func cuts_route(cell: Vector2i) -> bool:
 ## Free planting spots inside a building's work radius.
 func spots_in_range(building: PlacedBuilding) -> Array[Vector2i]:
 	var result: Array[Vector2i] = []
-	for cell in TreeService.work_area(building.type, building.grid_position, building.rotation_degrees):
+	for cell in building.work_area_cells():
 		if is_plantable(cell):
 			result.append(cell)
 	return result

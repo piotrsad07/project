@@ -57,6 +57,13 @@ func release_stale() -> void:
 			_reserved.erase(cell)
 
 
+## Gives up every claim of this building's workers on a tree outside its work area.
+func release_outside_area(building: PlacedBuilding) -> void:
+	for cell: Vector2i in _reserved.keys():
+		if _reserved[cell].workplace == building and not building.is_in_work_area(cell):
+			_reserved.erase(cell)
+
+
 ## True if the tile is inside the work radius of a building of this type placed here: the
 ## distance from the middle of the footprint to the middle of the tile is at most work_radius.
 static func in_work_radius(type: BuildingDef, grid_position: Vector2i, rotation_degrees: int, cell: Vector2i) -> bool:
@@ -80,7 +87,7 @@ static func work_area(type: BuildingDef, grid_position: Vector2i, rotation_degre
 ## Trees inside a building's work radius that nobody has claimed.
 func free_trees_in_range(building: PlacedBuilding) -> Array[Vector2i]:
 	var result: Array[Vector2i] = []
-	for cell in work_area(building.type, building.grid_position, building.rotation_degrees):
+	for cell in building.work_area_cells():
 		if tree_at(cell) != null and not _reserved.has(cell):
 			result.append(cell)
 	return result

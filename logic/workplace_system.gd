@@ -43,6 +43,27 @@ func tick(delta: float, workers: Array[Worker]) -> void:
 				worker.begin(next)
 
 
+## The building got a new work area: its workers give up a tree or planting spot outside it
+## (the claim is released and they walk back to work to look again). Saplings already planted
+## are only map tiles, so they keep growing. Chopping a tree that is already inside is untouched.
+func apply_work_area(building: PlacedBuilding) -> void:
+	for worker in state.assigned_workers(building):
+		if _targets_outside(worker, building):
+			worker.begin(GoToWorkTask.new(service))   # starting a new task cancels the old one
+	trees.release_outside_area(building)
+
+
+## True if the worker is going to chop a tree or plant a spot that is outside the building's area.
+func _targets_outside(worker: Worker, building: PlacedBuilding) -> bool:
+	var chop := worker.task as ChopTreeTask
+	if chop != null and worker.state in [Worker.State.TO_TREE, Worker.State.CHOPPING]:
+		return not building.is_in_work_area(chop.tree_cell)
+	var plant := worker.task as PlantTreeTask
+	if plant != null:
+		return not building.is_in_work_area(plant.spot)
+	return false
+
+
 ## The work behaviour of the worker's workplace, or null.
 static func behaviour_of(worker: Worker) -> WorkBehaviour:
 	return worker.workplace.type.work if worker.workplace != null else null

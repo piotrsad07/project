@@ -49,6 +49,9 @@ enum ModelShape { BOX, LOGS }
 @export var work: WorkBehaviour
 ## How far from the building (tiles, from the middle of its footprint) its workers look for trees.
 @export_range(0, 50) var work_radius: int = 0
+## How far (tiles, from the middle of its footprint) the player may move its work area. Every tile
+## of a chosen work area must be within this distance. 0 = no custom area (needs no work radius).
+@export_range(0, 100) var max_work_distance: int = 0
 
 @export_group("Storage")
 ## How much of each resource this building can store.

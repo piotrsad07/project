@@ -6,6 +6,8 @@ extends RefCounted
 signal status_changed
 ## Sent when a log pile's owner lets go of it (the resource bar counts it from then on).
 signal owner_changed
+## Sent when the player chooses a new work area for this building (see `set_work_area`).
+signal work_area_changed
 
 var type: BuildingDef
 ## Grid tile of the building's top-left corner (after rotating).
@@ -22,6 +24,10 @@ var construction: ConstructionSite = null
 var owner_worker: Worker = null
 ## What is wrong right now, e.g. "No trees" ("" = nothing). Set by the rules, shown by the view.
 var status: String = ""
+## The rectangle the player chose for its workers to work in (tiles). Only used while
+## `has_custom_work_area` is true; otherwise the default circle (`type.work_radius`) applies.
+var work_area: Rect2i = Rect2i()
+var has_custom_work_area: bool = false
 
 
 func _init(building_type: BuildingDef, position_on_grid: Vector2i, rotation: int = 0) -> void:
@@ -60,6 +66,50 @@ func entrance_cell() -> Vector2i:
 ## Which way the door faces on the map, pointing from the building out to the entrance tile.
 func door_direction() -> Vector2i:
 	return Footprint.rotate_direction(type.door_direction(), rotation_degrees)
+
+
+## True if the tile is inside this building's work area: the chosen rectangle, or (when none was
+## chosen) the default circle around the building. The tree and planting searches use this.
+func is_in_work_area(cell: Vector2i) -> bool:
+	if has_custom_work_area:
+		return work_area.has_point(cell)
+	return TreeService.in_work_radius(type, grid_position, rotation_degrees, cell)
+
+
+## Every tile of the work area (for the searches and for drawing it).
+func work_area_cells() -> Array[Vector2i]:
+	if not has_custom_work_area:
+		return TreeService.work_area(type, grid_position, rotation_degrees)
+	var result: Array[Vector2i] = []
+	for y in range(work_area.position.y, work_area.end.y):
+		for x in range(work_area.position.x, work_area.end.x):
+			result.append(Vector2i(x, y))
+	return result
+
+
+## The middle of the footprint in tile units (the work distance is measured from here).
+func footprint_centre() -> Vector2:
+	return Vector2(grid_position) + Vector2(size()) / 2.0
+
+
+## True if every tile of the rectangle is at most `type.max_work_distance` tiles from the middle
+## of the footprint (measured to the middle of the tile). An empty rectangle is never in reach.
+func is_area_in_reach(rect: Rect2i) -> bool:
+	if rect.size.x <= 0 or rect.size.y <= 0:
+		return false
+	var centre := footprint_centre()
+	for x in [rect.position.x, rect.end.x - 1]:
+		for y in [rect.position.y, rect.end.y - 1]:
+			if centre.distance_to(Vector2(x, y) + Vector2(0.5, 0.5)) > type.max_work_distance:
+				return false
+	return true
+
+
+## Chooses the work area. The caller (SetWorkAreaCommand) has already checked it.
+func set_work_area(rect: Rect2i) -> void:
+	work_area = rect
+	has_custom_work_area = true
+	work_area_changed.emit()
 
 
 ## Short text about what is wrong, shown above the building (e.g. "No trees"); "" when all is well.

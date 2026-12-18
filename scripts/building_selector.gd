@@ -26,6 +26,7 @@ func setup(state: GameState, map_view: MapView, camera_rig: CameraController, bu
 	add_child(_radius)
 	_radius.setup(map_view)
 	state.building_removed.connect(_on_building_removed)
+	state.work_area_changed.connect(_on_work_area_changed)
 
 
 ## The selected building, or null.
@@ -46,7 +47,7 @@ func select_cell(cell: Vector2i) -> bool:
 		deselect()
 		return false
 	_selected = building
-	_radius.show_area(building.type, building.grid_position, building.rotation_degrees)
+	_radius.show_building_area(building)
 	selection_changed.emit(building)
 	return true
 
@@ -69,6 +70,17 @@ func _unhandled_input(event: InputEvent) -> void:
 		var hit: Variant = _camera_rig.ground_point_at(get_viewport().get_mouse_position())
 		if hit != null and select_cell(_map_view.world_to_grid(hit as Vector3)):
 			get_viewport().set_input_as_handled()
+
+
+## Redraws the selected building's area (the chosen rectangle replaces the circle).
+func show_selected_area() -> void:
+	if _selected != null:
+		_radius.show_building_area(_selected)
+
+
+func _on_work_area_changed(building: PlacedBuilding) -> void:
+	if building == _selected:
+		show_selected_area()
 
 
 func _on_building_removed(building: PlacedBuilding) -> void:

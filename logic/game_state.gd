@@ -16,6 +16,8 @@ signal construction_finished(building: PlacedBuilding, site: ConstructionSite)
 signal worker_assignment_changed(worker: Worker, building: PlacedBuilding)
 ## Sent after a map tile changed kind during play (a tree was chopped into a stump).
 signal tile_changed(cell: Vector2i)
+## Sent after the player chose a new work area for a building (see SetWorkAreaCommand).
+signal work_area_changed(building: PlacedBuilding)
 
 var map: MapData
 ## The player's resources: what their warehouses hold (see StockpileService).
@@ -232,6 +234,12 @@ func can_assign_worker(worker: Worker, building: PlacedBuilding) -> bool:
 func assign_worker(worker: Worker, building: PlacedBuilding) -> void:
 	_workplaces[worker] = building
 	worker_assignment_changed.emit(worker, building)
+
+
+## Sets the building's work area, without checks. Use execute(SetWorkAreaCommand) instead.
+func set_work_area(building: PlacedBuilding, rect: Rect2i) -> void:
+	building.set_work_area(rect)
+	work_area_changed.emit(building)
 
 
 ## Takes the worker off their workplace, without checks. Use execute(UnassignWorkerCommand) instead.

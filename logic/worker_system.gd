@@ -43,6 +43,7 @@ func _init(state: GameState, service: PathfindingService) -> void:
 	state.construction_finished.connect(_on_construction_finished)
 	state.worker_assignment_changed.connect(_on_worker_assignment_changed)
 	state.tile_changed.connect(_on_tile_changed)
+	state.work_area_changed.connect(_on_work_area_changed)
 	state.unit_tile_check = _has_worker_at
 	workplaces = WorkplaceSystem.new(state, service)
 	for building in state.buildings:
@@ -385,6 +386,11 @@ func _on_building_removed(building: PlacedBuilding) -> void:
 	for worker in workers_of(building):
 		worker.home = null
 	_revalidate_all()
+
+
+## The player chose a new work area: workers heading for a tree or spot outside it turn back.
+func _on_work_area_changed(building: PlacedBuilding) -> void:
+	workplaces.apply_work_area(building)
 
 
 ## Cancels every job that picks up from or delivers to this building. A worker on such a

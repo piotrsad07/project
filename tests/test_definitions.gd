@@ -66,6 +66,8 @@ func _test_buildings(buildings: Array[Resource]) -> void:
 		if def.work is ChopTreesWork:
 			_check(def.output != null and def.production == null, label + " gets its output from trees, not a timer")
 			_check(def.work_radius > 0 and def.worker_slots > 0, label + " chops trees within a work radius, with worker slots")
+		if def.work_radius > 0:
+			_check(def.max_work_distance >= def.work_radius, label + " lets the work area reach at least its default radius")
 	_check(ids.has(&"house") and ids.has(&"woodcutter") and ids.has(&"storehouse"), "house, woodcutter and storehouse exist")
 	var cutter: BuildingDef = load("res://data/buildings/woodcutter.tres")
 	_check(cutter.output == _catalog.find(&"wood"), "woodcutter gives out wood")

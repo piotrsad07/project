@@ -11,6 +11,9 @@ signal road_selected(road: RoadDef)
 signal demolish_selected
 ## Sent when the player clicks the Jobs button (opens or closes the Jobs tab).
 signal jobs_selected
+## Sent when the player clicks the "Set work area" button (shown only for a selected building
+## with a work radius).
+signal work_area_selected
 
 ## Which buildings appear in the panel. Add more .tres files here in the Inspector.
 @export var building_types: Array[BuildingDef] = []
@@ -18,6 +21,8 @@ signal jobs_selected
 @export var road_types: Array[RoadDef] = []
 
 @onready var _buttons: VBoxContainer = $Margin/Buttons
+
+var _work_area_button: Button
 
 
 func _ready() -> void:
@@ -27,6 +32,14 @@ func _ready() -> void:
 		_add_road_button(road)
 	_make_button("Demolish").pressed.connect(demolish_selected.emit)
 	_make_button("Jobs (J)").pressed.connect(jobs_selected.emit)
+	_work_area_button = _make_button("Set work area (G)")
+	_work_area_button.pressed.connect(work_area_selected.emit)
+	_work_area_button.visible = false
+
+
+## Shows or hides the "Set work area" button (shown while a building with a work radius is selected).
+func show_work_area_button(shown: bool) -> void:
+	_work_area_button.visible = shown
 
 
 func _add_button(type: BuildingDef) -> void:

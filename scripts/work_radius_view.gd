@@ -9,6 +9,7 @@ const LIFT := 0.03
 
 var _map_view: MapView
 var _tiles: MultiMeshInstance3D
+var _material: StandardMaterial3D
 var _shown_tiles: Array[Vector2i] = []
 
 
@@ -17,11 +18,11 @@ func setup(map_view: MapView) -> void:
 	var t := map_view.settings.tile_size
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(t * 0.96, t * 0.96)
-	var material := StandardMaterial3D.new()
-	material.albedo_color = TINT
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	plane.material = material
+	_material = StandardMaterial3D.new()
+	_material.albedo_color = TINT
+	_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	plane.material = _material
 	var multimesh := MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.mesh = plane
@@ -38,7 +39,33 @@ func show_area(type: BuildingDef, grid_position: Vector2i, rotation_degrees: int
 	if type == null or type.work_radius <= 0:
 		hide_area()
 		return
-	var area := TreeService.work_area(type, grid_position, rotation_degrees)
+	_show_tiles(TreeService.work_area(type, grid_position, rotation_degrees), TINT)
+
+
+## Shows a building's work area: its chosen rectangle, or the default circle if none was chosen.
+func show_building_area(building: PlacedBuilding) -> void:
+	if building == null or building.type.work_radius <= 0:
+		hide_area()
+		return
+	_show_tiles(building.work_area_cells(), TINT)
+
+
+## Shows a rectangle of tiles in a colour (the preview while the player drags a work area).
+func show_rect(rect: Rect2i, color: Color) -> void:
+	var cells: Array[Vector2i] = []
+	for y in range(rect.position.y, rect.end.y):
+		for x in range(rect.position.x, rect.end.x):
+			cells.append(Vector2i(x, y))
+	_show_tiles(cells, color)
+
+
+## The colour the tiles are drawn in right now. Used by tests.
+func tint() -> Color:
+	return _material.albedo_color
+
+
+func _show_tiles(area: Array[Vector2i], color: Color) -> void:
+	_material.albedo_color = color
 	if area == _shown_tiles and visible:
 		return
 	_shown_tiles = area
