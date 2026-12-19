@@ -67,6 +67,16 @@ func _initialize() -> void:
 	_press(main, "game_speed_down")
 	_press(main, "game_speed_down")
 	_check(state.clock.speed == 1, "the slow down key stops at 1x")
+	var digit_keys: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5]
+	for step in range(1, 6):
+		var action := "game_speed_%d" % step
+		_check(InputMap.has_action(action) and _key_is(digit_keys[step - 1], action), "key %d is %s" % [step, action])
+	_press(main, "game_speed_3")
+	_check(state.clock.speed == 3, "key 3 jumps straight to 3x")
+	_press(main, "game_speed_5")
+	_check(state.clock.speed == 5, "key 5 jumps straight to 5x")
+	_press(main, "game_speed_1")
+	_check(state.clock.speed == 1, "key 1 goes back to 1x")
 	_press(main, "game_pause")
 	_check(state.clock.paused, "the Space key pauses")
 	_press(main, "game_pause")
