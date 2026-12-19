@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="GameClockDef" format=3]
+
+[ext_resource type="Script" path="res://data/game_clock_def.gd" id="1_clock"]
+
+[resource]
+script = ExtResource("1_clock")
+seconds_per_game_hour = 10.0
+hours_per_day = 24
+start_hour = 6
+speed_steps = Array[int]([1, 2, 3, 4, 5])
+max_step_seconds = 0.05

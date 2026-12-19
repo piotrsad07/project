@@ -17,6 +17,7 @@ func _initialize() -> void:
 	_test_professions(_load_all("res://data/professions"))
 	_test_terrain()
 	_test_path_wear()
+	_test_game_clock()
 	_test_roads(_load_all("res://data/roads"))
 	_test_new_resource_needs_no_code()
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
@@ -199,6 +200,22 @@ func _check(condition: bool, label: String) -> void:
 	print(("PASS: " if condition else "FAIL: ") + label)
 	if not condition:
 		_failures += 1
+
+
+## The game clock definition: sensible hour, day, start and speed values.
+func _test_game_clock() -> void:
+	var def: GameClockDef = load("res://data/game_clock.tres")
+	_check(def != null, "game clock file loads")
+	_check(def.seconds_per_game_hour > 0.0, "an hour lasts some time")
+	_check(def.hours_per_day >= 1, "a day has hours")
+	_check(def.start_hour >= 0 and def.start_hour < def.hours_per_day, "start hour is inside the day")
+	_check(def.speed_steps.has(1), "speed steps include 1x")
+	var sorted_ok := true
+	for i in range(def.speed_steps.size()):
+		if def.speed_steps[i] <= 0 or (i > 0 and def.speed_steps[i] <= def.speed_steps[i - 1]):
+			sorted_ok = false
+	_check(sorted_ok, "speed steps are positive and rising")
+	_check(def.max_step_seconds > 0.0, "step length is positive")
 
 
 ## Path wear: stages go from plain grass upward, each faster than the last but never as fast as a road.

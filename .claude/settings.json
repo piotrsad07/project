@@ -2,5 +2,8 @@
   "enabledPlugins": {
     "explanatory-output-style@claude-plugins-official": true,
     "godot-claude-skills@godot-claude-skills": true
+  },
+  "permissions": {
+    "additionalDirectories": ["C:\\Users\\48667\\Desktop\\projekt\\settlement-game\\Banners over Thornvale"]
   }
 }

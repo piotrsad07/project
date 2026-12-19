@@ -18,6 +18,8 @@ extends Node3D
 @export var path_wear_def: PathWearDef
 ## The rules of this game, such as the demolish refund. A difficulty setting will pick which one.
 @export var game_rules: GameRulesDef
+## How game time works: hour length, day length, start hour and the speed steps.
+@export var game_clock_def: GameClockDef
 
 ## How much of each resource the B debug key adds.
 const DEBUG_RESOURCE_AMOUNT := 100
@@ -48,12 +50,15 @@ var work_area_tool: WorkAreaTool
 @onready var _resource_bar: ResourceBar = $UI/ResourceBar
 @onready var _message_label: MessageLabel = $UI/MessageLabel
 @onready var _jobs_panel: JobsPanel = $UI/JobsPanel
+@onready var _clock_panel: ClockPanel = $UI/ClockPanel
 
 
 func _ready() -> void:
 	_camera_rig.set_map_bounds(_map_view.get_world_bounds())
 	game_state = GameState.new(_map_view.map)
 	game_state.rules = game_rules
+	game_state.clock = GameClock.new(game_clock_def)
+	_clock_panel.setup(game_state)
 	_map_view.watch(game_state)
 	_buildings_view.setup(game_state, _map_view)
 	_placer.setup(game_state, _map_view, _camera_rig)
@@ -144,6 +149,15 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("set_work_area"):
 		_on_work_area_selected()
 		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("game_pause"):
+		game_state.execute(TogglePauseCommand.new())
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("game_speed_up"):
+		game_state.execute(SetGameSpeedCommand.new(game_state.clock.neighbour_step(1)))
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("game_speed_down"):
+		game_state.execute(SetGameSpeedCommand.new(game_state.clock.neighbour_step(-1)))
+		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("debug_add_resources"):
 		var command := AddResourcesCommand.new(_each_resource(DEBUG_RESOURCE_AMOUNT))
 		if game_state.execute(command):
@@ -213,10 +227,20 @@ func _add_work_area_tool() -> void:
 	work_area_tool.message.connect(_message_label.show_message)
 
 
+## The simulation runs on game time: the clock turns real time into game time (0 while paused,
+## more at higher speeds), and that is cut into slices of at most max_step_seconds, so every
+## speed gives the same result, only faster. The camera, input and view smoothing stay on real time.
 func _process(delta: float) -> void:
-	worker_system.tick(delta)
-	worker_system.move_workers(delta)
-	path_wear.tick(delta)
+	var game_delta := game_state.clock.advance(delta)
+	for step in game_state.clock.sim_steps(game_delta):
+		simulate(step)
+
+
+## One slice of game time for everything that moves or counts down (tests can call it too).
+func simulate(step: float) -> void:
+	worker_system.tick(step)
+	worker_system.move_workers(step)
+	path_wear.tick(step)
 
 
 ## Made here rather than in the scene: added last, it gets clicks first, so it steps aside

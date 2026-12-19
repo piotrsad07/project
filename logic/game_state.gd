@@ -24,6 +24,8 @@ var map: MapData
 var stockpile: StockpileService = StockpileService.new()
 ## The rules of this game (refund ratio and so on). Main gives it the chosen set.
 var rules: GameRulesDef = GameRulesDef.new()
+## The game's time, pause and speed. Main gives it the chosen GameClockDef.
+var clock: GameClock = GameClock.new()
 var buildings: Array[PlacedBuilding] = []
 ## Which building stands on each taken tile.
 var _occupied: Dictionary[Vector2i, PlacedBuilding] = {}
