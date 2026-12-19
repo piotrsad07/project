@@ -21,6 +21,7 @@ func _initialize() -> void:
 	_test_roads(_load_all("res://data/roads"))
 	_test_crops()
 	_test_hud_banners()
+	_test_build_menu()
 	_test_new_resource_needs_no_code()
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
 	quit(1 if _failures > 0 else 0)
@@ -305,3 +306,35 @@ func _test_hud_banners() -> void:
 	_check(catalog.find(&"nothing") == null, "find() of an unknown id is null")
 	for def in catalog.banners:
 		_check(def.enabled == (def.id in [&"build", &"jobs", &"stores"]), "banner '%s' enabled state" % def.id)
+
+
+## Build menu: tabs, building descriptions and categories, road descriptions.
+func _test_build_menu() -> void:
+	var categories: BuildCategoryCatalog = load("res://data/build_category_catalog.tres")
+	var ids: Array[StringName] = []
+	for category in categories.categories:
+		ids.append(category.id)
+		_check(categories.find(category.id) == category, "find() returns category '%s'" % category.id)
+		_check(category.display_name != "", "category '%s' has a name" % category.id)
+	_check(ids == [&"housing", &"production", &"food", &"storage", &"roads", &"demolish"], "the build categories are in the planned order")
+	var kinds: Dictionary = {}
+	for category in categories.categories:
+		kinds[category.kind] = int(kinds.get(category.kind, 0)) + 1
+	_check(kinds.get(BuildCategoryDef.Kind.ROADS, 0) == 1 and kinds.get(BuildCategoryDef.Kind.DEMOLISH, 0) == 1, "exactly one Roads and one Demolish category")
+	_check(categories.find(&"nothing") == null, "find() of an unknown category is null")
+	_check(categories.find(&"demolish").card_note != "" and categories.find(&"demolish").description != "", "the Demolish category has a card note and a description")
+	var used: Dictionary = {}
+	for resource in _load_all("res://data/buildings"):
+		var def := resource as BuildingDef
+		if def.build_category == null:
+			_check(def.is_pile, "building '%s' without a build category is a pile" % def.id)
+			_check(def.description == "", "pile '%s' has no description" % def.id)
+		else:
+			used[def.build_category] = true
+			_check(def.description != "", "building '%s' has a description" % def.id)
+			_check(categories.categories.has(def.build_category), "building '%s' is on a tab of the catalog" % def.id)
+	for category in categories.categories:
+		if category.kind == BuildCategoryDef.Kind.BUILDINGS:
+			_check(used.has(category), "category '%s' has at least one building" % category.id)
+	for resource in _load_all("res://data/roads"):
+		_check((resource as RoadDef).description != "", "road '%s' has a description" % (resource as RoadDef).id)

@@ -24,6 +24,10 @@ enum ModelShape { BOX, LOGS }
 @export var model_shape: ModelShape = ModelShape.BOX
 ## False for things units can walk over (a log pile on a stump). Buildings are solid.
 @export var solid: bool = true
+## The tab of the build menu this building is on. Empty = not in the build menu (piles).
+@export var build_category: BuildCategoryDef
+## Short text shown in the build menu details.
+@export_multiline var description: String = ""
 
 @export_group("Cost")
 ## What it costs to build, e.g. wood -> 30.

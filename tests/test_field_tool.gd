@@ -27,7 +27,7 @@ func _initialize() -> void:
 	var remove_button := _find_button(panel, "Remove field (Shift+F)")
 	_check(add_button != null and not add_button.visible, "the add button exists and is hidden with nothing selected")
 	_check(remove_button != null and not remove_button.visible, "the remove button exists and is hidden")
-	_check(_find_button(panel, "Farmhouse 2x2 · 30 Wood") != null or _has_farmhouse_button(panel), "the build panel has a farmhouse button")
+	_check(panel.card_for(&"farmhouse") != null, "the build panel has a farmhouse button")
 
 	selector.select_cell(house.grid_position)
 	_check(not add_button.visible, "the buttons stay hidden for a house")
@@ -144,16 +144,9 @@ func _test_input_actions() -> void:
 	_check(left.is_action("field_confirm"), "left-click is field_confirm")
 
 
-func _has_farmhouse_button(panel: BuildPanel) -> bool:
-	for child in panel.get_node("Margin/Buttons").get_children():
-		if child is Button and (child as Button).text.begins_with("Farmhouse"):
-			return true
-	return false
-
-
 func _find_button(panel: BuildPanel, text: String) -> Button:
-	for child in panel.get_node("Margin/Buttons").get_children():
-		if child is Button and (child as Button).text == text:
+	for child in panel.find_children("*", "Button", true, false):
+		if (child as Button).text == text:
 			return child
 	return null
 

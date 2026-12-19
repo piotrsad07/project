@@ -1,13 +1,14 @@
 class_name BuildPanel
 extends PanelContainer
-## Small panel with one button per building type (showing size and cost)
-## and one per road type.
+## The build menu: tabs from the build category catalog, a grid of cards for the open tab,
+## the details of the chosen card, and (for now) the context buttons of a selected building.
+## It only shows things and sends signals; the stockpile says what can be afforded.
 
-## Sent when the player clicks a building button.
+## Sent when the player picks a building card they can afford.
 signal building_selected(type: BuildingDef)
-## Sent when the player clicks a road button.
+## Sent when the player picks a road card they can afford.
 signal road_selected(road: RoadDef)
-## Sent when the player clicks the Demolish button.
+## Sent when the player picks the Demolish card.
 signal demolish_selected
 ## Sent when the player clicks the "Set work area" button (shown only for a selected building
 ## with a work radius).
@@ -16,12 +17,27 @@ signal work_area_selected
 signal add_field_selected
 signal remove_field_selected
 
-## Which buildings appear in the panel. Add more .tres files here in the Inspector.
-@export var building_types: Array[BuildingDef] = []
-## Which roads appear in the panel.
-@export var road_types: Array[RoadDef] = []
+const DEMOLISH_ID := &"demolish"
 
-@onready var _buttons: VBoxContainer = $Margin/Buttons
+@onready var _tabs: HBoxContainer = $Margin/Content/Tabs
+@onready var _cards: GridContainer = $Margin/Content/Cards
+@onready var _details: VBoxContainer = $Margin/Content/Details
+@onready var _context: VBoxContainer = $Margin/Content/Context
+
+var _stockpile: StockpileService
+var _buildings: BuildingCatalog
+var _roads: RoadCatalog
+var _categories: BuildCategoryCatalog
+
+var _tab_group := ButtonGroup.new()
+var _tab_buttons: Dictionary[StringName, Button] = {}
+var _current_tab: StringName = &""
+var _card_group := ButtonGroup.new()
+## One entry per card of the open tab: id, button, name, cost_label, cost (Dictionary), kind, def.
+var _entries: Array[Dictionary] = []
+var _selected_id: StringName = &""
+var _note_label: Label
+var _refresh_queued: bool = false
 
 var _work_area_button: Button
 var _add_field_button: Button
@@ -29,47 +45,347 @@ var _remove_field_button: Button
 
 
 func _ready() -> void:
-	for type in building_types:
-		_add_button(type)
-	for road in road_types:
-		_add_road_button(road)
-	_make_button("Demolish").pressed.connect(demolish_selected.emit)
-	_work_area_button = _make_button("Set work area (G)")
-	_work_area_button.pressed.connect(work_area_selected.emit)
-	_work_area_button.visible = false
-	_add_field_button = _make_button("Add field (F)")
-	_add_field_button.pressed.connect(add_field_selected.emit)
-	_remove_field_button = _make_button("Remove field (Shift+F)")
-	_remove_field_button.pressed.connect(remove_field_selected.emit)
+	_work_area_button = _make_context_button("Set work area (G)", work_area_selected)
+	_add_field_button = _make_context_button("Add field (F)", add_field_selected)
+	_remove_field_button = _make_context_button("Remove field (Shift+F)", remove_field_selected)
+	show_work_area_button(false)
 	show_field_buttons(false)
+	if _categories != null:
+		_build_tabs()
+
+
+## Gives the panel what it shows. Call once after the panel is in the scene.
+func setup(stockpile: StockpileService, buildings: BuildingCatalog, roads: RoadCatalog, categories: BuildCategoryCatalog) -> void:
+	_stockpile = stockpile
+	_buildings = buildings
+	_roads = roads
+	_categories = categories
+	_stockpile.changed.connect(_queue_refresh)
+	if is_node_ready():
+		_build_tabs()
 
 
 ## Shows or hides the "Set work area" button (shown while a building with a work radius is selected).
 func show_work_area_button(shown: bool) -> void:
 	_work_area_button.visible = shown
+	_update_context_visibility()
 
 
 ## Shows or hides the field buttons (shown while a farmhouse is selected).
 func show_field_buttons(shown: bool) -> void:
 	_add_field_button.visible = shown
 	_remove_field_button.visible = shown
+	_update_context_visibility()
 
 
-func _add_button(type: BuildingDef) -> void:
-	var text := "%s %dx%d · %s" % [type.display_name, type.footprint.x, type.footprint.y,
-		StockpileService.describe(type.cost)]
-	_make_button(text).pressed.connect(building_selected.emit.bind(type))
+## Opens the tab with this id (clears the chosen card).
+func select_tab(id: StringName) -> void:
+	if not _tab_buttons.has(id):
+		return
+	_tab_buttons[id].button_pressed = true
+	_open_tab(id)
 
 
-func _add_road_button(road: RoadDef) -> void:
-	var text := "%s · %s per tile" % [road.display_name, StockpileService.describe(road.cost)]
-	_make_button(text).pressed.connect(road_selected.emit.bind(road))
+func current_tab() -> StringName:
+	return _current_tab
 
 
-func _make_button(text: String) -> Button:
+func tab_button(id: StringName) -> Button:
+	return _tab_buttons.get(id)
+
+
+func tab_ids() -> Array[StringName]:
+	var ids: Array[StringName] = []
+	ids.assign(_tab_buttons.keys())
+	return ids
+
+
+## The card with this id (building, road or "demolish"); opens the tab that holds it. Null if none.
+func card_for(id: StringName) -> Button:
+	var entry := _entry(id)
+	if entry.is_empty():
+		var tab := _tab_holding(id)
+		if tab == &"":
+			return null
+		select_tab(tab)
+		entry = _entry(id)
+	return entry["button"] if not entry.is_empty() else null
+
+
+func selected_card_id() -> StringName:
+	return _selected_id
+
+
+## All the texts in the details area, one per line.
+func details_text() -> String:
+	var lines: PackedStringArray = []
+	for child in _details.get_children():
+		if child is Label:
+			lines.append((child as Label).text)
+	return "\n".join(lines)
+
+
+func is_card_affordable(id: StringName) -> bool:
+	var entry := _entry(id)
+	return not entry.is_empty() and _stockpile.can_afford(entry["cost"])
+
+
+# --- tabs ---
+
+func _build_tabs() -> void:
+	for category in _categories.categories:
+		var button := Button.new()
+		button.text = category.display_name
+		button.theme_type_variation = &"BuildTabButton"
+		button.toggle_mode = true
+		button.button_group = _tab_group
+		button.focus_mode = Control.FOCUS_NONE
+		button.pressed.connect(_open_tab.bind(category.id))
+		_tabs.add_child(button)
+		_tab_buttons[category.id] = button
+	if not _categories.categories.is_empty():
+		select_tab(_categories.categories[0].id)
+
+
+func _open_tab(id: StringName) -> void:
+	_current_tab = id
+	_clear_cards()
+	_selected_id = &""
+	_show_details(&"")
+	var category := _categories.find(id)
+	if category == null:
+		return
+	match category.kind:
+		BuildCategoryDef.Kind.BUILDINGS:
+			for type in _buildings.buildings:
+				if type.build_category == category:
+					_add_building_card(type)
+		BuildCategoryDef.Kind.ROADS:
+			for road in _roads.roads:
+				_add_road_card(road)
+		BuildCategoryDef.Kind.DEMOLISH:
+			_add_demolish_card(category)
+	_refresh()
+
+
+func _tab_holding(id: StringName) -> StringName:
+	if id == DEMOLISH_ID:
+		return _first_tab_of_kind(BuildCategoryDef.Kind.DEMOLISH)
+	if _roads != null and _roads.find(id) != null:
+		return _first_tab_of_kind(BuildCategoryDef.Kind.ROADS)
+	var type := _buildings.find(id) if _buildings != null else null
+	return type.build_category.id if type != null and type.build_category != null else &""
+
+
+func _first_tab_of_kind(kind: BuildCategoryDef.Kind) -> StringName:
+	for category in _categories.categories:
+		if category.kind == kind:
+			return category.id
+	return &""
+
+
+# --- cards ---
+
+func _clear_cards() -> void:
+	for entry in _entries:
+		(entry["button"] as Button).queue_free()
+		_cards.remove_child(entry["button"])
+	_entries.clear()
+	_card_group = ButtonGroup.new()
+
+
+func _add_building_card(type: BuildingDef) -> void:
+	var picture := _make_picture(HousePicture.Shape.HOUSE, type.color)
+	var cost_text := StockpileService.describe(type.cost)
+	_add_card(type.id, type.display_name, cost_text, type.cost, picture, &"building", type)
+
+
+func _add_road_card(road: RoadDef) -> void:
+	var picture := _make_picture(HousePicture.Shape.ROAD, road.color)
+	var cost_text := "%s a tile" % StockpileService.describe(road.cost)
+	_add_card(road.id, road.display_name, cost_text, road.cost, picture, &"road", road)
+
+
+func _add_demolish_card(category: BuildCategoryDef) -> void:
+	var picture := _make_picture(HousePicture.Shape.DEMOLISH)
+	var no_cost: Dictionary[ResourceDef, int] = {}
+	_add_card(DEMOLISH_ID, category.display_name, category.card_note, no_cost, picture, &"demolish", category)
+
+
+func _make_picture(shape: HousePicture.Shape, tint: Color = Color.WHITE) -> HousePicture:
+	var picture := HousePicture.new()
+	picture.show_picture(shape, tint)
+	return picture
+
+
+func _add_card(id: StringName, title: String, cost_text: String, cost: Dictionary[ResourceDef, int],
+		picture: HousePicture, kind: StringName, def: Resource) -> void:
+	var button := Button.new()
+	button.name = "Card_%s" % id
+	button.toggle_mode = true
+	button.button_group = _card_group
+	button.focus_mode = Control.FOCUS_NONE
+	button.custom_minimum_size = Vector2(0.0, 66.0)
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 10)
+	row.add_theme_constant_override("separation", 10)
+	row.alignment = BoxContainer.ALIGNMENT_BEGIN
+	picture.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(picture)
+	var texts := VBoxContainer.new()
+	texts.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	texts.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var name_label := _make_label(title)
+	var cost_label := _make_label(cost_text)
+	texts.add_child(name_label)
+	texts.add_child(cost_label)
+	row.add_child(texts)
+	button.add_child(row)
+	button.pressed.connect(_on_card_pressed.bind(id))
+	_cards.add_child(button)
+	_entries.append({"id": id, "button": button, "name": name_label, "cost_label": cost_label,
+		"cost": cost, "kind": kind, "def": def})
+
+
+func _make_label(text: String) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return label
+
+
+func _entry(id: StringName) -> Dictionary:
+	for entry in _entries:
+		if entry["id"] == id:
+			return entry
+	return {}
+
+
+func _queue_refresh() -> void:
+	if _refresh_queued:
+		return
+	_refresh_queued = true
+	_refresh.call_deferred()
+
+
+## Updates the card styles and the note under the details to what the player can afford now.
+func _refresh() -> void:
+	_refresh_queued = false
+	for entry in _entries:
+		var ok := _stockpile.can_afford(entry["cost"])
+		(entry["button"] as Button).theme_type_variation = &"BuildCard" if ok else &"BuildCardUnaffordable"
+		(entry["name"] as Label).theme_type_variation = &"CardNameLabel" if ok else &"CardNameBadLabel"
+		(entry["cost_label"] as Label).theme_type_variation = &"CardCostLabel" if ok else &"CardCostBadLabel"
+	_update_note()
+
+
+func _on_card_pressed(id: StringName) -> void:
+	var entry := _entry(id)
+	if entry.is_empty():
+		return
+	(entry["button"] as Button).button_pressed = true
+	_selected_id = id
+	_show_details(id)
+	if not _stockpile.can_afford(entry["cost"]):
+		return
+	match entry["kind"]:
+		&"building":
+			building_selected.emit(entry["def"])
+		&"road":
+			road_selected.emit(entry["def"])
+		&"demolish":
+			demolish_selected.emit()
+
+
+# --- details ---
+
+func _show_details(id: StringName) -> void:
+	for child in _details.get_children():
+		_details.remove_child(child)
+		child.queue_free()
+	_note_label = null
+	var entry := _entry(id)
+	_details.visible = not entry.is_empty()
+	if entry.is_empty():
+		return
+	_add_detail_label(_title_of(entry), &"DetailTitleLabel")
+	_add_detail_label(_size_text(entry), &"MutedLabel")
+	var body := _add_detail_label(_description_of(entry), &"")
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_note_label = _add_detail_label("", &"")
+	_update_note()
+
+
+func _add_detail_label(text: String, variation: StringName) -> Label:
+	var label := Label.new()
+	label.text = text
+	if variation != &"":
+		label.theme_type_variation = variation
+	_details.add_child(label)
+	return label
+
+
+func _update_note() -> void:
+	if _note_label == null:
+		return
+	var entry := _entry(_selected_id)
+	if entry.is_empty():
+		return
+	var cost: Dictionary[ResourceDef, int] = entry["cost"]
+	if _stockpile.can_afford(cost):
+		_note_label.theme_type_variation = &"DetailNoteGoodLabel"
+		_note_label.text = _good_note(entry["kind"])
+	else:
+		_note_label.theme_type_variation = &"DetailNoteBadLabel"
+		_note_label.text = "Needs %s more" % StockpileService.describe(_stockpile.missing(cost))
+
+
+func _good_note(kind: StringName) -> String:
+	match kind:
+		&"road":
+			return "You can afford it. Click or drag on the map to lay it."
+		&"demolish":
+			return "Click a building to tear it down."
+	return "You can afford it. Click on the map to place it."
+
+
+func _title_of(entry: Dictionary) -> String:
+	return (entry["name"] as Label).text
+
+
+func _size_text(entry: Dictionary) -> String:
+	match entry["kind"]:
+		&"building":
+			var type: BuildingDef = entry["def"]
+			return "%d x %d, %s" % [type.footprint.x, type.footprint.y, _workers_text(type.worker_slots)]
+		&"road":
+			return "1 x 1, %s" % _workers_text(0)
+	return "Any size"
+
+
+func _workers_text(count: int) -> String:
+	return "%d worker%s" % [count, "" if count == 1 else "s"]
+
+
+func _description_of(entry: Dictionary) -> String:
+	return entry["def"].description
+
+
+# --- context buttons ---
+
+func _make_context_button(text: String, signal_to_send: Signal) -> Button:
 	var button := Button.new()
 	button.text = text
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.focus_mode = Control.FOCUS_NONE
-	_buttons.add_child(button)
+	button.pressed.connect(signal_to_send.emit)
+	_context.add_child(button)
 	return button
+
+
+func _update_context_visibility() -> void:
+	if _context == null or _work_area_button == null or _remove_field_button == null:
+		return
+	_context.visible = _work_area_button.visible or _add_field_button.visible or _remove_field_button.visible

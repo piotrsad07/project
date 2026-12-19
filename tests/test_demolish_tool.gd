@@ -32,7 +32,7 @@ func _initialize() -> void:
 	var models_before := buildings_view.get_child_count()
 
 	# The button.
-	var button := _find_button(panel, "Demolish")
+	var button := panel.card_for(&"demolish")
 	_check(button != null, "the build panel has a Demolish button")
 	_check(not tool.is_active(), "demolish mode is off at the start")
 	button.pressed.emit()
@@ -113,13 +113,6 @@ func _press(tool: DemolishTool, action: String) -> void:
 	event.action = action
 	event.pressed = true
 	tool._unhandled_input(event)
-
-
-func _find_button(panel: BuildPanel, text: String) -> Button:
-	for child in panel.get_node("Margin/Buttons").get_children():
-		if child is Button and (child as Button).text == text:
-			return child
-	return null
 
 
 func _find_grass_area(map: MapData, width: int, height: int) -> Vector2i:

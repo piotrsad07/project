@@ -9,6 +9,8 @@
 [ext_resource type="Resource" path="res://data/resources/berries.tres" id="6_berries"]
 [ext_resource type="Resource" path="res://data/resources/wheat.tres" id="7_wheat"]
 
+[ext_resource type="Resource" path="res://data/build_categories/storage.tres" id="cat_storage"]
+
 [resource]
 script = ExtResource("4_6vmkg")
 id = &"storehouse"
@@ -30,3 +32,5 @@ ExtResource("6_berries"): 100,
 ExtResource("7_wheat"): 100
 })
 is_warehouse = true
+build_category = ExtResource("cat_storage")
+description = "Holds the village goods. Haulers bring goods here."

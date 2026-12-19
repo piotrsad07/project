@@ -26,6 +26,7 @@ func _initialize() -> void:
 	var stack: PinnedResources = (load("res://ui/PinnedResources.tscn") as PackedScene).instantiate()
 	root.add_child(panel)
 	root.add_child(stack)
+	await process_frame
 	panel.setup(stock, catalog, pins)
 	stack.setup(stock, pins)
 

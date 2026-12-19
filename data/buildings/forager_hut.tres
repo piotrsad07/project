@@ -8,6 +8,8 @@
 
 [ext_resource type="Resource" path="res://data/work/gather_berries.tres" id="6_work"]
 
+[ext_resource type="Resource" path="res://data/build_categories/food.tres" id="cat_food"]
+
 [resource]
 script = ExtResource("4_def")
 id = &"forager_hut"
@@ -29,3 +31,5 @@ work = ExtResource("6_work")
 storage = Dictionary[ExtResource("1_res"), int]({
 ExtResource("3_berries"): 20
 })
+build_category = ExtResource("cat_food")
+description = "Workers pick berries from the bushes in its work area."

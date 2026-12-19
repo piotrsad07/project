@@ -22,6 +22,8 @@ func _initialize() -> void:
 	# Opening and closing.
 	_check(not panel.visible, "the Jobs tab starts closed")
 	_check(_find_button(build_panel, "Jobs (J)") == null, "the build panel no longer has a Jobs button")
+	_check(panel is ParchmentScroll, "the Jobs panel is a ParchmentScroll")
+	_check(_all_nodes(panel).filter(func(n: Node) -> bool: return n is ScrollContainer).is_empty(), "no ScrollContainer in the Jobs scroll")
 	var banners: HudBanners = main.get_node("UI/HudBanners")
 	_check(banners.press(&"jobs"), "the Jobs banner can be pressed")
 	_check(panel.visible, "the Jobs banner opens it")
@@ -40,6 +42,7 @@ func _initialize() -> void:
 	for worker in system.workers:
 		_check(texts.has(JobsPanel.worker_line(worker)), "the list shows '%s'" % JobsPanel.worker_line(worker))
 	_check(texts.has("No buildings with worker slots yet."), "with no woodcutter it says there are no workplaces")
+	_check(panel.content().get_child_count() > 0 and _all_nodes(panel.content()).any(func(n: Node) -> bool: return n is Label and (n as Label).text.begins_with("Workers")), "the rows live under content()")
 	_check(texts.has("Hauler 2 · Woodcutter 0 · Forester 0 · Forager 0 · Farmer 0"), "it counts workers per profession from the catalog")
 
 	# A woodcutter appears with two free slots.
@@ -130,6 +133,9 @@ func _test_mouse(panel: JobsPanel, cutter: PlacedBuilding, worker: Worker) -> vo
 	name_label.gui_input.emit(click)
 	_check(w_click == [worker, worker], "clicking an assigned name sends worker_clicked")
 
+	# Clicking a name makes Main close the scroll, so open it again.
+	panel.open()
+	panel.finish_animation()
 	# Rebuilding or hiding while hovered sends null (freed rows never send mouse_exited).
 	b_hover.clear()
 	w_hover.clear()
@@ -145,8 +151,20 @@ func _test_mouse(panel: JobsPanel, cutter: PlacedBuilding, worker: Worker) -> vo
 	title.mouse_entered.emit()
 	b_hover.clear()
 	panel.toggle()
+	panel.finish_animation()
 	_check(not panel.visible and b_hover == [null], "hiding the panel while hovered sends null")
 	panel.toggle()
+	panel.finish_animation()
+	_check(panel.visible, "(setup) the panel is open again")
+	# Closing with the seal also sends null.
+	title = _find_label(panel, "%s  2/2" % cutter.display_name)
+	title.mouse_entered.emit()
+	b_hover.clear()
+	panel.seal_button().pressed.emit()
+	panel.finish_animation()
+	_check(not panel.visible and b_hover == [null], "closing with the seal while hovered sends null")
+	panel.toggle()
+	panel.finish_animation()
 	_check(panel.visible, "(setup) the panel is open again")
 
 
@@ -164,10 +182,10 @@ func _press(main: Node, action: String) -> void:
 	main._unhandled_input(event)
 
 
-func _find_button(build_panel: BuildPanel, text: String) -> Button:
-	for child in build_panel.get_node("Margin/Buttons").get_children():
-		if child is Button and (child as Button).text == text:
-			return child
+func _find_button(build_panel: Node, text: String) -> Button:
+	for node in _all_nodes(build_panel):
+		if node is Button and (node as Button).text == text:
+			return node
 	return null
 
 

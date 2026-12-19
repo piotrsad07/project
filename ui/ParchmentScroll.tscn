@@ -1,0 +1,150 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/parchment_scroll.gd" id="1_scroll"]
+[ext_resource type="Script" path="res://ui/scroll_rod.gd" id="2_rod"]
+[ext_resource type="Texture2D" path="res://ui/icons/close_x.svg" id="3_x"]
+
+[node name="ParchmentScroll" type="Control"]
+visible = false
+clip_contents = true
+layout_mode = 3
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -220.0
+offset_top = 104.0
+offset_right = 484.0
+offset_bottom = -16.0
+grow_horizontal = 2
+mouse_filter = 0
+script = ExtResource("1_scroll")
+
+[node name="Sheet" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_right = 1.0
+offset_left = 22.0
+offset_right = -22.0
+mouse_filter = 1
+theme_override_constants/separation = 0
+
+[node name="TopRod" type="Control" parent="Sheet"]
+custom_minimum_size = Vector2(0, 24)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("2_rod")
+
+[node name="Margin" type="MarginContainer" parent="Sheet"]
+layout_mode = 2
+mouse_filter = 1
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_right = 16
+
+[node name="Parchment" type="PanelContainer" parent="Sheet/Margin"]
+layout_mode = 2
+mouse_filter = 1
+theme_type_variation = &"ParchmentPanel"
+
+[node name="Body" type="VBoxContainer" parent="Sheet/Margin/Parchment"]
+layout_mode = 2
+mouse_filter = 1
+
+[node name="Header" type="HBoxContainer" parent="Sheet/Margin/Parchment/Body"]
+layout_mode = 2
+mouse_filter = 1
+
+[node name="Titles" type="VBoxContainer" parent="Sheet/Margin/Parchment/Body/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 1
+
+[node name="TitleLabel" type="Label" parent="Sheet/Margin/Parchment/Body/Header/Titles"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ParchmentTitleLabel"
+
+[node name="SubtitleRow" type="HBoxContainer" parent="Sheet/Margin/Parchment/Body/Header/Titles"]
+layout_mode = 2
+mouse_filter = 1
+theme_override_constants/separation = 10
+
+[node name="SubtitleRule" type="ColorRect" parent="Sheet/Margin/Parchment/Body/Header/Titles/SubtitleRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(60, 2)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+
+[node name="DiamondSlot" type="Control" parent="Sheet/Margin/Parchment/Body/Header/Titles/SubtitleRow"]
+custom_minimum_size = Vector2(12, 12)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+
+[node name="SubtitleDiamond" type="ColorRect" parent="Sheet/Margin/Parchment/Body/Header/Titles/SubtitleRow/DiamondSlot"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 2.0
+offset_top = 2.0
+offset_right = 10.0
+offset_bottom = 10.0
+pivot_offset = Vector2(4, 4)
+rotation = 0.785398
+mouse_filter = 2
+
+[node name="SubtitleLabel" type="Label" parent="Sheet/Margin/Parchment/Body/Header/Titles/SubtitleRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ParchmentSubtitleLabel"
+
+[node name="SealButton" type="Button" parent="Sheet/Margin/Parchment/Body/Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(52, 52)
+layout_mode = 2
+size_flags_vertical = 0
+focus_mode = 0
+tooltip_text = "Close scroll (Esc)"
+theme_type_variation = &"WaxSealButton"
+icon = ExtResource("3_x")
+icon_alignment = 1
+expand_icon = false
+
+[node name="Content" type="VBoxContainer" parent="Sheet/Margin/Parchment/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 1
+
+[node name="RollUpRow" type="HBoxContainer" parent="Sheet/Margin/Parchment/Body"]
+layout_mode = 2
+mouse_filter = 1
+alignment = 1
+
+[node name="RollUpButton" type="Button" parent="Sheet/Margin/Parchment/Body/RollUpRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"WaxButton"
+text = "Roll up the scroll"
+
+[node name="HintRow" type="HBoxContainer" parent="Sheet/Margin/Parchment/Body"]
+layout_mode = 2
+mouse_filter = 1
+
+[node name="WheelHint" type="Label" parent="Sheet/Margin/Parchment/Body/HintRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"ParchmentMutedLabel"
+text = "Mouse wheel moves the whole scroll"
+
+[node name="CloseHint" type="Label" parent="Sheet/Margin/Parchment/Body/HintRow"]
+layout_mode = 2
+theme_type_variation = &"ParchmentMutedLabel"
+text = "Game paused, Esc closes"
+
+[node name="BottomRod" type="Control" parent="Sheet"]
+custom_minimum_size = Vector2(0, 24)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("2_rod")

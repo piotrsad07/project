@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="BuildCategoryCatalog" format=3]
+
+[ext_resource type="Script" path="res://data/build_category_def.gd" id="1_def"]
+[ext_resource type="Resource" path="res://data/build_categories/housing.tres" id="2_housing"]
+[ext_resource type="Resource" path="res://data/build_categories/production.tres" id="3_production"]
+[ext_resource type="Resource" path="res://data/build_categories/food.tres" id="4_food"]
+[ext_resource type="Resource" path="res://data/build_categories/storage.tres" id="5_storage"]
+[ext_resource type="Resource" path="res://data/build_categories/roads.tres" id="6_roads"]
+[ext_resource type="Resource" path="res://data/build_categories/demolish.tres" id="7_demolish"]
+[ext_resource type="Script" path="res://data/build_category_catalog.gd" id="8_catalog"]
+
+[resource]
+script = ExtResource("8_catalog")
+categories = Array[ExtResource("1_def")]([ExtResource("2_housing"), ExtResource("3_production"), ExtResource("4_food"), ExtResource("5_storage"), ExtResource("6_roads"), ExtResource("7_demolish")])

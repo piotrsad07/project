@@ -6,6 +6,8 @@
 [ext_resource type="Resource" path="res://data/professions/woodcutter.tres" id="4_prof"]
 [ext_resource type="Resource" path="res://data/work/chop_trees.tres" id="5_work"]
 
+[ext_resource type="Resource" path="res://data/build_categories/production.tres" id="cat_production"]
+
 [resource]
 script = ExtResource("3_oqk2a")
 id = &"woodcutter"
@@ -27,3 +29,5 @@ work = ExtResource("5_work")
 storage = Dictionary[ExtResource("1_16caj"), int]({
 ExtResource("2_whhrf"): 20
 })
+build_category = ExtResource("cat_production")
+description = "Workers chop trees in its work area and carry the logs home."

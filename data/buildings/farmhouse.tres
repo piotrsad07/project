@@ -7,6 +7,8 @@
 [ext_resource type="Resource" path="res://data/professions/farmer.tres" id="5_prof"]
 [ext_resource type="Resource" path="res://data/work/farm.tres" id="6_work"]
 
+[ext_resource type="Resource" path="res://data/build_categories/food.tres" id="cat_food"]
+
 [resource]
 script = ExtResource("4_def")
 id = &"farmhouse"
@@ -28,3 +30,5 @@ work = ExtResource("6_work")
 storage = Dictionary[ExtResource("1_res"), int]({
 ExtResource("3_wheat"): 20
 })
+build_category = ExtResource("cat_food")
+description = "Farmers plow, sow and harvest wheat on the fields you mark."

@@ -13,3 +13,4 @@ color = Color(0.55, 0.42, 0.28, 1)
 cost = Dictionary[ExtResource("1_res"), int]({
 ExtResource("2_wood"): 1
 })
+description = "Settlers walk 12% faster on roads."

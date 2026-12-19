@@ -11,6 +11,8 @@ extends Resource
 @export_range(0.1, 10.0) var speed_multiplier: float = 1.12
 ## Colour of the flat road tile.
 @export var color: Color = Color(0.55, 0.42, 0.28)
+## Short text for the build menu details.
+@export_multiline var description: String = ""
 
 @export_group("Cost")
 ## What one road tile costs to build, e.g. wood -> 1.

@@ -97,6 +97,11 @@ func _test_in_main() -> void:
 	_press_action(main, "toggle_stores")
 	await process_frame
 	_check(stores.visible, "(main) the I key shows the Resources panel")
+	_press_action(main, "toggle_jobs")
+	await process_frame
+	_check(jobs_panel.visible and not stores.visible and banners.is_open(&"jobs") and not banners.is_open(&"stores"), "(main) J while Resources is open switches scrolls and the lowered banner moves")
+	_press_action(main, "toggle_jobs")
+	await process_frame
 
 	_pressed.clear()
 	for id in DISABLED:

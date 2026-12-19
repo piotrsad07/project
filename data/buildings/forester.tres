@@ -6,6 +6,8 @@
 [ext_resource type="Resource" path="res://data/professions/forester.tres" id="4_prof"]
 [ext_resource type="Resource" path="res://data/work/plant_trees.tres" id="5_work"]
 
+[ext_resource type="Resource" path="res://data/build_categories/production.tres" id="cat_production"]
+
 [resource]
 script = ExtResource("3_def")
 id = &"forester"
@@ -23,3 +25,5 @@ required_profession = ExtResource("4_prof")
 work_radius = 8
 max_work_distance = 20
 work = ExtResource("5_work")
+build_category = ExtResource("cat_production")
+description = "Workers plant saplings in its work area. The saplings grow into trees."

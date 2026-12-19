@@ -1,36 +1,41 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://ui/build_panel.gd" id="1_panel"]
-[ext_resource type="Resource" path="res://data/buildings/house.tres" id="2_house"]
-[ext_resource type="Resource" path="res://data/buildings/workshop.tres" id="3_workshop"]
-[ext_resource type="Resource" path="res://data/buildings/storehouse.tres" id="4_storehouse"]
-[ext_resource type="Resource" path="res://data/buildings/woodcutter.tres" id="5_woodcutter"]
-[ext_resource type="Resource" path="res://data/roads/dirt_road.tres" id="6_road"]
-[ext_resource type="Resource" path="res://data/buildings/forester.tres" id="7_forester"]
-
-[ext_resource type="Resource" path="res://data/buildings/forager_hut.tres" id="8_hut"]
-[ext_resource type="Resource" path="res://data/buildings/farmhouse.tres" id="9_farmhouse"]
 
 [node name="BuildPanel" type="PanelContainer"]
-offset_left = 22.0
-offset_top = 224.0
-offset_right = 182.0
-offset_bottom = 272.0
+offset_left = 18.0
+offset_top = 222.0
+offset_right = 498.0
+offset_bottom = 300.0
 script = ExtResource("1_panel")
-building_types = Array[Resource]([ExtResource("2_house"), ExtResource("3_workshop"), ExtResource("4_storehouse"), ExtResource("5_woodcutter"), ExtResource("7_forester"), ExtResource("8_hut"), ExtResource("9_farmhouse")])
-road_types = Array[Resource]([ExtResource("6_road")])
 
 [node name="Margin" type="MarginContainer" parent="."]
 layout_mode = 2
-theme_override_constants/margin_left = 8
-theme_override_constants/margin_top = 8
-theme_override_constants/margin_right = 8
-theme_override_constants/margin_bottom = 8
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 10
 
-[node name="Buttons" type="VBoxContainer" parent="Margin"]
+[node name="Content" type="VBoxContainer" parent="Margin"]
 layout_mode = 2
+theme_override_constants/separation = 8
 
-[node name="Title" type="Label" parent="Margin/Buttons"]
+[node name="Title" type="Label" parent="Margin/Content"]
 layout_mode = 2
+theme_type_variation = &"TitleLabel"
 text = "Build"
-horizontal_alignment = 1
+
+[node name="Tabs" type="HBoxContainer" parent="Margin/Content"]
+layout_mode = 2
+
+[node name="Cards" type="GridContainer" parent="Margin/Content"]
+layout_mode = 2
+columns = 2
+
+[node name="Details" type="VBoxContainer" parent="Margin/Content"]
+visible = false
+layout_mode = 2
+
+[node name="Context" type="VBoxContainer" parent="Margin/Content"]
+visible = false
+layout_mode = 2

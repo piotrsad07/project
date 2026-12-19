@@ -34,6 +34,7 @@
 [ext_resource type="Resource" path="res://data/crop_catalog.tres" id="44_cropcat"]
 [ext_resource type="PackedScene" path="res://ui/PauseMenu.tscn" id="43_pausemenu"]
 [ext_resource type="Resource" path="res://data/hud_banner_catalog.tres" id="50_bannercat"]
+[ext_resource type="Resource" path="res://data/build_category_catalog.tres" id="55_buildcats"]
 [ext_resource type="Script" path="res://ui/hud_pole.gd" id="51_pole"]
 [ext_resource type="PackedScene" path="res://ui/HudBanners.tscn" id="52_banners"]
 [ext_resource type="PackedScene" path="res://ui/HudTags.tscn" id="53_tags"]
@@ -54,6 +55,7 @@ road_catalog = ExtResource("41_roadcat")
 unit_catalog = ExtResource("42_unitcat")
 crop_catalog = ExtResource("44_cropcat")
 hud_banner_catalog = ExtResource("50_bannercat")
+build_category_catalog = ExtResource("55_buildcats")
 
 [node name="MapView" parent="." unique_id=1214027700 instance=ExtResource("3_map")]
 
@@ -107,8 +109,6 @@ script = ExtResource("51_pole")
 
 [node name="BuildPanel" parent="UI" unique_id=1282585906 instance=ExtResource("6_panel")]
 
-[node name="ResourcesPanel" parent="UI" unique_id=1407844225 instance=ExtResource("7_bar")]
-
 [node name="PinnedResources" parent="UI" instance=ExtResource("54_pinned")]
 
 [node name="MessageLabel" parent="UI" unique_id=1894130910 instance=ExtResource("8_msg")]
@@ -116,5 +116,7 @@ script = ExtResource("51_pole")
 [node name="ClockPanel" parent="UI" instance=ExtResource("31_clockpanel")]
 
 [node name="JobsPanel" parent="UI" instance=ExtResource("22_jobs")]
+
+[node name="ResourcesPanel" parent="UI" unique_id=1407844225 instance=ExtResource("7_bar")]
 
 [node name="PauseMenu" parent="UI" instance=ExtResource("43_pausemenu")]

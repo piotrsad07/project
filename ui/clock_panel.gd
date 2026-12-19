@@ -89,3 +89,15 @@ func _refresh_buttons() -> void:
 	_pause_button.set_pressed_no_signal(_state.clock.paused)
 	for step in _speed_buttons:
 		_speed_buttons[step].set_pressed_no_signal(step == _state.clock.speed)
+
+
+## While a parchment scroll is open the game is held paused for the player: the pause and speed
+## buttons are switched off so nothing can upset the pause and speed the scroll gives back.
+func set_locked(locked: bool) -> void:
+	_pause_button.disabled = locked
+	for step in _speed_buttons:
+		_speed_buttons[step].disabled = locked
+
+
+func is_locked() -> bool:
+	return _pause_button.disabled

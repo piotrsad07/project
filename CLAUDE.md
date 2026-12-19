@@ -24,7 +24,7 @@ The details live in the Obsidian vault, one note per feature (see "Code map" bel
 - Work: Woodcutting, Forester, Work areas, Foraging, Farming.
 - Time: Game clock (the simulation runs on game time in slices of at most `max_step_seconds`; camera, input and view smoothing stay on real time).
 - Saving: Saving and loading (`SaveLoadService.SAVE_VERSION` 3), Esc menu and save slots.
-- UI: Main and camera, Build panel, Resource bar, Jobs tab, Clock panel, Building selection.
+- UI: Thornvale theme (no scripts in the theme; named styles via `theme_type_variation`; `UiPalette` for drawn colours), Banner menu, Rope tags, Clock panel, Resources panel and pins, Parchment scroll (Jobs and Resources are scrolls; an open scroll pauses through `ClockHold` and dims the world), Build panel (tabs and cards from `BuildCategoryCatalog` + `BuildingDef.build_category`/`description`), Jobs tab, Main and camera, Building selection.
 - Code: Commands, Debug tools, Definitions and catalogs (new content = a .tres file plus a catalog entry).
 - Must-know wiring: create `PathfindingService` before `WorkerSystem`; `Main._process` = `clock.advance(delta)` then `simulate(step)` per slice.
 
@@ -34,12 +34,14 @@ The details live in the Obsidian vault, one note per feature (see "Code map" bel
 - Save and load: K (`quick_save`) saves, L (`quick_load`) loads the slot `quicksave` (the scene reloads); the message label says "Saved" or "Loaded".
 - Esc menu: Esc (`pause_menu`) opens it only when no tool is active and no building is selected (those keep Esc to cancel, as before); Esc closes it, or goes back from the file list. Buttons: Resume, Save game, Load game, Quit to desktop. The game stands still while it is open.
 - Debug: B (`debug_add_resources`) puts 100 of each resource into the warehouses, as much as fits (it was F9, which clashes with a Godot editor shortcut).
-- Demolish: press Demolish in the build panel, click a building (it shows a red highlight), right-click or Esc (`demolish_cancel`) leaves the mode. Left click is `demolish_confirm`.
+- Demolish: pick the Demolish card in the build panel (Demolish tab), click a building (it shows a red highlight), right-click or Esc (`demolish_cancel`) leaves the mode. Left click is `demolish_confirm`.
 - Roads: pick a road in the build panel, click or hold and drag the left mouse button to lay tiles, right-click or Esc cancels.
 - Game clock: Space (`game_pause`) pauses and resumes; `=` or numpad + (`game_speed_up`) and `-` or numpad - (`game_speed_down`) go one speed step up or down (1x to 5x). The ClockPanel buttons do the same.
 - Debug: O (`debug_wear`) toggles the footstep counts shown above worn tiles.
 - Debug: E (`debug_entrances`) shows or hides the gold entrance markers.
-- Jobs: J (`toggle_jobs`) or the Jobs button opens and closes the Jobs tab. Hover a workplace or worker name to highlight it in the world (gold box or ring); left-click the name to glide the camera there.
+- Jobs: J (`toggle_jobs`) or the Jobs banner opens and closes the Jobs scroll. Hover a workplace or worker name to highlight it in the world (gold box or ring); left-click the name to roll the scroll up and glide the camera there.
+- Parchment scrolls (Jobs J, Resources I): the mouse wheel (`scroll_sheet_up`/`scroll_sheet_down`) moves the whole scroll; the wax seal, "Roll up the scroll" or Esc (`scroll_close`) closes it. While one is open the game is paused, the world dimmed, Space/speed keys and the sundial buttons do nothing, and only the banner keys work; closing gives back the player's own pause and speed.
+- Build menu: tabs Housing, Production, Food, Storage, Roads, Demolish; click a card to see its size, workers and description and (if you can afford it) start placing, laying roads or demolishing.
 - Selecting: left-click a finished building (no tool active) to select it; a woodcutter shows its work radius. Right-click or Esc (`select_cancel`) deselects.
 - Work area: with a woodcutter or forester selected, press the "Set work area (G)" button or G (`set_work_area`), then hold the left mouse button (`work_area_confirm`) and drag a rectangle; let go to apply. Right-click or Esc (`work_area_cancel`) leaves the tool. (A is the camera pan, so G is used.)
 - Fields: with a farmhouse selected, press "Add field (F)" or F (`add_field`), or "Remove field (Shift+F)" or Shift+F (`remove_field`), then hold the left mouse button (`field_confirm`) and drag a rectangle; let go to apply. Right-click or Esc (`field_cancel`) leaves the tool.
@@ -54,6 +56,7 @@ The details live in the Obsidian vault, one note per feature (see "Code map" bel
 - `test_debug_resources_input` (window test) pauses the game clock before counting `stockpile.changed`, because hauling workers also fire it (that was why it failed before; the game code was fine).
 - `test_checkpoint` also checks that a worker reached EATING and the lowest hunger stays above 0. `test_idle_workers`: no free worker stays IDLE over 20 s while an open job it could take exists (real walking, 120 s).
 - `test_year` (about 2 to 3 minutes): one whole game year with a 2.5 s game hour (hunger loss scaled to match, because tasks still take real seconds); seasons in order, plowed before planted, planted in spring/summer only, harvested before winter, no bush regrowth in winter, nobody starves while food is stored.
+- UI tests of step 2: `test_clock_hold` (logic: pause/speed restore), `test_parchment_scroll`, `test_scrolls_in_main` (pause, dim, Esc, one scroll at a time), `test_build_panel`. `test_camera_focus` and `test_resources_panel` print their own PASS line instead of "ALL TESTS PASSED"; judge every test by its exit code.
 - Headless runs don't print GDScript warnings. Those only show in the editor, so ask me to check the warning list there.
 
 ## Claude skills

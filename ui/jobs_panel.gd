@@ -1,5 +1,5 @@
 class_name JobsPanel
-extends PanelContainer
+extends ParchmentScroll
 ## The Jobs tab: every worker with its profession and what it is doing, and every building
 ## with worker slots, where workers can be assigned (nearest free one, or picked by name)
 ## and unassigned. Open and close it with the Jobs button or the J key.
@@ -28,7 +28,11 @@ var _professions: ProfessionCatalog
 ## The label showing each worker's line, so it can be updated without a rebuild.
 var _worker_labels: Dictionary[Worker, Label] = {}
 
-@onready var _rows: VBoxContainer = $Margin/Scroll/Rows
+
+func _ready() -> void:
+	super()
+	opened.connect(refresh)
+	closed.connect(_clear_hover)
 
 
 ## Connects the panel to the game. Call once, after the WorkerSystem exists.
@@ -46,27 +50,19 @@ func setup(state: GameState, system: WorkerSystem, professions: ProfessionCatalo
 	refresh()
 
 
-## Shows or hides the panel.
-func toggle() -> void:
-	visible = not visible
-	if visible:
-		refresh()
-	else:
-		_clear_hover()
-
 
 ## Builds all rows again from the game state.
 func refresh() -> void:
 	if _state == null:
 		return
 	_clear_hover()
-	for child in _rows.get_children():
-		_rows.remove_child(child)
+	for child in content().get_children():
+		content().remove_child(child)
 		child.queue_free()
 	_worker_labels.clear()
 	_add_heading("Workers (%d)" % _system.workers.size())
 	if _professions != null:
-		_add_label(profession_counts(_system.workers, _professions))
+		_add_label(profession_counts(_system.workers, _professions), &"ParchmentMutedLabel")
 	for worker in _system.workers:
 		var label := _add_label("")
 		_make_worker_hoverable(label, worker)
@@ -79,7 +75,7 @@ func refresh() -> void:
 			_add_building_rows(building)
 			any = true
 	if not any:
-		_add_label("No buildings with worker slots yet.")
+		_add_label("No buildings with worker slots yet.", &"ParchmentMutedLabel")
 
 
 ## How many workers have each profession in the catalog, e.g. "Hauler 1 · Woodcutter 1".
@@ -109,6 +105,7 @@ func _add_building_rows(building: PlacedBuilding) -> void:
 	for worker in assigned:
 		var row := _add_row()
 		var name_label := Label.new()
+		name_label.theme_type_variation = &"ParchmentLabel"
 		name_label.text = "  " + worker.display_name
 		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(name_label)
@@ -163,6 +160,7 @@ func _clear_hover() -> void:
 ## A drop-down of free workers by name; choosing one assigns it.
 func _make_picker(building: PlacedBuilding) -> OptionButton:
 	var picker := OptionButton.new()
+	picker.theme_type_variation = &"ParchmentOptionButton"
 	picker.focus_mode = Control.FOCUS_NONE
 	picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	picker.add_item(PICK_PROMPT)
@@ -217,25 +215,26 @@ func _update_worker_label(worker: Worker) -> void:
 
 
 func _add_heading(text: String) -> void:
-	var label := _add_label(text)
-	label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.4))
+	_add_label(text, &"ParchmentHeadingLabel")
 
 
-func _add_label(text: String) -> Label:
+func _add_label(text: String, variation: StringName = &"ParchmentLabel") -> Label:
 	var label := Label.new()
+	label.theme_type_variation = variation
 	label.text = text
-	_rows.add_child(label)
+	content().add_child(label)
 	return label
 
 
 func _add_row() -> HBoxContainer:
 	var row := HBoxContainer.new()
-	_rows.add_child(row)
+	content().add_child(row)
 	return row
 
 
 func _make_button(parent: Control, text: String) -> Button:
 	var button := Button.new()
+	button.theme_type_variation = &"ParchmentButton"
 	button.text = text
 	button.focus_mode = Control.FOCUS_NONE
 	parent.add_child(button)

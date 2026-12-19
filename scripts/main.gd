@@ -30,6 +30,8 @@ extends Node3D
 @export var crop_catalog: CropCatalog
 ## The banners hanging from the top pole (Build, Jobs, Stores, ...), in order.
 @export var hud_banner_catalog: HudBannerCatalog
+## The Build menu tabs (Housing, Production, ...), in order.
+@export var build_category_catalog: BuildCategoryCatalog
 
 ## A loaded game waiting for the next Main (set just before the scene reloads, used once).
 static var pending_session: GameSession
@@ -42,8 +44,6 @@ const STARTING_WORKER_SPACING := 2
 const HUD_BANNERS_POSITION := Vector2(22.0, 12.0)
 ## Top-left corner of the first rope tag, to the right of the banners.
 const HUD_TAGS_POSITION := Vector2(700.0, 12.0)
-## Top-left corner of the Resources panel (opened by the Resources banner), under the rope tags.
-const RESOURCES_PANEL_POSITION := Vector2(700.0, 92.0)
 
 var game_state: GameState
 var pathfinding: PathfindingService
@@ -64,6 +64,13 @@ var hover_highlight: HoverHighlight
 var settlement_summary: SettlementSummary
 ## Which resources are pinned to the bottom-right stack (remembered in user://ui_settings.cfg).
 var resource_pins: ResourcePins
+## Pauses the game while a parchment scroll is open and gives the player's pause and speed back.
+var clock_hold := ClockHold.new()
+## Dims the world (and blocks clicks on it) while a scroll is open; the HUD stays on top.
+var world_dim: ColorRect
+
+## The parchment scroll that is open now (Jobs or Resources), or null. Only one at a time.
+var _open_scroll: ParchmentScroll = null
 
 @onready var _map_view: MapView = $MapView
 @onready var _camera_rig: CameraController = $CameraRig
@@ -116,8 +123,10 @@ func _ready() -> void:
 	_build_panel.demolish_selected.connect(_on_demolish_selected)
 	_build_panel.building_selected.connect(_on_building_selected)
 	_build_panel.road_selected.connect(_on_road_selected)
+	_build_panel.setup(game_state.stockpile, building_catalog, road_catalog, build_category_catalog)
 	_jobs_panel.setup(game_state, worker_system, profession_catalog)
 	_setup_hud()
+	_setup_scrolls()
 	_add_hover_highlight()
 	_placer.placement_problem.connect(_message_label.show_message)
 	_road_placer.placement_problem.connect(_message_label.show_message)
@@ -224,7 +233,8 @@ func is_menu_open() -> bool:
 ## Esc opens the menu only when nothing else wants the key: a tool (placing, roads, demolish,
 ## work area, debug path) or a selected building is cancelled by Esc first, as always.
 func _esc_is_free() -> bool:
-	return not _is_mouse_tool_active() and building_selector.selected() == null
+	return not _is_mouse_tool_active() and building_selector.selected() == null \
+		and _open_scroll == null
 
 
 func open_menu() -> void:
@@ -299,6 +309,9 @@ func _input(event: InputEvent) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if _pause_menu.is_open():
 		return
+	if _open_scroll != null:
+		_scroll_input(event)
+		return
 	if event.is_action_pressed("pause_menu"):
 		if _esc_was_free:
 			open_menu()
@@ -352,10 +365,8 @@ func _setup_hud() -> void:
 	_build_panel.visible = false
 	resource_pins = ResourcePins.new(resource_catalog)
 	resource_pins.load_or_default()
-	_resources_panel.position = RESOURCES_PANEL_POSITION
 	_resources_panel.setup(game_state.stockpile, resource_catalog, resource_pins)
 	_pinned_resources.setup(game_state.stockpile, resource_pins)
-	_resources_panel.visible = false
 	_follow_panel(&"build", _build_panel)
 	_follow_panel(&"jobs", _jobs_panel)
 	_follow_panel(&"stores", _resources_panel)
@@ -371,11 +382,91 @@ func _follow_panel(banner_id: StringName, panel: Control) -> void:
 func _on_banner_pressed(banner_id: StringName) -> void:
 	match banner_id:
 		&"build":
+			if _open_scroll != null:
+				_open_scroll.close()
 			_build_panel.visible = not _build_panel.visible
 		&"jobs":
 			_jobs_panel.toggle()
 		&"stores":
-			_resources_panel.visible = not _resources_panel.visible
+			_resources_panel.toggle()
+
+
+## The parchment scrolls (Jobs, Resources): opening one pauses the game, dims the world and
+## locks the sundial; closing it gives back the player's own pause and speed.
+func _setup_scrolls() -> void:
+	world_dim = ColorRect.new()
+	world_dim.name = "WorldDim"
+	world_dim.color = UiPalette.WORLD_DIM
+	world_dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	world_dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	world_dim.visible = false
+	world_dim.gui_input.connect(_on_world_dim_input)
+	$UI.add_child(world_dim)
+	$UI.move_child(world_dim, 0)
+	for scroll: ParchmentScroll in [_jobs_panel, _resources_panel]:
+		scroll.opened.connect(_on_scroll_opened.bind(scroll))
+		scroll.closed.connect(_on_scroll_closed.bind(scroll))
+
+
+func is_scroll_open() -> bool:
+	return _open_scroll != null
+
+
+## The scroll that is open now, or null.
+func open_scroll() -> ParchmentScroll:
+	return _open_scroll
+
+
+func _on_scroll_opened(scroll: ParchmentScroll) -> void:
+	var previous := _open_scroll
+	_open_scroll = scroll
+	if previous != null and previous != scroll:
+		previous.close()
+	_stop_tools()
+	_build_panel.visible = false
+	clock_hold.hold(game_state)
+	world_dim.visible = true
+	_camera_rig.set_process(false)
+	_clock_panel.set_locked(true)
+
+
+func _on_scroll_closed(scroll: ParchmentScroll) -> void:
+	if scroll != _open_scroll:
+		return
+	_open_scroll = null
+	world_dim.visible = false
+	_clock_panel.set_locked(false)
+	_camera_rig.set_process(true)
+	clock_hold.release(game_state)
+
+
+## While a scroll is open only Esc (closes it) and the banner keys (J, I, ...) do anything.
+func _scroll_input(event: InputEvent) -> void:
+	if event.is_action_pressed("scroll_close") or event.is_action_pressed("pause_menu"):
+		_open_scroll.close()
+		get_viewport().set_input_as_handled()
+	elif _press_banner_key(event):
+		get_viewport().set_input_as_handled()
+
+
+## The mouse wheel over the dimmed world still moves the open scroll.
+func _on_world_dim_input(event: InputEvent) -> void:
+	if _open_scroll == null:
+		return
+	if event.is_action_pressed("scroll_sheet_down"):
+		_open_scroll.scroll_by(ParchmentScroll.WHEEL_STEP)
+	elif event.is_action_pressed("scroll_sheet_up"):
+		_open_scroll.scroll_by(-ParchmentScroll.WHEEL_STEP)
+
+
+## Ends every mouse tool and the selection (used when a scroll opens).
+func _stop_tools() -> void:
+	_placer.cancel()
+	_road_placer.cancel()
+	_demolish_tool.cancel()
+	work_area_tool.cancel()
+	field_tool.cancel()
+	building_selector.deselect()
 
 
 ## A banner's key (J, H, I, ...) works like clicking the banner. True if the key belonged
@@ -520,8 +611,19 @@ func _add_hover_highlight() -> void:
 	hover_highlight.setup(game_state, _map_view)
 	_jobs_panel.building_hovered.connect(hover_highlight.show_building)
 	_jobs_panel.worker_hovered.connect(hover_highlight.show_worker)
-	_jobs_panel.building_clicked.connect(focus_camera_on_building)
-	_jobs_panel.worker_clicked.connect(focus_camera_on_worker)
+	_jobs_panel.building_clicked.connect(_on_jobs_building_clicked)
+	_jobs_panel.worker_clicked.connect(_on_jobs_worker_clicked)
+
+
+## Clicking a name in the Jobs scroll rolls the scroll up (the game carries on) and glides there.
+func _on_jobs_building_clicked(building: PlacedBuilding) -> void:
+	_jobs_panel.close()
+	focus_camera_on_building(building)
+
+
+func _on_jobs_worker_clicked(worker: Worker) -> void:
+	_jobs_panel.close()
+	focus_camera_on_worker(worker)
 
 
 ## Glides the camera to the middle of a building.

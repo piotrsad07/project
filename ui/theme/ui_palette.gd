@@ -49,3 +49,45 @@ const RIBBON_PAUSED := Color("#8e2318")
 ## Small dark buttons (pause, 1x..5x).
 const BUTTON_BG := Color("#2a2219")
 const BUTTON_BORDER := Color(217.0 / 255.0, 180.0 / 255.0, 106.0 / 255.0, 0.5)
+
+## World dimmer while a parchment scroll is open.
+const WORLD_DIM := Color(0.0, 0.0, 0.0, 0.4)
+
+## Parchment scroll: the wooden rods (top -> bottom of the gradient; the caps use KNOB_*),
+## the parchment shading, ink, rules and the red wax.
+const ROD_TOP := Color("#5a3a1c")
+const ROD_MID := Color("#2e1c0e")
+const ROD_BOTTOM := Color("#1a0f06")
+const ROD_SHADOW := Color(0.0, 0.0, 0.0, 0.35)
+const PARCHMENT_LIGHT := Color("#f8ecca")
+const PARCHMENT_SHADE := Color("#ecd7a5")
+const PARCHMENT_EDGE := Color("#d8b97e")
+const PARCHMENT_GRAIN := Color(120.0 / 255.0, 80.0 / 255.0, 30.0 / 255.0, 0.035)
+const PARCHMENT_SIDE_SHADOW := Color(120.0 / 255.0, 80.0 / 255.0, 30.0 / 255.0, 0.45)
+const INK := Color("#3a2412")
+const INK_MUTED := Color("#6b4f30")
+const INK_SOFT := Color("#8a6a43")
+const PARCHMENT_RULE := Color("#a8833f")
+const PARCHMENT_DASH := Color("#c4a46e")
+const WAX_LIGHT := Color("#c4472f")
+const WAX := Color("#8e2318")
+const WAX_DARK := Color("#5e140c")
+const WAX_TEXT := Color("#f6e1c0")
+## Worker name chips on parchment.
+const CHIP := Color("#6b4a24")
+const CHIP_TEXT := Color("#f6e8c6")
+
+## Build menu tabs and cards.
+const TAB_TEXT := Color("#b8ad95")
+const TAB_UNDERLINE := Color("#d9b46a")
+const CARD_BG := Color(1.0, 1.0, 1.0, 0.04)
+const CARD_BORDER := Color(217.0 / 255.0, 180.0 / 255.0, 106.0 / 255.0, 0.3)
+const CARD_SELECTED_BG := Color(217.0 / 255.0, 180.0 / 255.0, 106.0 / 255.0, 0.16)
+const CARD_SELECTED_BORDER := Color("#f2d68c")
+const CARD_BAD_BG := Color(80.0 / 255.0, 30.0 / 255.0, 20.0 / 255.0, 0.35)
+const CARD_BAD_TEXT := Color("#f08a6a")
+const CARD_COST := Color("#b8ad95")
+const CARD_OK_NOTE := Color("#9fd479")
+## The small house picture on a card (the roof comes from BuildingDef.color).
+const HOUSE_WALL := Color("#d8b07a")
+const HOUSE_OUTLINE := Color("#4a2c14")

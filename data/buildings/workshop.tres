@@ -5,6 +5,8 @@
 [ext_resource type="Resource" path="res://data/resources/stone.tres" id="3_6ksi7"]
 [ext_resource type="Script" path="res://data/building_def.gd" id="4_opvls"]
 
+[ext_resource type="Resource" path="res://data/build_categories/production.tres" id="cat_production"]
+
 [resource]
 script = ExtResource("4_opvls")
 id = &"workshop"
@@ -18,3 +20,5 @@ ExtResource("2_umcs1"): 50,
 ExtResource("3_6ksi7"): 20
 })
 build_time_seconds = 25.0
+build_category = ExtResource("cat_production")
+description = "A big building for later. It does no work yet."
