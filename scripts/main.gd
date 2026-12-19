@@ -234,6 +234,7 @@ func _process(delta: float) -> void:
 	var game_delta := game_state.clock.advance(delta)
 	for step in game_state.clock.sim_steps(game_delta):
 		simulate(step)
+	worker_system.set_render_blend(game_state.clock.slice_fraction())
 
 
 ## One slice of game time for everything that moves or counts down (tests can call it too).

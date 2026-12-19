@@ -32,6 +32,9 @@ var _service: PathfindingService
 var _production_timers: Dictionary[PlacedBuilding, float] = {}
 var _plan_timer: float = 0.0
 var _claim_timer: float = 0.0
+## Which tiles were solid the last time we looked, so only a walkable tile turning solid
+## makes workers re-plan (a bush emptying or regrowing stays solid and changes no route).
+var _was_solid: Dictionary[Vector2i, bool] = {}
 
 
 func _init(state: GameState, service: PathfindingService) -> void:
@@ -45,6 +48,7 @@ func _init(state: GameState, service: PathfindingService) -> void:
 	state.tile_changed.connect(_on_tile_changed)
 	state.work_area_changed.connect(_on_work_area_changed)
 	state.unit_tile_check = _has_worker_at
+	_remember_solid_tiles()
 	workplaces = WorkplaceSystem.new(state, service)
 	for building in state.buildings:
 		_spawn_workers_for(building)
@@ -82,6 +86,13 @@ func move_workers(delta: float) -> void:
 		worker.rescue_wait = maxf(worker.rescue_wait - delta, 0.0)
 		if worker.rescue_wait <= 0.0 and worker.check_stuck(_service):
 			worker.rescue_wait = RESCUE_COOLDOWN
+
+
+## Tells every worker how far a drawn frame is between two simulation slices (see
+## RouteWalker.shown_position).
+func set_render_blend(blend: float) -> void:
+	for worker in workers:
+		worker.walker.blend = blend
 
 
 ## Posts haul jobs: a full load for every `job_size` of goods a producing building has waiting,
@@ -337,8 +348,20 @@ func _on_road_placed(_cell: Vector2i, _road: RoadDef) -> void:
 ## A map tile changed. If it became solid (a sapling grew into a tree), routes over it re-plan.
 ## PathfindingService was created first, so it already knows the tile is solid.
 func _on_tile_changed(cell: Vector2i) -> void:
-	if not _service.is_walkable(cell):
+	var solid := not _service.is_walkable(cell)
+	var was_solid: bool = _was_solid.get(cell, false)
+	var newly_solid := solid and not was_solid
+	_was_solid[cell] = solid
+	if newly_solid:
 		_revalidate_all()
+
+
+## Notes which map tiles are solid now (see `_was_solid`).
+func _remember_solid_tiles() -> void:
+	for y in _state.map.height:
+		for x in _state.map.width:
+			if not _service.is_walkable(Vector2i(x, y)):
+				_was_solid[Vector2i(x, y)] = true
 
 
 ## True if any worker stands on this tile (buildings can't be placed there).

@@ -32,6 +32,7 @@ func _initialize() -> void:
 	_test_waits_when_hut_is_full()
 	_test_regrowth_by_game_time()
 	_test_regrowth_pause_and_speed()
+	_test_walkers_not_replanned()
 	_test_work_area_change()
 	_test_hauled_to_storehouse()
 	_test_full_loop_by_walking()
@@ -307,6 +308,27 @@ func _test_regrowth_pause_and_speed() -> void:
 	_advance_clock(world, 1.0)   # 5 more
 	_check(_tile(world, cell) == MapData.Tile.BERRY_BUSH, "at 5x the last seconds pass 5 times as fast")
 
+
+
+## A bush emptying or regrowing stays solid, so a walking worker keeps its route and walk
+## (re-planning first sends it back to its tile centre, which looked like shaking). A walkable
+## tile that turns solid (a tree) still makes it re-plan.
+func _test_walkers_not_replanned() -> void:
+	var world := _make_world()
+	var bush := Vector2i(20, 10)
+	world.state.set_tile(bush, MapData.Tile.BERRY_BUSH)
+	var worker := world.system.spawn_worker_at(_unit, Vector2i(14, 10))
+	world.state.execute(AssignWorkerCommand.new(worker, world.hut))
+	world.system.tick(0.1)
+	world.system.move_workers(0.1)
+	_check(worker.state == Worker.State.TO_WORKPLACE and not worker.route.is_empty(), "(setup) the worker is walking to work")
+	var replans: Array[int] = [0]
+	worker.route_changed.connect(func() -> void: replans[0] += 1)
+	world.state.set_tile(bush, MapData.Tile.BERRY_BUSH_EMPTY)
+	world.state.set_tile(bush, MapData.Tile.BERRY_BUSH)
+	_check(replans[0] == 0, "a bush emptying or regrowing does not re-plan a walking worker")
+	world.state.set_tile(worker.route[-1] if worker.route.size() > 1 else Vector2i(8, 6), MapData.Tile.TREE)
+	_check(replans[0] > 0, "a tree appearing on its way still does")
 
 func _test_work_area_change() -> void:
 	var world := _make_world()

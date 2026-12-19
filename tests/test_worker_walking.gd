@@ -17,6 +17,7 @@ func _initialize() -> void:
 	_test_haul_by_walking()
 	_test_woodcutter_by_walking()
 	_test_speed_and_rescue()
+	_test_drawn_position_is_smooth()
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
 	quit(1 if _failures > 0 else 0)
 
@@ -83,6 +84,45 @@ func _test_speed_and_rescue() -> void:
 	system.move_workers(0.0)
 	_check(service.is_walkable(worker.tile) and worker.tile != stuck, "a worker on a solid tile is rescued to a walkable one")
 	_check(worker.walker.position.is_equal_approx(Worker.tile_centre(worker.tile)), "and stands in its middle")
+
+
+## At 1x and 60 fps a frame (about 0.017 s) is shorter than a simulation slice (0.05 s). The
+## rules only move in whole slices, so the DRAWN position is blended between the last two
+## slices: it then changes a little every frame, never in jumps every third frame.
+func _test_drawn_position_is_smooth() -> void:
+	var state := GameState.new(MapData.new(30, 14))
+	var service := PathfindingService.new(state, _terrain)
+	var system := WorkerSystem.new(state, service)
+	var worker := system.spawn_worker_at(_unit, Vector2i(2, 5))
+	worker.route = [Vector2i(2, 5), Vector2i(20, 5)]
+	worker.route_changed.emit()
+	var clock := state.clock
+	var frame := 1.0 / 60.0
+	var last := worker.walker.shown_position()
+	var biggest_jump := 0.0
+	var smallest_move := INF
+	var jumps_in_rules := 0
+	var last_rules := worker.walker.position
+	for i in 120:
+		for step in clock.sim_steps(clock.advance(frame)):
+			system.tick(step)
+			system.move_workers(step)
+		system.set_render_blend(clock.slice_fraction())
+		var shown := worker.walker.shown_position()
+		biggest_jump = maxf(biggest_jump, shown.distance_to(last))
+		if i > 5:
+			smallest_move = minf(smallest_move, shown.distance_to(last))
+		if worker.walker.position != last_rules:
+			jumps_in_rules += 1
+			last_rules = worker.walker.position
+		last = shown
+	var per_frame := _unit.move_speed * frame
+	_check(jumps_in_rules < 60, "(setup) the rules only move in slices: %d of 120 frames" % jumps_in_rules)
+	_check(smallest_move > per_frame * 0.5, "the drawn worker moves on every frame (smallest step %.4f tiles, a frame's worth is %.4f)" % [smallest_move, per_frame])
+	_check(biggest_jump < per_frame * 2.0, "and never jumps (biggest step %.4f tiles)" % biggest_jump)
+	worker.walker.stop()
+	_check(worker.walker.shown_position() == worker.walker.position, "standing still it is drawn exactly where it is")
+	_check(clock.slice_fraction() >= 0.0 and clock.slice_fraction() <= 1.0, "the slice fraction stays between 0 and 1")
 
 
 func _check(condition: bool, label: String) -> void:

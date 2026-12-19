@@ -24,6 +24,11 @@ var speed_factor: Callable = Callable()
 var corner_check: Callable = Callable()
 ## Where the walker is now.
 var position: Vector2 = Vector2.ZERO
+## Where it was before the last advance() (for drawing between two simulation slices).
+var previous_position: Vector2 = Vector2.ZERO
+## How far a drawn frame is into the time since that last advance, 0 to 1 (1 = show `position`).
+## Set by the game each frame from GameClock.slice_fraction(); the rules never read it.
+var blend: float = 1.0
 ## The direction it is moving in (a unit vector), or zero before it moves.
 var heading: Vector2 = Vector2.ZERO
 
@@ -41,6 +46,7 @@ var _is_moving: bool = false
 
 ## Starts walking to each waypoint in turn, from where it is now. An empty list stops it.
 func follow(waypoints: Array[Vector2]) -> void:
+	previous_position = position
 	_waypoints = waypoints.duplicate()
 	_next_index = 0
 	_step_index = 0
@@ -81,6 +87,7 @@ func current_speed() -> float:
 ## Moves for `delta` seconds. Time left over after finishing a step is spent on the next one,
 ## so it never stops or overshoots at a waypoint. True if it reached the last waypoint now.
 func advance(delta: float) -> bool:
+	previous_position = position
 	var time_left := delta
 	while _is_moving and time_left > 0.0:
 		var current := current_speed()
@@ -169,3 +176,12 @@ func _finish_step(step: Dictionary) -> bool:
 	_is_moving = false
 	finished.emit()
 	return true
+
+
+## The position to DRAW: the simulation moves in slices (0.05 s), a frame is shorter, so the
+## picture is blended between where the walker was and where it is now. Standing still or
+## `blend` = 1 gives the exact `position`.
+func shown_position() -> Vector2:
+	if not _is_moving or blend >= 1.0:
+		return position
+	return previous_position.lerp(position, clampf(blend, 0.0, 1.0))

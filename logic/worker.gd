@@ -74,6 +74,7 @@ func _init(unit_type: UnitDef, home_building: PlacedBuilding, start_tile: Vector
 	home = home_building
 	tile = start_tile
 	walker.position = tile_centre(start_tile)
+	walker.previous_position = walker.position
 	walker.speed = unit_type.move_speed
 	walker.corner_radius = unit_type.corner_radius
 	route_changed.connect(_follow_route)

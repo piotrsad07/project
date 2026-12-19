@@ -101,3 +101,10 @@ func _emit_changes(old_hours: int, new_hours: int) -> void:
 		hour_changed.emit(absolute_hour % def.hours_per_day)
 		if absolute_hour % def.hours_per_day == 0:
 			day_changed.emit(int(absolute_hour / float(def.hours_per_day)) + 1)
+
+
+## How far into the next simulation slice the clock is (0 to 1): time handed out by `advance`
+## that `sim_steps` has not used yet. Views blend positions with it so movement looks smooth
+## even when a frame is shorter than a slice.
+func slice_fraction() -> float:
+	return clampf(_carry / def.max_step_seconds, 0.0, 1.0)

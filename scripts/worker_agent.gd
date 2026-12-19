@@ -98,7 +98,7 @@ func is_carrying_logs() -> bool:
 
 
 func _sync_position() -> void:
-	position = _map_view.tile_units_to_world(worker.walker.position)
+	position = _map_view.tile_units_to_world(worker.walker.shown_position())
 
 
 ## Turns the model toward the worker's heading a little, never snapping.
