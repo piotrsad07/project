@@ -1,0 +1,101 @@
+class_name SaveWorldSerializer
+extends RefCounted
+## Map, roads, path wear, growth timers <-> Dictionary.
+## Also uses TileGrowthService.export_timers()/import_timers(entries)
+## and PathWearSystem.import_counts(entries) (import calls _update_stage so pathfinding and views refresh).
+## Dictionary is JSON-safe: only ints, floats, strings, arrays, dictionaries.
+
+## {"settings": {all MapSettings exports}, "tiles": [[x, y, tile_int], ...]  (only tiles that differ
+## from MapGenerator.generate(settings)), "roads": [[x, y, road_id], ...],
+## "wear": [[x, y, count], ...], "growth": [[x, y, seconds_left], ...]}
+static func write(state: GameState, settings: MapSettings, wear: PathWearSystem, growth: TileGrowthService) -> Dictionary:
+	var wear_list: Array = []
+	var counts := wear.counts()
+	for cell: Vector2i in counts:
+		if counts[cell] > 0.0:
+			wear_list.append([cell.x, cell.y, counts[cell]])
+	return {
+		"settings": _settings_to_dict(settings),
+		"tiles": _changed_tiles(state.map, settings),
+		"roads": _roads_to_list(state),
+		"wear": wear_list,
+		"growth": growth.export_timers(),
+	}
+
+
+static func read_settings(data: Dictionary) -> MapSettings:
+	var settings := MapSettings.new()
+	var saved: Dictionary = data.get("settings", {})
+	for entry in _export_properties(settings):
+		var key: String = entry["name"]
+		if not saved.has(key):
+			continue
+		if entry["type"] == TYPE_INT:
+			settings.set(key, int(saved[key]))
+		else:
+			settings.set(key, float(saved[key]))
+	return settings
+
+
+## Regenerates the map from the saved settings and applies the changed tiles (MapData.set_tile).
+static func read_map(data: Dictionary, settings: MapSettings) -> MapData:
+	var map := MapGenerator.generate(settings)
+	for entry in data.get("tiles", []):
+		map.set_tile(int(entry[0]), int(entry[1]), int(entry[2]) as MapData.Tile)
+	return map
+
+
+## Call after PathfindingService and WorkerSystem exist (road_placed must reach them).
+static func apply_roads(data: Dictionary, state: GameState, ctx: SaveContext) -> void:
+	for entry in data.get("roads", []):
+		var road := ctx.find_road(StringName(entry[2]))
+		if road != null:
+			state.add_road(road, Vector2i(int(entry[0]), int(entry[1])))
+
+
+## Call after roads and buildings. Refreshes pathfinding wear speeds.
+static func apply_wear(data: Dictionary, wear: PathWearSystem) -> void:
+	wear.import_counts(data.get("wear", []))
+
+
+## Call after tiles are loaded and the growth service exists.
+static func apply_growth(data: Dictionary, growth: TileGrowthService) -> void:
+	growth.import_timers(data.get("growth", []))
+
+
+static func _export_properties(settings: MapSettings) -> Array:
+	var result: Array = []
+	for prop in settings.get_property_list():
+		var is_export: bool = (int(prop["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE) != 0 \
+				and (int(prop["usage"]) & PROPERTY_USAGE_EDITOR) != 0
+		if is_export and (prop["type"] == TYPE_INT or prop["type"] == TYPE_FLOAT):
+			result.append(prop)
+	return result
+
+
+static func _settings_to_dict(settings: MapSettings) -> Dictionary:
+	var result := {}
+	for entry in _export_properties(settings):
+		result[entry["name"]] = settings.get(entry["name"])
+	return result
+
+
+static func _changed_tiles(map: MapData, settings: MapSettings) -> Array:
+	var base := MapGenerator.generate(settings)
+	var result: Array = []
+	for y in map.height:
+		for x in map.width:
+			var tile := map.get_tile(x, y)
+			if tile != base.get_tile(x, y):
+				result.append([x, y, int(tile)])
+	return result
+
+
+static func _roads_to_list(state: GameState) -> Array:
+	var result: Array = []
+	for y in state.map.height:
+		for x in state.map.width:
+			var road := state.road_at(Vector2i(x, y))
+			if road != null:
+				result.append([x, y, String(road.id)])
+	return result

@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="UnitCatalog" format=3]
+
+[ext_resource type="Script" path="res://data/unit_def.gd" id="1_def"]
+[ext_resource type="Resource" path="res://data/units/worker.tres" id="2_worker"]
+[ext_resource type="Script" path="res://data/unit_catalog.gd" id="3_catalog"]
+
+[resource]
+script = ExtResource("3_catalog")
+units = Array[ExtResource("1_def")]([ExtResource("2_worker")])

@@ -20,6 +20,15 @@ extends Node3D
 @export var game_rules: GameRulesDef
 ## How game time works: hour length, day length, start hour and the speed steps.
 @export var game_clock_def: GameClockDef
+## How hunger works: loss per game hour, when workers eat, how slow hungry workers are.
+@export var hunger_def: HungerDef
+## Every road type (so a save can find roads by id).
+@export var road_catalog: RoadCatalog
+## Every unit type (so a save can find workers' units by id).
+@export var unit_catalog: UnitCatalog
+
+## A loaded game waiting for the next Main (set just before the scene reloads, used once).
+static var pending_session: GameSession
 
 ## How much of each resource the B debug key adds.
 const DEBUG_RESOURCE_AMOUNT := 100
@@ -30,6 +39,7 @@ var game_state: GameState
 var pathfinding: PathfindingService
 var worker_system: WorkerSystem
 var path_wear: PathWearSystem
+var hunger_system: HungerSystem
 ## Click-to-select for placed buildings (shows a woodcutter's work radius).
 var building_selector: BuildingSelector
 ## Drag a rectangle to choose the selected building's work area (made in code like the selector).
@@ -51,24 +61,27 @@ var work_area_tool: WorkAreaTool
 @onready var _message_label: MessageLabel = $UI/MessageLabel
 @onready var _jobs_panel: JobsPanel = $UI/JobsPanel
 @onready var _clock_panel: ClockPanel = $UI/ClockPanel
+@onready var _pause_menu: PauseMenu = $UI/PauseMenu
+
+## Was Esc free (no tool, no selection) when it was pressed? Set in _input.
+var _esc_was_free := false
 
 
 func _ready() -> void:
 	_camera_rig.set_map_bounds(_map_view.get_world_bounds())
-	game_state = GameState.new(_map_view.map)
-	game_state.rules = game_rules
-	game_state.clock = GameClock.new(game_clock_def)
+	var loaded := pending_session
+	pending_session = null
+	if loaded != null:
+		_use_session(loaded)
+	else:
+		_create_new_game()
 	_clock_panel.setup(game_state)
 	_map_view.watch(game_state)
 	_buildings_view.setup(game_state, _map_view)
 	_placer.setup(game_state, _map_view, _camera_rig)
-	_resource_bar.setup(game_state.stockpile, resource_catalog)
-	pathfinding = PathfindingService.new(game_state, terrain_catalog)
+	_resource_bar.setup(game_state.stockpile, resource_catalog, hunger_def)
 	_debug_path.setup(game_state, pathfinding, _map_view, _camera_rig, debug_unit)
 	_debug_path.status.connect(_message_label.show_message)
-	worker_system = WorkerSystem.new(game_state, pathfinding)
-	path_wear = PathWearSystem.new(game_state, pathfinding, path_wear_def)
-	worker_system.wear = path_wear
 	_path_wear_view.setup(path_wear, _map_view)
 	_entrance_markers.setup(game_state, _map_view)
 	_workers_view.setup(worker_system, pathfinding, _map_view)
@@ -87,7 +100,110 @@ func _ready() -> void:
 	_add_building_selector()
 	_build_panel.work_area_selected.connect(_on_work_area_selected)
 	building_selector.selection_changed.connect(_on_selection_changed)
-	_place_starting_pile()
+	_pause_menu.resume_requested.connect(close_menu)
+	_pause_menu.save_requested.connect(save_to_slot)
+	_pause_menu.load_requested.connect(load_from_slot)
+	_pause_menu.quit_requested.connect(get_tree().quit)
+	if loaded != null:
+		_message_label.show_message("Loaded")
+	else:
+		_place_starting_pile()
+
+
+## A fresh game: a new state on the generated map, with all the rule systems.
+func _create_new_game() -> void:
+	game_state = GameState.new(_map_view.map)
+	game_state.rules = game_rules
+	game_state.clock = GameClock.new(game_clock_def)
+	pathfinding = PathfindingService.new(game_state, terrain_catalog)
+	worker_system = WorkerSystem.new(game_state, pathfinding)
+	worker_system.set_hunger_def(hunger_def)
+	path_wear = PathWearSystem.new(game_state, pathfinding, path_wear_def)
+	worker_system.wear = path_wear
+	hunger_system = HungerSystem.new(hunger_def, game_clock_def.seconds_per_game_hour)
+
+
+## A loaded game: the logic objects were built by SaveLoadService, Main only picks them up.
+func _use_session(session: GameSession) -> void:
+	game_state = session.state
+	pathfinding = session.pathfinding
+	worker_system = session.worker_system
+	path_wear = session.path_wear
+	hunger_system = session.hunger_system
+
+
+func _make_save_context() -> SaveContext:
+	var ctx := SaveContext.new()
+	ctx.building_catalog = building_catalog
+	ctx.resource_catalog = resource_catalog
+	ctx.road_catalog = road_catalog
+	ctx.unit_catalog = unit_catalog
+	ctx.terrain_catalog = terrain_catalog
+	ctx.path_wear_def = path_wear_def
+	ctx.game_rules = game_rules
+	ctx.clock_def = game_clock_def
+	ctx.hunger_def = hunger_def
+	return ctx
+
+
+func quick_save() -> void:
+	save_to_slot(SaveSlots.QUICK_NAME, "Quick save")
+
+
+## Saves the running game into a slot (a file in user://saves). Returns true if it worked.
+func save_to_slot(slot_name: String, display_name: String) -> bool:
+	var session := GameSession.new()
+	session.settings = _map_view.settings
+	session.state = game_state
+	session.pathfinding = pathfinding
+	session.worker_system = worker_system
+	session.path_wear = path_wear
+	session.hunger_system = hunger_system
+	var saved := SaveLoadService.save_slot(session, _make_save_context(), slot_name, display_name)
+	var text := "Saved" if saved else "Could not save"
+	_message_label.show_message(text)
+	_pause_menu.show_status("%s: %s" % [text, slot_name] if saved else text)
+	return saved
+
+
+func quick_load() -> void:
+	load_from_slot(SaveSlots.QUICK_NAME)
+
+
+## Builds the saved game in logic, then reloads the scene so every view is made fresh for it.
+func load_from_slot(slot_name: String) -> void:
+	if not SaveSlots.exists(slot_name):
+		_message_label.show_message("No saved game yet (K saves)" if slot_name == SaveSlots.QUICK_NAME else "No such save")
+		return
+	var session := SaveLoadService.load_slot(_make_save_context(), slot_name)
+	if session == null:
+		_message_label.show_message("Could not load the save")
+		_pause_menu.show_status("Could not load the save")
+		return
+	pending_session = session
+	MapView.pending_map = session.state.map
+	MapView.pending_settings = session.settings
+	get_tree().reload_current_scene()
+
+
+func is_menu_open() -> bool:
+	return _pause_menu.is_open()
+
+
+## Esc opens the menu only when nothing else wants the key: a tool (placing, roads, demolish,
+## work area, debug path) or a selected building is cancelled by Esc first, as always.
+func _esc_is_free() -> bool:
+	return not _is_mouse_tool_active() and building_selector.selected() == null
+
+
+func open_menu() -> void:
+	_pause_menu.open()
+	_camera_rig.set_process(false)
+
+
+func close_menu() -> void:
+	_pause_menu.close()
+	_camera_rig.set_process(true)
 
 
 ## The game starts with a free pile of goods near the middle of the map holding the starting
@@ -142,8 +258,21 @@ func _is_spread_spot(tile: Vector2i, cell: Vector2i, taken: Array[Vector2i], spa
 	return tile == cell or not pathfinding.find_path(tile, cell).is_empty()
 
 
+## Runs before any tool sees the key: remember whether Esc was free, because a tool may
+## cancel itself on the same press and then look idle.
+func _input(event: InputEvent) -> void:
+	if event.is_action_pressed("pause_menu") and not _pause_menu.is_open():
+		_esc_was_free = _esc_is_free()
+
+
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("toggle_jobs"):
+	if _pause_menu.is_open():
+		return
+	if event.is_action_pressed("pause_menu"):
+		if _esc_was_free:
+			open_menu()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("toggle_jobs"):
 		_jobs_panel.toggle()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("set_work_area"):
@@ -157,6 +286,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("game_speed_down"):
 		game_state.execute(SetGameSpeedCommand.new(game_state.clock.neighbour_step(-1)))
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("quick_save"):
+		quick_save()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("quick_load"):
+		quick_load()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("debug_add_resources"):
 		var command := AddResourcesCommand.new(_each_resource(DEBUG_RESOURCE_AMOUNT))
@@ -231,6 +366,8 @@ func _add_work_area_tool() -> void:
 ## more at higher speeds), and that is cut into slices of at most max_step_seconds, so every
 ## speed gives the same result, only faster. The camera, input and view smoothing stay on real time.
 func _process(delta: float) -> void:
+	if _pause_menu.is_open():
+		return   # the game stands still while the menu is open
 	var game_delta := game_state.clock.advance(delta)
 	for step in game_state.clock.sim_steps(game_delta):
 		simulate(step)
@@ -242,6 +379,7 @@ func simulate(step: float) -> void:
 	worker_system.tick(step)
 	worker_system.move_workers(step)
 	path_wear.tick(step)
+	hunger_system.tick(worker_system.workers, step)
 
 
 ## Made here rather than in the scene: added last, it gets clicks first, so it steps aside

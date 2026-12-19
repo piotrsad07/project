@@ -48,8 +48,20 @@ var _empty_bushes: Dictionary[Vector2i, Node3D] = {}
 var _grown_trees: Dictionary[Vector2i, Node3D] = {}
 
 
+## Set by Main right before it reloads the scene for a loaded save: the map and the settings
+## it was made from. Used once by the next MapView, then cleared.
+static var pending_map: MapData
+static var pending_settings: MapSettings
+
+
 func _ready() -> void:
-	map = MapGenerator.generate(settings)
+	if pending_map != null:
+		map = pending_map
+		settings = pending_settings
+		pending_map = null
+		pending_settings = null
+	else:
+		map = MapGenerator.generate(settings)
 	_draw_map()
 
 
@@ -97,7 +109,8 @@ func _draw_map() -> void:
 				MapData.Tile.TREE:
 					_tree_index[Vector2i(x, y)] = trees.size()
 					trees.append(Transform3D(Basis(), center))
-				MapData.Tile.BERRY_BUSH, MapData.Tile.BERRY_BUSH_EMPTY:
+				MapData.Tile.BERRY_BUSH, MapData.Tile.BERRY_BUSH_EMPTY, \
+				MapData.Tile.STUMP, MapData.Tile.SAPLING:
 					bushes.append(Vector2i(x, y))
 				MapData.Tile.STONE:
 					stones.append(Transform3D(Basis(), center))

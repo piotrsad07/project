@@ -1,0 +1,28 @@
+class_name HungerSystem
+extends RefCounted
+## Lowers every worker's hunger with GAME time (no nodes, no input).
+
+var def: HungerDef
+var seconds_per_game_hour: float
+
+
+func _init(hunger_def: HungerDef, game_seconds_per_hour: float) -> void:
+	def = hunger_def
+	seconds_per_game_hour = game_seconds_per_hour
+
+
+## game_delta = game seconds (0 while paused). Floors at 0 (nobody dies).
+## Emits worker.state_changed when int(hunger) changes, so labels refresh.
+func tick(workers: Array[Worker], game_delta: float) -> void:
+	if game_delta <= 0.0 or seconds_per_game_hour <= 0.0:
+		return
+	var loss: float = def.loss_per_game_hour * game_delta / seconds_per_game_hour
+	for worker: Worker in workers:
+		var before: int = int(worker.hunger)
+		worker.hunger = maxf(0.0, worker.hunger - loss)
+		if int(worker.hunger) != before:
+			worker.state_changed.emit()
+
+
+func is_hungry(worker: Worker) -> bool:
+	return worker.hunger < def.eat_below

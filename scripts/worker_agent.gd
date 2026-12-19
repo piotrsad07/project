@@ -129,6 +129,8 @@ func _add_label() -> void:
 ## Shows the name and state above the worker, and hides it while it works inside a building.
 func _update_label() -> void:
 	_label.text = "%s\n%s" % [worker.display_name, worker.state_text()]
+	if worker.get("hunger_def") != null:
+		_label.text += "\nHunger %d" % int(round(worker.hunger))
 	visible = not worker.is_at_work()
 	_carried_log.visible = is_carrying_logs()
 	if _carried_log.visible and worker.carried_resource != null:

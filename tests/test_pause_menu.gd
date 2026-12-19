@@ -1,0 +1,108 @@
+extends SceneTree
+## The Esc menu in the real Main scene: Esc opens it only when no tool or selection wants the
+## key, the game stands still while it is open, Esc closes it, saving and loading go through the
+## list, and quick save/load use the "quicksave" slot. Test files are called "test_menu_*".
+## Run: ..\..\Godot_v4.8-stable_win64_console.exe --headless --path . -s res://tests/test_pause_menu.gd
+
+const PREFIX := "test_menu_"
+
+var _failures: int = 0
+var _house: BuildingDef = load("res://data/buildings/house.tres")
+
+
+func _initialize() -> void:
+	_cleanup()
+	await _test_esc_rules()
+	await _test_save_list_and_load()
+	_cleanup()
+	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
+	quit(1 if _failures > 0 else 0)
+
+
+func _check(condition: bool, message: String) -> void:
+	print("%s: %s" % ["PASS" if condition else "FAIL", message])
+	if not condition:
+		_failures += 1
+
+
+func _make_main() -> Node:
+	var main: Node = (load("res://scenes/Main.tscn") as PackedScene).instantiate()
+	root.add_child(main)
+	current_scene = main   # so reload_current_scene works like in the game
+	await process_frame
+	return main
+
+
+func _press_esc() -> void:
+	# A real Esc key press, so every action bound to Esc fires, as in the game.
+	for pressed in [true, false]:
+		var event := InputEventKey.new()
+		event.physical_keycode = KEY_ESCAPE
+		event.keycode = KEY_ESCAPE
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		await process_frame
+	await process_frame
+
+
+func _test_esc_rules() -> void:
+	var main := await _make_main()
+	var menu: PauseMenu = main.get_node("UI/PauseMenu")
+	_check(not menu.is_open(), "the menu starts closed")
+	await _press_esc()
+	_check(menu.is_open(), "Esc opens the menu when nothing else wants it")
+	var hours: float = main.game_state.clock.total_hours
+	for i in 5:
+		await process_frame
+	_check(is_equal_approx(main.game_state.clock.total_hours, hours), "the game stands still while the menu is open")
+	await _press_esc()
+	_check(not menu.is_open(), "Esc closes it again")
+	# A tool in use keeps Esc for itself.
+	main._placer.start_placing(_house)
+	await _press_esc()
+	_check(not menu.is_open() and not main._placer.is_placing(), "Esc while placing a building only cancels the placing")
+	await _press_esc()
+	_check(menu.is_open(), "the next Esc opens the menu")
+	menu.close()
+	main.queue_free()
+	await process_frame
+
+
+func _test_save_list_and_load() -> void:
+	var main := await _make_main()
+	var menu: PauseMenu = main.get_node("UI/PauseMenu")
+	var slot := PREFIX + "a"
+	menu.open()
+	menu.show_slots(PauseMenu.Mode.SAVE)
+	var before := menu.row_count()
+	menu.request_save("  " + slot + "  ")
+	_check(SaveSlots.exists(slot), "saving from the menu writes the file")
+	menu.refresh_list()
+	_check(menu.row_count() == before + 1, "the new file shows in the list")
+	menu.request_save("")
+	_check(menu.row_count() == before + 1, "an empty name saves nothing")
+	main.game_state.clock.total_hours += 3.0
+	var saved_hours: float = main.game_state.clock.total_hours
+	main.game_state.clock.total_hours += 7.0
+	_check(main.save_to_slot(slot, "Menu test"), "saving again into the same slot works")
+	menu.close()
+	# Quick keys use the quicksave slot.
+	main.quick_save()
+	_check(SaveSlots.exists(SaveSlots.QUICK_NAME), "quick save writes the quicksave slot")
+	# Loading a slot builds the game and reloads the scene.
+	main.load_from_slot(slot)
+	for i in 4:
+		await process_frame
+	var loaded: Node = current_scene
+	_check(loaded != null and loaded != main, "loading a slot reloads the scene")
+	_check(loaded != null and absf(loaded.game_state.clock.total_hours - (saved_hours + 7.0)) < 0.1, "the new game has the saved clock (%.2f, a few frames have run)" % (saved_hours + 7.0))
+	_check(loaded != null and not (loaded.get_node("UI/PauseMenu") as PauseMenu).is_open(), "the menu is closed after a load")
+	if loaded != null:
+		loaded.queue_free()
+	await process_frame
+
+
+func _cleanup() -> void:
+	for entry in SaveSlots.list():
+		if String(entry["slot"]).begins_with(PREFIX):
+			SaveSlots.delete(entry["slot"])

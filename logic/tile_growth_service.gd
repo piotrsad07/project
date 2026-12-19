@@ -50,6 +50,22 @@ func time_left(cell: Vector2i) -> float:
 	return _time_left.get(cell, 0.0)
 
 
+## Every running timer as [x, y, seconds_left] (JSON-safe, for saving).
+func export_timers() -> Array:
+	var result: Array = []
+	for cell: Vector2i in _time_left:
+		result.append([cell.x, cell.y, _time_left[cell]])
+	return result
+
+
+## Restores saved timers, only for tiles that already have one (load the tiles first).
+func import_timers(entries: Array) -> void:
+	for entry in entries:
+		var cell := Vector2i(int(entry[0]), int(entry[1]))
+		if _time_left.has(cell):
+			_time_left[cell] = float(entry[2])
+
+
 ## How many saplings are growing.
 func sapling_count() -> int:
 	return _count_of(MapData.Tile.SAPLING)

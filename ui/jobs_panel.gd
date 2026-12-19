@@ -77,7 +77,12 @@ static func profession_counts(workers: Array[Worker], catalog: ProfessionCatalog
 
 ## One line per worker: "Aldric: Woodcutter, Working inside".
 static func worker_line(worker: Worker) -> String:
-	return "%s: %s, %s" % [worker.display_name, worker.profession_name(), worker.state_text()]
+	var line := "%s: %s, %s" % [worker.display_name, worker.profession_name(), worker.state_text()]
+	if worker.get("hunger_def") != null:
+		line += ", Hunger %d" % int(round(worker.hunger))
+		if worker.hunger < worker.hunger_def.eat_below:
+			line += " (hungry)"
+	return line
 
 
 func _add_building_rows(building: PlacedBuilding) -> void:

@@ -1,0 +1,323 @@
+extends SceneTree
+## Save and load: a hand-built session (storehouse with goods, houses with workers, a woodcutter
+## with a worker and a custom work area, a construction site with materials and progress, piles,
+## roads, worn tiles, a stump, a sapling with a half-run timer, hunger, clock on day 3) is saved to
+## a dictionary, to a file and through JSON text, loaded again and compared. Also: workers load
+## idle, no duplicate house workers, wrong version and garbage files give null.
+## Run from the project folder:
+##   Godot_v4.8-stable_win64_console.exe --headless --path . -s res://tests/test_save_load.gd
+
+const TEST_PATH := "user://saves/test_save.json"
+
+var _failures: int = 0
+var _storehouse: BuildingDef = load("res://data/buildings/storehouse.tres")
+var _house: BuildingDef = load("res://data/buildings/house.tres")
+var _woodcutter: BuildingDef = load("res://data/buildings/woodcutter.tres")
+var _log_pile: BuildingDef = load("res://data/buildings/log_pile.tres")
+var _road: RoadDef = load("res://data/roads/dirt_road.tres")
+var _wood: ResourceDef = load("res://data/resources/wood.tres")
+var _stone: ResourceDef = load("res://data/resources/stone.tres")
+var _berries: ResourceDef = load("res://data/resources/berries.tres")
+var _terrain: TerrainCatalog = load("res://data/terrain_catalog.tres")
+
+const SAPLING_CELL := Vector2i(5, 8)
+const STUMP_CELL := Vector2i(5, 10)
+const WORN_A := Vector2i(6, 5)
+const WORN_B := Vector2i(7, 5)
+
+
+func _initialize() -> void:
+	var ctx := _make_context()
+	var session := _make_session(ctx)
+	_test_dictionary_round_trip(session, ctx)
+	_test_file_round_trip(session, ctx)
+	_test_json_text_round_trip(session, ctx)
+	_test_loaded_workers_idle(session, ctx)
+	_test_bad_files(session, ctx)
+	_test_loaded_game_keeps_running(session, ctx)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_PATH))
+	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
+	quit(1 if _failures > 0 else 0)
+
+
+func _check(condition: bool, message: String) -> void:
+	if not condition:
+		_failures += 1
+		push_error("FAIL: " + message)
+		print("FAIL: " + message)
+
+
+func _make_context() -> SaveContext:
+	var ctx := SaveContext.new()
+	ctx.building_catalog = load("res://data/building_catalog.tres")
+	ctx.resource_catalog = load("res://data/resource_catalog.tres")
+	ctx.road_catalog = load("res://data/road_catalog.tres")
+	ctx.unit_catalog = load("res://data/unit_catalog.tres")
+	ctx.terrain_catalog = load("res://data/terrain_catalog.tres")
+	ctx.path_wear_def = load("res://data/path_wear.tres")
+	ctx.game_rules = load("res://data/game_rules.tres")
+	ctx.clock_def = load("res://data/game_clock.tres")
+	ctx.hunger_def = load("res://data/hunger.tres")
+	return ctx
+
+
+# ---------- building the session ----------
+
+func _make_session(ctx: SaveContext) -> GameSession:
+	var settings: MapSettings = (load("res://data/default_map_settings.tres") as MapSettings).duplicate()
+	settings.map_seed = 4242
+	settings.width = 40
+	settings.height = 40
+	var map := MapGenerator.generate(settings)
+	for x in range(3, 36):
+		for y in range(3, 36):
+			map.set_tile(x, y, MapData.Tile.GRASS)
+	var session := GameSession.new()
+	session.settings = settings
+	session.state = GameState.new(map)
+	session.state.rules = ctx.game_rules
+	session.state.clock = GameClock.new(ctx.clock_def)
+	session.pathfinding = PathfindingService.new(session.state, ctx.terrain_catalog)
+	session.worker_system = WorkerSystem.new(session.state, session.pathfinding)
+	session.path_wear = PathWearSystem.new(session.state, session.pathfinding, ctx.path_wear_def)
+	session.worker_system.wear = session.path_wear
+	session.hunger_system = HungerSystem.new(ctx.hunger_def, session.state.clock.def.seconds_per_game_hour)
+	_fill_session(session, ctx)
+	return session
+
+
+func _spot(state: GameState, type: BuildingDef, near: Vector2i) -> Vector2i:
+	var spot: Variant = state.find_building_spot(type, near)
+	_check(spot != null, "found a spot for " + str(type.id))
+	return spot if spot != null else near
+
+
+func _fill_session(session: GameSession, ctx: SaveContext) -> void:
+	var state := session.state
+	var system := session.worker_system
+	var store := state.add_building(_storehouse, _spot(state, _storehouse, Vector2i(18, 18)))
+	store.storage.deposit(_wood, 60)
+	store.storage.deposit(_stone, 25)
+	store.storage.deposit(_berries, 7)
+	state.add_building(_house, _spot(state, _house, Vector2i(22, 18)), 90)
+	state.add_building(_house, _spot(state, _house, Vector2i(22, 24)), 0)
+	var cutter := state.add_building(_woodcutter, _spot(state, _woodcutter, Vector2i(14, 24)), 180)
+	var site := state.add_construction_site(_storehouse, _spot(state, _storehouse, Vector2i(26, 28)), 270)
+	site.storage.deposit(_wood, 5)
+	site.construction.progress = 2.5
+	state.add_pile(ctx.game_rules.pile_type, _spot(state, ctx.game_rules.pile_type, Vector2i(12, 12)), 90, {_wood: 9, _stone: 4})
+	_make_workers(session, cutter)
+	for cell in [Vector2i(10, 30), Vector2i(11, 30), Vector2i(12, 30)]:
+		state.add_road(_road, cell)
+	state.set_tile(STUMP_CELL, MapData.Tile.STUMP)
+	state.set_tile(SAPLING_CELL, MapData.Tile.SAPLING)
+	system.workplaces.growth.tick(40.0)
+	for i in 20:
+		session.path_wear.record_step(WORN_A)
+	for i in 45:
+		session.path_wear.record_step(WORN_B)
+	state.clock.total_hours = 2.0 * 24.0 + 9.5
+	state.clock.set_speed(3)
+	state.clock.set_paused(true)
+
+
+func _make_workers(session: GameSession, cutter: PlacedBuilding) -> void:
+	var state := session.state
+	var system := session.worker_system
+	var unit: UnitDef = load("res://data/units/worker.tres")
+	var extra := system.spawn_worker_at(unit, Vector2i(30, 5))
+	extra.carried_resource = _wood
+	extra.carried_amount = 2
+	var assigned := system.spawn_worker_at(unit, cutter.entrance_cell())
+	state.assign_worker(assigned, cutter)
+	state.set_work_area(cutter, Rect2i(cutter.grid_position.x - 3, cutter.grid_position.y - 3, 8, 6))
+	state.add_pile(_log_pile, _spot(state, _log_pile, Vector2i(16, 30)), 0, {_wood: 3}, assigned)
+	var hunger := 20.0
+	for worker in system.workers:
+		hunger += 17.5
+		worker.hunger = hunger
+	_check(system.workers.size() >= 4, "session has house workers and extra workers")
+
+
+# ---------- comparing ----------
+
+func _storage_text(building: PlacedBuilding, ctx: SaveContext) -> String:
+	var storage := building.construction.materials if building.is_under_construction() else building.storage
+	var parts: Array[String] = []
+	for resource in ctx.resource_catalog.resources:
+		parts.append("%s=%d" % [resource.id, storage.get_amount(resource)])
+	return ",".join(parts)
+
+
+func _building_text(building: PlacedBuilding, ctx: SaveContext) -> String:
+	var progress := building.construction.progress if building.is_under_construction() else -1.0
+	return "%s@%s r%d site=%s p=%.3f [%s] area=%s/%s" % [building.type.id, building.grid_position,
+			building.rotation_degrees, building.is_under_construction(), progress,
+			_storage_text(building, ctx), building.has_custom_work_area, building.work_area]
+
+
+func _worker_text(worker: Worker) -> String:
+	var home := str(worker.home.grid_position) if worker.home != null else "none"
+	var work := str(worker.workplace.grid_position) if worker.workplace != null else "none"
+	var carried := "%s x%d" % [worker.carried_resource.id if worker.carried_resource != null else "-", worker.carried_amount]
+	return "%s tile=%s home=%s work=%s carry=%s hunger=%.2f" % [worker.display_name, worker.tile, home, work, carried, worker.hunger]
+
+
+func _worker_texts(system: WorkerSystem) -> Array[String]:
+	var texts: Array[String] = []
+	for worker in system.workers:
+		texts.append(_worker_text(worker))
+	texts.sort()
+	return texts
+
+
+func _compare(original: GameSession, loaded: GameSession, ctx: SaveContext, label: String) -> void:
+	if loaded == null:
+		_check(false, label + ": load returned a session")
+		return
+	_compare_buildings(original, loaded, ctx, label)
+	_compare_map_and_roads(original, loaded, label)
+	_compare_stock(original, loaded, ctx, label)
+	_compare_workers(original, loaded, label)
+	_compare_clock(original, loaded, label)
+	_compare_wear_and_growth(original, loaded, label)
+
+
+func _compare_buildings(original: GameSession, loaded: GameSession, ctx: SaveContext, label: String) -> void:
+	var a := original.state.buildings
+	var b := loaded.state.buildings
+	_check(a.size() == b.size(), "%s: building count %d vs %d" % [label, a.size(), b.size()])
+	for i in mini(a.size(), b.size()):
+		_check(_building_text(a[i], ctx) == _building_text(b[i], ctx),
+				"%s: building %d: %s vs %s" % [label, i, _building_text(a[i], ctx), _building_text(b[i], ctx)])
+		var owner_a: String = a[i].owner_worker.display_name if a[i].owner_worker != null else ""
+		var owner_b: String = b[i].owner_worker.display_name if b[i].owner_worker != null else ""
+		_check(owner_a == owner_b, "%s: pile owner of building %d: '%s' vs '%s'" % [label, i, owner_a, owner_b])
+
+
+func _compare_map_and_roads(original: GameSession, loaded: GameSession, label: String) -> void:
+	_check(original.state.map.equals(loaded.state.map), label + ": whole map equals")
+	_check(loaded.state.map.get_tile(STUMP_CELL.x, STUMP_CELL.y) == MapData.Tile.STUMP, label + ": stump kept")
+	_check(loaded.state.map.get_tile(SAPLING_CELL.x, SAPLING_CELL.y) == MapData.Tile.SAPLING, label + ": sapling kept")
+	for cell in [Vector2i(10, 30), Vector2i(11, 30), Vector2i(12, 30), Vector2i(13, 30)]:
+		var road_a := original.state.road_at(cell)
+		var road_b := loaded.state.road_at(cell)
+		_check((road_a == null) == (road_b == null), "%s: road presence at %s" % [label, cell])
+		if road_a != null and road_b != null:
+			_check(road_a.id == road_b.id, "%s: road type at %s" % [label, cell])
+
+
+func _compare_stock(original: GameSession, loaded: GameSession, ctx: SaveContext, label: String) -> void:
+	for resource in ctx.resource_catalog.resources:
+		var a := original.state.stockpile.total(resource)
+		var b := loaded.state.stockpile.total(resource)
+		_check(a == b, "%s: stock of %s %d vs %d" % [label, resource.id, a, b])
+
+
+func _compare_workers(original: GameSession, loaded: GameSession, label: String) -> void:
+	var a := original.worker_system.workers
+	var b := loaded.worker_system.workers
+	_check(a.size() == b.size(), "%s: worker count %d vs %d (no duplicate house workers)" % [label, a.size(), b.size()])
+	_check(_worker_texts(original.worker_system) == _worker_texts(loaded.worker_system),
+			"%s: workers equal\n%s\nvs\n%s" % [label, _worker_texts(original.worker_system), _worker_texts(loaded.worker_system)])
+
+
+func _compare_clock(original: GameSession, loaded: GameSession, label: String) -> void:
+	var a := original.state.clock
+	var b := loaded.state.clock
+	_check(is_equal_approx(a.total_hours, b.total_hours), "%s: clock hours %f vs %f" % [label, a.total_hours, b.total_hours])
+	_check(b.day() == 3, label + ": clock is on day 3")
+	_check(a.speed == b.speed, label + ": clock speed")
+	_check(a.paused == b.paused, label + ": clock paused")
+
+
+func _compare_wear_and_growth(original: GameSession, loaded: GameSession, label: String) -> void:
+	for cell in [WORN_A, WORN_B, Vector2i(8, 5)]:
+		_check(is_equal_approx(original.path_wear.count_at(cell), loaded.path_wear.count_at(cell)), "%s: wear count at %s" % [label, cell])
+		_check(original.path_wear.stage_at(cell) == loaded.path_wear.stage_at(cell), "%s: wear stage at %s" % [label, cell])
+		_check(is_equal_approx(original.pathfinding.speed_factor(cell), loaded.pathfinding.speed_factor(cell)), "%s: stage speed at %s" % [label, cell])
+	_check(loaded.path_wear.stage_at(WORN_B) > 0, label + ": worn tile still worn")
+	var ga := original.worker_system.workplaces.growth
+	var gb := loaded.worker_system.workplaces.growth
+	_check(gb.is_growing(SAPLING_CELL), label + ": sapling still growing")
+	_check(absf(ga.time_left(SAPLING_CELL) - gb.time_left(SAPLING_CELL)) < 0.01,
+			"%s: growth timer %f vs %f" % [label, ga.time_left(SAPLING_CELL), gb.time_left(SAPLING_CELL)])
+	_check(gb.time_left(SAPLING_CELL) > 0.0 and gb.time_left(SAPLING_CELL) < 180.0, label + ": timer partly run")
+
+
+# ---------- tests ----------
+
+func _test_dictionary_round_trip(session: GameSession, ctx: SaveContext) -> void:
+	var data := SaveLoadService.to_dictionary(session, ctx)
+	_check(data.has("version"), "dictionary has a version")
+	_compare(session, SaveLoadService.from_dictionary(data, ctx), ctx, "dictionary")
+
+
+func _test_file_round_trip(session: GameSession, ctx: SaveContext) -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_PATH))
+	_check(not SaveLoadService.has_save(TEST_PATH), "no save before saving")
+	_check(SaveLoadService.save_game(session, ctx, TEST_PATH), "save_game succeeds")
+	_check(SaveLoadService.has_save(TEST_PATH), "has_save after saving")
+	_compare(session, SaveLoadService.load_game(ctx, TEST_PATH), ctx, "file")
+
+
+func _test_json_text_round_trip(session: GameSession, ctx: SaveContext) -> void:
+	var text := JSON.stringify(SaveLoadService.to_dictionary(session, ctx))
+	var parsed: Variant = JSON.parse_string(text)
+	_check(parsed is Dictionary, "saved text parses as a dictionary")
+	if parsed is Dictionary:
+		_compare(session, SaveLoadService.from_dictionary(parsed, ctx), ctx, "json text")
+
+
+func _test_loaded_workers_idle(session: GameSession, ctx: SaveContext) -> void:
+	var loaded := SaveLoadService.from_dictionary(SaveLoadService.to_dictionary(session, ctx), ctx)
+	if loaded == null:
+		_check(false, "idle check: load returned a session")
+		return
+	for worker in loaded.worker_system.workers:
+		_check(worker.job == null, "%s has no job after loading" % worker.display_name)
+		if worker.workplace == null:
+			_check(worker.task == null, "%s has no task after loading" % worker.display_name)
+			_check(worker.state == Worker.State.IDLE, "%s is IDLE after loading" % worker.display_name)
+		else:
+			# Assigned workers walk to work on their own (assigning gives them GoToWorkTask).
+			var ok := worker.state == Worker.State.TO_WORKPLACE or worker.state == Worker.State.AT_WORKPLACE
+			_check(ok, "%s heads for its workplace after loading" % worker.display_name)
+	_check(loaded.worker_system.board.jobs.is_empty() if "jobs" in loaded.worker_system.board else true, "no jobs after loading")
+
+
+func _test_bad_files(session: GameSession, ctx: SaveContext) -> void:
+	var data := SaveLoadService.to_dictionary(session, ctx)
+	var wrong := data.duplicate(true)
+	wrong["version"] = 9999
+	_check(SaveLoadService.from_dictionary(wrong, ctx) == null, "wrong version (dictionary) gives null")
+	_write_text(TEST_PATH, JSON.stringify(wrong))
+	_check(SaveLoadService.load_game(ctx, TEST_PATH) == null, "wrong version (file) gives null")
+	_write_text(TEST_PATH, "this is not json {{{")
+	_check(SaveLoadService.load_game(ctx, TEST_PATH) == null, "garbage file gives null")
+	_write_text(TEST_PATH, "[1, 2, 3]")
+	_check(SaveLoadService.load_game(ctx, TEST_PATH) == null, "json that is not an object gives null")
+	_check(SaveLoadService.load_game(ctx, "user://saves/does_not_exist.json") == null, "missing file gives null")
+	_check(SaveLoadService.from_dictionary({}, ctx) == null, "empty dictionary gives null")
+
+
+func _write_text(path: String, text: String) -> void:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(path.get_base_dir()))
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	_check(file != null, "can write " + path)
+	if file != null:
+		file.store_string(text)
+		file.close()
+
+
+func _test_loaded_game_keeps_running(session: GameSession, ctx: SaveContext) -> void:
+	var loaded := SaveLoadService.from_dictionary(SaveLoadService.to_dictionary(session, ctx), ctx)
+	if loaded == null:
+		_check(false, "keeps running: load returned a session")
+		return
+	var before := loaded.worker_system.workers.size()
+	for i in 200:
+		loaded.worker_system.tick(0.05)
+		loaded.worker_system.move_workers(0.05)
+		loaded.hunger_system.tick(loaded.worker_system.workers, 0.05)
+	_check(loaded.worker_system.workers.size() == before, "worker count unchanged after running")

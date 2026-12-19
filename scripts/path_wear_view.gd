@@ -24,6 +24,11 @@ func setup(wear: PathWearSystem, map_view: MapView) -> void:
 	_wear = wear
 	_map_view = map_view
 	wear.stage_changed.connect(_on_stage_changed)
+	# Worn tiles that exist already (a loaded game).
+	for cell: Vector2i in wear.counts():
+		var stage := wear.stage_at(cell)
+		if stage > 0:
+			_on_stage_changed(cell, 0, stage)
 
 
 func _unhandled_input(event: InputEvent) -> void:

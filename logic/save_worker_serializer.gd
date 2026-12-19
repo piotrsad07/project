@@ -1,0 +1,97 @@
+class_name SaveWorkerSerializer
+extends RefCounted
+## Workers and the game clock <-> Dictionary.
+## Worker entry: {"unit": id, "name": String, "x": int, "y": int, "home": building index (-1 none),
+## "workplace": building index (-1 none), "carried_resource": id or "", "carried_amount": int,
+## "hunger": float}. Building index = position in GameState.buildings.
+## Clock entry: {"total_hours": float, "speed": int, "paused": bool}.
+## Jobs and tasks are NOT saved: restored workers are IDLE (assigned ones walk to work on their own).
+## Carried goods are restored as they were (carried_resource / carried_amount), nothing is moved.
+
+
+static func write_clock(clock: GameClock) -> Dictionary:
+	return {
+		"total_hours": clock.total_hours,
+		"speed": clock.speed,
+		"paused": clock.paused,
+	}
+
+
+static func apply_clock(data: Dictionary, clock: GameClock) -> void:
+	clock.total_hours = float(data.get("total_hours", 0.0))
+	clock.set_speed(int(data.get("speed", 1)))
+	clock.set_paused(bool(data.get("paused", false)))
+
+
+static func write_workers(system: WorkerSystem, state: GameState) -> Array:
+	var result: Array = []
+	for worker in system.workers:
+		result.append(_write_worker(worker, state))
+	return result
+
+
+static func _write_worker(worker: Worker, state: GameState) -> Dictionary:
+	var carried_id := ""
+	if worker.carried_resource != null and worker.carried_amount > 0:
+		carried_id = String(worker.carried_resource.id)
+	return {
+		"unit": String(worker.type.id),
+		"name": worker.display_name,
+		"x": worker.tile.x,
+		"y": worker.tile.y,
+		"home": _index_of(state, worker.home),
+		"workplace": _index_of(state, worker.workplace),
+		"carried_resource": carried_id,
+		"carried_amount": worker.carried_amount if carried_id != "" else 0,
+		"hunger": worker.hunger,
+	}
+
+
+static func _index_of(state: GameState, building: PlacedBuilding) -> int:
+	if building == null:
+		return -1
+	return state.buildings.find(building)
+
+
+static func _building_at(buildings: Array[PlacedBuilding], index: int) -> PlacedBuilding:
+	if index < 0 or index >= buildings.size():
+		return null
+	return buildings[index]
+
+
+## `buildings` = result of SaveBuildingSerializer.apply (index -> building).
+## Uses WorkerSystem.add_restored_worker, then state.assign_worker for workplaces.
+static func apply_workers(data: Array, system: WorkerSystem, state: GameState, buildings: Array[PlacedBuilding], ctx: SaveContext) -> Array[Worker]:
+	var result: Array[Worker] = []
+	for entry in data:
+		var worker := _restore_worker(entry, system, state, buildings, ctx)
+		if worker != null:
+			result.append(worker)
+	return result
+
+
+static func _restore_worker(entry: Dictionary, system: WorkerSystem, state: GameState, buildings: Array[PlacedBuilding], ctx: SaveContext) -> Worker:
+	var unit := ctx.find_unit(StringName(entry.get("unit", "")))
+	if unit == null:
+		push_warning("Save: unknown unit '%s', worker skipped" % entry.get("unit", ""))
+		return null
+	var tile := Vector2i(int(entry.get("x", 0)), int(entry.get("y", 0)))
+	var home := _building_at(buildings, int(entry.get("home", -1)))
+	var worker := system.add_restored_worker(unit, String(entry.get("name", "")), tile, home)
+	worker.hunger = float(entry.get("hunger", 0.0))
+	_restore_carried(entry, worker, ctx)
+	var workplace := _building_at(buildings, int(entry.get("workplace", -1)))
+	if workplace != null:
+		state.assign_worker(worker, workplace)
+	return worker
+
+
+static func _restore_carried(entry: Dictionary, worker: Worker, ctx: SaveContext) -> void:
+	var id := String(entry.get("carried_resource", ""))
+	if id == "":
+		return
+	var resource := ctx.find_resource(StringName(id))
+	if resource == null:
+		return
+	worker.carried_resource = resource
+	worker.carried_amount = int(entry.get("carried_amount", 0))

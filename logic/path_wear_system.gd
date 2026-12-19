@@ -61,6 +61,17 @@ func counts() -> Dictionary[Vector2i, float]:
 	return _counts.duplicate()
 
 
+## Restores saved footstep counts ([x, y, count] entries) and refreshes each tile's stage.
+func import_counts(entries: Array) -> void:
+	for entry in entries:
+		var cell := Vector2i(int(entry[0]), int(entry[1]))
+		var amount := float(entry[2])
+		if amount <= 0.0:
+			continue
+		_counts[cell] = amount
+		_update_stage(cell)
+
+
 ## The definition this system uses.
 func definition() -> PathWearDef:
 	return _def

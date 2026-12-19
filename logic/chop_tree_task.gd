@@ -44,7 +44,7 @@ func tick(delta: float) -> void:
 	if tree == null:
 		worker.finish_task()   # the tree is gone
 		return
-	worker.chop_progress += delta
+	worker.chop_progress += delta * worker.work_speed_multiplier()
 	if worker.chop_progress < tree.chop_time_seconds:
 		return
 	worker.log_pile = _trees.chop(tree_cell, worker.tile, worker)

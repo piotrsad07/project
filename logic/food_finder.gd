@@ -1,0 +1,81 @@
+class_name FoodFinder
+extends RefCounted
+## Finds and claims food in storehouses and piles.
+## A choice is a Dictionary: {"building": PlacedBuilding, "resource": ResourceDef,
+## "path": Array[Vector2i]} (empty Dictionary = nothing found).
+## Claiming uses storage.reserve_take (so StockpileService.total() never counts it twice).
+
+var _state: GameState
+var _service: PathfindingService
+
+
+func _init(state: GameState, service: PathfindingService) -> void:
+	_state = state
+	_service = service
+
+
+## True if any unowned, finished warehouse/pile has unreserved food (food_value > 0).
+func has_food() -> bool:
+	for source in _sources():
+		if not _food_in(source).is_empty():
+			return true
+	return false
+
+
+## Cheapest-to-walk source of food from `from`. Skips owned piles, sites, unreachable.
+func find_nearest(from: Vector2i) -> Dictionary:
+	var best: Dictionary = {}
+	var best_cost := INF
+	for source in _sources():
+		var food := _food_in(source)
+		if food.is_empty():
+			continue
+		var path := _service.find_path_to_building(from, source)
+		if path.is_empty():
+			continue
+		var cost := _service.path_cost(path)
+		if cost < best_cost:
+			best_cost = cost
+			best = {"building": source, "resource": food[0], "path": path}
+	return best
+
+
+## Reserve `amount` units. False if no longer available.
+func claim(choice: Dictionary, amount: int) -> bool:
+	if choice.is_empty():
+		return false
+	var building: PlacedBuilding = choice["building"]
+	return building.storage.reserve_take(choice["resource"], amount)
+
+
+## True while the chosen building is still on the map (a demolished one keeps its goods in
+## memory, but nobody can eat there any more).
+func is_still_there(choice: Dictionary) -> bool:
+	return not choice.is_empty() and _state.buildings.has(choice["building"])
+
+
+## Give a claim back (cancel_reserved_take).
+func release(choice: Dictionary, amount: int) -> void:
+	if choice.is_empty():
+		return
+	var building: PlacedBuilding = choice["building"]
+	building.storage.cancel_reserved_take(choice["resource"], amount)
+
+
+## Unowned, finished piles and warehouses.
+func _sources() -> Array[PlacedBuilding]:
+	var result: Array[PlacedBuilding] = []
+	for source in _state.stockpile.piles() + _state.stockpile.warehouses():
+		if source.is_under_construction() or source.is_owned_pile():
+			continue
+		result.append(source)
+	return result
+
+
+## Food resources with unreserved stock in this building (food_value > 0).
+func _food_in(source: PlacedBuilding) -> Array[ResourceDef]:
+	var result: Array[ResourceDef] = []
+	for resource in source.storage.resources_inside():
+		if resource.food_value > 0 and source.storage.available_to_take(resource) > 0:
+			result.append(resource)
+	return result

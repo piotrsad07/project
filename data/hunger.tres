@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="HungerDef" format=3]
+
+[ext_resource type="Script" path="res://data/hunger_def.gd" id="1_hunger"]
+
+[resource]
+script = ExtResource("1_hunger")
+max_hunger = 100.0
+loss_per_game_hour = 5.0
+eat_below = 30.0
+eat_time_seconds = 3.0
+hungry_work_multiplier = 0.5
+hunger_per_food_value = 25.0
+max_units_per_meal = 4

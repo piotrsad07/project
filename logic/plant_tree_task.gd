@@ -51,7 +51,7 @@ func tick(delta: float) -> void:
 		cancel()   # something was built there meanwhile
 		worker.finish_task()
 		return
-	progress += delta
+	progress += delta * worker.work_speed_multiplier()
 	if progress < _plant_time:
 		return
 	_spots.plant(spot, _tree)

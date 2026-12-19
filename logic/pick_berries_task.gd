@@ -47,7 +47,7 @@ func tick(delta: float) -> void:
 	if bush == null:
 		worker.finish_task()   # the bush is gone (someone else picked it)
 		return
-	_progress += delta
+	_progress += delta * worker.work_speed_multiplier()
 	if _progress < bush.pick_time_seconds:
 		return
 	var amount := mini(bush.berries_per_harvest, worker.type.carry_capacity)

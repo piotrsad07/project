@@ -27,6 +27,11 @@
 [ext_resource type="PackedScene" path="res://ui/ClockPanel.tscn" id="31_clockpanel"]
 [ext_resource type="Script" uid="uid://b2tl0ukjsaarh" path="res://scripts/entrance_markers.gd" id="21_entrances"]
 
+[ext_resource type="Resource" path="res://data/hunger.tres" id="40_hunger"]
+[ext_resource type="Resource" path="res://data/road_catalog.tres" id="41_roadcat"]
+[ext_resource type="Resource" path="res://data/unit_catalog.tres" id="42_unitcat"]
+[ext_resource type="PackedScene" path="res://ui/PauseMenu.tscn" id="43_pausemenu"]
+
 [node name="Main" type="Node3D" unique_id=2127449370]
 script = ExtResource("1_main")
 resource_catalog = ExtResource("10_catalog")
@@ -38,6 +43,9 @@ debug_unit = ExtResource("15_worker")
 path_wear_def = ExtResource("18_wear")
 game_rules = ExtResource("20_rules")
 game_clock_def = ExtResource("30_clock")
+hunger_def = ExtResource("40_hunger")
+road_catalog = ExtResource("41_roadcat")
+unit_catalog = ExtResource("42_unitcat")
 
 [node name="MapView" parent="." unique_id=1214027700 instance=ExtResource("3_map")]
 
@@ -90,3 +98,5 @@ script = ExtResource("13_debugpath")
 [node name="ClockPanel" parent="UI" instance=ExtResource("31_clockpanel")]
 
 [node name="JobsPanel" parent="UI" instance=ExtResource("22_jobs")]
+
+[node name="PauseMenu" parent="UI" instance=ExtResource("43_pausemenu")]

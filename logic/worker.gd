@@ -15,7 +15,7 @@ extends RefCounted
 ## HaulTask: TO_PICKUP -> TO_TARGET. BuildTask: TO_PICKUP -> WORKING. GoToWorkTask:
 ## TO_WORKPLACE -> AT_WORKPLACE. ChopTreeTask: TO_TREE -> CHOPPING. FetchLogsTask: TO_LOGS -> AT_LOGS.
 ## PlantTreeTask: TO_SPOT -> PLANTING. PickBerriesTask: TO_BUSH -> PICKING.
-enum State { IDLE, TO_PICKUP, TO_TARGET, WORKING, TO_WORKPLACE, AT_WORKPLACE, TO_TREE, CHOPPING, TO_LOGS, AT_LOGS, TO_SPOT, PLANTING, TO_BUSH, PICKING }
+enum State { IDLE, TO_PICKUP, TO_TARGET, WORKING, TO_WORKPLACE, AT_WORKPLACE, TO_TREE, CHOPPING, TO_LOGS, AT_LOGS, TO_SPOT, PLANTING, TO_BUSH, PICKING, TO_EAT, EATING }
 
 ## Sent when there is a new route to walk (after claiming, after pickup, or after re-planning).
 signal route_changed
@@ -53,6 +53,14 @@ var carried_amount: int = 0
 var tree_cell: Vector2i
 ## A forager's bush: the one it walks to or picks (only meaningful in TO_BUSH and PICKING).
 var bush_cell: Vector2i
+## How full the worker is (max_hunger = just ate). WorkerSystem sets the def and the value.
+var hunger: float = 100.0
+var hunger_def: HungerDef
+## "Hungry: no food" while hungry and no food exists, else "" (WorkerSystem keeps it up to date).
+var hunger_status: String = ""
+## Makes the meal task for this worker (WorkerSystem sets it; returns null when there is no
+## food or no hunger rules). Empty = this worker never eats.
+var meal_planner: Callable = Callable()
 ## Seconds spent chopping the current tree.
 var chop_progress: float = 0.0
 ## A woodcutter's log pile (the chopped tree), until it is empty. Only it takes from it.
@@ -155,7 +163,30 @@ func _arrive() -> void:
 
 ## Text for the debug label above the worker.
 func state_text() -> String:
+	if hunger_status != "" and (task == null or state == State.AT_WORKPLACE):
+		return hunger_status
 	return task.label() if task != null else "Idle"
+
+
+## 1.0 normally, hungry_work_multiplier while hungry. Applies to work progress, not walking.
+func work_speed_multiplier() -> float:
+	if hunger_def != null and hunger < hunger_def.eat_below:
+		return hunger_def.hungry_work_multiplier
+	return 1.0
+
+
+## True if the worker is hungry enough to eat and carries nothing (never mid-carry).
+func wants_to_eat() -> bool:
+	return hunger_def != null and hunger < hunger_def.eat_below and carried_amount == 0
+
+
+## If hungry, starts an EatTask (call only between tasks). True if the worker is now on its way
+## to eat.
+func try_start_meal() -> bool:
+	if not wants_to_eat() or not meal_planner.is_valid():
+		return false
+	var meal: WorkerTask = meal_planner.call()
+	return meal != null and begin(meal)
 
 
 ## E.g. "Carrying 10 wood".
@@ -204,6 +235,8 @@ func begin(new_task: WorkerTask) -> bool:
 func finish_task(next: WorkerTask = null) -> void:
 	var service := task.service if task != null else null
 	task = null
+	if next == null and try_start_meal():
+		return
 	if next == null and workplace != null:
 		next = GoToWorkTask.new(service)
 	if next != null:

@@ -32,7 +32,8 @@ func _initialize() -> void:
 	var agent := view.agents[0]
 	agent.set_process(false)
 	var label: Label3D = agent.get_node("StateLabel")
-	_check(label.text == agent.worker.display_name + "\nIdle", "the label starts with the name and Idle")
+	_check(label.text.begins_with(agent.worker.display_name + "\nIdle"), "the label starts with the name and Idle")
+	_check(label.text.contains("\nHunger "), "the label also shows the hunger")
 	_check(agent.model != null and agent.model.get_node_or_null("Nose") != null, "the visible worker has a model with a nose")
 	_check(agent.turn_speed == agent.worker.type.turn_speed, "it turns at the speed from its UnitDef")
 	_check(agent.worker.walker.corner_radius > 0.0 and agent.worker.walker.corner_check.is_valid(), "it rounds corners (in the rules), using the walkability check")
@@ -48,7 +49,7 @@ func _initialize() -> void:
 		system.tick(step)
 		agent.advance(step)
 		agent.worker.tile = main.get_node("MapView").world_to_grid(agent.position)
-		seen_labels[label.text] = true
+		seen_labels[label.text.split("\nHunger ")[0]] = true   # the name and state lines only
 		var centre: Vector3 = main.get_node("MapView").footprint_center(agent.worker.tile, Vector2i.ONE)
 		if agent.is_moving() and not agent.position.is_equal_approx(centre):
 			seen_between_tiles = true

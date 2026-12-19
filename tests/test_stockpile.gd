@@ -509,7 +509,7 @@ func _test_starting_pile_and_resource_bar() -> void:
 		all_there = all_there and state.stockpile.total(resource) == start.starting_amounts[resource] \
 				and pile.storage.get_amount(resource) == start.starting_amounts[resource]
 	_check(all_there, "it holds the starting amounts")
-	var label: Label = main.get_node("UI/ResourceBar/Margin/Label")
+	var label: Label = main.get_node("UI/ResourceBar/Margin/Row/Label")
 	_check(label.text.contains("Wood 100") and label.text.contains("Stone 50"), "the resource bar shows them: '%s'" % label.text)
 	var service: PathfindingService = main.pathfinding
 	_check(service.is_entrance_open(pile), "the pile's door is free")

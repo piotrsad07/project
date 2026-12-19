@@ -1,0 +1,251 @@
+class_name PauseMenu
+extends Control
+## The Esc menu: Resume, Save game, Load game, Quit. It only draws and asks: Main does the
+## saving and loading (signals below). The game stands still while it is open (Main stops the
+## simulation). The layout is built in code (_build).
+
+signal resume_requested
+## A slot name (the file) and the name to show in the list.
+signal save_requested(slot_name: String, display_name: String)
+signal load_requested(slot_name: String)
+signal quit_requested
+
+enum Mode { MAIN, SAVE, LOAD }
+
+var _mode: Mode = Mode.MAIN
+var _pending_action: Callable
+var _main_box: VBoxContainer
+var _slots_box: VBoxContainer
+var _slots_title: Label
+var _name_row: HBoxContainer
+var _name_edit: LineEdit
+var _list: VBoxContainer
+var _status: Label
+var _confirm: ConfirmationDialog
+
+
+func _ready() -> void:
+	_build()
+	visible = false
+
+
+func is_open() -> bool:
+	return visible
+
+
+func open() -> void:
+	visible = true
+	_show_main()
+
+
+func close() -> void:
+	visible = false
+	_confirm.hide()
+
+
+func mode() -> Mode:
+	return _mode
+
+
+## Shows a short line under the buttons ("Saved ...").
+func show_status(text: String) -> void:
+	_status.text = text
+
+
+## Esc closes the menu (or goes back from the file list). While it is open, keys never reach
+## the game behind it, except when typing a name.
+func _input(event: InputEvent) -> void:
+	if not visible:
+		return
+	if event.is_action_pressed("pause_menu"):
+		if _mode == Mode.MAIN:
+			resume_requested.emit()
+		else:
+			_show_main()
+		get_viewport().set_input_as_handled()
+	elif event is InputEventKey and not (get_viewport().gui_get_focus_owner() is LineEdit):
+		get_viewport().set_input_as_handled()
+
+
+func _show_main() -> void:
+	_mode = Mode.MAIN
+	_main_box.visible = true
+	_slots_box.visible = false
+	_status.text = ""
+
+
+func show_slots(new_mode: Mode) -> void:
+	_mode = new_mode
+	_main_box.visible = false
+	_slots_box.visible = true
+	_slots_title.text = "Save game" if new_mode == Mode.SAVE else "Load game"
+	_name_row.visible = new_mode == Mode.SAVE
+	_status.text = ""
+	refresh_list()
+
+
+## Rebuilds the list of save files (newest first).
+func refresh_list() -> void:
+	for child in _list.get_children():
+		child.queue_free()
+		_list.remove_child(child)
+	var slots := SaveSlots.list()
+	if slots.is_empty():
+		var none := Label.new()
+		none.text = "No save files yet."
+		_list.add_child(none)
+	for entry in slots:
+		_list.add_child(_make_row(entry))
+
+
+## How many save files the list shows (tests).
+func row_count() -> int:
+	var count := 0
+	for child in _list.get_children():
+		if child is HBoxContainer:
+			count += 1
+	return count
+
+
+## Save under this name. If a file of that name exists it asks first (`confirmed` skips that).
+func request_save(raw_name: String, confirmed: bool = false) -> void:
+	var slot := SaveSlots.sanitize(raw_name)
+	if slot.is_empty():
+		show_status("Type a name for the save.")
+		return
+	if SaveSlots.exists(slot) and not confirmed:
+		_ask("Overwrite '%s'?" % slot, request_save.bind(raw_name, true))
+		return
+	save_requested.emit(slot, raw_name.strip_edges())
+
+
+func request_load(slot_name: String) -> void:
+	load_requested.emit(slot_name)
+
+
+func request_delete(slot_name: String, confirmed: bool = false) -> void:
+	if not confirmed:
+		_ask("Delete '%s'?" % slot_name, request_delete.bind(slot_name, true))
+		return
+	SaveSlots.delete(slot_name)
+	refresh_list()
+
+
+func _ask(text: String, action: Callable) -> void:
+	_pending_action = action
+	_confirm.dialog_text = text
+	_confirm.popup_centered()
+
+
+func _on_confirmed() -> void:
+	if _pending_action.is_valid():
+		_pending_action.call()
+
+
+func _on_slot_pressed(entry: Dictionary) -> void:
+	if _mode == Mode.SAVE:
+		request_save(String(entry["slot"]))
+	elif entry["valid"]:
+		request_load(String(entry["slot"]))
+
+
+func _make_row(entry: Dictionary) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	var slot_button := Button.new()
+	slot_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slot_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	slot_button.text = _row_text(entry)
+	slot_button.disabled = _mode == Mode.LOAD and not entry["valid"]
+	slot_button.pressed.connect(_on_slot_pressed.bind(entry))
+	row.add_child(slot_button)
+	var delete_button := Button.new()
+	delete_button.text = "Delete"
+	delete_button.pressed.connect(request_delete.bind(String(entry["slot"])))
+	row.add_child(delete_button)
+	return row
+
+
+func _row_text(entry: Dictionary) -> String:
+	if not entry["valid"]:
+		return "%s  (damaged or from another version)" % entry["slot"]
+	var real_time := Time.get_datetime_string_from_unix_time(int(entry["saved_at"]), true)
+	return "%s   ·   %s   ·   %s" % [entry["name"], entry["when"], real_time]
+
+
+func _build() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	var shade := ColorRect.new()
+	shade.color = Color(0, 0, 0, 0.55)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(shade)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(center)
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(520, 0)
+	center.add_child(panel)
+	var margin := MarginContainer.new()
+	for side in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 16)
+	panel.add_child(margin)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 10)
+	margin.add_child(column)
+	_build_main_box(column)
+	_build_slots_box(column)
+	_status = Label.new()
+	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(_status)
+	_confirm = ConfirmationDialog.new()
+	_confirm.confirmed.connect(_on_confirmed)
+	add_child(_confirm)
+
+
+func _build_main_box(parent: Control) -> void:
+	_main_box = VBoxContainer.new()
+	_main_box.add_theme_constant_override("separation", 8)
+	parent.add_child(_main_box)
+	var title := Label.new()
+	title.text = "Paused"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_main_box.add_child(title)
+	_add_button(_main_box, "Resume", func() -> void: resume_requested.emit())
+	_add_button(_main_box, "Save game", show_slots.bind(Mode.SAVE))
+	_add_button(_main_box, "Load game", show_slots.bind(Mode.LOAD))
+	_add_button(_main_box, "Quit to desktop", func() -> void: quit_requested.emit())
+
+
+func _build_slots_box(parent: Control) -> void:
+	_slots_box = VBoxContainer.new()
+	_slots_box.add_theme_constant_override("separation", 8)
+	parent.add_child(_slots_box)
+	_slots_title = Label.new()
+	_slots_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_slots_box.add_child(_slots_title)
+	_name_row = HBoxContainer.new()
+	_slots_box.add_child(_name_row)
+	_name_edit = LineEdit.new()
+	_name_edit.placeholder_text = "Name of the new save"
+	_name_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_name_edit.max_length = SaveSlots.MAX_NAME_LENGTH
+	_name_edit.text_submitted.connect(func(text: String) -> void: request_save(text))
+	_name_row.add_child(_name_edit)
+	_add_button(_name_row, "Save", func() -> void: request_save(_name_edit.text))
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(0, 260)
+	_slots_box.add_child(scroll)
+	_list = VBoxContainer.new()
+	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(_list)
+	_add_button(_slots_box, "Back", _show_main)
+
+
+func _add_button(parent: Control, text: String, action: Callable) -> void:
+	var button := Button.new()
+	button.text = text
+	button.pressed.connect(action)
+	parent.add_child(button)

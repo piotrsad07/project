@@ -26,6 +26,10 @@ var board: JobBoard = JobBoard.new()
 var workers: Array[Worker] = []
 ## Gives every new worker a random name from its UnitDef's name list.
 var names: NamePool = NamePool.new()
+## The hunger rules (null = nobody gets hungry). Set with set_hunger_def().
+var hunger_def: HungerDef
+## Finds and claims food for hungry workers.
+var food_finder: FoodFinder
 
 var _state: GameState
 var _service: PathfindingService
@@ -37,7 +41,8 @@ var _claim_timer: float = 0.0
 var _was_solid: Dictionary[Vector2i, bool] = {}
 
 
-func _init(state: GameState, service: PathfindingService) -> void:
+func _init(state: GameState, service: PathfindingService, spawn_existing: bool = true) -> void:
+	food_finder = FoodFinder.new(state, service)
 	_state = state
 	_service = service
 	state.building_placed.connect(_on_building_placed)
@@ -50,8 +55,23 @@ func _init(state: GameState, service: PathfindingService) -> void:
 	state.unit_tile_check = _has_worker_at
 	_remember_solid_tiles()
 	workplaces = WorkplaceSystem.new(state, service)
-	for building in state.buildings:
-		_spawn_workers_for(building)
+	if spawn_existing:
+		for building in state.buildings:
+			_spawn_workers_for(building)
+
+
+## Sets the hunger rules for every worker now and for workers added later (new ones start full).
+func set_hunger_def(def: HungerDef) -> void:
+	hunger_def = def
+	for worker in workers:
+		_apply_hunger_def(worker, false)
+
+
+## Adds a worker from a saved game: keeps the saved name instead of drawing a new one.
+func add_restored_worker(unit_type: UnitDef, worker_name: String, tile: Vector2i, home: PlacedBuilding) -> Worker:
+	var worker := Worker.new(unit_type, home, tile)
+	worker.display_name = worker_name
+	return _register_worker(worker)
 
 
 ## Moves time forward: production and building work, then posting jobs, then idle workers claiming.
@@ -70,9 +90,12 @@ func tick(delta: float) -> void:
 	_claim_timer += delta
 	if _claim_timer >= CLAIM_INTERVAL:
 		_claim_timer = 0.0
+		_update_hunger_status()
 		for worker in workers:
 			if worker.workplace != null:
 				worker.retry_walk_to_work(_service)
+			elif worker.state == Worker.State.IDLE and worker.try_start_meal():
+				continue   # hungry and food exists: eat before taking a job
 			else:
 				worker.try_claim(board, _service)
 
@@ -158,7 +181,7 @@ func _build(delta: float) -> void:
 		if not worker.is_building():
 			continue
 		var site := worker.job.target
-		site.construction.progress += delta
+		site.construction.progress += delta * worker.work_speed_multiplier()
 		if site.construction.is_built():
 			site.construction.build_job = null
 			worker.finish_building(board)
@@ -232,11 +255,46 @@ func spawn_worker_at(type: UnitDef, cell: Vector2i) -> Worker:
 
 func _add_worker(worker: Worker) -> Worker:
 	worker.display_name = names.next(worker.type.name_list, worker.type.display_name)
+	return _register_worker(worker)
+
+
+func _register_worker(worker: Worker) -> Worker:
 	worker.use_service(_service)
+	_apply_hunger_def(worker, true)
 	workers.append(worker)
 	worker.tile_entered.connect(_on_worker_tile_entered)
 	worker_spawned.emit(worker)
 	return worker
+
+
+## Gives a worker the hunger rules and the way to start a meal. `fresh` = start at full hunger.
+## Restored workers keep the hunger the save file sets afterwards.
+func _apply_hunger_def(worker: Worker, fresh: bool) -> void:
+	worker.hunger_def = hunger_def
+	worker.meal_planner = _make_meal
+	if fresh and hunger_def != null:
+		worker.hunger = hunger_def.max_hunger
+
+
+## The meal task for a hungry worker, or null when there are no hunger rules or no food.
+func _make_meal() -> WorkerTask:
+	if hunger_def == null or not food_finder.has_food():
+		return null
+	return EatTask.new(_service, food_finder, hunger_def)
+
+
+## Marks hungry workers "Hungry: no food" while no food exists, clears it otherwise.
+func _update_hunger_status() -> void:
+	if hunger_def == null:
+		return
+	var has_food := food_finder.has_food()
+	for worker in workers:
+		var status := ""
+		if worker.hunger < hunger_def.eat_below and not has_food:
+			status = "Hungry: no food"
+		if status != worker.hunger_status:
+			worker.hunger_status = status
+			worker.state_changed.emit()
 
 
 func workers_of(home: PlacedBuilding) -> Array[Worker]:

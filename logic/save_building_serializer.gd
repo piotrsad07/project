@@ -1,0 +1,109 @@
+class_name SaveBuildingSerializer
+extends RefCounted
+## Buildings <-> Array of Dictionary.
+## Entry order = GameState.buildings order. Entry: {"type": id, "x": int, "y": int, "rotation": int,
+## "site": bool, "progress": float, "storage": {resource_id: amount}, "has_custom_work_area": bool,
+## "work_area": [x, y, w, h], "owner_worker": int (index in WorkerSystem.workers, -1 none)}.
+## Piles are restored with GameState.add_pile (capacity = saved goods), sites with
+## add_construction_site (+ materials deposit + construction.progress), others with add_building.
+## Goods are put back with `put_back`, so restoring never clamps or double counts.
+
+
+static func write(state: GameState, worker_system: WorkerSystem) -> Array:
+	var result: Array = []
+	for building in state.buildings:
+		result.append(_write_one(building, worker_system))
+	return result
+
+
+## Returns the restored buildings in the same order as `data` (so indexes match).
+## An entry whose type is unknown is skipped (the result is then shorter).
+static func apply(data: Array, state: GameState, ctx: SaveContext) -> Array[PlacedBuilding]:
+	var result: Array[PlacedBuilding] = []
+	for entry in data:
+		var building := _apply_one(entry, state, ctx)
+		if building != null:
+			result.append(building)
+	return result
+
+
+## After workers exist: pile.owner_worker = workers[index] for entries with an owner.
+## `data` and `buildings` must be the same lists given to / returned by `apply`.
+static func link_owners(data: Array, buildings: Array[PlacedBuilding], workers: Array[Worker]) -> void:
+	var count := mini(data.size(), buildings.size())
+	for i in count:
+		var index := int(data[i].get("owner_worker", -1))
+		if index >= 0 and index < workers.size():
+			buildings[i].owner_worker = workers[index]
+
+
+static func _write_one(building: PlacedBuilding, worker_system: WorkerSystem) -> Dictionary:
+	var entry := {
+		"type": String(building.type.id),
+		"x": building.grid_position.x,
+		"y": building.grid_position.y,
+		"rotation": building.rotation_degrees,
+		"site": building.is_under_construction(),
+		"progress": building.construction.progress if building.construction != null else 0.0,
+		"storage": _write_storage(building.storage),
+		"has_custom_work_area": building.has_custom_work_area,
+		"work_area": [building.work_area.position.x, building.work_area.position.y, building.work_area.size.x, building.work_area.size.y],
+		"owner_worker": -1,
+	}
+	if building.owner_worker != null and worker_system != null:
+		entry["owner_worker"] = worker_system.workers.find(building.owner_worker)
+	return entry
+
+
+static func _write_storage(storage: BuildingStorage) -> Dictionary:
+	var result := {}
+	for resource in storage.resources_inside():
+		result[String(resource.id)] = storage.get_amount(resource)
+	return result
+
+
+static func _apply_one(entry: Dictionary, state: GameState, ctx: SaveContext) -> PlacedBuilding:
+	var type := ctx.find_building(StringName(str(entry.get("type", ""))))
+	if type == null:
+		return null
+	var cell := Vector2i(int(entry.get("x", 0)), int(entry.get("y", 0)))
+	var rotation := int(entry.get("rotation", 0))
+	var goods := _read_goods(entry.get("storage", {}), ctx)
+	var building: PlacedBuilding
+	if type.is_pile and not bool(entry.get("site", false)):
+		building = state.add_pile(type, cell, rotation, goods)
+	elif bool(entry.get("site", false)):
+		building = state.add_construction_site(type, cell, rotation)
+		building.construction.progress = float(entry.get("progress", 0.0))
+		_fill(building.storage, goods)
+	else:
+		building = state.add_building(type, cell, rotation)
+		_fill(building.storage, goods)
+	_apply_work_area(building, entry)
+	return building
+
+
+static func _read_goods(raw: Variant, ctx: SaveContext) -> Dictionary[ResourceDef, int]:
+	var goods: Dictionary[ResourceDef, int] = {}
+	if not raw is Dictionary:
+		return goods
+	for key in raw:
+		var resource := ctx.find_resource(StringName(str(key)))
+		var amount := int(raw[key])
+		if resource != null and amount > 0:
+			goods[resource] = amount
+	return goods
+
+
+static func _fill(storage: BuildingStorage, goods: Dictionary[ResourceDef, int]) -> void:
+	for resource in goods:
+		storage.put_back(resource, goods[resource])
+
+
+static func _apply_work_area(building: PlacedBuilding, entry: Dictionary) -> void:
+	if not bool(entry.get("has_custom_work_area", false)):
+		return
+	var a: Array = entry.get("work_area", [0, 0, 0, 0])
+	if a.size() < 4:
+		return
+	building.set_work_area(Rect2i(int(a[0]), int(a[1]), int(a[2]), int(a[3])))

@@ -1,0 +1,71 @@
+class_name SaveSlots
+extends RefCounted
+## The save files in user://saves/: one JSON file per slot (the slot name is the file name).
+## No nodes. The pause menu lists them; K and L use the slot called "quicksave".
+
+const DIR: String = "user://saves"
+const QUICK_NAME: String = "quicksave"
+const MAX_NAME_LENGTH: int = 40
+## Characters a file name must not contain (replaced by "_").
+const BAD_CHARACTERS: String = "\\/:*?\"<>|.\t\n\r"
+
+
+## A safe slot name: trimmed, bad characters turned into "_", at most MAX_NAME_LENGTH long.
+## "" if nothing usable is left.
+static func sanitize(raw_name: String) -> String:
+	var cleaned := raw_name.strip_edges()
+	for character in BAD_CHARACTERS:
+		cleaned = cleaned.replace(character, "_")
+	cleaned = cleaned.substr(0, MAX_NAME_LENGTH).strip_edges()
+	if cleaned.replace("_", "").is_empty():
+		return ""
+	return cleaned
+
+
+## The file path of a slot ("" for a name with nothing usable).
+static func slot_path(slot_name: String) -> String:
+	var safe := sanitize(slot_name)
+	if safe.is_empty():
+		return ""
+	return "%s/%s.json" % [DIR, safe]
+
+
+static func exists(slot_name: String) -> bool:
+	var path := slot_path(slot_name)
+	return not path.is_empty() and FileAccess.file_exists(path)
+
+
+static func delete(slot_name: String) -> bool:
+	var path := slot_path(slot_name)
+	if path.is_empty() or not FileAccess.file_exists(path):
+		return false
+	return DirAccess.remove_absolute(path) == OK
+
+
+## Every save file, newest first. Each entry: {"slot": file name without .json, "name": the name
+## shown, "when": "Day 2, 12:00" (game time), "saved_at": unix seconds, "valid": false if the file
+## is damaged or from another version (it can be deleted but not loaded)}.
+static func list() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for file_name in DirAccess.get_files_at(DIR):
+		if file_name.get_extension() == "json":
+			result.append(_read_entry(file_name.get_basename()))
+	result.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["saved_at"] > b["saved_at"])
+	return result
+
+
+static func _read_entry(slot_name: String) -> Dictionary:
+	var path := "%s/%s.json" % [DIR, slot_name]
+	var entry := {"slot": slot_name, "name": slot_name, "when": "", "saved_at": FileAccess.get_modified_time(path), "valid": false}
+	var json := JSON.new()
+	var parsed: Variant = json.data if json.parse(FileAccess.get_file_as_string(path)) == OK else null   # no error spam for damaged files
+	if not (parsed is Dictionary) or int(parsed.get("version", -1)) != SaveLoadService.SAVE_VERSION:
+		return entry
+	entry["valid"] = true
+	var meta: Variant = parsed.get("meta", {})
+	if meta is Dictionary:
+		var shown := String(meta.get("name", "")).strip_edges()
+		entry["name"] = shown if not shown.is_empty() else slot_name
+		entry["when"] = String(meta.get("when", ""))
+		entry["saved_at"] = int(meta.get("saved_at", entry["saved_at"]))
+	return entry
