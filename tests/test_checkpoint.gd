@@ -12,6 +12,8 @@ const HALF_SECONDS := 300.0
 const REAL_DT := 0.05
 const STUCK_LIMIT := 20.0
 const HUNGRY_LIMIT := 60.0
+const MIN_EATING_STARTS := 1  ## at least this many times a worker must reach EATING
+const MIN_HUNGER_FLOOR := 0.0  ## the lowest hunger seen must stay above this
 
 var _failures: int = 0
 var _wood: ResourceDef = load("res://data/resources/wood.tres")
@@ -29,6 +31,7 @@ var _game_time: float = 0.0
 var _stuck_reports: Array[String] = []
 var _hungry_reports: Array[String] = []
 var _min_hunger: float = 1000.0
+var _eating_starts: int = 0
 var _pile_door: Vector2i
 var _placed: Array[PlacedBuilding] = []
 
@@ -63,6 +66,9 @@ func _initialize() -> void:
 	_check(berries_end > berries_start, "berries in the stock went up (%d -> %d)" % [berries_start, berries_end])
 	_check(_stuck_reports.is_empty(), "nobody stuck on a task for over %d s %s" % [int(STUCK_LIMIT), str(_stuck_reports)])
 	_check(_hungry_reports.is_empty(), "nobody hungry for over %d s with food in storage %s" % [int(HUNGRY_LIMIT), str(_hungry_reports)])
+	print("  observed: min hunger %.2f, EATING started %d times" % [_min_hunger, _eating_starts])
+	_check(_eating_starts >= MIN_EATING_STARTS, "at least one worker reached EATING (%d times)" % _eating_starts)
+	_check(_min_hunger > MIN_HUNGER_FLOOR, "the lowest hunger stays above %.0f (%.2f)" % [MIN_HUNGER_FLOOR, _min_hunger])
 	_finish()
 
 
@@ -214,7 +220,11 @@ func _observe(session: GameSession, step: float) -> void:
 	for worker in session.worker_system.workers:
 		index += 1
 		_min_hunger = minf(_min_hunger, worker.hunger)
-		var entry: Dictionary = _track.get(index, {"sig": "", "since": _game_time, "hungry_since": -1.0, "reported": false, "hreported": false})
+		var entry: Dictionary = _track.get(index, {"sig": "", "since": _game_time, "hungry_since": -1.0, "reported": false, "hreported": false, "eating": false})
+		var is_eating := worker.state == Worker.State.EATING
+		if is_eating and not entry["eating"]:
+			_eating_starts += 1
+		entry["eating"] = is_eating
 		_check_stuck(worker, entry, index)
 		_check_hunger(worker, entry, food_in_storage, index)
 		_track[index] = entry

@@ -34,6 +34,10 @@ func _initialize() -> void:
 	_test_json_text_round_trip(session, ctx)
 	_test_loaded_workers_idle(session, ctx)
 	_test_bad_files(session, ctx)
+	_test_version_1_save(session, ctx)
+	_test_version_2_names(session, ctx)
+	_test_non_default_name_kept(ctx)
+	_test_too_new_save(session, ctx)
 	_test_loaded_game_keeps_running(session, ctx)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_PATH))
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
@@ -151,7 +155,7 @@ func _storage_text(building: PlacedBuilding, ctx: SaveContext) -> String:
 
 func _building_text(building: PlacedBuilding, ctx: SaveContext) -> String:
 	var progress := building.construction.progress if building.is_under_construction() else -1.0
-	return "%s@%s r%d site=%s p=%.3f [%s] area=%s/%s" % [building.type.id, building.grid_position,
+	return "%s '%s' @%s r%d site=%s p=%.3f [%s] area=%s/%s" % [building.type.id, building.display_name, building.grid_position,
 			building.rotation_degrees, building.is_under_construction(), progress,
 			_storage_text(building, ctx), building.has_custom_work_area, building.work_area]
 
@@ -284,6 +288,85 @@ func _test_loaded_workers_idle(session: GameSession, ctx: SaveContext) -> void:
 			var ok := worker.state == Worker.State.TO_WORKPLACE or worker.state == Worker.State.AT_WORKPLACE
 			_check(ok, "%s heads for its workplace after loading" % worker.display_name)
 	_check(loaded.worker_system.board.jobs.is_empty() if "jobs" in loaded.worker_system.board else true, "no jobs after loading")
+
+
+func _finished_names(state: GameState) -> Array[String]:
+	var names: Array[String] = []
+	for building in state.buildings:
+		if not building.is_under_construction() and not building.type.is_pile:
+			names.append(building.display_name)
+	return names
+
+
+func _test_version_1_save(session: GameSession, ctx: SaveContext) -> void:
+	var data := SaveLoadService.to_dictionary(session, ctx).duplicate(true)
+	data["version"] = 1
+	for entry in data["buildings"]:
+		entry.erase("name")
+	for entry in data["workers"]:
+		entry.erase("hunger")
+	var loaded := SaveLoadService.from_dictionary(data, ctx)
+	_check(loaded != null, "version 1 save loads")
+	if loaded == null:
+		return
+	var names := _finished_names(loaded.state)
+	var seen := {}
+	for building_name in names:
+		_check(not building_name.is_empty(), "version 1: finished building has a name")
+		_check(not seen.has(building_name), "version 1: name '%s' is unique" % building_name)
+		seen[building_name] = true
+	_check(names.has("Woodcutter 1"), "version 1: woodcutter gets a fresh name (needs next_name_for from the naming step)")
+	for worker in loaded.worker_system.workers:
+		_check(is_equal_approx(worker.hunger, ctx.hunger_def.max_hunger), "version 1: %s starts with full hunger" % worker.display_name)
+
+
+func _test_version_2_names(session: GameSession, ctx: SaveContext) -> void:
+	var loaded := SaveLoadService.from_dictionary(SaveLoadService.to_dictionary(session, ctx), ctx)
+	_check(loaded != null and loaded.state.buildings.size() == session.state.buildings.size(), "version 2 save loads")
+	if loaded == null:
+		return
+	for i in mini(session.state.buildings.size(), loaded.state.buildings.size()):
+		_check(session.state.buildings[i].display_name == loaded.state.buildings[i].display_name,
+				"version 2: name of building %d: '%s' vs '%s'" % [i, session.state.buildings[i].display_name, loaded.state.buildings[i].display_name])
+
+
+func _test_non_default_name_kept(ctx: SaveContext) -> void:
+	var small := _make_session(ctx)
+	var state := small.state
+	var first: PlacedBuilding = null
+	for building in state.buildings:
+		if building.type == _woodcutter:
+			first = building
+	var second := state.add_building(_woodcutter, _spot(state, _woodcutter, Vector2i(14, 8)), 0)
+	state.remove_building(first)
+	_check(second.display_name == "Woodcutter 2", "setup: second woodcutter is 'Woodcutter 2' (needs the naming step), got '%s'" % second.display_name)
+	var loaded := SaveLoadService.from_dictionary(SaveLoadService.to_dictionary(small, ctx), ctx)
+	_check(loaded != null, "non-default name: load returned a session")
+	if loaded == null:
+		return
+	var found := false
+	for building in loaded.state.buildings:
+		if building.type == _woodcutter:
+			found = true
+			_check(building.display_name == second.display_name, "non-default name kept: '%s'" % building.display_name)
+	_check(found, "non-default name: woodcutter loaded")
+
+
+func _test_too_new_save(session: GameSession, ctx: SaveContext) -> void:
+	var data := SaveLoadService.to_dictionary(session, ctx).duplicate(true)
+	data["version"] = SaveLoadService.SAVE_VERSION + 1
+	_check(SaveLoadService.from_dictionary(data, ctx) == null, "too-new save is refused")
+	var message := SaveLoadService.last_error
+	_check(message.contains("newer version"), "too-new message is clear: '%s'" % message)
+	_check(message.contains(str(SaveLoadService.SAVE_VERSION + 1)) and message.contains(str(SaveLoadService.SAVE_VERSION)), "too-new message names both versions")
+	_write_text(TEST_PATH, JSON.stringify(data))
+	_check(SaveLoadService.load_game(ctx, TEST_PATH) == null, "too-new save (file) is refused")
+	_check(SaveLoadService.last_error.contains("newer version"), "too-new message after load_game")
+	_check(SaveLoadService.from_dictionary(SaveLoadService.to_dictionary(session, ctx), ctx) != null, "a good save loads")
+	_check(SaveLoadService.last_error.is_empty(), "no error after a good load")
+	_check(SaveLoadService.SAVE_VERSION == 2, "save version is 2")
+	_check(SaveLoadService.is_supported_version(1) and SaveLoadService.is_supported_version(2), "versions 1 and 2 supported")
+	_check(not SaveLoadService.is_supported_version(0), "version 0 not supported")
 
 
 func _test_bad_files(session: GameSession, ctx: SaveContext) -> void:

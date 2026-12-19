@@ -2,8 +2,13 @@ class_name SaveLoadService
 extends RefCounted
 ## Quick save file. JSON at user://saves/quicksave.json, with "version".
 
-const SAVE_VERSION: int = 1
+const SAVE_VERSION: int = 2
+## The oldest save version the game still loads.
+const MIN_SAVE_VERSION: int = 1
 const QUICKSAVE_PATH: String = "user://saves/quicksave.json"
+
+## Why the last load_game / from_dictionary returned null ("" after a good load).
+static var last_error: String = ""
 
 
 ## Saves into a named slot (user://saves/<slot>.json). `display_name` is what the list shows.
@@ -40,17 +45,21 @@ static func has_save(path: String = QUICKSAVE_PATH) -> bool:
 ## Builds a fresh session (logic only, no nodes). Order: settings -> map -> GameState (rules, clock)
 ## -> buildings -> PathfindingService -> WorkerSystem (spawn_existing = false) -> hunger def ->
 ## roads -> workers -> link pile owners -> PathWearSystem -> wear -> growth -> HungerSystem.
-## Returns null on a missing/bad/wrong-version file.
+## Returns null on a missing/bad/unsupported-version file; `last_error` then says why.
 static func load_game(ctx: SaveContext, path: String = QUICKSAVE_PATH) -> GameSession:
+	last_error = ""
 	if not FileAccess.file_exists(path):
+		last_error = "No save file found."
 		return null
 	var file: FileAccess = FileAccess.open(path, FileAccess.READ)
 	if file == null:
+		last_error = "The save file could not be opened."
 		return null
 	var text: String = file.get_as_text()
 	file.close()
 	var parsed: Variant = JSON.parse_string(text)
 	if not (parsed is Dictionary):
+		last_error = "This save file is damaged."
 		return null
 	return from_dictionary(parsed, ctx)
 
@@ -104,9 +113,28 @@ static func from_dictionary(data: Dictionary, ctx: SaveContext) -> GameSession:
 	return session
 
 
+## True if the game can read a save of this version (MIN_SAVE_VERSION..SAVE_VERSION).
+static func is_supported_version(version: int) -> bool:
+	return version >= MIN_SAVE_VERSION and version <= SAVE_VERSION
+
+
+## A readable reason why a save of this version can't be loaded ("" if it can).
+static func version_error(version: int) -> String:
+	if is_supported_version(version):
+		return ""
+	if version > SAVE_VERSION:
+		return "This save was made by a newer version of the game (save version %d, this game reads up to %d)." % [version, SAVE_VERSION]
+	return "This save is too old or damaged (save version %d, this game reads %d to %d)." % [version, MIN_SAVE_VERSION, SAVE_VERSION]
+
+
 static func _is_valid(data: Dictionary) -> bool:
-	if int(data.get("version", -1)) != SAVE_VERSION:
+	last_error = version_error(int(data.get("version", -1)))
+	if not last_error.is_empty():
 		return false
 	if not (data.get("world") is Dictionary) or not (data.get("clock") is Dictionary):
+		last_error = "This save file is damaged."
 		return false
-	return data.get("buildings") is Array and data.get("workers") is Array
+	if not (data.get("buildings") is Array and data.get("workers") is Array):
+		last_error = "This save file is damaged."
+		return false
+	return true

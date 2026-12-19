@@ -59,7 +59,7 @@ static func _read_entry(slot_name: String) -> Dictionary:
 	var entry := {"slot": slot_name, "name": slot_name, "when": "", "saved_at": FileAccess.get_modified_time(path), "valid": false}
 	var json := JSON.new()
 	var parsed: Variant = json.data if json.parse(FileAccess.get_file_as_string(path)) == OK else null   # no error spam for damaged files
-	if not (parsed is Dictionary) or int(parsed.get("version", -1)) != SaveLoadService.SAVE_VERSION:
+	if not (parsed is Dictionary) or not SaveLoadService.is_supported_version(int(parsed.get("version", -1))):
 		return entry
 	entry["valid"] = true
 	var meta: Variant = parsed.get("meta", {})

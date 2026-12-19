@@ -20,6 +20,10 @@ func _initialize() -> void:
 	state.add_building(load("res://data/buildings/storehouse.tres"), second_spot as Vector2i)
 	var third_spot: Variant = state.find_building_spot(load("res://data/buildings/storehouse.tres"), Vector2i(5, 12))
 	state.add_building(load("res://data/buildings/storehouse.tres"), third_spot as Vector2i)
+	# Pause the game clock: otherwise workers hauling goods also fire `changed`
+	# and the counter measures the simulation, not the key presses.
+	state.execute(TogglePauseCommand.new())
+	await process_frame
 	var calls: Array[int] = [0]
 	state.stockpile.changed.connect(func() -> void: calls[0] += 1)
 	var wood: ResourceDef = load("res://data/resources/wood.tres")

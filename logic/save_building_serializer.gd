@@ -4,6 +4,8 @@ extends RefCounted
 ## Entry order = GameState.buildings order. Entry: {"type": id, "x": int, "y": int, "rotation": int,
 ## "site": bool, "progress": float, "storage": {resource_id: amount}, "has_custom_work_area": bool,
 ## "work_area": [x, y, w, h], "owner_worker": int (index in WorkerSystem.workers, -1 none)}.
+## "name": String (display_name, version 2; a missing/empty name in an old save is made fresh with
+## GameState.next_name_for after all entries are applied).
 ## Piles are restored with GameState.add_pile (capacity = saved goods), sites with
 ## add_construction_site (+ materials deposit + construction.progress), others with add_building.
 ## Goods are put back with `put_back`, so restoring never clamps or double counts.
@@ -20,10 +22,18 @@ static func write(state: GameState, worker_system: WorkerSystem) -> Array:
 ## An entry whose type is unknown is skipped (the result is then shorter).
 static func apply(data: Array, state: GameState, ctx: SaveContext) -> Array[PlacedBuilding]:
 	var result: Array[PlacedBuilding] = []
+	var unnamed: Array[PlacedBuilding] = []
 	for entry in data:
 		var building := _apply_one(entry, state, ctx)
-		if building != null:
-			result.append(building)
+		if building == null:
+			continue
+		result.append(building)
+		if not _apply_name(building, entry):
+			unnamed.append(building)
+	# Second pass, so a fresh name never collides with a saved one.
+	for building in unnamed:
+		if not building.is_under_construction() and not building.type.is_pile:
+			building.display_name = state.next_name_for(building.type, building)
 	return result
 
 
@@ -49,10 +59,20 @@ static func _write_one(building: PlacedBuilding, worker_system: WorkerSystem) ->
 		"has_custom_work_area": building.has_custom_work_area,
 		"work_area": [building.work_area.position.x, building.work_area.position.y, building.work_area.size.x, building.work_area.size.y],
 		"owner_worker": -1,
+		"name": building.display_name,
 	}
 	if building.owner_worker != null and worker_system != null:
 		entry["owner_worker"] = worker_system.workers.find(building.owner_worker)
 	return entry
+
+
+## True if the entry had a name and it was applied.
+static func _apply_name(building: PlacedBuilding, entry: Dictionary) -> bool:
+	var saved := String(entry.get("name", ""))
+	if saved.is_empty():
+		return false
+	building.display_name = saved
+	return true
 
 
 static func _write_storage(storage: BuildingStorage) -> Dictionary:

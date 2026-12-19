@@ -78,12 +78,17 @@ static func _restore_worker(entry: Dictionary, system: WorkerSystem, state: Game
 	var tile := Vector2i(int(entry.get("x", 0)), int(entry.get("y", 0)))
 	var home := _building_at(buildings, int(entry.get("home", -1)))
 	var worker := system.add_restored_worker(unit, String(entry.get("name", "")), tile, home)
-	worker.hunger = float(entry.get("hunger", 0.0))
+	worker.hunger = float(entry.get("hunger", _full_hunger(ctx)))
 	_restore_carried(entry, worker, ctx)
 	var workplace := _building_at(buildings, int(entry.get("workplace", -1)))
 	if workplace != null:
 		state.assign_worker(worker, workplace)
 	return worker
+
+
+## A save without "hunger" (version 1) gives a full worker, not an empty one.
+static func _full_hunger(ctx: SaveContext) -> float:
+	return ctx.hunger_def.max_hunger if ctx.hunger_def != null else 100.0
 
 
 static func _restore_carried(entry: Dictionary, worker: Worker, ctx: SaveContext) -> void:

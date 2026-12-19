@@ -9,3 +9,6 @@ extends Resource
 ## What is left on the ground when a warehouse is demolished: a small pile holding its goods.
 ## Workers carry the goods back to warehouses.
 @export var pile_type: BuildingDef
+
+## How a finished building is named: type name, then its number (Woodcutter 1, Woodcutter 2).
+@export var building_name_format: String = "%s %d"

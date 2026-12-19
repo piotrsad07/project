@@ -127,6 +127,7 @@ func finish_construction(building: PlacedBuilding) -> void:
 	var site := building.construction
 	building.construction = null
 	building.storage = BuildingStorage.new(building.type.storage)
+	building.display_name = next_name_for(building.type, building)
 	construction_finished.emit(building, site)
 
 
@@ -151,10 +152,43 @@ func add_pile(type: BuildingDef, grid_position: Vector2i, rotation_degrees: int,
 	return _insert(pile)
 
 
+## The name for a finished building of this type: "<type name> <n>" with the lowest number no
+## other finished building of the type uses (`except` is ignored, so a building never clashes
+## with itself).
+func next_name_for(type: BuildingDef, except: PlacedBuilding = null) -> String:
+	var used: Dictionary = _used_names(type, except)
+	var number: int = 1
+	var candidate: String = _format_name(type, number)
+	while used.has(candidate):
+		number += 1
+		candidate = _format_name(type, number)
+	return candidate
+
+
+func _format_name(type: BuildingDef, number: int) -> String:
+	var format: String = "%s %d"
+	if rules != null:
+		format = rules.building_name_format
+	return format % [type.display_name, number]
+
+
+func _used_names(type: BuildingDef, except: PlacedBuilding) -> Dictionary:
+	var used: Dictionary = {}
+	for other in buildings:
+		if other == except or other.type != type:
+			continue
+		if other.construction != null or other.type.is_pile:
+			continue
+		used[other.display_name] = true
+	return used
+
+
 func _insert(building: PlacedBuilding) -> PlacedBuilding:
 	buildings.append(building)
 	for cell in building.cells():
 		_occupied[cell] = building
+	if building.construction == null and not building.type.is_pile:
+		building.display_name = next_name_for(building.type, building)
 	building_placed.emit(building)
 	return building
 

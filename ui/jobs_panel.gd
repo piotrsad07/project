@@ -87,8 +87,7 @@ static func worker_line(worker: Worker) -> String:
 
 func _add_building_rows(building: PlacedBuilding) -> void:
 	var assigned := _state.assigned_workers(building)
-	_add_label("%s at (%d, %d)  %d/%d" % [building.type.display_name, building.grid_position.x,
-			building.grid_position.y, assigned.size(), building.type.worker_slots])
+	_add_label("%s  %d/%d" % [building.display_name, assigned.size(), building.type.worker_slots])
 	for worker in assigned:
 		var row := _add_row()
 		var name_label := Label.new()

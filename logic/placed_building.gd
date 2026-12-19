@@ -28,10 +28,14 @@ var status: String = ""
 ## `has_custom_work_area` is true; otherwise the default circle (`type.work_radius`) applies.
 var work_area: Rect2i = Rect2i()
 var has_custom_work_area: bool = false
+## The name the player sees, e.g. "Woodcutter 2". Sites and piles keep the type's name;
+## GameState gives finished buildings a number (see GameState.next_name_for).
+var display_name: String = ""
 
 
 func _init(building_type: BuildingDef, position_on_grid: Vector2i, rotation: int = 0) -> void:
 	type = building_type
+	display_name = building_type.display_name
 	grid_position = position_on_grid
 	rotation_degrees = rotation
 	storage = BuildingStorage.new(building_type.storage)

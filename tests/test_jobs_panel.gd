@@ -46,7 +46,8 @@ func _initialize() -> void:
 	var spot: Vector2i = state.find_building_spot(load("res://data/buildings/woodcutter.tres"), Vector2i(int(state.map.width / 2.0) + 6, int(state.map.height / 2.0)))
 	var cutter := state.add_building(load("res://data/buildings/woodcutter.tres"), spot)
 	await process_frame
-	_check(_label_texts(panel).has("Woodcutter at (%d, %d)  0/2" % [spot.x, spot.y]), "the woodcutter is listed with 0/2 workers")
+	_check(_label_texts(panel).has("%s  0/2" % cutter.display_name), "the woodcutter is listed by its name with 0/2 workers")
+	_check(not _label_texts(panel).any(func(t: String) -> bool: return t.contains("(%d, %d)" % [spot.x, spot.y])), "no coordinates are shown")
 	_check(_buttons(panel, "Auto-assign").size() == 2, "it has two Auto-assign buttons")
 
 	# Auto-assign picks the nearest free worker.
@@ -54,7 +55,7 @@ func _initialize() -> void:
 	_buttons(panel, "Auto-assign")[0].pressed.emit()
 	await process_frame
 	_check(state.workplace_of(nearest) == cutter, "Auto-assign gave the slot to the nearest free worker (%s)" % nearest.display_name)
-	_check(_label_texts(panel).has("Woodcutter at (%d, %d)  1/2" % [spot.x, spot.y]), "the woodcutter shows 1/2")
+	_check(_label_texts(panel).has("%s  1/2" % cutter.display_name), "the woodcutter shows 1/2")
 	_check(_label_texts(panel).has(JobsPanel.worker_line(nearest)) and nearest.profession_name() == "Woodcutter", "the worker's line says Woodcutter")
 	_check(_label_texts(panel).has("Hauler 1 · Woodcutter 1 · Forester 0 · Forager 0"), "the profession counts update")
 

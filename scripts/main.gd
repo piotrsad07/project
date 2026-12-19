@@ -100,6 +100,7 @@ func _ready() -> void:
 	_add_building_selector()
 	_build_panel.work_area_selected.connect(_on_work_area_selected)
 	building_selector.selection_changed.connect(_on_selection_changed)
+	building_selector.selection_changed.connect(_buildings_view.set_selected)
 	_pause_menu.resume_requested.connect(close_menu)
 	_pause_menu.save_requested.connect(save_to_slot)
 	_pause_menu.load_requested.connect(load_from_slot)
@@ -177,8 +178,9 @@ func load_from_slot(slot_name: String) -> void:
 		return
 	var session := SaveLoadService.load_slot(_make_save_context(), slot_name)
 	if session == null:
-		_message_label.show_message("Could not load the save")
-		_pause_menu.show_status("Could not load the save")
+		var reason := SaveLoadService.last_error if not SaveLoadService.last_error.is_empty() else "Could not load the save"
+		_message_label.show_message(reason)
+		_pause_menu.show_status(reason)
 		return
 	pending_session = session
 	MapView.pending_map = session.state.map

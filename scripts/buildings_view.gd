@@ -18,13 +18,15 @@ var _models: Dictionary[PlacedBuilding, Node3D] = {}
 var _bars: Dictionary[PlacedBuilding, ConstructionProgressBar] = {}
 ## The status text above buildings that have one (see PlacedBuilding.status).
 var _status_labels: Dictionary[PlacedBuilding, Label3D] = {}
+## The selected building, whose label shows its name (null = none).
+var _selected: PlacedBuilding
 
 
 ## Starts listening to the game state for new buildings.
 func setup(state: GameState, map_view: MapView) -> void:
 	_map_view = map_view
 	state.building_placed.connect(_on_building_placed)
-	state.building_removed.connect(_on_building_removed)
+	state.building_removed.connect(_on_building_demolished)
 	state.construction_finished.connect(_on_construction_finished)
 	for building in state.buildings:
 		_on_building_placed(building)
@@ -75,6 +77,12 @@ func _on_construction_finished(building: PlacedBuilding, _site: ConstructionSite
 	_on_building_placed(building)
 
 
+func _on_building_demolished(building: PlacedBuilding) -> void:
+	if building == _selected:
+		_selected = null
+	_on_building_removed(building)
+
+
 func _on_building_removed(building: PlacedBuilding) -> void:
 	if _models.has(building):
 		_models[building].queue_free()
@@ -103,14 +111,34 @@ func status_text_of(building: PlacedBuilding) -> String:
 ## Shows the building's status (e.g. "No trees") above it, or hides it when there is none.
 func _show_status(building: PlacedBuilding) -> void:
 	var label: Label3D = _status_labels.get(building)
-	if building.status == "":
+	var text := label_text_for(building)
+	if text == "":
 		if label != null:
 			label.visible = false
 		return
 	if label == null:
 		label = _make_status_label(building)
-	label.text = building.status
+	label.text = text
 	label.visible = true
+
+
+## Selects a building: its label then shows its name (null = nothing selected).
+func set_selected(building: PlacedBuilding) -> void:
+	var previous := _selected
+	_selected = building
+	if previous != null and _models.has(previous):
+		_show_status(previous)
+	if building != null and _models.has(building):
+		_show_status(building)
+
+
+## What a building's label should say: the name when selected, then the status; "" = hidden.
+func label_text_for(building: PlacedBuilding) -> String:
+	if building != _selected:
+		return building.status
+	if building.status == "":
+		return building.display_name
+	return "%s\n%s" % [building.display_name, building.status]
 
 
 func _make_status_label(building: PlacedBuilding) -> Label3D:
