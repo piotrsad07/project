@@ -1,0 +1,37 @@
+---
+name: cache-saver
+description: Keep cache-read tokens low in every coding session - fewer steps, small tool outputs, no re-reads, big searches in a helper, and an early /clear. Use in every session on this project, and when I ask why a session used so many tokens.
+---
+
+# Cache saver
+
+Every step (each tool call) makes the model read the whole conversation again from the cache: CLAUDE.md, the tool list, every file and output so far. Cache-read cost is roughly **conversation size x number of steps**. Shrink both.
+
+## 1. Fewer steps
+- When several reads, searches or commands don't depend on each other, send them together in one message, not one after another.
+- Make all edits to one file in one go where possible; don't edit, check, edit, check.
+- Don't take a step just to confirm something a tool already reported (an Edit that succeeded doesn't need a re-read).
+
+## 2. Keep big output out of the conversation
+- Find the lines first (Grep with a tight pattern), then Read only that range with `offset`/`limit`. Never read a whole large file to find one function.
+- Cut shell output: `| head -n 40`, `| grep`, `--quiet`, `--stat`. Never print a whole log, a whole `.tscn`/`.tres` or a long JSON.
+- Run tests through the `test-runner` agent (it reports failures only), or pipe a headless run through `grep -E "FAIL|ERROR|passed"`.
+- Don't paste files or long diffs back into replies; name the file and the lines.
+
+## 3. Read once
+- Never re-read a file you just read or edited.
+- Read the Obsidian feature note (Settlement Game/Features/...) first and open only the files it names; don't explore the code to rediscover what the note says.
+- Don't scroll back through old conversation; CLAUDE.md, the notes and the files are the source of truth.
+
+## 4. Wide searches go to one helper
+- A search over many files goes to one `code-explorer` agent with a precise question; only its short answer enters this conversation. Don't spawn helpers for one or two lookups (each helper starts cold and costs its own tokens).
+
+## 5. Reset early
+- After a finished step, or once the session passes about 30 steps or wanders into a second topic, tell Sir: "Type /clear (or start a new thread) before the next step; CLAUDE.md and the notes reload by themselves."
+- Use /compact only when the current step must continue; /clear is cheaper.
+
+## 6. Keep always-loaded files small
+- CLAUDE.md is read on every step. Keep it to rules and pointers; feature details go in the Obsidian feature notes, never back into CLAUDE.md.
+
+## Checking
+- `/cost` shows the session's tokens; the `explain-usage` skill shows where they went.
