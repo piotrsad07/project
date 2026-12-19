@@ -66,6 +66,7 @@ The details live in the Obsidian vault, one note per feature (see "Code map" bel
   - `write-logic-tests`: write or update a test in /tests for logic or data changes and run it headless.
   - `fix-godot-warnings`: fix errors and warnings pasted from the editor's Błędy tab or Output panel.
   - `finish-step`: wrap up a step: run all tests, update this file, explain the change, commit and push.
+  - `cache-saver`: keep cache-read tokens low (fewer steps, small outputs, no re-reads, early /clear). Use in every session.
 - The `godot-claude-skills` plugin is installed for general GDScript and shader tips.
 - If the plugin's advice clashes with this file (for example NavigationAgent for movement, or autoload singletons holding game rules), this file wins: pathfinding uses AStarGrid2D (`PathfindingService`), rules live in /logic, and player actions are Commands.
 
