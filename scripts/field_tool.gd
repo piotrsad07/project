@@ -40,11 +40,11 @@ func setup(state: GameState, map_view: MapView, camera_rig: CameraController) ->
 
 
 ## Starts the tool for this farmhouse (a finished building that can have fields). False if not.
-func start(building: PlacedBuilding, mode: Mode) -> bool:
+func start(building: PlacedBuilding, tool_mode: Mode) -> bool:
 	if building == null or building.is_under_construction() or building.type.max_field_distance <= 0:
 		return false
 	_building = building
-	_mode = mode
+	_mode = tool_mode
 	_active = true
 	_dragging = false
 	_hide_preview()
