@@ -86,6 +86,23 @@ func _initialize() -> void:
 	_check(building_placer.is_placing() and not tool.is_active(), "choosing a building ends demolish mode")
 	button.pressed.emit()
 	_check(tool.is_active() and not building_placer.is_placing(), "pressing Demolish ends building mode")
+	button.pressed.emit()
+	_check(not tool.is_active(), "pressing Demolish again turns the mode off")
+
+	# The Demolish tab toggles the mode with one real mouse click (no card click needed).
+	root.size = Vector2i(1440, 810)
+	panel.visible = true
+	panel.select_tab(&"housing")
+	await process_frame
+	var tab := panel.tab_button(&"demolish")
+	await _click(tab)
+	_check(tool.is_active() and panel.current_tab() == &"demolish", "one click on the Demolish tab starts demolish mode")
+	await _click(tab)
+	_check(not tool.is_active(), "a second click on the (already open) Demolish tab turns it off")
+	await _click(tab)
+	_check(tool.is_active(), "and a third turns it on again")
+	panel.select_tab(&"housing")
+	_check(tool.is_active(), "opening a tab from code does not toggle demolish mode")
 
 	main.queue_free()
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
@@ -106,6 +123,19 @@ func _test_input_actions() -> void:
 	_check(left.is_action_pressed("demolish_confirm") and not left.is_action_pressed("demolish_cancel"), "left mouse button confirms")
 	_check(right.is_action_pressed("demolish_cancel") and not right.is_action_pressed("demolish_confirm"), "right mouse button cancels")
 	_check(escape.is_action_pressed("demolish_cancel"), "Escape cancels")
+
+
+## A real left click (press and release) in the middle of a control, through the viewport.
+func _click(control: Control) -> void:
+	var centre := control.get_global_rect().get_center()
+	for is_down in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = is_down
+		event.position = centre
+		event.global_position = centre
+		root.push_input(event)
+		await process_frame
 
 
 func _press(tool: DemolishTool, action: String) -> void:

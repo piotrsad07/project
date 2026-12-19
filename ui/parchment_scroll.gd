@@ -124,7 +124,12 @@ func _clamp_offset() -> void:
 
 
 func _apply_offset() -> void:
-	%Sheet.position.y = -_offset
+	%Sheet.position.y = _centre_gap() - _offset
+
+
+## A sheet shorter than the scroll area sits in its middle; a longer one starts at the top.
+func _centre_gap() -> float:
+	return maxf(0.0, (size.y - %Sheet.size.y) / 2.0)
 
 
 func _start_unroll() -> void:

@@ -336,6 +336,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("game_speed_down"):
 		game_state.execute(SetGameSpeedCommand.new(game_state.clock.neighbour_step(-1)))
 		get_viewport().set_input_as_handled()
+	elif _press_speed_key(event):
+		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("quick_save"):
 		quick_save()
 		get_viewport().set_input_as_handled()
@@ -440,6 +442,17 @@ func _on_scroll_closed(scroll: ParchmentScroll) -> void:
 	clock_hold.release(game_state)
 
 
+## Keys 1 to 5 (`game_speed_1` ... `game_speed_5`) jump straight to that speed step.
+## Returns true if one of them was pressed.
+func _press_speed_key(event: InputEvent) -> bool:
+	for step in game_state.clock.def.speed_steps:
+		var action := StringName("game_speed_%d" % step)
+		if InputMap.has_action(action) and event.is_action_pressed(action):
+			game_state.execute(SetGameSpeedCommand.new(step))
+			return true
+	return false
+
+
 ## While a scroll is open only Esc (closes it) and the banner keys (J, I, ...) do anything.
 func _scroll_input(event: InputEvent) -> void:
 	if event.is_action_pressed("scroll_close") or event.is_action_pressed("pause_menu"):
@@ -507,7 +520,11 @@ func _on_road_selected(road: RoadDef) -> void:
 	_road_placer.start_placing(road)
 
 
+## The Demolish tab or card toggles demolish mode.
 func _on_demolish_selected() -> void:
+	if _demolish_tool.is_active():
+		_demolish_tool.cancel()
+		return
 	_placer.cancel()
 	_road_placer.cancel()
 	work_area_tool.cancel()

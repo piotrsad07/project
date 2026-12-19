@@ -140,11 +140,20 @@ func _build_tabs() -> void:
 		button.toggle_mode = true
 		button.button_group = _tab_group
 		button.focus_mode = Control.FOCUS_NONE
-		button.pressed.connect(_open_tab.bind(category.id))
+		button.pressed.connect(_on_tab_pressed.bind(category.id))
 		_tabs.add_child(button)
 		_tab_buttons[category.id] = button
 	if not _categories.categories.is_empty():
 		select_tab(_categories.categories[0].id)
+
+
+## A tab clicked by the player. The Demolish tab has one card, so clicking the tab picks it
+## straight away (each click sends demolish_selected; Main turns the mode on or off).
+func _on_tab_pressed(id: StringName) -> void:
+	_open_tab(id)
+	var category := _categories.find(id)
+	if category != null and category.kind == BuildCategoryDef.Kind.DEMOLISH:
+		_on_card_pressed(DEMOLISH_ID)
 
 
 func _open_tab(id: StringName) -> void:

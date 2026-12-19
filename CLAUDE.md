@@ -34,9 +34,9 @@ The details live in the Obsidian vault, one note per feature (see "Code map" bel
 - Save and load: K (`quick_save`) saves, L (`quick_load`) loads the slot `quicksave` (the scene reloads); the message label says "Saved" or "Loaded".
 - Esc menu: Esc (`pause_menu`) opens it only when no tool is active and no building is selected (those keep Esc to cancel, as before); Esc closes it, or goes back from the file list. Buttons: Resume, Save game, Load game, Quit to desktop. The game stands still while it is open.
 - Debug: B (`debug_add_resources`) puts 100 of each resource into the warehouses, as much as fits (it was F9, which clashes with a Godot editor shortcut).
-- Demolish: pick the Demolish card in the build panel (Demolish tab), click a building (it shows a red highlight), right-click or Esc (`demolish_cancel`) leaves the mode. Left click is `demolish_confirm`.
+- Demolish: click the Demolish tab in the build panel (one click turns demolish mode on, another click on the tab or its card turns it off), click a building (it shows a red highlight), right-click or Esc (`demolish_cancel`) leaves the mode. Left click is `demolish_confirm`.
 - Roads: pick a road in the build panel, click or hold and drag the left mouse button to lay tiles, right-click or Esc cancels.
-- Game clock: Space (`game_pause`) pauses and resumes; `=` or numpad + (`game_speed_up`) and `-` or numpad - (`game_speed_down`) go one speed step up or down (1x to 5x). The ClockPanel buttons do the same.
+- Game clock: Space (`game_pause`) pauses and resumes; `=` or numpad + (`game_speed_up`) and `-` or numpad - (`game_speed_down`) go one speed step up or down (1x to 5x); the number keys 1 to 5 (`game_speed_1` ... `game_speed_5`) jump straight to that speed. The ClockPanel buttons do the same.
 - Debug: O (`debug_wear`) toggles the footstep counts shown above worn tiles.
 - Debug: E (`debug_entrances`) shows or hides the gold entrance markers.
 - Jobs: J (`toggle_jobs`) or the Jobs banner opens and closes the Jobs scroll. Hover a workplace or worker name to highlight it in the world (gold box or ring); left-click the name to roll the scroll up and glide the camera there.
