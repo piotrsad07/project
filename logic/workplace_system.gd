@@ -33,6 +33,8 @@ func _init(game_state: GameState, pathfinding: PathfindingService) -> void:
 ## Every SEARCH_INTERVAL seconds, each worker inside a building with a work behaviour gets its next task.
 func tick(delta: float, workers: Array[Worker]) -> void:
 	growth.tick(delta)
+	state.fields.tick(delta)
+	state.fields.release_stale()
 	trees.release_stale()
 	bushes.release_stale()
 	_search_timer += delta

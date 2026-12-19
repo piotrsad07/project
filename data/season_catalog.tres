@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="SeasonCatalog" format=3]
+
+[ext_resource type="Script" path="res://data/season_catalog.gd" id="1_cat"]
+[ext_resource type="Script" path="res://data/season_def.gd" id="1_season"]
+[ext_resource type="Resource" path="res://data/seasons/spring.tres" id="2_sp"]
+[ext_resource type="Resource" path="res://data/seasons/summer.tres" id="3_su"]
+[ext_resource type="Resource" path="res://data/seasons/autumn.tres" id="4_au"]
+[ext_resource type="Resource" path="res://data/seasons/winter.tres" id="5_wi"]
+
+[resource]
+script = ExtResource("1_cat")
+seasons = Array[ExtResource("1_season")]([ExtResource("2_sp"), ExtResource("3_su"), ExtResource("4_au"), ExtResource("5_wi")])

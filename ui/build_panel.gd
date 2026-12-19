@@ -14,6 +14,9 @@ signal jobs_selected
 ## Sent when the player clicks the "Set work area" button (shown only for a selected building
 ## with a work radius).
 signal work_area_selected
+## Sent when the player clicks "Add field" or "Remove field" (shown only for a selected farmhouse).
+signal add_field_selected
+signal remove_field_selected
 
 ## Which buildings appear in the panel. Add more .tres files here in the Inspector.
 @export var building_types: Array[BuildingDef] = []
@@ -23,6 +26,8 @@ signal work_area_selected
 @onready var _buttons: VBoxContainer = $Margin/Buttons
 
 var _work_area_button: Button
+var _add_field_button: Button
+var _remove_field_button: Button
 
 
 func _ready() -> void:
@@ -35,11 +40,22 @@ func _ready() -> void:
 	_work_area_button = _make_button("Set work area (G)")
 	_work_area_button.pressed.connect(work_area_selected.emit)
 	_work_area_button.visible = false
+	_add_field_button = _make_button("Add field (F)")
+	_add_field_button.pressed.connect(add_field_selected.emit)
+	_remove_field_button = _make_button("Remove field (Shift+F)")
+	_remove_field_button.pressed.connect(remove_field_selected.emit)
+	show_field_buttons(false)
 
 
 ## Shows or hides the "Set work area" button (shown while a building with a work radius is selected).
 func show_work_area_button(shown: bool) -> void:
 	_work_area_button.visible = shown
+
+
+## Shows or hides the field buttons (shown while a farmhouse is selected).
+func show_field_buttons(shown: bool) -> void:
+	_add_field_button.visible = shown
+	_remove_field_button.visible = shown
 
 
 func _add_button(type: BuildingDef) -> void:

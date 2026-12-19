@@ -12,6 +12,7 @@ var path_wear_def: PathWearDef
 var game_rules: GameRulesDef
 var clock_def: GameClockDef
 var hunger_def: HungerDef
+var crop_catalog: CropCatalog
 
 
 func find_building(id: StringName) -> BuildingDef:
@@ -30,6 +31,12 @@ func find_road(id: StringName) -> RoadDef:
 	if road_catalog == null:
 		return null
 	return road_catalog.find(id)
+
+
+func find_crop(id: StringName) -> CropDef:
+	if crop_catalog == null:
+		return null
+	return crop_catalog.find(id)
 
 
 func find_unit(id: StringName) -> UnitDef:

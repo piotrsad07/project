@@ -2,7 +2,7 @@ class_name SaveLoadService
 extends RefCounted
 ## Quick save file. JSON at user://saves/quicksave.json, with "version".
 
-const SAVE_VERSION: int = 2
+const SAVE_VERSION: int = 3
 ## The oldest save version the game still loads.
 const MIN_SAVE_VERSION: int = 1
 const QUICKSAVE_PATH: String = "user://saves/quicksave.json"
@@ -44,7 +44,8 @@ static func has_save(path: String = QUICKSAVE_PATH) -> bool:
 
 ## Builds a fresh session (logic only, no nodes). Order: settings -> map -> GameState (rules, clock)
 ## -> buildings -> PathfindingService -> WorkerSystem (spawn_existing = false) -> hunger def ->
-## roads -> workers -> link pile owners -> PathWearSystem -> wear -> growth -> HungerSystem.
+## roads -> workers -> link pile owners -> PathWearSystem -> wear -> growth -> fields -> HungerSystem.
+## Saves older than version 3 have no "fields" and load with none.
 ## Returns null on a missing/bad/unsupported-version file; `last_error` then says why.
 static func load_game(ctx: SaveContext, path: String = QUICKSAVE_PATH) -> GameSession:
 	last_error = ""
@@ -79,6 +80,7 @@ static func to_dictionary(session: GameSession, _ctx: SaveContext, display_name:
 		"buildings": SaveBuildingSerializer.write(session.state, session.worker_system),
 		"clock": SaveWorkerSerializer.write_clock(session.state.clock),
 		"workers": SaveWorkerSerializer.write_workers(session.worker_system, session.state),
+		"fields": SaveFieldSerializer.write(session.state),
 	}
 
 
@@ -109,6 +111,7 @@ static func from_dictionary(data: Dictionary, ctx: SaveContext) -> GameSession:
 	system.wear = session.path_wear
 	SaveWorldSerializer.apply_wear(data["world"], session.path_wear)
 	SaveWorldSerializer.apply_growth(data["world"], system.workplaces.growth)
+	SaveFieldSerializer.apply(data.get("fields", []), state, ctx)
 	session.hunger_system = HungerSystem.new(ctx.hunger_def, state.clock.def.seconds_per_game_hour)
 	return session
 

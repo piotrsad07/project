@@ -19,6 +19,9 @@ var _wood: ResourceDef = load("res://data/resources/wood.tres")
 var _stone: ResourceDef = load("res://data/resources/stone.tres")
 var _berries: ResourceDef = load("res://data/resources/berries.tres")
 var _terrain: TerrainCatalog = load("res://data/terrain_catalog.tres")
+var _farmhouse: BuildingDef = load("res://data/buildings/farmhouse.tres")
+var _wheat: CropDef = load("res://data/crops/wheat.tres")
+var _field_cells: Array[Vector2i] = []
 
 const SAPLING_CELL := Vector2i(5, 8)
 const STUMP_CELL := Vector2i(5, 10)
@@ -39,6 +42,8 @@ func _initialize() -> void:
 	_test_non_default_name_kept(ctx)
 	_test_too_new_save(session, ctx)
 	_test_loaded_game_keeps_running(session, ctx)
+	_test_fields(session, ctx)
+	_test_version_2_without_fields(session, ctx)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_PATH))
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
 	quit(1 if _failures > 0 else 0)
@@ -62,6 +67,7 @@ func _make_context() -> SaveContext:
 	ctx.game_rules = load("res://data/game_rules.tres")
 	ctx.clock_def = load("res://data/game_clock.tres")
 	ctx.hunger_def = load("res://data/hunger.tres")
+	ctx.crop_catalog = load("res://data/crop_catalog.tres")
 	return ctx
 
 
@@ -113,6 +119,7 @@ func _fill_session(session: GameSession, ctx: SaveContext) -> void:
 	_make_workers(session, cutter)
 	for cell in [Vector2i(10, 30), Vector2i(11, 30), Vector2i(12, 30)]:
 		state.add_road(_road, cell)
+	_make_fields(state, ctx)
 	state.set_tile(STUMP_CELL, MapData.Tile.STUMP)
 	state.set_tile(SAPLING_CELL, MapData.Tile.SAPLING)
 	system.workplaces.growth.tick(40.0)
@@ -123,6 +130,25 @@ func _fill_session(session: GameSession, ctx: SaveContext) -> void:
 	state.clock.total_hours = 2.0 * 24.0 + 9.5
 	state.clock.set_speed(3)
 	state.clock.set_paused(true)
+
+
+## A farmhouse with four field tiles: unplowed, plowed, growing (partly) and ripe.
+func _make_fields(state: GameState, ctx: SaveContext) -> void:
+	var farm := state.add_building(_farmhouse, _spot(state, _farmhouse, Vector2i(28, 12)), 0)
+	var rect := Rect2i(farm.grid_position.x, farm.grid_position.y - 3, 2, 2)
+	var cells := state.fields.cells_to_add(farm, rect)
+	_check(cells.size() == 4, "setup: four field tiles can be added")
+	if cells.size() < 4:
+		return
+	state.fields.add_cells(farm, cells)
+	state.fields.plow(cells[1])
+	state.fields.plow(cells[2])
+	state.fields.plow(cells[3])
+	state.fields.plant(cells[3], _wheat)
+	state.fields.tick(_wheat.grow_game_hours * ctx.clock_def.seconds_per_game_hour + 1.0)
+	state.fields.plant(cells[2], _wheat)
+	state.fields.tick(ctx.clock_def.seconds_per_game_hour * 2.0)
+	_field_cells = cells
 
 
 func _make_workers(session: GameSession, cutter: PlacedBuilding) -> void:
@@ -185,6 +211,7 @@ func _compare(original: GameSession, loaded: GameSession, ctx: SaveContext, labe
 	_compare_workers(original, loaded, label)
 	_compare_clock(original, loaded, label)
 	_compare_wear_and_growth(original, loaded, label)
+	_compare_fields(original, loaded, label)
 
 
 func _compare_buildings(original: GameSession, loaded: GameSession, ctx: SaveContext, label: String) -> void:
@@ -364,8 +391,9 @@ func _test_too_new_save(session: GameSession, ctx: SaveContext) -> void:
 	_check(SaveLoadService.last_error.contains("newer version"), "too-new message after load_game")
 	_check(SaveLoadService.from_dictionary(SaveLoadService.to_dictionary(session, ctx), ctx) != null, "a good save loads")
 	_check(SaveLoadService.last_error.is_empty(), "no error after a good load")
-	_check(SaveLoadService.SAVE_VERSION == 2, "save version is 2")
-	_check(SaveLoadService.is_supported_version(1) and SaveLoadService.is_supported_version(2), "versions 1 and 2 supported")
+	_check(SaveLoadService.SAVE_VERSION == 3, "save version is 3")
+	_check(SaveLoadService.is_supported_version(1) and SaveLoadService.is_supported_version(2) and SaveLoadService.is_supported_version(3), "versions 1 to 3 supported")
+	_check(not SaveLoadService.is_supported_version(4), "version 4 not supported")
 	_check(not SaveLoadService.is_supported_version(0), "version 0 not supported")
 
 
@@ -404,3 +432,51 @@ func _test_loaded_game_keeps_running(session: GameSession, ctx: SaveContext) -> 
 		loaded.worker_system.move_workers(0.05)
 		loaded.hunger_system.tick(loaded.worker_system.workers, 0.05)
 	_check(loaded.worker_system.workers.size() == before, "worker count unchanged after running")
+
+
+# ---------- fields and seasons ----------
+
+func _field_text(session: GameSession, cell: Vector2i) -> String:
+	var fields := session.state.fields
+	var field_owner := fields.owner_of(cell)
+	var crop := fields.crop_of(cell)
+	return "%s field=%s owner=%s state=%d crop=%s growth=%.3f" % [cell, fields.is_field(cell), field_owner.grid_position if field_owner != null else "none",
+			fields.crop_state(cell), crop.id if crop != null else "-", fields.growth(cell)]
+
+
+func _compare_fields(original: GameSession, loaded: GameSession, label: String) -> void:
+	_check(_field_cells.size() == 4, label + ": the test has four field tiles")
+	for cell in _field_cells:
+		_check(_field_text(original, cell) == _field_text(loaded, cell), "%s: field %s vs %s" % [label, _field_text(original, cell), _field_text(loaded, cell)])
+		_check(loaded.state.map.get_tile(cell.x, cell.y) == MapData.Tile.FIELD, "%s: field tile %s is FIELD" % [label, cell])
+	if _field_cells.size() < 4:
+		return
+	var fields := loaded.state.fields
+	_check(fields.crop_state(_field_cells[0]) == FieldService.CropState.UNPLOWED, label + ": unplowed kept")
+	_check(fields.crop_state(_field_cells[1]) == FieldService.CropState.PLOWED, label + ": plowed kept")
+	_check(fields.crop_state(_field_cells[2]) == FieldService.CropState.GROWING, label + ": growing kept")
+	_check(fields.growth(_field_cells[2]) > 0.0 and fields.growth(_field_cells[2]) < 1.0, label + ": growth is partway")
+	_check(fields.crop_state(_field_cells[3]) == FieldService.CropState.RIPE, label + ": ripe kept")
+	_check(fields.owner_of(_field_cells[0]) != null and fields.owner_of(_field_cells[0]).type == _farmhouse, label + ": owner is the farmhouse")
+	var season_a := original.state.clock.season()
+	var season_b := loaded.state.clock.season()
+	_check((season_a == null) == (season_b == null), label + ": season presence")
+	if season_a != null and season_b != null:
+		_check(season_a.id == season_b.id, label + ": same season after load")
+
+
+func _test_fields(session: GameSession, ctx: SaveContext) -> void:
+	var data := SaveLoadService.to_dictionary(session, ctx)
+	_check(data.has("fields") and data["fields"] is Array and data["fields"].size() == 4, "dictionary has four field entries")
+
+
+func _test_version_2_without_fields(session: GameSession, ctx: SaveContext) -> void:
+	var data := SaveLoadService.to_dictionary(session, ctx).duplicate(true)
+	data["version"] = 2
+	data.erase("fields")
+	var loaded := SaveLoadService.from_dictionary(data, ctx)
+	_check(loaded != null, "version 2 save without fields loads")
+	if loaded == null:
+		return
+	for cell in _field_cells:
+		_check(loaded.state.fields.owner_of(cell) == null, "version 2: no field owner at %s" % cell)

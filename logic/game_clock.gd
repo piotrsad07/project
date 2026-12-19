@@ -9,6 +9,8 @@ signal hour_changed(hour: int)
 signal day_changed(day: int)
 ## The speed step changed (1 = normal).
 signal speed_changed(step: int)
+## A new season started (sent on the day change that begins it).
+signal season_changed(season: SeasonDef)
 ## The game was paused or resumed.
 signal paused_changed(is_paused: bool)
 
@@ -25,6 +27,7 @@ var _carry: float = 0.0
 func _init(clock_def: GameClockDef = null) -> void:
 	def = clock_def if clock_def != null else GameClockDef.new()
 	total_hours = float(def.start_hour)
+	seasons = SeasonService.new(def.season_catalog, def.hours_per_day)
 
 
 ## The current day, starting at 1.
@@ -101,6 +104,7 @@ func _emit_changes(old_hours: int, new_hours: int) -> void:
 		hour_changed.emit(absolute_hour % def.hours_per_day)
 		if absolute_hour % def.hours_per_day == 0:
 			day_changed.emit(int(absolute_hour / float(def.hours_per_day)) + 1)
+			_emit_season_change(absolute_hour)
 
 
 ## How far into the next simulation slice the clock is (0 to 1): time handed out by `advance`
@@ -108,3 +112,46 @@ func _emit_changes(old_hours: int, new_hours: int) -> void:
 ## even when a frame is shorter than a slice.
 func slice_fraction() -> float:
 	return clampf(_carry / def.max_step_seconds, 0.0, 1.0)
+
+
+# --- seasons ---------------------------------------------------------------
+
+## Works out the season from `total_hours` (see SeasonService).
+var seasons: SeasonService
+
+
+## The current season, or null with no seasons.
+func season() -> SeasonDef:
+	return seasons.season_at(total_hours)
+
+
+## Day within the current season, from 1.
+func day_in_season() -> int:
+	return seasons.day_in_season_at(total_hours)
+
+
+## The year, from 1.
+func year() -> int:
+	return seasons.year_at(total_hours)
+
+
+## The current season's growth multiplier (1.0 with no seasons).
+func growth_multiplier() -> float:
+	return seasons.growth_multiplier_at(total_hours)
+
+
+## "Spring, Day 2, 06:00" (day within the season); describe() with no seasons.
+func describe_with_season() -> String:
+	var current := season()
+	if current == null:
+		return describe()
+	return "%s, Day %d, %02d:%02d" % [current.display_name, day_in_season(), hour(), minute()]
+
+
+## Sends season_changed if the day that starts at `absolute_hour` is the first day of a season.
+func _emit_season_change(absolute_hour: int) -> void:
+	if not seasons.has_seasons():
+		return
+	var start_hours := float(absolute_hour)
+	if seasons.day_in_season_at(start_hours) == 1:
+		season_changed.emit(seasons.season_at(start_hours))

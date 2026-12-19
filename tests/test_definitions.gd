@@ -19,6 +19,7 @@ func _initialize() -> void:
 	_test_path_wear()
 	_test_game_clock()
 	_test_roads(_load_all("res://data/roads"))
+	_test_crops()
 	_test_new_resource_needs_no_code()
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
 	quit(1 if _failures > 0 else 0)
@@ -119,7 +120,9 @@ func _test_professions(professions: Array[Resource]) -> void:
 	var cutter := building_catalog.find(&"woodcutter")
 	var forester := building_catalog.find(&"forester")
 	var hut := building_catalog.find(&"forager_hut")
-	_check(forester != null and hut != null and building_catalog.workplaces() == [cutter, forester, hut], "the woodcutter, forester and forager hut are the workplaces")
+	var farm := building_catalog.find(&"farmhouse")
+	_check(forester != null and hut != null and farm != null and building_catalog.workplaces() == [cutter, forester, hut, farm], "the woodcutter, forester, forager hut and farmhouse are the workplaces")
+	_check(building_catalog.workplaces_for(catalog.find(&"farmer")) == [farm], "farmers work at the farmhouse")
 	_check(building_catalog.workplaces_for(catalog.find(&"forager")) == [hut], "foragers work at the forager hut")
 	_check(building_catalog.workplaces_for(catalog.find(&"forester")) == [forester], "foresters work at the forester")
 	_check(building_catalog.workplaces_for(catalog.find(&"woodcutter")) == [cutter], "woodcutters work at the woodcutter")
@@ -204,6 +207,41 @@ func _check(condition: bool, label: String) -> void:
 	print(("PASS: " if condition else "FAIL: ") + label)
 	if not condition:
 		_failures += 1
+
+
+## Wheat, the crop catalog, the farmer and the farmhouse.
+func _test_crops() -> void:
+	var wheat_res := _catalog.find(&"wheat")
+	_check(wheat_res != null and is_equal_approx(wheat_res.food_value, 1.0), "wheat is in the resource catalog with food value 1")
+	var crops: CropCatalog = load("res://data/crop_catalog.tres")
+	var wheat := crops.find(&"wheat")
+	_check(wheat != null and crops.find(&"nothing") == null, "the crop catalog finds wheat")
+	if wheat == null:
+		return
+	_check(wheat.yields == wheat_res, "wheat yields the wheat resource")
+	var seasons: SeasonCatalog = (load("res://data/game_clock.tres") as GameClockDef).season_catalog
+	var spring := seasons.find(&"spring")
+	var summer := seasons.find(&"summer")
+	var autumn := seasons.find(&"autumn")
+	var winter := seasons.find(&"winter")
+	_check(wheat.can_plant_in(spring) and wheat.can_plant_in(summer), "wheat can be planted in spring and summer")
+	_check(not wheat.can_plant_in(autumn) and not wheat.can_plant_in(winter), "wheat cannot be planted in autumn or winter")
+	_check(wheat.can_plant_in(null), "with no season wheat can be planted")
+	_check(wheat.dies_in_season(winter) and not wheat.dies_in_season(autumn) and not wheat.dies_in_season(null), "wheat dies in winter only")
+	var professions: ProfessionCatalog = load("res://data/profession_catalog.tres")
+	_check(professions.find(&"farmer") != null, "farmer is in the profession catalog")
+	var buildings: BuildingCatalog = load("res://data/building_catalog.tres")
+	var farm := buildings.find(&"farmhouse")
+	_check(farm != null, "the farmhouse is in the building catalog")
+	if farm == null:
+		return
+	_check(farm.worker_slots == 2 and farm.required_profession == professions.find(&"farmer"), "the farmhouse has 2 farmer slots")
+	_check(farm.max_field_distance > 0 and farm.max_field_tiles > 0, "the farmhouse can own fields")
+	_check(farm.work is FarmWork, "the farmhouse work is a FarmWork")
+	_check(farm.output == wheat_res, "the farmhouse outputs wheat")
+	var store := buildings.find(&"storehouse")
+	var berries := _catalog.find(&"berries")
+	_check(store.storage.get(wheat_res, 0) > 0 and store.storage.get(wheat_res, 0) == store.storage.get(berries, -1), "the storehouse stores wheat like berries")
 
 
 ## The game clock definition: sensible hour, day, start and speed values.

@@ -30,7 +30,7 @@ func _process(_delta: float) -> void:
 
 ## Shows the current day and time (cheap: the text is only set when it changes).
 func refresh_time() -> void:
-	var text := _state.clock.describe()
+	var text := _state.clock.describe_with_season()
 	if _time_label.text != text:
 		_time_label.text = text
 

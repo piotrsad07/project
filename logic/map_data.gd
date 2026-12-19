@@ -5,8 +5,9 @@ extends RefCounted
 ## WATER is new: the map generator doesn't make lakes yet, so for now it only appears in tests.
 ## STUMP is what a chopped TREE leaves behind (walkable). SAPLING is a young tree a forester
 ## planted (walkable); it grows into a TREE. BERRY_BUSH and BERRY_BUSH_EMPTY are solid bushes
-## foragers pick (full, then empty until it regrows). New kinds go at the end.
-enum Tile { GRASS, TREE, STONE, WATER, STUMP, SAPLING, BERRY_BUSH, BERRY_BUSH_EMPTY }
+## foragers pick (full, then empty until it regrows). FIELD is a farm field tile (walkable,
+## a little slower; its crop lives in FieldService). New kinds go at the end.
+enum Tile { GRASS, TREE, STONE, WATER, STUMP, SAPLING, BERRY_BUSH, BERRY_BUSH_EMPTY, FIELD }
 
 var width: int
 var height: int

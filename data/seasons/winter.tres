@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="SeasonDef" format=3]
+
+[ext_resource type="Script" path="res://data/season_def.gd" id="1_season"]
+
+[resource]
+script = ExtResource("1_season")
+id = &"winter"
+display_name = "Winter"
+length_days = 3
+growth_multiplier = 0.0
+ground_tint = Color(0.82, 0.86, 0.88, 1)

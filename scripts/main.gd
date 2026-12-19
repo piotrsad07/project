@@ -26,6 +26,8 @@ extends Node3D
 @export var road_catalog: RoadCatalog
 ## Every unit type (so a save can find workers' units by id).
 @export var unit_catalog: UnitCatalog
+## Every crop type (so a save can find crops by id).
+@export var crop_catalog: CropCatalog
 
 ## A loaded game waiting for the next Main (set just before the scene reloads, used once).
 static var pending_session: GameSession
@@ -44,6 +46,10 @@ var hunger_system: HungerSystem
 var building_selector: BuildingSelector
 ## Drag a rectangle to choose the selected building's work area (made in code like the selector).
 var work_area_tool: WorkAreaTool
+## Drag a rectangle to add or remove the selected farmhouse's fields (made in code).
+var field_tool: FieldTool
+## Draws the farm field tiles (made in code).
+var fields_view: FieldsView
 ## Gold box or ring over whatever the mouse is over in the Jobs tab (made in code).
 var hover_highlight: HoverHighlight
 
@@ -100,8 +106,11 @@ func _ready() -> void:
 	_placer.placement_problem.connect(_message_label.show_message)
 	_road_placer.placement_problem.connect(_message_label.show_message)
 	_add_work_area_tool()
+	_add_field_tool()
 	_add_building_selector()
 	_build_panel.work_area_selected.connect(_on_work_area_selected)
+	_build_panel.add_field_selected.connect(_on_field_tool_selected.bind(FieldTool.Mode.ADD))
+	_build_panel.remove_field_selected.connect(_on_field_tool_selected.bind(FieldTool.Mode.REMOVE))
 	building_selector.selection_changed.connect(_on_selection_changed)
 	building_selector.selection_changed.connect(_buildings_view.set_selected)
 	_pause_menu.resume_requested.connect(close_menu)
@@ -142,6 +151,7 @@ func _make_save_context() -> SaveContext:
 	ctx.resource_catalog = resource_catalog
 	ctx.road_catalog = road_catalog
 	ctx.unit_catalog = unit_catalog
+	ctx.crop_catalog = crop_catalog
 	ctx.terrain_catalog = terrain_catalog
 	ctx.path_wear_def = path_wear_def
 	ctx.game_rules = game_rules
@@ -283,6 +293,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("set_work_area"):
 		_on_work_area_selected()
 		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("remove_field", false, true):
+		_on_field_tool_selected(FieldTool.Mode.REMOVE)
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("add_field", false, true):
+		_on_field_tool_selected(FieldTool.Mode.ADD)
+		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("game_pause"):
 		game_state.execute(TogglePauseCommand.new())
 		get_viewport().set_input_as_handled()
@@ -319,6 +335,7 @@ func _on_building_selected(type: BuildingDef) -> void:
 	_road_placer.cancel()
 	_demolish_tool.cancel()
 	work_area_tool.cancel()
+	field_tool.cancel()
 	building_selector.deselect()
 	_placer.start_placing(type)
 
@@ -327,6 +344,7 @@ func _on_road_selected(road: RoadDef) -> void:
 	_placer.cancel()
 	_demolish_tool.cancel()
 	work_area_tool.cancel()
+	field_tool.cancel()
 	building_selector.deselect()
 	_road_placer.start_placing(road)
 
@@ -335,6 +353,7 @@ func _on_demolish_selected() -> void:
 	_placer.cancel()
 	_road_placer.cancel()
 	work_area_tool.cancel()
+	field_tool.cancel()
 	building_selector.deselect()
 	_demolish_tool.start()
 
@@ -347,16 +366,33 @@ func _on_work_area_selected() -> void:
 	_placer.cancel()
 	_road_placer.cancel()
 	_demolish_tool.cancel()
+	field_tool.cancel()
 	if work_area_tool.start(building):
 		_message_label.show_message("Drag a rectangle on the map. Right-click or Esc to cancel")
 
 
-## The "Set work area" button is only there for a selected building with a work radius. A
-## different selection ends the tool.
+## "Add field" (F) or "Remove field" (Shift+F): works on the selected farmhouse.
+func _on_field_tool_selected(mode: FieldTool.Mode) -> void:
+	var building := building_selector.selected()
+	if building == null or building.type.max_field_distance <= 0:
+		return
+	_placer.cancel()
+	_road_placer.cancel()
+	_demolish_tool.cancel()
+	work_area_tool.cancel()
+	if field_tool.start(building, mode):
+		_message_label.show_message("Drag a rectangle on the map. Right-click or Esc to cancel")
+
+
+## The "Set work area" button is only there for a selected building with a work radius, the
+## field buttons only for a farmhouse. A different selection ends the tools.
 func _on_selection_changed(building: PlacedBuilding) -> void:
 	_build_panel.show_work_area_button(building != null and building.type.work_radius > 0)
+	_build_panel.show_field_buttons(building != null and building.type.max_field_distance > 0)
 	if work_area_tool.is_active():
 		work_area_tool.cancel()
+	if field_tool.is_active():
+		field_tool.cancel()
 
 
 func _add_work_area_tool() -> void:
@@ -365,6 +401,18 @@ func _add_work_area_tool() -> void:
 	add_child(work_area_tool)
 	work_area_tool.setup(game_state, _map_view, _camera_rig)
 	work_area_tool.message.connect(_message_label.show_message)
+
+
+func _add_field_tool() -> void:
+	fields_view = FieldsView.new()
+	fields_view.name = "FieldsView"
+	add_child(fields_view)
+	fields_view.setup(game_state, _map_view)
+	field_tool = FieldTool.new()
+	field_tool.name = "FieldTool"
+	add_child(field_tool)
+	field_tool.setup(game_state, _map_view, _camera_rig)
+	field_tool.message.connect(_message_label.show_message)
 
 
 ## The simulation runs on game time: the clock turns real time into game time (0 while paused,
@@ -425,4 +473,5 @@ func focus_camera_on_worker(worker: Worker) -> void:
 ## True while placing a building or road, demolishing, or using the debug path tool.
 func _is_mouse_tool_active() -> bool:
 	return _placer.is_placing() or _road_placer.is_placing() or _demolish_tool.is_active() \
-		or _debug_path.is_active() or work_area_tool.is_active()
+		or _debug_path.is_active() or work_area_tool.is_active() \
+		or field_tool.is_active()

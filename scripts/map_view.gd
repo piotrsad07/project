@@ -32,7 +32,15 @@ const BUSH_SIZE := 0.7
 const BUSH_HEIGHT := 0.45
 const BERRY_RADIUS := 0.07
 
+## Real seconds the grass takes to change colour when a new season starts.
+@export var season_fade_seconds: float = 2.0
+
 var map: MapData
+## The grass material, so the season can change its colour.
+var _grass_material: StandardMaterial3D
+var _ground_target: Color = GRASS_COLOR
+var _fade_start: Color = GRASS_COLOR
+var _fade_time: float = 0.0
 ## Which copy in the tree multimeshes draws the tree on each tile (to hide it once chopped).
 var _tree_index: Dictionary[Vector2i, int] = {}
 var _trunks: MultiMeshInstance3D
@@ -55,6 +63,7 @@ static var pending_settings: MapSettings
 
 
 func _ready() -> void:
+	set_process(false)   # only runs while the grass colour fades
 	if pending_map != null:
 		map = pending_map
 		settings = pending_settings
@@ -116,7 +125,9 @@ func _draw_map() -> void:
 					stones.append(Transform3D(Basis(), center))
 
 	var t := settings.tile_size
-	_add_shapes("Grass", _box(Vector3(t, 0.2, t), GRASS_COLOR), grass, Vector3(0, -0.1, 0))
+	var grass_mesh := _box(Vector3(t, 0.2, t), GRASS_COLOR)
+	_grass_material = grass_mesh.material as StandardMaterial3D
+	_add_shapes("Grass", grass_mesh, grass, Vector3(0, -0.1, 0))
 	_trunks = _add_shapes("TreeTrunks", _tree_trunk_mesh(), trees, Vector3(0, TRUNK_HEIGHT / 2.0, 0))
 	_leaves = _add_shapes("TreeLeaves", _tree_leaves_mesh(), trees, Vector3(0, LEAVES_HEIGHT, 0))
 	_add_shapes("Stones", _box(Vector3(t * 0.9, 0.3, t * 0.9), STONE_COLOR), stones, Vector3(0, 0.15, 0))
@@ -180,6 +191,54 @@ func _tree_leaves_mesh() -> BoxMesh:
 ## planted saplings appear and grow into trees).
 func watch(state: GameState) -> void:
 	state.tile_changed.connect(refresh_tile)
+	_set_ground_target(_season_tint(state.clock), false)
+	if state.clock.has_signal("season_changed"):
+		state.clock.connect("season_changed", _on_season_changed)
+
+
+## The grass colour of the clock's current season (the plain grass colour with no seasons).
+func _season_tint(clock: GameClock) -> Color:
+	var season: SeasonDef = clock.season()
+	return GRASS_COLOR if season == null else season.ground_tint
+
+
+func _on_season_changed(season: SeasonDef) -> void:
+	_set_ground_target(GRASS_COLOR if season == null else season.ground_tint, true)
+
+
+## Sets the colour the grass should have; with `fade` it eases there over `season_fade_seconds`.
+func _set_ground_target(color: Color, fade: bool) -> void:
+	_ground_target = color
+	if fade and season_fade_seconds > 0.0:
+		_fade_start = ground_color()
+		_fade_time = 0.0
+		set_process(true)
+		return
+	_apply_ground_color(color)
+	set_process(false)
+
+
+func _process(delta: float) -> void:
+	_fade_time += delta
+	var amount := clampf(_fade_time / season_fade_seconds, 0.0, 1.0)
+	_apply_ground_color(_fade_start.lerp(_ground_target, amount))
+	if amount >= 1.0:
+		set_process(false)
+
+
+func _apply_ground_color(color: Color) -> void:
+	if _grass_material != null:
+		_grass_material.albedo_color = color
+
+
+## The colour the grass has right now (used by tests).
+func ground_color() -> Color:
+	return GRASS_COLOR if _grass_material == null else _grass_material.albedo_color
+
+
+## The colour the grass is easing towards (used by tests).
+func target_ground_color() -> Color:
+	return _ground_target
 
 
 ## Draws one tile again after it changed kind: whatever no longer belongs there is removed

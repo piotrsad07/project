@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="CropDef" format=3]
+
+[ext_resource type="Script" path="res://data/crop_def.gd" id="1_crop"]
+[ext_resource type="Resource" path="res://data/resources/wheat.tres" id="2_wheat"]
+[ext_resource type="Resource" path="res://data/seasons/spring.tres" id="3_spring"]
+[ext_resource type="Resource" path="res://data/seasons/summer.tres" id="4_summer"]
+[ext_resource type="Resource" path="res://data/seasons/winter.tres" id="5_winter"]
+
+[resource]
+script = ExtResource("1_crop")
+id = &"wheat"
+display_name = "Wheat"
+yields = ExtResource("2_wheat")
+plant_seasons = [ExtResource("3_spring"), ExtResource("4_summer")]
+dies_in = [ExtResource("5_winter")]
+grow_game_hours = 48.0
+yield_per_tile = 2
+plant_time_seconds = 3.0
+harvest_time_seconds = 3.0
+growing_color = Color(0.45, 0.75, 0.3, 1)
+ripe_color = Color(0.9, 0.78, 0.3, 1)

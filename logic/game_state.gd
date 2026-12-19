@@ -26,6 +26,8 @@ var stockpile: StockpileService = StockpileService.new()
 var rules: GameRulesDef = GameRulesDef.new()
 ## The game's time, pause and speed. Main gives it the chosen GameClockDef.
 var clock: GameClock = GameClock.new()
+## Farm fields: which tiles are fields, who owns them, and the crop on each (see FieldService).
+var fields: FieldService
 var buildings: Array[PlacedBuilding] = []
 ## Which building stands on each taken tile.
 var _occupied: Dictionary[Vector2i, PlacedBuilding] = {}
@@ -40,6 +42,7 @@ var unit_tile_check: Callable = Callable()
 
 func _init(game_map: MapData) -> void:
 	map = game_map
+	fields = FieldService.new(self)
 	building_placed.connect(stockpile.on_building_placed)
 	building_removed.connect(stockpile.on_building_removed)
 	construction_finished.connect(stockpile.on_construction_finished)

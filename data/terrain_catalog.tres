@@ -9,7 +9,8 @@
 [ext_resource type="Resource" path="res://data/terrain/sapling.tres" id="8_sapling"]
 [ext_resource type="Resource" path="res://data/terrain/berry_bush.tres" id="9_bush"]
 [ext_resource type="Resource" path="res://data/terrain/berry_bush_empty.tres" id="10_bushempty"]
+[ext_resource type="Resource" path="res://data/terrain/field.tres" id="11_field"]
 
 [resource]
 script = ExtResource("2_catalog")
-terrains = Array[ExtResource("1_def")]([ExtResource("3_grass"), ExtResource("4_trees"), ExtResource("5_stone"), ExtResource("6_water"), ExtResource("7_stump"), ExtResource("8_sapling"), ExtResource("9_bush"), ExtResource("10_bushempty")])
+terrains = Array[ExtResource("1_def")]([ExtResource("3_grass"), ExtResource("4_trees"), ExtResource("5_stone"), ExtResource("6_water"), ExtResource("7_stump"), ExtResource("8_sapling"), ExtResource("9_bush"), ExtResource("10_bushempty"), ExtResource("11_field")])

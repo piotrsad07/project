@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="FarmWork" format=3]
+
+[ext_resource type="Script" path="res://data/farm_work.gd" id="1_work"]
+[ext_resource type="Script" path="res://data/season_def.gd" id="1_season"]
+[ext_resource type="Resource" path="res://data/crops/wheat.tres" id="2_wheat"]
+[ext_resource type="Resource" path="res://data/seasons/spring.tres" id="3_spring"]
+[ext_resource type="Resource" path="res://data/seasons/summer.tres" id="4_summer"]
+[ext_resource type="Resource" path="res://data/seasons/autumn.tres" id="5_autumn"]
+
+[resource]
+script = ExtResource("1_work")
+crop = ExtResource("2_wheat")
+plow_time_seconds = 4.0
+plow_seasons = Array[ExtResource("1_season")]([ExtResource("3_spring"), ExtResource("4_summer"), ExtResource("5_autumn")])
+out_of_season_status = "Waiting for spring"
+no_fields_status = "No fields"

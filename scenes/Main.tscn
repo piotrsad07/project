@@ -30,6 +30,7 @@
 [ext_resource type="Resource" path="res://data/hunger.tres" id="40_hunger"]
 [ext_resource type="Resource" path="res://data/road_catalog.tres" id="41_roadcat"]
 [ext_resource type="Resource" path="res://data/unit_catalog.tres" id="42_unitcat"]
+[ext_resource type="Resource" path="res://data/crop_catalog.tres" id="44_cropcat"]
 [ext_resource type="PackedScene" path="res://ui/PauseMenu.tscn" id="43_pausemenu"]
 
 [node name="Main" type="Node3D" unique_id=2127449370]
@@ -46,6 +47,7 @@ game_clock_def = ExtResource("30_clock")
 hunger_def = ExtResource("40_hunger")
 road_catalog = ExtResource("41_roadcat")
 unit_catalog = ExtResource("42_unitcat")
+crop_catalog = ExtResource("44_cropcat")
 
 [node name="MapView" parent="." unique_id=1214027700 instance=ExtResource("3_map")]
 

@@ -52,6 +52,10 @@ enum ModelShape { BOX, LOGS }
 ## How far (tiles, from the middle of its footprint) the player may move its work area. Every tile
 ## of a chosen work area must be within this distance. 0 = no custom area (needs no work radius).
 @export_range(0, 100) var max_work_distance: int = 0
+## Farms only: how far (tiles, from the middle of its footprint) its fields may be. 0 = not a farm.
+@export_range(0, 100) var max_field_distance: int = 0
+## Farms only: the most field tiles this building may own.
+@export_range(0, 400) var max_field_tiles: int = 0
 
 @export_group("Storage")
 ## How much of each resource this building can store.

@@ -5,7 +5,9 @@ extends RefCounted
 ## (`TerrainDef.regrows_of`). Any tile whose TerrainDef has a growth time starts a timer; when
 ## it runs out the tile becomes `TerrainDef.grown_tile()`. A worker standing on the tile makes
 ## it wait. It also owns the planting spots foresters claim (`spots`). WorkplaceSystem ticks
-## it with game time, so pausing stops growth and faster speeds speed it up.
+## it with game time, so pausing stops growth and faster speeds speed it up. The timers also run
+## at the season's growth multiplier (`clock.growth_multiplier()`): nothing grows in winter,
+## summer is faster, and with no seasons the multiplier is 1.0.
 
 ## Where foresters may plant, and who has claimed which spot.
 var spots: PlantingSpots
@@ -30,9 +32,10 @@ func _init(game_state: GameState, pathfinding: PathfindingService) -> void:
 ## worker stands on it (then it waits and tries again next tick).
 func tick(delta: float) -> void:
 	spots.release_stale()
+	var growth_delta := delta * _state.clock.growth_multiplier()
 	var grown: Array[Vector2i] = []
 	for cell: Vector2i in _time_left.keys():
-		_time_left[cell] = maxf(_time_left[cell] - delta, 0.0)
+		_time_left[cell] = maxf(_time_left[cell] - growth_delta, 0.0)
 		if _time_left[cell] <= 0.0 and not _has_unit_on(cell):
 			grown.append(cell)
 	# Changing tiles after the loop: set_tile sends tile_changed, which edits the timers.

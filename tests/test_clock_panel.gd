@@ -14,7 +14,8 @@ func _initialize() -> void:
 	main.set_process(false)
 	var state: GameState = main.game_state
 	var panel: ClockPanel = main.get_node("UI/ClockPanel")
-	_check(_label_texts(panel).has("Day 1, 06:00"), "the panel shows Day 1, 06:00 at the start")
+	_check(_label_texts(panel).has(state.clock.describe_with_season()), "the panel shows the season and time at the start (%s)" % state.clock.describe_with_season())
+	_check(_label_texts(panel).any(func(t: String) -> bool: return t.ends_with("Day 1, 06:00") or t.contains("Day 1, 06:00")), "the start text has Day 1, 06:00")
 	var speed_buttons := _speed_buttons(panel)
 	_check(speed_buttons.size() == 5, "there is a button for each of the 5 speed steps")
 	_check(speed_buttons[0].button_pressed and not speed_buttons[1].button_pressed, "1x is the active one")
@@ -31,7 +32,7 @@ func _initialize() -> void:
 	state.clock.set_paused(false)
 	state.clock.advance(5.0)
 	panel.refresh_time()
-	_check(_label_texts(panel).has(state.clock.describe()), "the text follows the clock (%s)" % state.clock.describe())
+	_check(_label_texts(panel).has(state.clock.describe_with_season()), "the text follows the clock (%s)" % state.clock.describe_with_season())
 
 	# Keys.
 	for action in ["game_pause", "game_speed_up", "game_speed_down"]:
