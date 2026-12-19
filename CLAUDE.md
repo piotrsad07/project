@@ -78,10 +78,15 @@ Top-down 3D settlement builder with squad battles and a 4-player PvP "Blitz" mod
 - The `godot-claude-skills` plugin is installed for general GDScript and shader tips.
 - If the plugin's advice clashes with this file (for example NavigationAgent for movement, or autoload singletons holding game rules), this file wins: pathfinding uses AStarGrid2D (`PathfindingService`), rules live in /logic, and player actions are Commands.
 
+## Code map
+- Before searching code, read the Obsidian note Settlement Game/Code map (obsidian MCP) to find the right files; update the relevant note when you add or move files.
+- Use the Obsidian vault instead of reading the whole code whenever possible: read the relevant notes first and open only the source files the notes point to.
+- Keep the vault up to date automatically, without being asked: after every change (new, moved, renamed or deleted files, new or changed classes, rules, tests or controls) update the matching Obsidian notes in the same step, and add a note for anything new that has none.
+
 ## Workflow
 - Propose a plan first and wait for my approval.
 - Make one small change at a time, then explain what changed.
 - Run the project or tests after changes and report the result.
-- Never edit files outside this project.
+- Never edit files outside this project, with one exception: the sibling folder `C:\Users\48667\Desktop\projekt\settlement-game\Banners over Thornvale` (added with `--add-dir`) may be read and edited when I ask for it. Everything else outside the project stays off limits.
 - Subagents only for read-only investigation; make code edits one at a time yourself.
 - If you work in a separate copy (a git worktree under `.claude/worktrees/`), copy every finished change into the main project folder (`C:\Users\48667\Desktop\projekt\settlement-game\settlement-game`, the one opened in Godot) before saying the step is done, and run the tests there. Never commit.

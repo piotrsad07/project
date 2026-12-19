@@ -35,11 +35,11 @@ func setup(map_view: MapView) -> void:
 
 
 ## Shows the work radius of a building of this type placed here (hides it if it has none).
-func show_area(type: BuildingDef, grid_position: Vector2i, rotation_degrees: int) -> void:
+func show_area(type: BuildingDef, grid_position: Vector2i, turn_degrees: int) -> void:
 	if type == null or type.work_radius <= 0:
 		hide_area()
 		return
-	_show_tiles(TreeService.work_area(type, grid_position, rotation_degrees), TINT)
+	_show_tiles(TreeService.work_area(type, grid_position, turn_degrees), TINT)
 
 
 ## Shows a building's work area: its chosen rectangle, or the default circle if none was chosen.

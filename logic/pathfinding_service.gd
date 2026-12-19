@@ -13,9 +13,9 @@ var _grid: WeightedGrid = WeightedGrid.new()
 var _wear_speed: Dictionary[Vector2i, float] = {}
 
 
-func _init(state: GameState, terrain_catalog: TerrainCatalog) -> void:
+func _init(state: GameState, catalog: TerrainCatalog) -> void:
 	_state = state
-	_terrain = terrain_catalog
+	_terrain = catalog
 	_grid.region = Rect2i(0, 0, state.map.width, state.map.height)
 	_grid.cell_size = Vector2.ONE
 	# Eight directions, but a diagonal step needs both tiles beside it to be free,
