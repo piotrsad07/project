@@ -1,37 +1,43 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://ui/clock_panel.gd" id="1_clock"]
+[ext_resource type="Script" path="res://ui/sundial_face.gd" id="2_dial"]
+[ext_resource type="Script" path="res://ui/ribbon_label.gd" id="3_ribbon"]
 
-[node name="ClockPanel" type="PanelContainer"]
-anchors_preset = 5
-anchor_left = 0.5
-anchor_right = 0.5
-offset_left = -190.0
-offset_top = 52.0
-offset_right = 190.0
-offset_bottom = 92.0
-grow_horizontal = 2
+[node name="ClockPanel" type="VBoxContainer"]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -230.0
+offset_top = 8.0
+offset_right = -16.0
+offset_bottom = 160.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_override_constants/separation = 0
 script = ExtResource("1_clock")
 
-[node name="Margin" type="MarginContainer" parent="."]
+[node name="Sundial" type="Control" parent="."]
+custom_minimum_size = Vector2(150, 86)
 layout_mode = 2
-theme_override_constants/margin_left = 10
-theme_override_constants/margin_top = 4
-theme_override_constants/margin_right = 10
-theme_override_constants/margin_bottom = 4
-
-[node name="Row" type="HBoxContainer" parent="Margin"]
-layout_mode = 2
-theme_override_constants/separation = 6
-
-[node name="TimeLabel" type="Label" parent="Margin/Row"]
-custom_minimum_size = Vector2(110, 0)
-layout_mode = 2
-text = "Day 1, 06:00"
+size_flags_horizontal = 4
 mouse_filter = 2
+script = ExtResource("2_dial")
 
-[node name="PauseButton" type="Button" parent="Margin/Row"]
+[node name="Ribbon" type="MarginContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+script = ExtResource("3_ribbon")
+
+[node name="Buttons" type="HBoxContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/separation = 5
+
+[node name="PauseButton" type="Button" parent="Buttons"]
 layout_mode = 2
 focus_mode = 0
+theme_type_variation = &"SpeedButton"
 toggle_mode = true
-text = "Pause"
+text = "II"

@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Thornvale game screen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Alegreya+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#e2c27a}a:hover{color:#fff1c9}
+.pn{background:#1f261c;background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.03) 0 2px,transparent 2px 5px),repeating-linear-gradient(-45deg,rgba(0,0,0,.14) 0 2px,transparent 2px 5px);border-radius:6px;outline:1.5px dashed rgba(217,180,106,.6);outline-offset:-7px;box-shadow:0 0 0 2px #3a2a16,0 12px 28px rgba(0,0,0,.5);color:#ebe3d0}
+.cz{font-family:Cinzel,serif}
+.tag{position:relative;display:flex;flex-direction:column;align-items:center;width:76px}
+.str{width:56px;height:12px;border-left:2px solid #2e1c0e;border-right:2px solid #2e1c0e}
+.plk{width:76px;height:50px;border-radius:4px;background:linear-gradient(#9a6838,#6b4320);border:1px solid #2e1c0e;box-shadow:inset 0 1px 0 rgba(255,220,160,.35),0 4px 8px rgba(0,0,0,.4);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff3dc;font-weight:800;font-size:16px;line-height:1.05}
+.plk small{font-size:12px;font-weight:700;color:#f0d9b0}
+.tip{display:none;position:absolute;left:50%;top:72px;transform:translateX(-50%);z-index:9;white-space:nowrap;padding:8px 11px;border-radius:4px;background:#1f261c;border:1px solid rgba(217,180,106,.6);font-size:14px;font-weight:500;line-height:1.45;color:#ebe3d0}
+.tag:hover .tip{display:block}
+.bn{position:relative;width:74px;border:none;padding:0;cursor:pointer;background:transparent;display:block;filter:drop-shadow(0 6px 6px rgba(0,0,0,.4))}
+.bn:focus-visible,.pr:focus-visible,.tb:focus-visible{outline:2px solid #fff1c9;outline-offset:2px}
+.cl{position:absolute;inset:0;clip-path:polygon(0 0,100% 0,100% 100%,50% 85%,0 100%);background-image:linear-gradient(90deg,rgba(0,0,0,.28),rgba(255,255,255,.1) 30%,rgba(0,0,0,.04) 62%,rgba(0,0,0,.32))}
+.st{position:absolute;left:5px;right:5px;top:0;bottom:26px;border:1px dashed rgba(255,236,190,.55);border-top:none}
+.bn:hover .cl{filter:brightness(1.15)}
+.ring{width:14px;height:8px;border:2px solid #c9a24a;border-radius:50%;background:transparent}
+.tb{height:36px;padding:0 12px;background:transparent;border:none;border-bottom:2px solid transparent;color:#b8ad95;font:700 15px 'Alegreya Sans',sans-serif;cursor:pointer}
+.tb.on{color:#f2d68c;border-bottom-color:#d9b46a}
+.pr{width:30px;height:28px;border-radius:3px;border:1px solid rgba(217,180,106,.5);background:#2a2219;color:#f2d68c;font:800 15px 'Alegreya Sans',sans-serif;cursor:pointer}
+.pr.off{color:#cfc4aa;background:rgba(31,38,28,.88)}
+.rb{border-radius:50%;border:1.5px solid rgba(217,180,106,.6);background:#2a2219;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+.parch{background:#f2e2b8;background-image:repeating-linear-gradient(0deg,rgba(120,80,30,.035) 0 2px,transparent 2px 6px),radial-gradient(ellipse at center,#f8ecca 0 45%,#ecd7a5 80%,#d8b97e 100%)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 4px;border-bottom:1px dashed #c4a46e;font-size:16px}
+@keyframes unroll{from{transform:scaleY(.06);opacity:.4}}.unroll{transform-origin:50% 0;animation:unroll .26s cubic-bezier(.2,.8,.3,1)}
+@keyframes rise{from{transform:translateY(10px);opacity:0}}.rise{animation:rise .18s ease-out}
+@media (prefers-reduced-motion:reduce){.unroll,.rise{animation:none}}
+</style>
+</helmet>
+<div style="width:1440px;height:900px;position:relative;overflow:hidden;font-family:'Alegreya Sans',sans-serif;color:#2b1d10;background:#5d8a3a">
+<svg aria-hidden="true" viewBox="0 0 1440 900" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">
+<defs>
+<radialGradient id="g1" cx="45%" cy="45%" r="75%"><stop offset="0" stop-color="#86b552"/><stop offset=".6" stop-color="#679a3d"/><stop offset="1" stop-color="#456f2a"/></radialGradient>
+<radialGradient id="vig" cx="50%" cy="50%" r="72%"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#1a1206" stop-opacity=".42"/></radialGradient>
+<linearGradient id="rv" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6db6cf"/><stop offset="1" stop-color="#2f7393"/></linearGradient>
+<radialGradient id="cn" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#8cc055"/><stop offset=".5" stop-color="#4c8430"/><stop offset="1" stop-color="#26501a"/></radialGradient>
+<pattern id="tuft" width="70" height="60" patternUnits="userSpaceOnUse"><g stroke="#4f8030" stroke-width="2" stroke-linecap="round" opacity=".55"><path d="M10 20 l-3 -7 M12 20 l0 -8 M14 20 l3 -7"/><path d="M45 48 l-3 -6 M47 48 l0 -7 M49 48 l3 -6"/></g><circle cx="30" cy="35" r="1.6" fill="#f3e6a0" opacity=".7"/></pattern>
+<symbol id="tree" viewBox="-40 -48 80 92" overflow="visible"><ellipse cx="10" cy="30" rx="34" ry="13" fill="#1d3a12" opacity=".35"/><rect x="-4" y="8" width="8" height="22" rx="3" fill="#5a3a1c"/><circle cx="0" cy="-6" r="30" fill="#2c5a1c"/><circle cx="-10" cy="-14" r="20" fill="url(#cn)"/><circle cx="12" cy="-4" r="18" fill="#3f7428"/><circle cx="-14" cy="-22" r="7" fill="#a7d36c" opacity=".6"/></symbol>
+<symbol id="pine" viewBox="-30 -56 60 92" overflow="visible"><ellipse cx="10" cy="30" rx="24" ry="9" fill="#1d3a12" opacity=".35"/><path d="M0 -52 L24 0 H-24 Z" fill="#2a5a2e"/><path d="M0 -36 L28 18 H-28 Z" fill="#234d27"/><path d="M0 -52 L-24 0 H0 Z M0 -36 L-28 18 H0 Z" fill="#3f7a3c"/><rect x="-4" y="18" width="8" height="10" fill="#5a3a1c"/></symbol>
+<symbol id="house" viewBox="-60 -60 120 110" overflow="visible"><ellipse cx="12" cy="44" rx="62" ry="12" fill="#1d3a12" opacity=".35"/><rect x="-46" y="-6" width="92" height="48" fill="#e4c38e"/><path d="M-46 -6 H46 M-46 18 H46 M-20 -6 V42 M20 -6 V42" stroke="#6b4423" stroke-width="4"/><rect x="-8" y="16" width="16" height="26" rx="7" fill="#4a2c14"/><path d="M-56 -4 L0 -50 L56 -4 Z" fill="#8f3a22"/><path d="M-56 -4 L0 -50 L0 -4 Z" fill="#b5532f"/><path d="M-40 -14 L0 -46" stroke="#d9774a" stroke-width="2" opacity=".6"/><rect x="24" y="-46" width="10" height="20" fill="#7a6a5a"/></symbol>
+<symbol id="hut" viewBox="-50 -50 100 90" overflow="visible"><ellipse cx="10" cy="34" rx="52" ry="10" fill="#1d3a12" opacity=".35"/><rect x="-38" y="-2" width="76" height="34" fill="#d1ad76"/><path d="M-38 -2 H38" stroke="#6b4423" stroke-width="4"/><rect x="-7" y="8" width="14" height="24" rx="6" fill="#4a2c14"/><path d="M-48 0 L0 -40 L48 0 Z" fill="#a98a4a"/><path d="M-48 0 L0 -40 L0 0 Z" fill="#c9aa5e"/><path d="M-36 -8 L-8 -32 M-20 -2 L6 -26" stroke="#8a6e34" stroke-width="2"/></symbol>
+<symbol id="man" viewBox="-10 -16 20 26" overflow="visible"><ellipse cx="3" cy="8" rx="8" ry="3" fill="#000" opacity=".3"/><path d="M-6 6 C-6 -4 6 -4 6 6 Z" fill="#2a4f8a"/><circle cx="0" cy="-7" r="5" fill="#f0c9a0"/><path d="M-5 -9 C-4 -14 4 -14 5 -9 Z" fill="#6b4423"/></symbol>
+<symbol id="bush" viewBox="-20 -16 40 32" overflow="visible"><ellipse cx="4" cy="10" rx="18" ry="6" fill="#1d3a12" opacity=".3"/><circle cx="-6" cy="0" r="11" fill="#3d6e27"/><circle cx="7" cy="1" r="10" fill="#4f8432"/><g fill="#c8342a"><circle cx="-8" cy="-3" r="2.6"/><circle cx="2" cy="2" r="2.6"/><circle cx="9" cy="-4" r="2.6"/><circle cx="-2" cy="-7" r="2.6"/></g></symbol>
+</defs>
+<rect width="1440" height="900" fill="url(#g1)"/>
+<g opacity=".5"><ellipse cx="260" cy="240" rx="280" ry="170" fill="#4d7e2e"/><ellipse cx="1080" cy="660" rx="300" ry="170" fill="#95c062"/><ellipse cx="700" cy="760" rx="240" ry="90" fill="#a6c86a"/></g>
+<rect width="1440" height="900" fill="url(#tuft)"/>
+<path d="M1440 110 C1250 200 1205 330 1255 450 C1305 570 1235 700 1095 900 L1215 900 C1340 720 1405 600 1365 460 C1325 330 1340 230 1440 180 Z" fill="#7c6a3a"/>
+<path d="M1440 122 C1262 208 1222 332 1270 450 C1318 568 1250 700 1115 900 L1198 900 C1322 716 1388 600 1350 460 C1312 330 1330 236 1440 168 Z" fill="url(#rv)"/>
+<g stroke="#d6f0f6" stroke-width="2.5" fill="none" opacity=".55" stroke-linecap="round"><path d="M1400 170 C1330 220 1300 270 1290 320"/><path d="M1300 520 C1310 580 1290 640 1250 700"/><path d="M1220 780 l-20 40"/></g>
+<path d="M-10 565 C260 522 420 472 640 482 C860 492 980 432 1262 422" stroke="#8a6638" stroke-width="44" fill="none" stroke-linecap="round"/>
+<path d="M-10 565 C260 522 420 472 640 482 C860 492 980 432 1262 422" stroke="#c89f66" stroke-width="34" fill="none" stroke-linecap="round"/>
+<path d="M-10 565 C260 522 420 472 640 482 C860 492 980 432 1262 422" stroke="#dcb87e" stroke-width="3" stroke-dasharray="2 18" fill="none" opacity=".8"/>
+<path d="M640 482 C652 560 602 640 612 780" stroke="#b9925c" stroke-width="18" fill="none" opacity=".8" stroke-linecap="round"/>
+<g><rect x="830" y="548" width="190" height="130" rx="6" fill="#8a6234"/><g stroke="#6a4a22" stroke-width="6"><path d="M840 566 H1010 M840 590 H1010 M840 614 H1010 M840 638 H1010 M840 662 H1010"/></g><g fill="#b8d06a"><circle cx="860" cy="566" r="4"/><circle cx="900" cy="566" r="4"/><circle cx="940" cy="566" r="4"/><circle cx="980" cy="566" r="4"/><circle cx="880" cy="614" r="4"/><circle cx="920" cy="614" r="4"/><circle cx="960" cy="614" r="4"/></g><path d="M826 544 H1024 V682 H826 Z" fill="none" stroke="#e2c38a" stroke-width="3" stroke-dasharray="14 8"/></g>
+<use href="#house" x="560" y="330" width="120" height="110"/><use href="#house" x="740" y="360" width="104" height="96"/><use href="#house" x="420" y="390" width="96" height="88"/><use href="#hut" x="255" y="590" width="130" height="110"/>
+<g fill="#8b5a2b"><rect x="394" y="664" width="50" height="11" rx="5.5"/><rect x="398" y="652" width="42" height="11" rx="5.5"/><rect x="405" y="640" width="30" height="11" rx="5.5"/><g fill="#e2b77a"><circle cx="444" cy="669" r="5"/><circle cx="440" cy="657" r="5"/><circle cx="435" cy="645" r="5"/></g></g>
+<g fill="#f2efe6" opacity=".5"><circle cx="612" cy="318" r="8"/><circle cx="620" cy="302" r="11"/><circle cx="632" cy="284" r="14"/></g>
+<use href="#tree" x="60" y="110" width="80" height="92"/><use href="#tree" x="140" y="70" width="80" height="92"/><use href="#tree" x="200" y="150" width="80" height="92"/><use href="#pine" x="100" y="200" width="60" height="92"/><use href="#tree" x="30" y="280" width="80" height="92"/><use href="#tree" x="260" y="230" width="80" height="92"/><use href="#pine" x="320" y="120" width="60" height="92"/><use href="#tree" x="10" y="400" width="80" height="92"/><use href="#pine" x="170" y="320" width="60" height="92"/>
+<use href="#pine" x="960" y="100" width="60" height="92"/><use href="#tree" x="1040" y="160" width="80" height="92"/><use href="#tree" x="1120" y="90" width="80" height="92"/><use href="#pine" x="900" y="210" width="60" height="92"/>
+<use href="#tree" x="500" y="730" width="80" height="92"/><use href="#tree" x="140" y="760" width="80" height="92"/><use href="#pine" x="720" y="790" width="60" height="92"/>
+<use href="#bush" x="430" y="220" width="40" height="32"/><use href="#bush" x="470" y="250" width="40" height="32"/><use href="#bush" x="410" y="262" width="40" height="32"/>
+<g fill="#7b5a34"><ellipse cx="300" cy="215" rx="9" ry="6"/><ellipse cx="385" cy="236" rx="9" ry="6"/></g><g fill="#c7a06a"><ellipse cx="300" cy="213" rx="6" ry="3.5"/><ellipse cx="385" cy="234" rx="6" ry="3.5"/></g>
+<use href="#man" x="690" y="462" width="20" height="26"/><use href="#man" x="510" y="486" width="20" height="26"/><use href="#man" x="240" y="290" width="20" height="26"/><use href="#man" x="895" y="588" width="20" height="26"/><use href="#man" x="455" y="276" width="20" height="26"/>
+<rect width="1440" height="900" fill="url(#vig)"/>
+</svg><button aria-label="Select settler Aldric" onClick="{{pickSettler}}" style="position:absolute;left:678px;top:450px;width:44px;height:48px;background:transparent;border:none;cursor:pointer"></button>
+<sc-if value="{{settlerOpen}}" hint-placeholder-val="{{ true }}">
+<div style="position:absolute;left:684px;top:452px;width:32px;height:14px;border:2px solid #f2d68c;border-radius:50%;box-shadow:0 0 10px #f2d68c"></div>
+<div style="position:absolute;left:656px;top:420px;padding:2px 8px;border-radius:3px;background:rgba(17,14,11,.8);color:#f2d68c;font-size:13px;font-weight:700">Aldric</div>
+</sc-if>
+<button aria-label="Select Woodcutter 1" onClick="{{selectBuilding}}" style="position:absolute;left:250px;top:560px;width:140px;height:140px;background:transparent;border:none;cursor:pointer"></button>
+<sc-if value="{{showArea}}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;left:40px;top:90px;width:380px;height:300px;background:rgba(150,230,120,.16);border:2px dashed #e6ffc0;border-radius:4px"></div>
+<div style="position:absolute;left:250px;top:572px;width:140px;height:124px;border:2px solid #f2d68c;border-radius:4px;box-shadow:0 0 14px rgba(242,214,140,.6)"></div>
+</sc-if>
+
+<sc-if value="{{paused}}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;inset:0;background:rgba(14,10,6,.42)"></div>
+</sc-if>
+
+<sc-if value="{{paused}}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;inset:0;background:rgba(14,10,6,.42)"></div>
+</sc-if>
+
+<div aria-hidden="true" style="position:absolute;left:8px;top:8px;width:1176px;height:10px;border-radius:5px;background:linear-gradient(#8a5a2e,#4a2c14);box-shadow:0 3px 5px rgba(0,0,0,.45)"></div>
+<div aria-hidden="true" style="position:absolute;left:2px;top:4px;width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#f6dc8c,#b8892f 70%,#7a5518)"></div>
+<div aria-hidden="true" style="position:absolute;left:1176px;top:4px;width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#f6dc8c,#b8892f 70%,#7a5518)"></div>
+
+<div style="position:absolute;left:22px;top:12px;display:flex;gap:4px;align-items:flex-start">
+<div style="position:relative;width:104px;height:198px;filter:drop-shadow(0 8px 8px rgba(0,0,0,.45))">
+<div class="cl" style="background-color:#2f4a2a"></div>
+<div class="st" style="bottom:34px;border-color:rgba(242,214,140,.75)"></div>
+<div style="position:absolute;left:0;right:0;top:14px;display:flex;flex-direction:column;align-items:center;gap:6px">
+<svg aria-hidden="true" width="62" height="62" viewBox="0 0 62 62"><circle cx="31" cy="31" r="24" fill="none" stroke="#c9a24a" stroke-width="3" stroke-dasharray="6 4"/><g stroke="#c9a24a" stroke-width="2.5" stroke-linecap="round"><path d="M31 5l3 -4M57 31l4 3M31 57l-3 4M5 31l-4 -3M49 13l4 -2M49 49l2 4M13 49l-4 2M13 13l-2 -4"/></g><path d="M31 44V26" stroke="#8fbf5a" stroke-width="3"/><path d="M31 36c-6 0-9-4-9-4s4-3 9 0" fill="#8fbf5a"/><circle cx="31" cy="24" r="7" fill="#c8342a"/><circle cx="31" cy="24" r="3.2" fill="#e8705a"/></svg>
+<div class="cz" style="color:#f2d68c;font-weight:700;font-size:13px;letter-spacing:.5px">Thornvale</div>
+<div style="color:#d8cfb6;font-size:12px;font-weight:700">Village</div>
+</div>
+</div>
+<sc-for list="{{banners}}" as="b" hint-placeholder-count="6">
+<button class="bn" aria-label="{{b.n}} ({{b.k}})" onClick="{{b.go}}" style="height:{{b.h}}px">
+<span class="cl" style="background-color:{{b.c}}"></span>
+<span class="st"></span>
+<span style="position:absolute;left:0;right:0;top:22px;display:flex;flex-direction:column;align-items:center;gap:6px">
+<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff3dc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{b.p}}"></path></svg>
+<span style="color:#fff3dc;font:800 13px 'Alegreya Sans',sans-serif">{{b.n}}</span>
+<span style="color:#fff3dc;background:rgba(0,0,0,.45);border-radius:3px;padding:0 5px;font:800 12px 'Alegreya Sans',sans-serif">{{b.k}}</span>
+</span>
+</button>
+</sc-for>
+</div>
+
+<div style="position:absolute;left:700px;top:12px;display:flex;gap:6px">
+<div class="tag"><div class="str"></div><div class="plk">14<small>settlers</small></div><span class="tip">12 working, 2 idle<br>A new settler comes when a bed is free</span></div>
+<div class="tag"><div class="str"></div><div class="plk">12/14<small style="color:#ffb39a">2 homeless</small></div><span class="tip">6 houses, 2 beds each<br>Homeless settlers lose happiness</span></div>
+<div class="tag"><div class="str"></div><div class="plk">68<small style="color:#c9f0a0">content +4</small></div><span class="tip">Open the Happiness banner (H) for details</span></div>
+<div class="tag"><div class="str"></div><div class="plk">18<small>meals</small></div><span class="tip">Berries 18<br>Settlers eat about 2 meals an hour</span></div>
+<div class="tag"><div class="str"></div><div class="plk">86<small>coins</small></div><span class="tip">From trade only, for now</span></div>
+</div>
+
+<div style="position:absolute;right:16px;top:8px;width:214px;display:flex;flex-direction:column;align-items:center">
+<svg role="img" aria-label="Sundial, afternoon" width="150" height="86" viewBox="0 0 150 86"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fc0e0"/><stop offset="1" stop-color="#f4d08a"/></linearGradient></defs><path d="M9 80A66 66 0 0 1 141 80Z" fill="url(#sky)" stroke="#c9a24a" stroke-width="4"/><path d="M9 80H141" stroke="#4a2c14" stroke-width="6" stroke-linecap="round"/><g stroke="#4a2c14" stroke-width="2" opacity=".6"><path d="M75 18V26M27 34l6 5M123 34l-6 5M17 62h8M133 62h-8"/></g><path d="M75 80L95 32" stroke="#4a2c14" stroke-width="3" stroke-linecap="round"/><circle cx="95" cy="30" r="10" fill="#f7d256" stroke="#fff3c4" stroke-width="2"/></svg>
+<div class="cz" style="margin-top:-2px;padding:5px 18px;background:{{ribbon}};clip-path:polygon(0 0,100% 0,94% 50%,100% 100%,0 100%,6% 50%);color:#fff3dc;font-weight:700;font-size:14px;white-space:nowrap">{{clockText}}</div>
+<div style="display:flex;gap:5px;margin-top:8px">
+<button class="pr {{pauseCls}}" aria-label="Pause (Space)" onClick="{{togglePause}}"><svg aria-hidden="true" width="10" height="12" viewBox="0 0 12 14"><rect x="1" y="1" width="3.5" height="12" fill="#f2d68c"/><rect x="7.5" y="1" width="3.5" height="12" fill="#f2d68c"/></svg></button>
+<sc-for list="{{speeds}}" as="s" hint-placeholder-count="5"><button class="pr {{s.cls}}" onClick="{{s.pick}}" style="font-size:13px">{{s.n}}</button></sc-for>
+</div>
+</div>
+
+<div class="parch" style="position:absolute;left:18px;bottom:18px;width:320px;padding:16px 18px 14px;box-sizing:border-box;border-radius:2px;transform:rotate(-1.2deg);box-shadow:0 8px 18px rgba(0,0,0,.45)">
+<span aria-hidden="true" style="position:absolute;left:10px;top:8px;width:9px;height:9px;border-radius:50%;background:#4a4a46;box-shadow:inset -2px -2px 0 #2a2a26"></span>
+<span aria-hidden="true" style="position:absolute;right:10px;top:8px;width:9px;height:9px;border-radius:50%;background:#4a4a46;box-shadow:inset -2px -2px 0 #2a2a26"></span>
+<div class="cz" style="font-weight:700;font-size:16px;color:#3a2412;margin-bottom:6px">Village needs</div>
+<sc-for list="{{news}}" as="m" hint-placeholder-count="3">
+<div style="display:flex;gap:8px;align-items:flex-start;font-size:15px;line-height:1.35;margin-top:4px;color:#2b1d10"><span style="width:8px;height:8px;margin-top:6px;transform:rotate(45deg);background:{{m.c}};flex:none"></span><span>{{m.t}}</span></div>
+</sc-for>
+</div>
+
+<sc-if value="{{buildOpen}}" hint-placeholder-val="{{ false }}">
+<div class="pn rise" style="position:absolute;left:18px;top:222px;width:480px;padding:12px 16px 16px;box-sizing:border-box">
+<div class="cz" style="font-weight:700;font-size:18px;color:#f2d68c;margin:2px 0 4px 4px">Build</div>
+<div style="display:flex;flex-wrap:wrap;border-bottom:1px solid rgba(217,180,106,.3);margin-bottom:10px">
+<sc-for list="{{cats}}" as="c" hint-placeholder-count="6"><button class="tb {{c.cls}}" onClick="{{c.pick}}">{{c.n}}</button></sc-for>
+</div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+<sc-for list="{{builds}}" as="b" hint-placeholder-count="5">
+<button onClick="{{b.pick}}" style="height:66px;border-radius:4px;border:1px solid {{b.bd}};background:{{b.bg}};display:flex;align-items:center;gap:10px;padding:0 10px;cursor:pointer;color:#ebe3d0;font-family:'Alegreya Sans',sans-serif;text-align:left">
+<span style="width:46px;height:34px;position:relative;display:block;flex:none"><span style="position:absolute;left:6px;bottom:0;width:34px;height:19px;background:#d8b07a;border:2px solid #4a2c14"></span><span style="position:absolute;left:0;top:0;width:0;height:0;border-left:23px solid transparent;border-right:23px solid transparent;border-bottom:16px solid {{b.roof}}"></span></span>
+<span style="display:flex;flex-direction:column;gap:2px;min-width:0"><span style="font-size:15px;font-weight:800">{{b.k}}. {{b.n}}</span><span style="font-size:13px;font-weight:700;color:{{b.cc}}">{{b.cost}}</span></span>
+</button>
+</sc-for>
+</div>
+<sc-if value="{{hasCard}}" hint-placeholder-val="{{ false }}">
+<div style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(217,180,106,.25);font-size:15px;line-height:1.4"><div style="display:flex;justify-content:space-between"><span class="cz" style="color:#f2d68c;font-weight:700">{{card.n}}</span><span style="color:#b8ad95">{{card.size}}, {{card.w}} workers</span></div><div style="margin-top:4px">{{card.d}}</div><div style="margin-top:4px;font-size:14px;font-weight:700;color:{{card.nc}}">{{card.note}}</div></div>
+</sc-if>
+</div>
+</sc-if>
+<sc-if value="{{settlerOpen}}" hint-placeholder-val="{{ true }}">
+<div class="pn rise" style="position:absolute;right:18px;top:200px;width:420px">
+<div style="display:flex;gap:14px;padding:14px 14px 0">
+<svg role="img" aria-label="Portrait of Aldric" width="76" height="86" viewBox="0 0 76 86" style="border:2px solid #d9b46a;border-radius:50% 50% 44% 44%;flex:none"><rect width="76" height="86" fill="#3c4a3a"/><circle cx="38" cy="96" r="40" fill="#6b4423"/><path d="M14 86C16 66 60 66 62 86Z" fill="#8a5a2e"/><rect x="31" y="50" width="14" height="14" fill="#d9a77a"/><ellipse cx="38" cy="38" rx="17" ry="20" fill="#e8b98c"/><path d="M21 34C20 16 56 14 55 34C52 24 26 24 21 34Z" fill="#5a3a1c"/><path d="M24 44C28 60 48 60 52 44C48 50 28 50 24 44Z" fill="#6b4a2a"/><circle cx="31" cy="38" r="2" fill="#2b1d10"/><circle cx="45" cy="38" r="2" fill="#2b1d10"/></svg>
+<div style="flex:1;min-width:0">
+<div style="display:flex;justify-content:space-between;align-items:flex-start"><div class="cz" style="font-weight:700;font-size:21px;color:#f2d68c">Aldric</div><button aria-label="Close" onClick="{{closeSettler}}" class="rb" style="width:32px;height:32px"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12"><path d="M2 2L10 10M10 2L2 10" stroke="#e7c77d" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+<div style="font-size:14px;color:#a89f8a">Woodcutter, age 31</div>
+<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><span style="padding:2px 8px;border:1px solid rgba(217,180,106,.5);border-radius:3px;font-size:13px;color:#e7c77d">Strong</span><span style="padding:2px 8px;border:1px solid rgba(217,180,106,.5);border-radius:3px;font-size:13px;color:#e7c77d">Early riser</span></div>
+</div>
+</div>
+<div style="display:flex;border-bottom:1px solid rgba(217,180,106,.3);margin:10px 14px 0">
+<sc-for list="{{stabs}}" as="t" hint-placeholder-count="3"><button class="tb {{t.cls}}" onClick="{{t.pick}}">{{t.n}}</button></sc-for>
+</div>
+<div style="padding:12px 14px 16px">
+<sc-if value="{{tabOverview}}" hint-placeholder-val="{{ true }}">
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+<sc-for list="{{facts}}" as="f" hint-placeholder-count="4">
+<div style="padding:10px;background:rgba(255,255,255,.04);border:1px solid rgba(217,180,106,.18)"><div style="font-size:13px;color:#a89f8a">{{f.k}}</div><div style="font-weight:700;font-size:15px;margin-top:2px;color:{{f.c}}">{{f.v}}</div></div>
+</sc-for>
+</div>
+<div style="margin:14px 0 6px;display:flex;justify-content:space-between;font-size:14px"><span style="color:#a89f8a">Hunger</span><span>62 / 100</span></div>
+<div style="height:6px;background:#2a2219"><div style="width:62%;height:100%;background:#d9b46a"></div></div>
+<div style="margin:12px 0 6px;display:flex;justify-content:space-between;font-size:14px"><span style="color:#a89f8a">Happiness</span><span>71 / 100</span></div>
+<div style="height:6px;background:#2a2219"><div style="width:71%;height:100%;background:#8fbf5a"></div></div>
+</sc-if>
+<sc-if value="{{tabJobs}}" hint-placeholder-val="{{ false }}">
+<div style="font-size:14px;color:#a89f8a;margin-bottom:8px">Job priorities. 1 is first. Click a number to change it.</div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 22px">
+<sc-for list="{{prios}}" as="p" hint-placeholder-count="8">
+<div style="display:flex;justify-content:space-between;align-items:center;font-size:15px;color:{{p.tc}}"><span>{{p.n}}</span><button class="pr {{p.cls}}" aria-label="Priority for {{p.n}}" onClick="{{p.cycle}}">{{p.v}}</button></div>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{tabSkills}}" hint-placeholder-val="{{ false }}">
+<sc-for list="{{skills}}" as="k" hint-placeholder-count="4">
+<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:15px"><span>{{k.n}}</span><span style="color:#e7c77d">{{k.v}}</span></div><div style="height:6px;background:#2a2219;margin-top:4px"><div style="width:{{k.v}}%;height:100%;background:#c9a24a"></div></div></div>
+</sc-for>
+</sc-if>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{selected}}" hint-placeholder-val="{{ false }}">
+<div class="pn rise" style="position:absolute;right:18px;top:200px;width:420px;padding:14px 16px 16px;box-sizing:border-box">
+<div style="display:flex;justify-content:space-between;align-items:flex-start"><div><div class="cz" style="font-weight:700;font-size:21px;color:#f2d68c">Woodcutter 1</div><div style="font-size:14px;color:#a89f8a">Production, work area 8 tiles</div></div><button aria-label="Close" onClick="{{deselect}}" class="rb" style="width:32px;height:32px"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12"><path d="M2 2L10 10M10 2L2 10" stroke="#e7c77d" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+<div style="margin:14px 0 6px;font-size:14px;color:#a89f8a">Workers 2 of 2</div>
+<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(217,180,106,.2);font-size:15px"><span>Aldric</span><span style="color:#9fd479">Chopping</span></div>
+<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(217,180,106,.2);font-size:15px"><span>Mirabel</span><span style="color:#e7c77d">Carrying 6 wood</span></div>
+<div style="margin:14px 0 6px;display:flex;justify-content:space-between;font-size:14px"><span style="color:#a89f8a">Storage</span><span>14 / 20 wood</span></div>
+<div style="height:6px;background:#2a2219"><div style="width:70%;height:100%;background:#b07a42"></div></div>
+<div style="display:flex;gap:8px;margin-top:16px">
+<button onClick="{{toggleArea}}" style="flex:1;height:44px;border-radius:3px;border:1px solid #d9b46a;background:#2a2219;color:#f2d68c;font:700 15px 'Alegreya Sans',sans-serif;cursor:pointer">Set work area (G)</button>
+<button style="flex:1;height:44px;border-radius:3px;border:1px solid #b8322a;background:#3a1510;color:#f6b9a6;font:700 15px 'Alegreya Sans',sans-serif;cursor:pointer">Demolish</button>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isOpen}}" hint-placeholder-val="{{ true }}">
+<div style="position:absolute;left:500px;top:104px;width:704px;height:790px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:14px 22px 30px;box-sizing:border-box;-webkit-mask-image:linear-gradient(transparent,#000 18px,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(transparent,#000 18px,#000 calc(100% - 26px),transparent)">
+<div class="unroll">
+<div style="height:24px;border-radius:12px;background:linear-gradient(#5a3a1c,#2e1c0e 70%,#1a0f06);box-shadow:0 6px 10px rgba(0,0,0,.35);position:relative">
+<div style="position:absolute;left:-18px;top:-1px;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#f6dc8c,#b8892f 70%,#7a5518)"></div>
+<div style="position:absolute;right:-18px;top:-1px;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#f6dc8c,#b8892f 70%,#7a5518)"></div>
+</div>
+<div class="parch" style="margin:0 16px;padding:20px 32px 22px;box-sizing:border-box;position:relative;display:flex;flex-direction:column;box-shadow:inset 10px 0 14px -8px rgba(120,80,30,.45),inset -10px 0 14px -8px rgba(120,80,30,.45)">
+<button aria-label="Close scroll (Esc)" onClick="{{close}}" style="position:absolute;right:20px;top:14px;width:52px;height:52px;border-radius:50%;border:none;cursor:pointer;background:radial-gradient(circle at 38% 35%,#c4472f,#8e2318 60%,#5e140c);box-shadow:0 3px 0 rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22"><path d="M5 5 L17 17 M17 5 L5 17" stroke="#f6e1c0" stroke-width="3.5" stroke-linecap="round"/></svg></button>
+<svg aria-hidden="true" width="70" height="70" viewBox="0 0 70 70" style="position:absolute;left:8px;bottom:8px"><path d="M4 66 C4 40 10 20 30 14 M4 66 C30 66 50 60 56 40 M14 56 C20 46 30 40 42 38" stroke="#a8833f" stroke-width="2" fill="none"/><circle cx="4" cy="66" r="3.5" fill="#a8833f"/></svg><svg aria-hidden="true" width="70" height="70" viewBox="0 0 70 70" style="position:absolute;right:8px;bottom:8px;transform:scaleX(-1)"><path d="M4 66 C4 40 10 20 30 14 M4 66 C30 66 50 60 56 40 M14 56 C20 46 30 40 42 38" stroke="#a8833f" stroke-width="2" fill="none"/><circle cx="4" cy="66" r="3.5" fill="#a8833f"/></svg>
+<h1 class="cz" style="margin:0;font-size:36px;line-height:1.05;color:#3a2412;font-weight:800">{{title}}</h1>
+<div style="display:flex;align-items:center;gap:10px;margin:6px 0 12px;color:#8a6a43"><div style="width:60px;height:2px;background:#a8833f"></div><svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12"><path d="M6 0 L12 6 L6 12 L0 6 Z" fill="#a8833f"/></svg><span style="font-size:15px;color:#6b4f30">{{subtitle}}</span></div>
+
+<sc-if value="{{isHappy}}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;align-items:center;gap:18px;padding:12px 16px;border-radius:8px;background:rgba(168,131,63,.14);border:1px solid #c4a46e">
+<div style="width:84px;height:84px;border-radius:50%;background:conic-gradient(#5d8a2e 0 68%,#d8c29a 68% 100%);display:flex;align-items:center;justify-content:center"><div class="cz" style="width:64px;height:64px;border-radius:50%;background:#f6e8c6;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:26px;color:#3a2412">68</div></div>
+<div style="flex:1"><div style="font-weight:800;font-size:20px;color:#3f6b1d">Content</div><div style="font-size:15px;color:#5a4128">Up 4 since yesterday. Above 60, settlers work 10% faster.</div></div>
+</div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin-top:14px;">
+<div style="display:flex;flex-direction:column;min-height:0">
+<div class="cz" style="font-weight:700;font-size:16px;color:#3a2412;margin-bottom:4px">What affects it</div>
+<div>
+<sc-for list="{{factors}}" as="f" hint-placeholder-count="8">
+<div class="row" style="gap:8px"><span style="flex:1">{{f.n}}</span><span style="width:64px;height:8px;border-radius:4px;background:#e2cf9f;overflow:hidden;display:flex;justify-content:{{f.j}}"><span style="width:{{f.w}}%;height:100%;background:{{f.c}}"></span></span><span style="width:34px;text-align:right;font-weight:800;color:{{f.c}}">{{f.v}}</span></div>
+</sc-for>
+</div>
+</div>
+<div style="display:flex;flex-direction:column;min-height:0">
+<div class="cz" style="font-weight:700;font-size:16px;color:#3a2412;margin-bottom:4px">Least happy</div>
+<div>
+<sc-for list="{{sad}}" as="p" hint-placeholder-count="5">
+<div class="row"><span style="display:flex;align-items:center;gap:8px"><span style="width:30px;height:30px;border-radius:50%;background:#6b4a24;color:#f2d68c;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center">{{p.i}}</span>{{p.n}}</span><span style="font-size:14px;color:#9e2a1c;font-weight:700">{{p.r}}</span></div>
+</sc-for>
+</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isTrade}}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;align-items:center;gap:14px;padding:10px 14px;border-radius:8px;background:rgba(168,131,63,.14);border:1px solid #c4a46e">
+<div style="width:52px;height:52px;border-radius:50%;background:#2a4f8a;color:#f2d68c;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px">G</div>
+<div style="flex:1"><div style="font-weight:800;font-size:18px">Godric the wandering trader</div><div style="font-size:14px;color:#5a4128">Leaves at dawn on day 4</div></div>
+<div class="cz" style="font-weight:800;font-size:22px;color:#7a5518">86 coins</div>
+</div>
+<div style="display:grid;grid-template-columns:minmax(0,2fr) repeat(4,minmax(0,1fr));gap:6px;padding:12px 6px 4px;font-weight:800;font-size:14px;color:#6b4f30;border-bottom:2px solid #a8833f"><span>Goods</span><span>You have</span><span>Sell</span><span>Buy</span><span>Trade</span></div>
+<div>
+<sc-for list="{{goods}}" as="g" hint-placeholder-count="6">
+<div style="display:grid;grid-template-columns:minmax(0,2fr) repeat(4,minmax(0,1fr));gap:6px;align-items:center;padding:8px 6px;border-bottom:1px dashed #c4a46e;font-size:16px"><span style="font-weight:700">{{g.n}}</span><span>{{g.h}}</span><span style="color:#3f6b1d;font-weight:700">{{g.s}}</span><span style="color:#9e2a1c;font-weight:700">{{g.b}}</span><span style="display:flex;gap:4px"><button class="pr" style="width:30px;height:30px;font-size:16px;padding:0">-</button><button class="pr" style="width:30px;height:30px;font-size:16px;padding:0">+</button></span></div>
+</sc-for>
+</div>
+<div style="display:flex;justify-content:space-between;align-items:center;padding-top:10px"><span style="font-size:16px">Deal: sell 20 wood, buy 5 iron</span><button class="pr" style="height:44px;padding:0 22px;font-size:16px">Make the deal</button></div>
+</sc-if>
+
+<sc-if value="{{isRes}}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;gap:14px;align-items:center;padding:10px 14px;border-radius:8px;background:rgba(168,131,63,.14);border:1px solid #c4a46e;margin-bottom:8px"><div style="flex:1"><div style="font-weight:800;font-size:18px">Storehouse 1</div><div style="font-size:14px;color:#5a4128">193 of 400 places used</div></div><div style="width:200px;height:12px;border-radius:6px;background:#d8c29a;border:1px solid #8a6a43;overflow:hidden"><div style="width:48%;height:100%;background:#8b5a2b"></div></div></div>
+<div style="display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) minmax(0,3fr);gap:6px;padding:8px 4px;font-weight:800;font-size:14px;color:#6b4f30;border-bottom:2px solid #a8833f"><span>Goods</span><span>Stored</span><span>Per hour</span><span>Where from</span></div>
+<sc-for list="{{stock}}" as="g" hint-placeholder-count="8">
+<div style="display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) minmax(0,3fr);gap:6px;align-items:center;padding:9px 4px;border-bottom:1px dashed #c4a46e;font-size:16px"><span style="font-weight:700">{{g.n}}</span><span>{{g.h}}</span><span style="font-weight:800;color:{{g.rc}}">{{g.r}}</span><span style="font-size:14px;color:#5a4128">{{g.w}}</span></div>
+</sc-for>
+</sc-if>
+
+<sc-if value="{{isJobs}}" hint-placeholder-val="{{ false }}">
+<div>
+<sc-for list="{{jobs}}" as="j" hint-placeholder-count="5">
+<div style="padding:10px 6px;border-bottom:1px dashed #c4a46e">
+<div style="display:flex;justify-content:space-between;align-items:center"><span class="cz" style="font-weight:700;font-size:18px;color:#3a2412">{{j.n}}</span><span style="font-weight:800;color:#6b4f30">{{j.c}}</span></div>
+<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><sc-for list="{{j.w}}" as="w" hint-placeholder-count="2"><span style="padding:3px 10px;border-radius:12px;background:#6b4a24;color:#f6e8c6;font-size:14px;font-weight:700">{{w}}</span></sc-for><span style="padding:3px 10px;border-radius:12px;border:2px dashed #a8833f;color:#7a5518;font-size:14px;font-weight:700">{{j.free}}</span></div>
+</div>
+</sc-for>
+</div>
+</sc-if>
+
+<div style="display:flex;justify-content:center;margin-top:18px"><button onClick="{{close}}" style="height:44px;padding:0 22px;border-radius:22px;border:none;cursor:pointer;background:radial-gradient(circle at 40% 35%,#c4472f,#8e2318 65%,#5e140c);color:#f6e1c0;font:700 15px Cinzel,serif">Roll up the scroll</button></div>
+<div style="display:flex;justify-content:space-between;margin-top:10px;padding:0 44px;font-size:14px;color:#6b4f30"><span>Mouse wheel moves the whole scroll</span><span>Game paused, <b>Esc</b> closes</span></div>
+</div>
+<div style="height:24px;border-radius:12px;background:linear-gradient(#5a3a1c,#2e1c0e 70%,#1a0f06);box-shadow:0 6px 10px rgba(0,0,0,.35);position:relative">
+<div style="position:absolute;left:-18px;top:-1px;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#f6dc8c,#b8892f 70%,#7a5518)"></div>
+<div style="position:absolute;right:-18px;top:-1px;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#f6dc8c,#b8892f 70%,#7a5518)"></div>
+</div>
+</div>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+constructor(p){super(p);this.state={open:null,build:false,speed:1,manual:false,selected:false,area:false,cat:1,card:-1,settler:true,stab:0,prios:{Woodcutting:1,Hauling:3,Building:2,Foraging:4,Planting:0,Cooking:5,Trading:0,Guarding:0}};}
+renderVals() {
+const s=this.state, set=o=>this.setState(o);
+const titles={happiness:['Happiness','Average of 14 settlers'],trade:['Trade','A merchant is in town'],jobs:['Jobs','14 settlers, 4 professions'],stores:['Stores','Everything in the storehouse and piles']};
+const t=titles[s.open]||['',''];
+const paused=!!s.open||s.manual;
+const scroll=k=>()=>set({open:s.open===k?null:k,build:false,settler:false,selected:false});
+const P={stores:'M3 9l9-5 9 5v11H3zM8 20v-6h8v6M3 9h18',build:'M14 4l6 6-3 3-6-6zM11 7L3 15l3 3 8-8M3 21h8',road:'M8 2L4 22M16 2l4 20M12 4v3M12 11v3M12 18v3',demolish:'M5 5l14 14M19 5L5 19',jobs:'M12 8a3 3 0 100-6 3 3 0 000 6zM5 21c0-5 14-5 14 0M3 13h4M17 13h4',happy:'M12 21a9 9 0 100-18 9 9 0 000 18zM8 14c2 3 6 3 8 0M9 9h.01M15 9h.01',trade:'M12 3v18M5 7h14M5 7l-3 7h6zM19 7l-3 7h6zM8 21h8',research:'M4 4h7a3 3 0 013 3v14a3 3 0 00-3-3H4zM20 4h-6M20 4v14h-6',military:'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z'};
+const banners=[['Build','B','build','#9a6a24',()=>set({build:!s.build,open:null,card:-1})],['Jobs','J','jobs','#2f5687',scroll('jobs')],['Happiness','H','happy','#3f7a34',scroll('happiness')],['Stores','I','stores','#6b4a2a',scroll('stores')],['Trade','T','trade','#a07e22',scroll('trade')],['Research','U','research','#5b3c7a',null],['Military','M','military','#8e2318',null]].map(([n,k,i,c,go])=>{const on=(i==='build'&&s.build)||(i==='happy'&&s.open==='happiness')||(i===s.open);return {n,k,c,p:P[i],go:go||(()=>{}),h:on?150:126};});
+const catNames=['Housing','Production','Food','Storage','Roads','Demolish'];
+const builds=[
+[{n:'House',cost:'30 wood',roof:'#9a3f25',d:'Home for 2 settlers. A new settler arrives when a bed is free.',size:'2 x 2',w:'0'},{n:'Big house',cost:'60 wood, 20 stone',roof:'#7a3220',d:'Home for 4 settlers.',size:'3 x 2',w:'0'}],
+[{n:'Woodcutter',cost:'20 wood',roof:'#6f5a37',d:'Workers chop trees in the work area and carry the logs home.',size:'2 x 2',w:'2'},{n:'Forester',cost:'30 wood',roof:'#4f7d31',d:'Plants saplings that grow into trees.',size:'2 x 2',w:'1'},{n:'Quarry',cost:'40 wood',roof:'#7d7b74',d:'Workers cut stone from nearby rocks.',size:'3 x 2',w:'2'},{n:'Workshop',cost:'50 wood, 60 stone',roof:'#9a3f25',d:'Turns wood and stone into tools.',size:'3 x 3',w:'2',no:'Needs 20 more stone'},{n:'Builder hut',cost:'40 wood',roof:'#8a6a43',d:'Builders here work only on construction sites.',size:'2 x 2',w:'2'}],
+[{n:'Forager hut',cost:'30 wood',roof:'#b8322a',d:'Workers pick berries from bushes in the work area.',size:'2 x 2',w:'2'},{n:'Field',cost:'10 wood',roof:'#c9a24a',d:'Drag to mark a field for farmers.',size:'Any',w:'0'}],
+[{n:'Storehouse',cost:'60 wood',roof:'#5a3a1c',d:'Holds the village goods. Haulers bring goods here.',size:'3 x 3',w:'2'}],
+[{n:'Dirt road',cost:'1 wood a tile',roof:'#c49b62',d:'Settlers walk 12% faster on roads.',size:'1 x 1',w:'0'}],
+[{n:'Demolish',cost:'Half the cost back',roof:'#8e2318',d:'Click a building to tear it down. Stored goods are left in a pile.',size:'Any',w:'0'}]
+][s.cat].map((b,i)=>({...b,k:String(i+1),bd:s.card===i?'#f2d68c':'rgba(217,180,106,.3)',bg:s.card===i?'rgba(217,180,106,.16)':(b.no?'rgba(80,30,20,.35)':'rgba(255,255,255,.04)'),cc:b.no?'#f08a6a':'#b8ad95',nc:b.no?'#f08a6a':'#9fd479',note:b.no||'You can afford it. Click on the map to place it.',pick:()=>set({card:s.card===i?-1:i})}));
+const card=builds[s.card];
+const order=[1,2,3,4,5,0];
+return {
+paused, isOpen:!!s.open, isHappy:s.open==='happiness', isTrade:s.open==='trade', isJobs:s.open==='jobs', isRes:s.open==='stores',
+title:t[0], subtitle:t[1], selected:s.selected, showArea:s.selected&&s.area,
+settlerOpen:s.settler, buildOpen:s.build,
+pauseCls:s.manual?'':'off',
+togglePause:()=>set({manual:!s.manual}),
+close:()=>set({open:null}),
+pickSettler:()=>set({settler:true,selected:false,area:false}),
+closeSettler:()=>set({settler:false}),
+selectBuilding:()=>set({selected:true,settler:false,open:null}),
+deselect:()=>set({selected:false,area:false}),
+toggleArea:()=>set({area:!s.area}),
+stabs:['Overview','Jobs','Skills'].map((n,i)=>({n,cls:s.stab===i?'on':'',pick:()=>set({stab:i})})),
+tabOverview:s.stab===0, tabJobs:s.stab===1, tabSkills:s.stab===2,
+facts:[{k:'Lives in',v:'House 2 (2 of 2)',c:'#ebe3d0'},{k:'Works at',v:'Woodcutter 1',c:'#ebe3d0'},{k:'Doing now',v:'Chopping a tree',c:'#9fd479'},{k:'Last meal',v:'Berries, 2 h ago',c:'#ebe3d0'}],
+prios:Object.keys(s.prios).map(n=>{const v=s.prios[n];return {n,v:v?String(v):'-',cls:v?'':'off',tc:v?'#ebe3d0':'#7d7462',cycle:()=>{const nx=order[(order.indexOf(v)+1)%order.length];set({prios:{...s.prios,[n]:nx}});}};}),
+skills:[{n:'Woodcutting',v:'64'},{n:'Hauling',v:'40'},{n:'Building',v:'52'},{n:'Fighting',v:'18'}],
+speeds:[1,2,3,4,5].map(n=>({n:n+'x',cls:s.speed===n?'':'off',pick:()=>set({speed:n})})),
+banners, ribbon:paused?'#8e2318':'#2f4a2a', clockText:paused?'Paused':'Spring, day 3, 14:20',
+cats:catNames.map((n,i)=>({n,cls:s.cat===i?'on':'',pick:()=>set({cat:i,card:-1})})),
+builds, hasCard:!!card, card:card||{},
+factors:[['Base mood',43],['Enough food',15],['Has a house',10],['Tavern nearby',8],['Food variety',5],['Warm clothes',4],['Church service',3],['Clean water',3],['Hungry settlers',-6],['Homeless',-4],['Long work days',-3],['Bandit rumours',-2],['Muddy roads',-1]].map(([n,v])=>({n,v:(v>0?'+':'')+v,c:v>0?'#4f7d24':'#9e2a1c',j:v>0?'flex-start':'flex-end',w:Math.min(100,Math.abs(v)/15*100)})),
+sad:[{i:'O',n:'Osric',r:'Homeless'},{i:'E',n:'Edda',r:'Hungry'},{i:'W',n:'Wulfric',r:'Homeless'},{i:'B',n:'Brunhild',r:'Tired'},{i:'C',n:'Cedric',r:'Hungry'},{i:'R',n:'Rowena',r:'Lonely'},{i:'H',n:'Hereward',r:'Tired'},{i:'M',n:'Matilda',r:'Cold'},{i:'G',n:'Godwin',r:'Bored'}],
+stock:[['Wood','124','+12','Woodcutters +18, building -6'],['Stone','40','0','No quarry yet'],['Berries','18','-2','Foragers +4, eating -6'],['Logs on piles','9','','Waiting for haulers'],['Tools','2','0','No workshop yet'],['Iron','0','',''],['Cloth','0','',''],['Ale','0','','']].map(([n,h,r,w])=>({n,h,r,w,rc:r.startsWith('+')?'#3f6b1d':(r.startsWith('-')?'#9e2a1c':'#6b4f30')})),
+goods:[{n:'Wood',h:'124',s:'2',b:'3'},{n:'Stone',h:'40',s:'3',b:'5'},{n:'Berries',h:'18',s:'1',b:'2'},{n:'Iron',h:'0',s:'8',b:'12'},{n:'Cloth',h:'0',s:'6',b:'9'},{n:'Ale',h:'0',s:'4',b:'7'},{n:'Salt',h:'0',s:'5',b:'8'},{n:'Wool',h:'0',s:'3',b:'5'},{n:'Tools',h:'2',s:'10',b:'15'},{n:'Bread',h:'0',s:'2',b:'3'},{n:'Candles',h:'0',s:'2',b:'4'}],
+jobs:[{n:'Woodcutter',c:'2 of 2',w:['Aldric','Mirabel'],free:'Full'},{n:'Forester',c:'1 of 1',w:['Godwin'],free:'Full'},{n:'Forager',c:'1 of 2',w:['Edda'],free:'+ Assign'},{n:'Builder',c:'2 of 2',w:['Osric','Wulfric'],free:'Full'},{n:'Hauler',c:'8',w:['Brunhild','Cedric','Ada','+5 more'],free:'Unassigned'},{n:'Quarry worker',c:'0 of 2',w:[],free:'Build a quarry'},{n:'Farmer',c:'0 of 4',w:[],free:'Build a field'},{n:'Trader',c:'0 of 1',w:[],free:'Build a market'}],
+news:[{t:'Osric and Wulfric have no home. Build a house.',c:'#e8705a'},{t:'Forager hut: no berries left in its area.',c:'#e2b04a'},{t:'Storehouse finished.',c:'#8fbf5a'}]
+};
+}
+}
+</script>
+</body>
+</html>

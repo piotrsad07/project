@@ -41,7 +41,7 @@ func _initialize() -> void:
 	_test_no_worker_means_nothing_is_promised()
 	_test_workers_empty_a_pile_and_it_disappears()
 	_test_pile_stays_while_a_job_needs_it()
-	await _test_starting_pile_and_resource_bar()
+	await _test_starting_pile_and_resources_panel()
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
 	quit(1 if _failures > 0 else 0)
 
@@ -495,7 +495,7 @@ func _test_pile_stays_while_a_job_needs_it() -> void:
 	_check(not state.buildings.has(pile), "once the job is done the empty pile disappears")
 
 
-func _test_starting_pile_and_resource_bar() -> void:
+func _test_starting_pile_and_resources_panel() -> void:
 	var main: Node = (load("res://scenes/Main.tscn") as PackedScene).instantiate()
 	root.add_child(main)
 	await process_frame
@@ -509,24 +509,24 @@ func _test_starting_pile_and_resource_bar() -> void:
 		all_there = all_there and state.stockpile.total(resource) == start.starting_amounts[resource] \
 				and pile.storage.get_amount(resource) == start.starting_amounts[resource]
 	_check(all_there, "it holds the starting amounts")
-	var label: Label = main.get_node("UI/ResourceBar/Margin/Row/Label")
-	_check(label.text.contains("Wood 100") and label.text.contains("Stone 50"), "the resource bar shows them: '%s'" % label.text)
+	var panel: ResourcesPanel = main.get_node("UI/ResourcesPanel")
+	_check(panel.total_text(_wood) == "100" and panel.total_text(_stone) == "50", "the Resources panel shows them: %s wood, %s stone" % [panel.total_text(_wood), panel.total_text(_stone)])
 	var service: PathfindingService = main.pathfinding
 	_check(service.is_entrance_open(pile), "the pile's door is free")
 	state.execute(PlaceBuildingCommand.new(_house, state.find_building_spot(_house, Vector2i(5, 5)) as Vector2i))
-	_check(label.text.contains("Wood 70") and pile.storage.get_amount(_wood) == 100, "placing a house reserves 30 wood (the bar shows 70, the pile still holds 100): '%s'" % label.text)
+	_check(panel.total_text(_wood) == "70" and pile.storage.get_amount(_wood) == 100, "placing a house reserves 30 wood (the panel shows 70, the pile still holds 100): %s" % panel.total_text(_wood))
 	var system: WorkerSystem = main.worker_system
 	_check(system.board.open_jobs().is_empty(), "with no warehouse nothing is carried anywhere")
 	var spot: Variant = state.find_building_spot(_store, Vector2i(5, 12))
 	var warehouse := state.add_building(_store, spot as Vector2i)
 	_check(not system.board.open_jobs().is_empty() and system.board.open_jobs()[0].source == pile and system.board.open_jobs()[0].target == warehouse, "building a storehouse posts jobs that carry the pile's goods into it")
-	_check(state.stockpile.total(_wood) == 70 and label.text.contains("Wood 70"), "posted jobs promise nothing: the bar still shows 70 wood: '%s'" % label.text)
+	_check(state.stockpile.total(_wood) == 70 and panel.total_text(_wood) == "70", "posted jobs promise nothing: the panel still shows 70 wood: %s" % panel.total_text(_wood))
 	var worker := system.workers[0]
 	_check(worker.try_claim(system.board, service), "a worker claims a job")
 	var promised := state.stockpile.total(_wood)
-	_check(promised == 60 and label.text.contains("Wood 60"), "only its load (10 wood) is promised, the bar shows 60: '%s'" % label.text)
+	_check(promised == 60 and panel.total_text(_wood) == "60", "only its load (10 wood) is promised, the panel shows 60: %s" % panel.total_text(_wood))
 	warehouse.storage.add_produced(_wood, 25)   # like a worker's delivery
-	_check(label.text.contains("Wood 85"), "a delivery changes the bar at once: '%s'" % label.text)
+	_check(panel.total_text(_wood) == "85", "a delivery changes the panel at once: %s" % panel.total_text(_wood))
 	main.queue_free()
 	await process_frame
 

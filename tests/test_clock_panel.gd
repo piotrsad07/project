@@ -24,9 +24,30 @@ func _initialize() -> void:
 	_check(state.clock.speed == 4, "the 4x button sets speed 4")
 	_check(speed_buttons[3].button_pressed and not speed_buttons[0].button_pressed, "and 4x is now the active one")
 
-	var pause_button := _find_button(panel, "Pause")
+	_check(panel.ribbon_text() == state.clock.describe_with_season() and not panel.is_ribbon_paused(), "the ribbon shows the season and time, green")
+	var pause_button := _find_button(panel, "II")
 	pause_button.pressed.emit()
 	_check(state.clock.paused and pause_button.button_pressed, "the Pause button pauses and shows it")
+	_check(panel.ribbon_text() == "Paused" and panel.is_ribbon_paused(), "pausing shows Paused on a red ribbon")
+	_check(panel.is_ribbon_paused() and _speed_buttons(panel).size() == 5, "the speed buttons stay while paused")
+	pause_button.pressed.emit()
+	_check(not state.clock.paused and panel.ribbon_text() == state.clock.describe_with_season() and not panel.is_ribbon_paused(), "unpausing restores the ribbon")
+	pause_button.pressed.emit()
+
+	# The sundial.
+	_check(is_equal_approx(ClockPanel.sun_angle(6.0, 6.0, 20.0), PI), "sun at sunrise: PI")
+	_check(is_equal_approx(ClockPanel.sun_angle(13.0, 6.0, 20.0), PI / 2.0), "sun at the midpoint: PI / 2")
+	_check(is_equal_approx(ClockPanel.sun_angle(20.0, 6.0, 20.0), 0.0), "sun at sunset: 0")
+	_check(is_equal_approx(ClockPanel.sun_angle(2.0, 6.0, 20.0), PI) and is_equal_approx(ClockPanel.sun_angle(23.0, 6.0, 20.0), 0.0), "the angle clamps at night")
+	var defaults := GameClockDef.new()
+	_check(defaults.sunrise_hour == 6.0 and defaults.sunset_hour == 20.0, "GameClockDef defaults are 6 and 20")
+	var shipped: GameClockDef = load("res://data/game_clock.tres")
+	_check(shipped.sunrise_hour == 6.0 and shipped.sunset_hour == 20.0, "game_clock.tres has 6 and 20")
+	var sun_at_start := panel.sun_position()
+	state.clock.total_hours = 13.0
+	panel.refresh_time()
+	_check(panel.sun_position().x > sun_at_start.x and panel.sun_position().y < sun_at_start.y, "the sun moves up and right from 06:00 to 13:00")
+	state.clock.total_hours = 6.0
 
 	state.clock.advance(5.0)
 	state.clock.set_paused(false)

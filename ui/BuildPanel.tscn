@@ -12,10 +12,10 @@
 [ext_resource type="Resource" path="res://data/buildings/farmhouse.tres" id="9_farmhouse"]
 
 [node name="BuildPanel" type="PanelContainer"]
-offset_left = 12.0
-offset_top = 12.0
-offset_right = 172.0
-offset_bottom = 60.0
+offset_left = 22.0
+offset_top = 224.0
+offset_right = 182.0
+offset_bottom = 272.0
 script = ExtResource("1_panel")
 building_types = Array[Resource]([ExtResource("2_house"), ExtResource("3_workshop"), ExtResource("4_storehouse"), ExtResource("5_woodcutter"), ExtResource("7_forester"), ExtResource("8_hut"), ExtResource("9_farmhouse")])
 road_types = Array[Resource]([ExtResource("6_road")])

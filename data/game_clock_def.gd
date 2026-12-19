@@ -14,5 +14,8 @@ extends Resource
 ## The longest slice of game time the simulation is run in at once, in seconds. Bigger game
 ## time is split into slices this long, so every speed gives the same result.
 @export_range(0.005, 0.5) var max_step_seconds: float = 0.05
+## The hour the sun rises and sets on the clock's sundial (only a display, no game rule).
+@export_range(0.0, 24.0) var sunrise_hour: float = 6.0
+@export_range(0.0, 24.0) var sunset_hour: float = 20.0
 ## The seasons in order (spring, summer...). Empty = no seasons (growth always x1).
 @export var season_catalog: SeasonCatalog

@@ -20,6 +20,7 @@ func _initialize() -> void:
 	_test_game_clock()
 	_test_roads(_load_all("res://data/roads"))
 	_test_crops()
+	_test_hud_banners()
 	_test_new_resource_needs_no_code()
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
 	quit(1 if _failures > 0 else 0)
@@ -44,6 +45,16 @@ func _test_resources(resources: Array[Resource]) -> void:
 		_check(def in _catalog.resources, "resource '%s' is listed in the catalog" % def.id)
 	_check(_catalog.resources.size() == resources.size(), "catalog lists exactly the resource files")
 	_check(_catalog.find(&"wood") != null and _catalog.find(&"nothing") == null, "catalog.find works")
+	_test_resource_icons_and_pins()
+
+
+func _test_resource_icons_and_pins() -> void:
+	var pinned: Array[StringName] = []
+	for def in _catalog.resources:
+		_check(def.icon != null, "resource '%s' has an icon" % def.id)
+		if def.pinned_by_default:
+			pinned.append(def.id)
+	_check(pinned.size() == 3 and &"wood" in pinned and &"stone" in pinned and &"berries" in pinned, "exactly wood, stone and berries are pinned by default (%s)" % [pinned])
 
 
 func _test_buildings(buildings: Array[Resource]) -> void:
@@ -275,3 +286,22 @@ func _test_path_wear() -> void:
 		_check(wear.stages[i].speed_multiplier < best_road, "stage '%s' stays slower than the best road (%.2f)" % [wear.stages[i].display_name, best_road])
 	_check(wear.stage_for(0.0) == 0 and wear.stage_for(14.9) == 0 and wear.stage_for(15.0) == 1 and wear.stage_for(40.0) == 2 and wear.stage_for(999.0) == 2, "stage_for picks the stage by threshold")
 	_check(is_equal_approx(wear.stages[1].weight(), 1.0 / 1.04), "a stage's weight is 1 / speed_multiplier")
+
+
+## The banner menu catalog: ids are unique, keys exist in the Input Map, only build has no key.
+func _test_hud_banners() -> void:
+	var catalog: HudBannerCatalog = load("res://data/hud_banner_catalog.tres")
+	_check(catalog != null and catalog.banners.size() == 7, "the banner catalog lists 7 banners")
+	var ids: Array[StringName] = []
+	for def in catalog.banners:
+		_check(def.id != &"" and not ids.has(def.id), "banner '%s' has a unique id" % def.id)
+		ids.append(def.id)
+		_check(def.display_name != "" and def.icon != null, "banner '%s' has a name and an icon" % def.id)
+		_check(catalog.find(def.id) == def, "find() returns banner '%s'" % def.id)
+		if def.input_action != &"":
+			_check(InputMap.has_action(def.input_action), "banner '%s': action '%s' exists in the Input Map" % [def.id, def.input_action])
+		elif def.id != &"build":
+			_check(false, "banner '%s' has no key but only build may" % def.id)
+	_check(catalog.find(&"nothing") == null, "find() of an unknown id is null")
+	for def in catalog.banners:
+		_check(def.enabled == (def.id in [&"build", &"jobs", &"stores"]), "banner '%s' enabled state" % def.id)

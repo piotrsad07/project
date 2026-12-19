@@ -10,4 +10,6 @@ hours_per_day = 24
 start_hour = 6
 speed_steps = Array[int]([1, 2, 3, 4, 5])
 max_step_seconds = 0.05
+sunrise_hour = 6.0
+sunset_hour = 20.0
 season_catalog = ExtResource("2_seasons")

@@ -28,6 +28,8 @@ extends Node3D
 @export var unit_catalog: UnitCatalog
 ## Every crop type (so a save can find crops by id).
 @export var crop_catalog: CropCatalog
+## The banners hanging from the top pole (Build, Jobs, Stores, ...), in order.
+@export var hud_banner_catalog: HudBannerCatalog
 
 ## A loaded game waiting for the next Main (set just before the scene reloads, used once).
 static var pending_session: GameSession
@@ -36,6 +38,12 @@ static var pending_session: GameSession
 const DEBUG_RESOURCE_AMOUNT := 100
 ## How many tiles apart the starting workers stand at least.
 const STARTING_WORKER_SPACING := 2
+## Top-left corner of the banner menu (the crest), just under the pole (screen pixels at 1440x810).
+const HUD_BANNERS_POSITION := Vector2(22.0, 12.0)
+## Top-left corner of the first rope tag, to the right of the banners.
+const HUD_TAGS_POSITION := Vector2(700.0, 12.0)
+## Top-left corner of the Resources panel (opened by the Resources banner), under the rope tags.
+const RESOURCES_PANEL_POSITION := Vector2(700.0, 92.0)
 
 var game_state: GameState
 var pathfinding: PathfindingService
@@ -52,6 +60,10 @@ var field_tool: FieldTool
 var fields_view: FieldsView
 ## Gold box or ring over whatever the mouse is over in the Jobs tab (made in code).
 var hover_highlight: HoverHighlight
+## The numbers on the rope tags (settlers, homes, meals), worked out from the game state.
+var settlement_summary: SettlementSummary
+## Which resources are pinned to the bottom-right stack (remembered in user://ui_settings.cfg).
+var resource_pins: ResourcePins
 
 @onready var _map_view: MapView = $MapView
 @onready var _camera_rig: CameraController = $CameraRig
@@ -65,11 +77,16 @@ var hover_highlight: HoverHighlight
 @onready var _path_wear_view: PathWearView = $PathWearView
 @onready var _entrance_markers: EntranceMarkers = $EntranceMarkers
 @onready var _build_panel: BuildPanel = $UI/BuildPanel
-@onready var _resource_bar: ResourceBar = $UI/ResourceBar
+@onready var _resources_panel: ResourcesPanel = $UI/ResourcesPanel
+@onready var _pinned_resources: PinnedResources = $UI/PinnedResources
 @onready var _message_label: MessageLabel = $UI/MessageLabel
 @onready var _jobs_panel: JobsPanel = $UI/JobsPanel
 @onready var _clock_panel: ClockPanel = $UI/ClockPanel
 @onready var _pause_menu: PauseMenu = $UI/PauseMenu
+## The banner menu on the top pole.
+@onready var hud_banners: HudBanners = $UI/HudBanners
+## The rope tags on the top pole.
+@onready var hud_tags: HudTags = $UI/HudTags
 
 ## Was Esc free (no tool, no selection) when it was pressed? Set in _input.
 var _esc_was_free := false
@@ -87,7 +104,6 @@ func _ready() -> void:
 	_map_view.watch(game_state)
 	_buildings_view.setup(game_state, _map_view)
 	_placer.setup(game_state, _map_view, _camera_rig)
-	_resource_bar.setup(game_state.stockpile, resource_catalog, hunger_def)
 	_debug_path.setup(game_state, pathfinding, _map_view, _camera_rig, debug_unit)
 	_debug_path.status.connect(_message_label.show_message)
 	_path_wear_view.setup(path_wear, _map_view)
@@ -100,8 +116,8 @@ func _ready() -> void:
 	_build_panel.demolish_selected.connect(_on_demolish_selected)
 	_build_panel.building_selected.connect(_on_building_selected)
 	_build_panel.road_selected.connect(_on_road_selected)
-	_build_panel.jobs_selected.connect(_jobs_panel.toggle)
 	_jobs_panel.setup(game_state, worker_system, profession_catalog)
+	_setup_hud()
 	_add_hover_highlight()
 	_placer.placement_problem.connect(_message_label.show_message)
 	_road_placer.placement_problem.connect(_message_label.show_message)
@@ -287,8 +303,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if _esc_was_free:
 			open_menu()
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("toggle_jobs"):
-		_jobs_panel.toggle()
+	elif _press_banner_key(event):
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("set_work_area"):
 		_on_work_area_selected()
@@ -321,6 +336,58 @@ func _unhandled_input(event: InputEvent) -> void:
 		else:
 			_message_label.show_message("Debug: no room in the warehouses")
 		get_viewport().set_input_as_handled()
+
+
+## The top HUD: rope tag numbers, the banner menu and which panel each banner opens.
+## The Build panel and the Resources panel start closed; pinned resources show bottom right.
+func _setup_hud() -> void:
+	settlement_summary = SettlementSummary.new()
+	settlement_summary.setup(game_state, worker_system, resource_catalog, hunger_def,
+			game_clock_def.hours_per_day)
+	hud_tags.position = HUD_TAGS_POSITION
+	hud_tags.setup(settlement_summary)
+	hud_banners.position = HUD_BANNERS_POSITION
+	hud_banners.setup(hud_banner_catalog)
+	hud_banners.banner_pressed.connect(_on_banner_pressed)
+	_build_panel.visible = false
+	resource_pins = ResourcePins.new(resource_catalog)
+	resource_pins.load_or_default()
+	_resources_panel.position = RESOURCES_PANEL_POSITION
+	_resources_panel.setup(game_state.stockpile, resource_catalog, resource_pins)
+	_pinned_resources.setup(game_state.stockpile, resource_pins)
+	_resources_panel.visible = false
+	_follow_panel(&"build", _build_panel)
+	_follow_panel(&"jobs", _jobs_panel)
+	_follow_panel(&"stores", _resources_panel)
+
+
+## Keeps a banner hanging low while its panel is open, however the panel was opened.
+func _follow_panel(banner_id: StringName, panel: Control) -> void:
+	hud_banners.set_open(banner_id, panel.visible)
+	panel.visibility_changed.connect(func() -> void: hud_banners.set_open(banner_id, panel.visible))
+
+
+## What each enabled banner opens. Disabled banners never send banner_pressed.
+func _on_banner_pressed(banner_id: StringName) -> void:
+	match banner_id:
+		&"build":
+			_build_panel.visible = not _build_panel.visible
+		&"jobs":
+			_jobs_panel.toggle()
+		&"stores":
+			_resources_panel.visible = not _resources_panel.visible
+
+
+## A banner's key (J, H, I, ...) works like clicking the banner. True if the key belonged
+## to a banner, even a disabled one (then nothing happens).
+func _press_banner_key(event: InputEvent) -> bool:
+	for banner in hud_banner_catalog.banners:
+		if banner.input_action == &"" or not InputMap.has_action(banner.input_action):
+			continue
+		if event.is_action_pressed(banner.input_action):
+			hud_banners.press(banner.id)
+			return true
+	return false
 
 
 func _each_resource(amount: int) -> Dictionary[ResourceDef, int]:

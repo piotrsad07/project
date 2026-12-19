@@ -9,8 +9,6 @@ signal building_selected(type: BuildingDef)
 signal road_selected(road: RoadDef)
 ## Sent when the player clicks the Demolish button.
 signal demolish_selected
-## Sent when the player clicks the Jobs button (opens or closes the Jobs tab).
-signal jobs_selected
 ## Sent when the player clicks the "Set work area" button (shown only for a selected building
 ## with a work radius).
 signal work_area_selected
@@ -36,7 +34,6 @@ func _ready() -> void:
 	for road in road_types:
 		_add_road_button(road)
 	_make_button("Demolish").pressed.connect(demolish_selected.emit)
-	_make_button("Jobs (J)").pressed.connect(jobs_selected.emit)
 	_work_area_button = _make_button("Set work area (G)")
 	_work_area_button.pressed.connect(work_area_selected.emit)
 	_work_area_button.visible = false

@@ -1,5 +1,5 @@
 extends SceneTree
-## Checks the Jobs tab in the real Main scene: opening it (button and J key), the worker list,
+## Checks the Jobs tab in the real Main scene: opening it (Jobs banner and J key), the worker list,
 ## auto-assign, picking a worker by name, unassigning, and demolishing a workplace. No window needed.
 ## Run from the project folder:
 ##   Godot_v4.8-stable_win64_console.exe --headless --path . -s res://tests/test_jobs_panel.gd
@@ -21,10 +21,10 @@ func _initialize() -> void:
 
 	# Opening and closing.
 	_check(not panel.visible, "the Jobs tab starts closed")
-	var jobs_button := _find_button(build_panel, "Jobs (J)")
-	_check(jobs_button != null, "the build panel has a Jobs button")
-	jobs_button.pressed.emit()
-	_check(panel.visible, "the Jobs button opens it")
+	_check(_find_button(build_panel, "Jobs (J)") == null, "the build panel no longer has a Jobs button")
+	var banners: HudBanners = main.get_node("UI/HudBanners")
+	_check(banners.press(&"jobs"), "the Jobs banner can be pressed")
+	_check(panel.visible, "the Jobs banner opens it")
 	_check(InputMap.has_action("toggle_jobs"), "the toggle_jobs action exists")
 	var key := InputEventKey.new()
 	key.physical_keycode = KEY_J

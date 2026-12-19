@@ -8,7 +8,7 @@ description: Wrap up a finished step of work - run all tests, update CLAUDE.md, 
 The main session commits and pushes each finished step itself (subagents never do).
 
 ## Steps
-1. Run every test in `/tests` headless (except the window tests, which I run). Report PASS/FAIL per file in a short table. If something fails, fix it first. Never commit with failing tests.
+1. Run every test in `/tests` headless (except the window tests, which I run), with one exception: `test_year` (2 to 3 minutes) runs only when the step impacts gameplay. Gameplay = any change in `/logic` (except read-only HUD helpers that never change the game, such as `SettlementSummary` and `ResourcePins`), in a `/data` file the rules read (buildings, units, resources' amounts or food values, terrain, trees, bushes, crops, seasons, clock, hunger, rules, work), in `scripts/main.gd`'s simulation (`simulate`, setup of the systems) or in `tests/test_year.gd` itself. UI-only steps (`/ui`, the theme, icons, fonts, HUD banner data, display-only fields such as `icon` or `pinned_by_default`, `docs/`, CLAUDE.md, notes) skip it. Say in the table whether it ran or was skipped and why. Report PASS/FAIL per file in a short table. If something fails, fix it first. Never commit with failing tests.
 2. Update `CLAUDE.md`: "What exists so far", "Controls" (new keys) and "Current tests". Update the matching Obsidian notes.
 3. Explain what changed in plain language: what the player will notice, and why it was built this way. Keep it short.
 4. "What to test in the game": a numbered list of things to click or watch in the Godot editor, each with what I should see. Remind me to check the Błędy tab for warnings.

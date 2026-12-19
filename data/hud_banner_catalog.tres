@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="HudBannerCatalog" format=3]
+
+[ext_resource type="Script" path="res://data/hud_banner_catalog.gd" id="1_cat"]
+[ext_resource type="Resource" path="res://data/hud_banners/build.tres" id="2_build"]
+[ext_resource type="Resource" path="res://data/hud_banners/jobs.tres" id="3_jobs"]
+[ext_resource type="Resource" path="res://data/hud_banners/happiness.tres" id="4_happy"]
+[ext_resource type="Resource" path="res://data/hud_banners/stores.tres" id="5_stores"]
+[ext_resource type="Resource" path="res://data/hud_banners/trade.tres" id="6_trade"]
+[ext_resource type="Resource" path="res://data/hud_banners/research.tres" id="7_research"]
+[ext_resource type="Resource" path="res://data/hud_banners/military.tres" id="8_military"]
+[ext_resource type="Script" path="res://data/hud_banner_def.gd" id="9_def"]
+
+[resource]
+script = ExtResource("1_cat")
+banners = Array[ExtResource("9_def")]([ExtResource("2_build"), ExtResource("3_jobs"), ExtResource("4_happy"), ExtResource("5_stores"), ExtResource("6_trade"), ExtResource("7_research"), ExtResource("8_military")])

@@ -9,7 +9,8 @@
 [ext_resource type="Script" uid="uid://bhltmgx6mofsb" path="res://scripts/buildings_view.gd" id="4_buildings"]
 [ext_resource type="Script" uid="uid://dmatxci1is0k4" path="res://scripts/building_placer.gd" id="5_placer"]
 [ext_resource type="PackedScene" path="res://ui/BuildPanel.tscn" id="6_panel"]
-[ext_resource type="PackedScene" path="res://ui/ResourceBar.tscn" id="7_bar"]
+[ext_resource type="PackedScene" path="res://ui/ResourcesPanel.tscn" id="7_bar"]
+[ext_resource type="PackedScene" path="res://ui/PinnedResources.tscn" id="54_pinned"]
 [ext_resource type="PackedScene" path="res://ui/MessageLabel.tscn" id="8_msg"]
 [ext_resource type="Resource" path="res://data/start_settings.tres" id="9_start"]
 [ext_resource type="Resource" path="res://data/resource_catalog.tres" id="10_catalog"]
@@ -32,6 +33,10 @@
 [ext_resource type="Resource" path="res://data/unit_catalog.tres" id="42_unitcat"]
 [ext_resource type="Resource" path="res://data/crop_catalog.tres" id="44_cropcat"]
 [ext_resource type="PackedScene" path="res://ui/PauseMenu.tscn" id="43_pausemenu"]
+[ext_resource type="Resource" path="res://data/hud_banner_catalog.tres" id="50_bannercat"]
+[ext_resource type="Script" path="res://ui/hud_pole.gd" id="51_pole"]
+[ext_resource type="PackedScene" path="res://ui/HudBanners.tscn" id="52_banners"]
+[ext_resource type="PackedScene" path="res://ui/HudTags.tscn" id="53_tags"]
 
 [node name="Main" type="Node3D" unique_id=2127449370]
 script = ExtResource("1_main")
@@ -48,6 +53,7 @@ hunger_def = ExtResource("40_hunger")
 road_catalog = ExtResource("41_roadcat")
 unit_catalog = ExtResource("42_unitcat")
 crop_catalog = ExtResource("44_cropcat")
+hud_banner_catalog = ExtResource("50_bannercat")
 
 [node name="MapView" parent="." unique_id=1214027700 instance=ExtResource("3_map")]
 
@@ -91,9 +97,19 @@ script = ExtResource("13_debugpath")
 
 [node name="UI" type="CanvasLayer" parent="." unique_id=854687890]
 
+[node name="HudPole" type="Control" parent="UI"]
+mouse_filter = 2
+script = ExtResource("51_pole")
+
+[node name="HudBanners" parent="UI" instance=ExtResource("52_banners")]
+
+[node name="HudTags" parent="UI" instance=ExtResource("53_tags")]
+
 [node name="BuildPanel" parent="UI" unique_id=1282585906 instance=ExtResource("6_panel")]
 
-[node name="ResourceBar" parent="UI" unique_id=1407844225 instance=ExtResource("7_bar")]
+[node name="ResourcesPanel" parent="UI" unique_id=1407844225 instance=ExtResource("7_bar")]
+
+[node name="PinnedResources" parent="UI" instance=ExtResource("54_pinned")]
 
 [node name="MessageLabel" parent="UI" unique_id=1894130910 instance=ExtResource("8_msg")]
 

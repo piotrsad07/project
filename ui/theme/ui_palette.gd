@@ -1,0 +1,51 @@
+class_name UiPalette
+extends RefCounted
+## The Thornvale UI colours from docs/ui_spec.md, in one place.
+## Theme files use them by value; code that draws its own shapes
+## (banner cloth, rope tags, sundial) reads these constants.
+
+const CLOTH := Color("#1f261c")
+const CLOTH_BORDER := Color("#3a2a16")
+const STITCH := Color(217.0 / 255.0, 180.0 / 255.0, 106.0 / 255.0, 0.6)
+const GOLD_TEXT := Color("#f2d68c")
+const LIGHT_TEXT := Color("#ebe3d0")
+const MUTED_TEXT := Color("#a89f8a")
+const GOOD := Color("#8fbf5a")
+const BAD := Color("#e8705a")
+const PARCHMENT := Color("#f2e2b8")
+
+## Wooden plank of the rope tags (top -> bottom of the gradient).
+const PLANK_TOP := Color("#9a6838")
+const PLANK_BOTTOM := Color("#6b4320")
+const PLANK_EDGE := Color("#2e1c0e")
+const PLANK_TEXT := Color("#fff3dc")
+const PLANK_CAPTION := Color("#f0d9b0")
+const HOMELESS_TEXT := Color("#ffb39a")
+
+## The wooden pole across the top and its gold end knobs.
+const POLE_TOP := Color("#8a5a2e")
+const POLE_BOTTOM := Color("#4a2c14")
+const KNOB_LIGHT := Color("#f6dc8c")
+const KNOB_MID := Color("#b8892f")
+const KNOB_DARK := Color("#7a5518")
+
+## Banner cloth: the crest, the inner stitch and the text.
+const CREST_CLOTH := Color("#2f4a2a")
+const BANNER_STITCH := Color(1.0, 236.0 / 255.0, 190.0 / 255.0, 0.55)
+const CREST_STITCH := Color(242.0 / 255.0, 214.0 / 255.0, 140.0 / 255.0, 0.75)
+const BANNER_TEXT := Color("#fff3dc")
+const KEY_BADGE := Color(0.0, 0.0, 0.0, 0.45)
+
+## Sundial and its ribbon.
+const SKY_TOP := Color("#7fc0e0")
+const SKY_BOTTOM := Color("#f4d08a")
+const DIAL_RIM := Color("#c9a24a")
+const DIAL_DARK := Color("#4a2c14")
+const SUN := Color("#f7d256")
+const SUN_EDGE := Color("#fff3c4")
+const RIBBON := Color("#2f4a2a")
+const RIBBON_PAUSED := Color("#8e2318")
+
+## Small dark buttons (pause, 1x..5x).
+const BUTTON_BG := Color("#2a2219")
+const BUTTON_BORDER := Color(217.0 / 255.0, 180.0 / 255.0, 106.0 / 255.0, 0.5)
