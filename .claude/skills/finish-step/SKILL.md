@@ -1,22 +1,19 @@
 ---
 name: finish-step
-description: Wrap up a finished step of work - run all tests, update CLAUDE.md, explain the change in plain language, list what to test in the game and give the git commands, without committing. Use when I say a step is done, "wrap up", or "finish".
+description: Wrap up a finished step of work - run all tests, update CLAUDE.md, explain the change in plain language, list what to test in the game, then commit and push the step. Use at the end of every finished step, or when I say "wrap up" or "finish".
 ---
 
 # Finish a step
 
-I am a beginner and I commit myself. Never run `git commit` or `git push`.
+The main session commits and pushes each finished step itself (subagents never do).
 
 ## Steps
-1. Run every test in `/tests` headless (except the window tests, which I run). Report PASS/FAIL per file in a short table. If something fails, fix it first.
-2. Update `CLAUDE.md`: "What exists so far", "Controls" (new keys) and "Current tests".
+1. Run every test in `/tests` headless (except the window tests, which I run). Report PASS/FAIL per file in a short table. If something fails, fix it first. Never commit with failing tests.
+2. Update `CLAUDE.md`: "What exists so far", "Controls" (new keys) and "Current tests". Update the matching Obsidian notes.
 3. Explain what changed in plain language: what the player will notice, and why it was built this way. Keep it short.
 4. "What to test in the game": a numbered list of things to click or watch in the Godot editor, each with what I should see. Remind me to check the Błędy tab for warnings.
-5. Git commands, ready to paste in PowerShell:
-   ```
-   git status
-   git add <the exact files and folders changed>
-   git commit -m "<short summary in English>"
-   git push
-   ```
-   List the real file paths, not `git add .`, and include new `.uid` files.
+5. Commit and push:
+   - `git status`, then `git add` the exact files of this step by name (include new `.uid` files). Never `git add -A` / `git add .`; never stage secrets or local settings (`.claude/settings.local.json`, `.env`) or unrelated changes.
+   - `git commit -m "<short summary in English>"` with the attribution lines from the session's system reminder.
+   - `git push origin main`. No force-push, no history rewriting, no other branches unless I ask.
+   - Report the commit hash and that the push succeeded (or the error, without retrying destructively).

@@ -77,7 +77,7 @@ Top-down 3D settlement builder with squad battles and a 4-player PvP "Blitz" mod
   - `add-player-command`: add a player action as a `Command` applied through `GameState.execute`.
   - `write-logic-tests`: write or update a test in /tests for logic or data changes and run it headless.
   - `fix-godot-warnings`: fix errors and warnings pasted from the editor's Błędy tab or Output panel.
-  - `finish-step`: wrap up a step: run all tests, update this file, explain the change, list git commands (no commit).
+  - `finish-step`: wrap up a step: run all tests, update this file, explain the change, commit and push.
 - The `godot-claude-skills` plugin is installed for general GDScript and shader tips.
 - If the plugin's advice clashes with this file (for example NavigationAgent for movement, or autoload singletons holding game rules), this file wins: pathfinding uses AStarGrid2D (`PathfindingService`), rules live in /logic, and player actions are Commands.
 
@@ -92,11 +92,12 @@ Top-down 3D settlement builder with squad battles and a 4-player PvP "Blitz" mod
 - Run the project or tests after changes and report the result.
 - Never edit files outside this project, with one exception: the sibling folder `C:\Users\48667\Desktop\projekt\settlement-game\Banners over Thornvale` (added with `--add-dir`) may be read and edited when I ask for it. Everything else outside the project stays off limits.
 - Subagents: see "Subagents" below (read-only helpers plus `code-writer` for approved steps).
-- If you work in a separate copy (a git worktree under `.claude/worktrees/`), copy every finished change into the main project folder (`C:\Users\48667\Desktop\projekt\settlement-game\settlement-game`, the one opened in Godot) before saying the step is done, and run the tests there. Never commit.
+- If you work in a separate copy (a git worktree under `.claude/worktrees/`), copy every finished change into the main project folder (`C:\Users\48667\Desktop\projekt\settlement-game\settlement-game`, the one opened in Godot) before saying the step is done, and run the tests there. Commit only from the main project folder, never from a worktree.
+- Git: at the end of every finished step (tests passing), the main session commits it and pushes to `origin main` (via `finish-step`). One commit per step, short English message, files staged by name (never `git add -A`, never local settings or secrets). No force-push, no history rewriting, no other branches unless I ask. If tests fail, don't commit; report instead.
 
 ## Subagents (Opus coordinator, Sonnet helpers)
 - Agents live in `.claude/agents/`, all on Sonnet. The main session (Opus) plans, coordinates and reviews.
 - Investigation goes to `code-explorer` (read-only), several in parallel for independent questions. Test runs go to `test-runner` (reports failures only). Godot 4 API and warning questions go to `godot-docs-checker` (read-only + web). These three never edit files.
 - After I approve a plan, the main session splits it into small steps and gives them to `code-writer` one at a time, never in parallel. After each step it reviews the diff against the plan and the architecture rules, then fixes small problems itself or re-delegates with clearer instructions before the next step.
 - Hard or cross-cutting changes (several systems at once, the shared `Worker`/`WorkerSystem` core, signal wiring between systems) are done by the main session itself.
-- No subagent commits. Updating CLAUDE.md and the Obsidian notes stays with the main session.
+- No subagent commits or pushes; only the main session does, after reviewing the diff. Updating CLAUDE.md and the Obsidian notes stays with the main session.
