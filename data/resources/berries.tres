@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="ResourceDef" format=3]
+
+[ext_resource type="Script" path="res://data/resource_def.gd" id="1_s7ava"]
+
+[resource]
+script = ExtResource("1_s7ava")
+id = &"berries"
+display_name = "Berries"
+color = Color(0.75, 0.15, 0.3, 1)
+food_value = 1.0

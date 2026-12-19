@@ -241,7 +241,7 @@ func _test_new_profession_needs_no_code() -> void:
 	_check(workers[0].profession() == stonecutter, "they are stonecutters")
 	world.system.tick(6.0)
 	_check(site.storage.get_amount(stone) == 9, "3 stonecutters make 3 x 3 stone in 6 s")
-	_check(JobsPanel.profession_counts(world.system.workers, catalog) == "Hauler 0 · Woodcutter 0 · Forester 0 · Stonecutter 3", "the Jobs tab counts the new profession")
+	_check(JobsPanel.profession_counts(world.system.workers, catalog) == "Hauler 0 · Woodcutter 0 · Forester 0 · Forager 0 · Stonecutter 3", "the Jobs tab counts the new profession")
 
 
 func _check(condition: bool, label: String) -> void:

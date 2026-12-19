@@ -40,7 +40,7 @@ class World:
 	var state: GameState
 	var service: PathfindingService
 	var system: WorkerSystem
-	var growth: TreeGrowthService
+	var growth: TileGrowthService
 	var spots: PlantingSpots
 	var forester: PlacedBuilding
 

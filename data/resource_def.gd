@@ -9,3 +9,5 @@ extends Resource
 @export var display_name: String = ""
 ## Colour for UI.
 @export var color: Color = Color.WHITE
+## Hunger restored by one unit when eaten. 0 = not food (wood, stone).
+@export_range(0.0, 100.0) var food_value: float = 0.0

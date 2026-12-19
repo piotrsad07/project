@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3]
+
+[ext_resource type="Script" path="res://data/resource_def.gd" id="1_res"]
+[ext_resource type="Resource" path="res://data/resources/wood.tres" id="2_wood"]
+[ext_resource type="Resource" path="res://data/resources/berries.tres" id="3_berries"]
+[ext_resource type="Script" path="res://data/building_def.gd" id="4_def"]
+[ext_resource type="Resource" path="res://data/professions/forager.tres" id="5_prof"]
+
+[ext_resource type="Resource" path="res://data/work/gather_berries.tres" id="6_work"]
+
+[resource]
+script = ExtResource("4_def")
+id = &"forager_hut"
+display_name = "Forager hut"
+footprint = Vector2i(2, 2)
+height = 1.4
+entrance_offset = Vector2i(0, 2)
+color = Color(0.7, 0.3, 0.4, 1)
+cost = Dictionary[ExtResource("1_res"), int]({
+ExtResource("2_wood"): 30
+})
+build_time_seconds = 15.0
+output = ExtResource("3_berries")
+worker_slots = 2
+required_profession = ExtResource("5_prof")
+work_radius = 8
+max_work_distance = 20
+work = ExtResource("6_work")
+storage = Dictionary[ExtResource("1_res"), int]({
+ExtResource("3_berries"): 20
+})

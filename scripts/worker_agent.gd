@@ -131,9 +131,11 @@ func _update_label() -> void:
 	_label.text = "%s\n%s" % [worker.display_name, worker.state_text()]
 	visible = not worker.is_at_work()
 	_carried_log.visible = is_carrying_logs()
+	if _carried_log.visible and worker.carried_resource != null:
+		(_carried_log.mesh.material as StandardMaterial3D).albedo_color = worker.carried_resource.color   # berries look red
 
 
-## A brown log lying across the right shoulder, part of the model so it turns and sways with it.
+## A log (tinted with the carried resource's colour) lying across the right shoulder, part of the model so it turns and sways with it.
 func _add_carried_log() -> void:
 	var t := _map_view.settings.tile_size
 	var mesh := CylinderMesh.new()

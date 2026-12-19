@@ -6,6 +6,8 @@
 [ext_resource type="Script" uid="uid://dbo8mst0wc3tw" path="res://data/building_def.gd" id="4_6vmkg"]
 [ext_resource type="Resource" path="res://data/resources/food.tres" id="5_qlp4m"]
 
+[ext_resource type="Resource" path="res://data/resources/berries.tres" id="6_berries"]
+
 [resource]
 script = ExtResource("4_6vmkg")
 id = &"storehouse"
@@ -22,6 +24,7 @@ build_time_seconds = 30.0
 storage = Dictionary[ExtResource("1_o3iid"), int]({
 ExtResource("2_34xj8"): 200,
 ExtResource("3_j8tbp"): 100,
-ExtResource("5_qlp4m"): 100
+ExtResource("5_qlp4m"): 100,
+ExtResource("6_berries"): 100
 })
 is_warehouse = true

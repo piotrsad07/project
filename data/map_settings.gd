@@ -25,3 +25,13 @@ extends Resource
 @export var stone_frequency: float = 0.12
 ## Noise must be above this for stone. Higher = fewer, smaller patches.
 @export_range(-1.0, 1.0) var stone_threshold: float = 0.45
+
+@export_group("Bushes")
+## Chance (0 to 1) that a grass tile near a forest starts a bush cluster.
+@export_range(0.0, 1.0) var bush_density: float = 0.01
+## How far from a tree (in tiles) a bush cluster may start: the forest edge.
+@export_range(1, 6) var bush_edge_distance: int = 2
+## A cluster covers tiles up to this many tiles from where it started.
+@export_range(0, 4) var bush_cluster_radius: int = 1
+## Chance (0 to 1) that each grass tile inside a cluster gets a bush.
+@export_range(0.0, 1.0) var bush_fill_chance: float = 0.6

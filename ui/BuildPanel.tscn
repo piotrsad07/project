@@ -8,13 +8,15 @@
 [ext_resource type="Resource" path="res://data/roads/dirt_road.tres" id="6_road"]
 [ext_resource type="Resource" path="res://data/buildings/forester.tres" id="7_forester"]
 
+[ext_resource type="Resource" path="res://data/buildings/forager_hut.tres" id="8_hut"]
+
 [node name="BuildPanel" type="PanelContainer"]
 offset_left = 12.0
 offset_top = 12.0
 offset_right = 172.0
 offset_bottom = 60.0
 script = ExtResource("1_panel")
-building_types = Array[Resource]([ExtResource("2_house"), ExtResource("3_workshop"), ExtResource("4_storehouse"), ExtResource("5_woodcutter"), ExtResource("7_forester")])
+building_types = Array[Resource]([ExtResource("2_house"), ExtResource("3_workshop"), ExtResource("4_storehouse"), ExtResource("5_woodcutter"), ExtResource("7_forester"), ExtResource("8_hut")])
 road_types = Array[Resource]([ExtResource("6_road")])
 
 [node name="Margin" type="MarginContainer" parent="."]

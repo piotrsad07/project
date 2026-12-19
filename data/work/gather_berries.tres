@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="GatherBerriesWork" format=3]
+
+[ext_resource type="Script" path="res://data/gather_berries_work.gd" id="1_work"]
+
+[resource]
+script = ExtResource("1_work")
+no_bushes_status = "No berries"

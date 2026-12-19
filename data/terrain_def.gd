@@ -17,6 +17,30 @@ extends Resource
 ## Only on sapling tiles: the tree this young sapling grows into (leave empty for none).
 ## Saplings have no `tree`, so woodcutters leave them alone.
 @export var sapling_of: TreeDef
+## The bush on this tile, if foragers can pick it (the full bush; leave empty for none).
+@export var bush: BushDef
+## Only on empty-bush tiles: the bush that regrows here. Empty bushes have no `bush`,
+## so foragers leave them alone.
+@export var regrows_of: BushDef
+
+
+## Seconds this tile needs to turn into something else (sapling -> tree, empty bush ->
+## full bush), or -1.0 if it stays as it is. `seconds_per_game_hour` converts bush hours.
+func growth_seconds(seconds_per_game_hour: float) -> float:
+	if sapling_of != null:
+		return sapling_of.grow_time_seconds
+	if regrows_of != null:
+		return regrows_of.regrow_game_hours * seconds_per_game_hour
+	return -1.0
+
+
+## The tile this one turns into once grown (see growth_seconds), or -1 if none.
+func grown_tile() -> int:
+	if sapling_of != null:
+		return sapling_of.planted_tile
+	if regrows_of != null:
+		return regrows_of.full_tile
+	return -1
 
 
 ## Pathfinding weight of this tile: lower = preferred.

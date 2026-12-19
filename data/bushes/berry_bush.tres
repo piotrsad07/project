@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="BushDef" format=3]
+
+[ext_resource type="Script" path="res://data/bush_def.gd" id="1_def"]
+[ext_resource type="Resource" path="res://data/resources/berries.tres" id="2_berries"]
+
+[resource]
+script = ExtResource("1_def")
+display_name = "Berry bush"
+yields = ExtResource("2_berries")
+berries_per_harvest = 4
+pick_time_seconds = 3.0
+regrow_game_hours = 12.0
+full_tile = 6
+empty_tile = 7

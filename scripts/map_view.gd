@@ -12,6 +12,8 @@ const LEAVES_COLOR := Color(0.16, 0.4, 0.17)
 const STONE_COLOR := Color(0.55, 0.55, 0.55)
 const STUMP_COLOR := Color(0.5, 0.36, 0.22)
 const SAPLING_LEAVES_COLOR := Color(0.3, 0.62, 0.25)
+const BUSH_COLOR := Color(0.22, 0.5, 0.2)
+const BERRY_COLOR := Color(0.8, 0.1, 0.18)
 
 ## Tree sizes (map trees and trees grown from saplings look the same).
 const TRUNK_RADIUS := 0.15
@@ -25,6 +27,10 @@ const STUMP_HEIGHT := 0.25
 const SAPLING_TRUNK_RADIUS := 0.05
 const SAPLING_TRUNK_HEIGHT := 0.5
 const SAPLING_CROWN_SIZE := 0.35
+## Berry bush: a green lump, with red berry dots when full.
+const BUSH_SIZE := 0.7
+const BUSH_HEIGHT := 0.45
+const BERRY_RADIUS := 0.07
 
 var map: MapData
 ## Which copy in the tree multimeshes draws the tree on each tile (to hide it once chopped).
@@ -35,6 +41,9 @@ var _leaves: MultiMeshInstance3D
 var _stumps: Dictionary[Vector2i, MeshInstance3D] = {}
 ## The sapling drawn on each planted tile.
 var _saplings: Dictionary[Vector2i, Node3D] = {}
+## The berry bushes drawn: full ones (with berries) and picked ones (plain green).
+var _full_bushes: Dictionary[Vector2i, Node3D] = {}
+var _empty_bushes: Dictionary[Vector2i, Node3D] = {}
 ## Trees that grew from saplings during play (map trees are in the multimeshes instead).
 var _grown_trees: Dictionary[Vector2i, Node3D] = {}
 
@@ -79,6 +88,7 @@ func _draw_map() -> void:
 	var grass: Array[Transform3D] = []
 	var trees: Array[Transform3D] = []
 	var stones: Array[Transform3D] = []
+	var bushes: Array[Vector2i] = []
 	for y in map.height:
 		for x in map.width:
 			var center := _tile_center(x, y)
@@ -87,6 +97,8 @@ func _draw_map() -> void:
 				MapData.Tile.TREE:
 					_tree_index[Vector2i(x, y)] = trees.size()
 					trees.append(Transform3D(Basis(), center))
+				MapData.Tile.BERRY_BUSH, MapData.Tile.BERRY_BUSH_EMPTY:
+					bushes.append(Vector2i(x, y))
 				MapData.Tile.STONE:
 					stones.append(Transform3D(Basis(), center))
 
@@ -95,6 +107,8 @@ func _draw_map() -> void:
 	_trunks = _add_shapes("TreeTrunks", _tree_trunk_mesh(), trees, Vector3(0, TRUNK_HEIGHT / 2.0, 0))
 	_leaves = _add_shapes("TreeLeaves", _tree_leaves_mesh(), trees, Vector3(0, LEAVES_HEIGHT, 0))
 	_add_shapes("Stones", _box(Vector3(t * 0.9, 0.3, t * 0.9), STONE_COLOR), stones, Vector3(0, 0.15, 0))
+	for cell in bushes:
+		refresh_tile(cell)
 
 
 ## World position of the middle of a tile, with the whole map centred on (0, 0, 0).
@@ -166,6 +180,10 @@ func refresh_tile(cell: Vector2i) -> void:
 		_remove_node(_stumps, cell)
 	if tile != MapData.Tile.SAPLING:
 		_remove_node(_saplings, cell)
+	if tile != MapData.Tile.BERRY_BUSH:
+		_remove_node(_full_bushes, cell)
+	if tile != MapData.Tile.BERRY_BUSH_EMPTY:
+		_remove_node(_empty_bushes, cell)
 	match tile:
 		MapData.Tile.STUMP:
 			_add_stump(cell)
@@ -173,6 +191,10 @@ func refresh_tile(cell: Vector2i) -> void:
 			_add_sapling(cell)
 		MapData.Tile.TREE:
 			_add_grown_tree(cell)
+		MapData.Tile.BERRY_BUSH:
+			_add_bush(cell, true)
+		MapData.Tile.BERRY_BUSH_EMPTY:
+			_add_bush(cell, false)
 
 
 ## Hides the multimesh copy of a generated tree on this tile (if it still shows one).
@@ -252,3 +274,35 @@ func shows_sapling(cell: Vector2i) -> bool:
 ## True if a stump is drawn on this tile (used by tests).
 func shows_stump(cell: Vector2i) -> bool:
 	return _stumps.has(cell)
+
+
+## A bush: a green lump, with red berry dots when it is full.
+func _add_bush(cell: Vector2i, full: bool) -> void:
+	var nodes := _full_bushes if full else _empty_bushes
+	if nodes.has(cell):
+		return
+	var bush := Node3D.new()
+	bush.name = "%s_%d_%d" % ["Bush" if full else "EmptyBush", cell.x, cell.y]
+	bush.position = _tile_center(cell.x, cell.y)
+	bush.add_child(_mesh_node(_box(Vector3(BUSH_SIZE, BUSH_HEIGHT, BUSH_SIZE), BUSH_COLOR), BUSH_HEIGHT / 2.0))
+	if full:
+		var berry := SphereMesh.new()
+		berry.radius = BERRY_RADIUS
+		berry.height = BERRY_RADIUS * 2.0
+		berry.material = _material(BERRY_COLOR)
+		for spot in [Vector2(-0.2, -0.15), Vector2(0.18, -0.2), Vector2(0.0, 0.05), Vector2(-0.15, 0.22), Vector2(0.22, 0.18)]:
+			var dot := _mesh_node(berry, BUSH_HEIGHT)
+			dot.position += Vector3(spot.x, 0.0, spot.y)
+			bush.add_child(dot)
+	add_child(bush)
+	nodes[cell] = bush
+
+
+## True if a bush with berries is drawn on this tile (used by tests).
+func shows_bush(cell: Vector2i) -> bool:
+	return _full_bushes.has(cell)
+
+
+## True if a picked (plain green) bush is drawn on this tile (used by tests).
+func shows_empty_bush(cell: Vector2i) -> bool:
+	return _empty_bushes.has(cell)

@@ -3,7 +3,7 @@ extends RefCounted
 ## Gives workers inside their workplace their next task, by asking the building's work
 ## behaviour (BuildingDef.work, a WorkBehaviour such as ChopTreesWork). It knows no kind of work
 ## itself: a new gatherer needs a new behaviour file, not a change here.
-## It is also the `context` handed to behaviours: the game state, pathfinding and trees.
+## It is also the `context` handed to behaviours: the game state, pathfinding, trees and bushes.
 ## WorkerSystem calls tick() every frame.
 
 ## Seconds between workers inside asking their building's behaviour for work.
@@ -13,9 +13,11 @@ var state: GameState
 var service: PathfindingService
 ## The map's trees and who has claimed which (used by ChopTreesWork and its tasks).
 var trees: TreeService
+## The map's berry bushes and who has claimed which (used by GatherBerriesWork and its task).
+var bushes: BushService
 ## Saplings growing into trees, and the planting spots foresters claim (`growth.spots`).
 ## It is also in the context for PlantTreesWork.
-var growth: TreeGrowthService
+var growth: TileGrowthService
 
 var _search_timer: float = 0.0
 
@@ -24,13 +26,15 @@ func _init(game_state: GameState, pathfinding: PathfindingService) -> void:
 	state = game_state
 	service = pathfinding
 	trees = TreeService.new(state, service)
-	growth = TreeGrowthService.new(state, service)
+	bushes = BushService.new(state, service)
+	growth = TileGrowthService.new(state, service)
 
 
 ## Every SEARCH_INTERVAL seconds, each worker inside a building with a work behaviour gets its next task.
 func tick(delta: float, workers: Array[Worker]) -> void:
 	growth.tick(delta)
 	trees.release_stale()
+	bushes.release_stale()
 	_search_timer += delta
 	if _search_timer < SEARCH_INTERVAL:
 		return
@@ -51,6 +55,7 @@ func apply_work_area(building: PlacedBuilding) -> void:
 		if _targets_outside(worker, building):
 			worker.begin(GoToWorkTask.new(service))   # starting a new task cancels the old one
 	trees.release_outside_area(building)
+	bushes.release_outside_area(building)
 
 
 ## True if the worker is going to chop a tree or plant a spot that is outside the building's area.
@@ -58,6 +63,9 @@ func _targets_outside(worker: Worker, building: PlacedBuilding) -> bool:
 	var chop := worker.task as ChopTreeTask
 	if chop != null and worker.state in [Worker.State.TO_TREE, Worker.State.CHOPPING]:
 		return not building.is_in_work_area(chop.tree_cell)
+	var pick := worker.task as PickBerriesTask
+	if pick != null:
+		return not building.is_in_work_area(pick.bush_cell)
 	var plant := worker.task as PlantTreeTask
 	if plant != null:
 		return not building.is_in_work_area(plant.spot)

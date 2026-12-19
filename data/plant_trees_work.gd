@@ -2,7 +2,7 @@ class_name PlantTreesWork
 extends WorkBehaviour
 ## Forestry: the worker claims the nearest free planting spot within the building's
 ## work_radius (stumps first, then open grass) and plants a sapling there (PlantTreeTask).
-## The sapling grows into `tree` (see TreeGrowthService). With no spot in range the worker
+## The sapling grows into `tree` (see TileGrowthService). With no spot in range the worker
 ## stays inside and the building's status shows `no_spot_status`.
 
 ## The tree that is planted (its sapling_tile is put on the spot).

@@ -14,8 +14,8 @@ extends RefCounted
 ## What the worker is doing, for the UI and tests. Tasks set it.
 ## HaulTask: TO_PICKUP -> TO_TARGET. BuildTask: TO_PICKUP -> WORKING. GoToWorkTask:
 ## TO_WORKPLACE -> AT_WORKPLACE. ChopTreeTask: TO_TREE -> CHOPPING. FetchLogsTask: TO_LOGS -> AT_LOGS.
-## PlantTreeTask: TO_SPOT -> PLANTING.
-enum State { IDLE, TO_PICKUP, TO_TARGET, WORKING, TO_WORKPLACE, AT_WORKPLACE, TO_TREE, CHOPPING, TO_LOGS, AT_LOGS, TO_SPOT, PLANTING }
+## PlantTreeTask: TO_SPOT -> PLANTING. PickBerriesTask: TO_BUSH -> PICKING.
+enum State { IDLE, TO_PICKUP, TO_TARGET, WORKING, TO_WORKPLACE, AT_WORKPLACE, TO_TREE, CHOPPING, TO_LOGS, AT_LOGS, TO_SPOT, PLANTING, TO_BUSH, PICKING }
 
 ## Sent when there is a new route to walk (after claiming, after pickup, or after re-planning).
 signal route_changed
@@ -51,6 +51,8 @@ var carried_resource: ResourceDef
 var carried_amount: int = 0
 ## A woodcutter's tree: the one it walks to or chops (only meaningful in TO_TREE and CHOPPING).
 var tree_cell: Vector2i
+## A forager's bush: the one it walks to or picks (only meaningful in TO_BUSH and PICKING).
+var bush_cell: Vector2i
 ## Seconds spent chopping the current tree.
 var chop_progress: float = 0.0
 ## A woodcutter's log pile (the chopped tree), until it is empty. Only it takes from it.
@@ -145,6 +147,8 @@ func _arrive() -> void:
 	on_route_finished()
 	if state == State.CHOPPING:
 		walker.face(Vector2(tree_cell - tile))
+	elif state == State.PICKING:
+		walker.face(Vector2(bush_cell - tile))
 	arrived.emit()
 
 

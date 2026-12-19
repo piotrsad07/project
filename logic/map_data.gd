@@ -4,8 +4,9 @@ extends RefCounted
 
 ## WATER is new: the map generator doesn't make lakes yet, so for now it only appears in tests.
 ## STUMP is what a chopped TREE leaves behind (walkable). SAPLING is a young tree a forester
-## planted (walkable); it grows into a TREE. New kinds go at the end.
-enum Tile { GRASS, TREE, STONE, WATER, STUMP, SAPLING }
+## planted (walkable); it grows into a TREE. BERRY_BUSH and BERRY_BUSH_EMPTY are solid bushes
+## foragers pick (full, then empty until it regrows). New kinds go at the end.
+enum Tile { GRASS, TREE, STONE, WATER, STUMP, SAPLING, BERRY_BUSH, BERRY_BUSH_EMPTY }
 
 var width: int
 var height: int
@@ -26,6 +27,11 @@ func get_tile(x: int, y: int) -> Tile:
 
 func set_tile(x: int, y: int, tile: Tile) -> void:
 	_tiles[_index(x, y)] = tile
+
+
+## True if the cell is on the map.
+func in_bounds(x: int, y: int) -> bool:
+	return x >= 0 and y >= 0 and x < width and y < height
 
 
 ## How many tiles of the given kind the map has.

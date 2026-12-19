@@ -4,8 +4,9 @@
 [ext_resource type="Resource" path="res://data/resources/wood.tres" id="2_dd5lk"]
 [ext_resource type="Resource" path="res://data/resources/stone.tres" id="3_p23fd"]
 [ext_resource type="Resource" path="res://data/resources/food.tres" id="4_l5lcg"]
+[ext_resource type="Resource" path="res://data/resources/berries.tres" id="6_berries"]
 [ext_resource type="Script" path="res://data/resource_catalog.gd" id="5_8bq64"]
 
 [resource]
 script = ExtResource("5_8bq64")
-resources = Array[ExtResource("1_lt5hi")]([ExtResource("2_dd5lk"), ExtResource("3_p23fd"), ExtResource("4_l5lcg")])
+resources = Array[ExtResource("1_lt5hi")]([ExtResource("2_dd5lk"), ExtResource("3_p23fd"), ExtResource("4_l5lcg"), ExtResource("6_berries")])
