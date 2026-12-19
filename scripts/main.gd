@@ -44,6 +44,8 @@ var hunger_system: HungerSystem
 var building_selector: BuildingSelector
 ## Drag a rectangle to choose the selected building's work area (made in code like the selector).
 var work_area_tool: WorkAreaTool
+## Gold box or ring over whatever the mouse is over in the Jobs tab (made in code).
+var hover_highlight: HoverHighlight
 
 @onready var _map_view: MapView = $MapView
 @onready var _camera_rig: CameraController = $CameraRig
@@ -94,6 +96,7 @@ func _ready() -> void:
 	_build_panel.road_selected.connect(_on_road_selected)
 	_build_panel.jobs_selected.connect(_jobs_panel.toggle)
 	_jobs_panel.setup(game_state, worker_system, profession_catalog)
+	_add_hover_highlight()
 	_placer.placement_problem.connect(_message_label.show_message)
 	_road_placer.placement_problem.connect(_message_label.show_message)
 	_add_work_area_tool()
@@ -391,6 +394,32 @@ func _add_building_selector() -> void:
 	building_selector.name = "BuildingSelector"
 	add_child(building_selector)
 	building_selector.setup(game_state, _map_view, _camera_rig, _is_mouse_tool_active)
+
+
+## Hovering a name in the Jobs tab highlights that building or worker in the world; clicking
+## the name glides the camera to it.
+func _add_hover_highlight() -> void:
+	hover_highlight = HoverHighlight.new()
+	hover_highlight.name = "HoverHighlight"
+	add_child(hover_highlight)
+	hover_highlight.setup(game_state, _map_view)
+	_jobs_panel.building_hovered.connect(hover_highlight.show_building)
+	_jobs_panel.worker_hovered.connect(hover_highlight.show_worker)
+	_jobs_panel.building_clicked.connect(focus_camera_on_building)
+	_jobs_panel.worker_clicked.connect(focus_camera_on_worker)
+
+
+## Glides the camera to the middle of a building.
+func focus_camera_on_building(building: PlacedBuilding) -> void:
+	_camera_rig.focus_on(_map_view.footprint_center(building.grid_position, building.size()))
+
+
+## Glides the camera to a worker, or to its workplace while it is inside (it can't be seen then).
+func focus_camera_on_worker(worker: Worker) -> void:
+	if worker.state == Worker.State.AT_WORKPLACE and worker.workplace != null:
+		focus_camera_on_building(worker.workplace)
+	else:
+		_camera_rig.focus_on(_map_view.tile_units_to_world(worker.walker.position))
 
 
 ## True while placing a building or road, demolishing, or using the debug path tool.

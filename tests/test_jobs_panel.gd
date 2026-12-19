@@ -69,6 +69,9 @@ func _initialize() -> void:
 	_check(state.workplace_of(other) == cutter, "picking %s by name assigns them" % other.display_name)
 	_check(_buttons(panel, "Auto-assign").is_empty() and _buttons(panel, "Unassign").size() == 2, "a full woodcutter shows two Unassign buttons")
 
+	# Hovering and clicking names.
+	_test_mouse(panel, cutter, nearest)
+
 	# Unassigning.
 	_buttons(panel, "Unassign")[0].pressed.emit()
 	await process_frame
@@ -86,6 +89,72 @@ func _initialize() -> void:
 	await process_frame
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
 	quit(1 if _failures > 0 else 0)
+
+
+func _test_mouse(panel: JobsPanel, cutter: PlacedBuilding, worker: Worker) -> void:
+	var b_hover: Array = []
+	var w_hover: Array = []
+	var b_click: Array = []
+	var w_click: Array = []
+	panel.building_hovered.connect(func(b: PlacedBuilding) -> void: b_hover.append(b))
+	panel.worker_hovered.connect(func(w: Worker) -> void: w_hover.append(w))
+	panel.building_clicked.connect(func(b: PlacedBuilding) -> void: b_click.append(b))
+	panel.worker_clicked.connect(func(w: Worker) -> void: w_click.append(w))
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	_check(click.is_action_pressed("select_building"), "a left click matches select_building")
+
+	var title := _find_label(panel, "%s  2/2" % cutter.display_name)
+	_check(title.mouse_filter == Control.MOUSE_FILTER_STOP, "the workplace name reacts to the mouse")
+	title.mouse_entered.emit()
+	_check(b_hover == [cutter], "hovering a workplace name sends building_hovered with it")
+	title.mouse_exited.emit()
+	_check(b_hover == [cutter, null], "leaving it sends null")
+	title.gui_input.emit(click)
+	_check(b_click == [cutter], "clicking a workplace name sends building_clicked")
+
+	var line := _find_label(panel, JobsPanel.worker_line(worker))
+	_check(line.mouse_filter == Control.MOUSE_FILTER_STOP, "a worker line reacts to the mouse")
+	line.mouse_entered.emit()
+	line.mouse_exited.emit()
+	_check(w_hover == [worker, null], "hovering a worker line sends worker_hovered, then null")
+	line.gui_input.emit(click)
+	_check(w_click == [worker], "clicking a worker line sends worker_clicked")
+
+	var name_label := _find_label(panel, "  " + worker.display_name)
+	_check(name_label.mouse_filter == Control.MOUSE_FILTER_STOP, "an assigned worker's name reacts to the mouse")
+	name_label.mouse_entered.emit()
+	name_label.mouse_exited.emit()
+	_check(w_hover == [worker, null, worker, null], "hovering an assigned name sends worker_hovered, then null")
+	name_label.gui_input.emit(click)
+	_check(w_click == [worker, worker], "clicking an assigned name sends worker_clicked")
+
+	# Rebuilding or hiding while hovered sends null (freed rows never send mouse_exited).
+	b_hover.clear()
+	w_hover.clear()
+	title.mouse_entered.emit()
+	line.mouse_entered.emit()
+	b_hover.clear()
+	w_hover.clear()
+	panel.refresh()
+	_check(b_hover == [null] and w_hover == [null], "a refresh while hovered sends null for both")
+	panel.refresh()
+	_check(b_hover == [null] and w_hover == [null], "a refresh with nothing hovered sends nothing")
+	title = _find_label(panel, "%s  2/2" % cutter.display_name)
+	title.mouse_entered.emit()
+	b_hover.clear()
+	panel.toggle()
+	_check(not panel.visible and b_hover == [null], "hiding the panel while hovered sends null")
+	panel.toggle()
+	_check(panel.visible, "(setup) the panel is open again")
+
+
+func _find_label(panel: JobsPanel, text: String) -> Label:
+	for node in _all_nodes(panel):
+		if node is Label and (node as Label).text == text:
+			return node
+	return null
 
 
 func _press(main: Node, action: String) -> void:

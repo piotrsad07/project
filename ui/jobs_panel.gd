@@ -8,6 +8,19 @@ extends PanelContainer
 
 const PICK_PROMPT := "Pick worker..."
 
+## The mouse is over a workplace name (null = no longer over one).
+signal building_hovered(building: PlacedBuilding)
+## The mouse is over a worker's name (null = no longer over one).
+signal worker_hovered(worker: Worker)
+## A workplace name was clicked.
+signal building_clicked(building: PlacedBuilding)
+## A worker's name was clicked.
+signal worker_clicked(worker: Worker)
+
+## What the mouse is over now, so "nothing" is only sent when something was hovered.
+var _hovered_building: PlacedBuilding
+var _hovered_worker: Worker
+
 var _state: GameState
 var _system: WorkerSystem
 ## Every profession, for the "how many of each" line (optional).
@@ -38,12 +51,15 @@ func toggle() -> void:
 	visible = not visible
 	if visible:
 		refresh()
+	else:
+		_clear_hover()
 
 
 ## Builds all rows again from the game state.
 func refresh() -> void:
 	if _state == null:
 		return
+	_clear_hover()
 	for child in _rows.get_children():
 		_rows.remove_child(child)
 		child.queue_free()
@@ -53,6 +69,7 @@ func refresh() -> void:
 		_add_label(profession_counts(_system.workers, _professions))
 	for worker in _system.workers:
 		var label := _add_label("")
+		_make_worker_hoverable(label, worker)
 		_worker_labels[worker] = label
 		_update_worker_label(worker)
 	_add_heading("Workplaces")
@@ -87,18 +104,60 @@ static func worker_line(worker: Worker) -> String:
 
 func _add_building_rows(building: PlacedBuilding) -> void:
 	var assigned := _state.assigned_workers(building)
-	_add_label("%s  %d/%d" % [building.display_name, assigned.size(), building.type.worker_slots])
+	var title := _add_label("%s  %d/%d" % [building.display_name, assigned.size(), building.type.worker_slots])
+	_make_hoverable(title, _hover_building.bind(building), building_clicked.emit.bind(building))
 	for worker in assigned:
 		var row := _add_row()
 		var name_label := Label.new()
 		name_label.text = "  " + worker.display_name
 		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(name_label)
+		_make_worker_hoverable(name_label, worker)
 		_make_button(row, "Unassign").pressed.connect(_unassign.bind(worker))
 	for i in _state.free_slots(building):
 		var row := _add_row()
 		_make_button(row, "Auto-assign").pressed.connect(_auto_assign.bind(building))
 		row.add_child(_make_picker(building))
+
+
+func _make_worker_hoverable(label: Label, worker: Worker) -> void:
+	_make_hoverable(label, _hover_worker.bind(worker), worker_clicked.emit.bind(worker))
+
+
+## Makes a label react to the mouse: `on_hover` is called with true when the mouse enters and
+## false when it leaves, `on_click` when the left button (select_building) is pressed on it.
+func _make_hoverable(label: Label, on_hover: Callable, on_click: Callable) -> void:
+	label.mouse_filter = Control.MOUSE_FILTER_STOP
+	label.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	label.mouse_entered.connect(on_hover.bind(true))
+	label.mouse_exited.connect(on_hover.bind(false))
+	label.gui_input.connect(_on_label_input.bind(label, on_click))
+
+
+func _on_label_input(event: InputEvent, label: Label, on_click: Callable) -> void:
+	if event.is_action_pressed("select_building"):
+		on_click.call()
+		label.accept_event()
+
+
+func _hover_building(entered: bool, building: PlacedBuilding) -> void:
+	_hovered_building = building if entered else null
+	building_hovered.emit(_hovered_building)
+
+
+func _hover_worker(entered: bool, worker: Worker) -> void:
+	_hovered_worker = worker if entered else null
+	worker_hovered.emit(_hovered_worker)
+
+
+## Tells listeners nothing is hovered any more (rows that are freed never send mouse_exited).
+func _clear_hover() -> void:
+	if _hovered_building != null:
+		_hovered_building = null
+		building_hovered.emit(null)
+	if _hovered_worker != null:
+		_hovered_worker = null
+		worker_hovered.emit(null)
 
 
 ## A drop-down of free workers by name; choosing one assigns it.
