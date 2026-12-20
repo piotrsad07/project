@@ -8,13 +8,27 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 exe="$root/../../Godot_v4.8-stable_win64_console.exe"
 lock="$root/.claude/godot.lock"
 
-# mkdir is atomic: only one caller creates the folder. A lock older than 15 min is a crashed run.
+# A lock is stale when the run that made it is gone (killed runs skip the EXIT trap).
+# Checked every second, so a dead lock is cleared at once, not after a timeout.
+lock_is_stale() {
+	local pid
+	pid="$(cat "$lock/pid" 2>/dev/null)"
+	if [ -z "$pid" ]; then
+		# Just created (pid not written yet) or half-dead: give it 10 s.
+		[ -n "$(find "$lock" -maxdepth 0 -mmin +0.17 2>/dev/null)" ]
+	else
+		! kill -0 "$pid" 2>/dev/null
+	fi
+}
+
+# mkdir is atomic: only one caller creates the folder.
 until mkdir "$lock" 2>/dev/null; do
-	if [ -n "$(find "$lock" -maxdepth 0 -mmin +15 2>/dev/null)" ]; then
-		rmdir "$lock" 2>/dev/null
+	if lock_is_stale; then
+		rm -rf "$lock"
 	fi
 	sleep 1
 done
-trap 'rmdir "$lock" 2>/dev/null' EXIT
+echo $$ > "$lock/pid"
+trap 'rm -rf "$lock"' EXIT
 
 "$exe" --path "$root" "$@"
