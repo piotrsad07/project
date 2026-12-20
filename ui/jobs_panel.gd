@@ -103,8 +103,8 @@ static func worker_line(worker: Worker) -> String:
 
 func _add_building_rows(building: PlacedBuilding) -> void:
 	var assigned := _state.assigned_workers(building)
-	var title := _add_label("%s  %d/%d" % [building.display_name, assigned.size(), building.type.worker_slots])
-	_make_hoverable(title, _hover_building.bind(building), building_clicked.emit.bind(building))
+	var header := _add_label("%s  %d/%d" % [building.display_name, assigned.size(), building.type.worker_slots])
+	_make_hoverable(header, _hover_building.bind(building), building_clicked.emit.bind(building))
 	for worker in assigned:
 		var row := _add_row()
 		var name_label := Label.new()
