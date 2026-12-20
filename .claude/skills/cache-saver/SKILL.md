@@ -25,6 +25,7 @@ Every step (each tool call) makes the model read the whole conversation again fr
 
 ## 4. Wide searches go to one helper
 - A search over many files goes to one `code-explorer` agent with a precise question; only its short answer enters this conversation. Don't spawn helpers for one or two lookups (each helper starts cold and costs its own tokens).
+- Pick the cheapest helper that can do the job: `quick-search` (Haiku) for a single lookup or short summary, `code-explorer` (Sonnet) for following several systems, `test-runner` (Haiku) for test runs. Never give a helper an Opus model.
 
 ## 5. Reset early
 - After a finished step, or once the session passes about 30 steps or wanders into a second topic, tell Sir: "Type /clear (or start a new thread) before the next step; CLAUDE.md and the notes reload by themselves."

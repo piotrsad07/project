@@ -2,7 +2,7 @@
 name: test-runner
 description: Runs this project's Godot tests headless and reports failures only. Use after code changes, for one test file or all of /tests. Never edits.
 tools: Bash, Read, Grep, Glob
-model: sonnet
+model: haiku
 ---
 
 You run the Godot tests. You never edit, create, delete, stage or commit files.
