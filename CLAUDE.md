@@ -24,7 +24,7 @@ Top-down 3D settlement builder with squad battles and a 4-player PvP "Blitz" mod
 ## Testing
 - Run one test from the project folder through the lock script (it waits for any other Godot run, adds `--path`, returns Godot's exit code):
   `bash .claude/scripts/godot_locked.sh --headless -s res://tests/test_game_state.gd`
-- Each feature note lists the tests that cover it. Run Godot tests one at a time (parallel instances can hang); agent teammates must always use the lock script.
+- Each feature note lists the tests that cover it. Run Godot tests one at a time (parallel instances can hang).
 - After adding a new `class_name`, run `bash .claude/scripts/godot_locked.sh --headless --import` once, or headless runs don't see it.
 - Two window tests (`test_debug_resources_input`, `test_debug_path_input`) run without `--headless`. Judge every test by its exit code (some print their own PASS line).
 - Headless runs don't print GDScript warnings. Those only show in the editor, so ask me to check the warning list there.
@@ -49,16 +49,17 @@ Top-down 3D settlement builder with squad battles and a 4-player PvP "Blitz" mod
 
 ## Workflow
 - Propose a plan first and wait for my approval.
-- Each step is planned first and approved by me. After approval, the work is split across an agent team working in parallel: the lead fixes shared interfaces in the plan, each teammate owns separate files (no file edited by two teammates), teammates message each other directly when they need something, and the lead reviews every diff, runs all tests, updates CLAUDE.md and the Obsidian notes, and commits. Hard cross-cutting changes to the shared Worker/WorkerSystem core may still be done by the lead.
+- Each step is planned first and approved by me. After approval, the main session writes the code itself, one file after another (no agent teams, no parallel writers: they cost the most). Read-only helpers on cheap models (quick-search, code-explorer, test-runner) are fine.
+- Usage: one step per session, then /clear. Prefer the Obsidian notes over reading code, read only the lines needed, and run tests through test-runner (failures only).
 - Run the project or tests after changes and report the result.
 - Never edit files outside this project, with one exception: the sibling folder `C:\Users\48667\Desktop\projekt\settlement-game\Banners over Thornvale` (added with `--add-dir`) may be read and edited when I ask for it. Everything else outside the project stays off limits.
 - Subagents: see "Subagents" below (read-only helpers plus `code-writer` for approved steps).
 - If you work in a separate copy (a git worktree under `.claude/worktrees/`), copy every finished change into the main project folder (`C:\Users\48667\Desktop\projekt\settlement-game\settlement-game`, the one opened in Godot) before saying the step is done, and run the tests there. Commit only from the main project folder, never from a worktree.
-- Git: at the end of every finished step (tests passing), the main session commits it and pushes to `origin main` (via `finish-step`). One commit per step, short English message, files staged by name (never `git add -A`, never local settings or secrets). No force-push, no history rewriting, no other branches unless I ask. If tests fail, don't commit; report instead.
+- Git: at the end of every finished step (tests passing), Claude (the main session) commits it and pushes to `origin main` itself (via `finish-step`), without asking me first. One commit per step, short English message, files staged by name (never `git add -A`, never local settings or secrets). No force-push, no history rewriting, no other branches unless I ask. If tests fail, don't commit; report instead.
 
 ## Subagents (opusplan coordinator, Sonnet and Haiku helpers)
 - Agents live in `.claude/agents/`. The main session runs on `opusplan` (Opus in plan mode, Sonnet when carrying out the plan). Helpers: `code-explorer`, `code-writer`, `godot-docs-checker` on Sonnet; `test-runner` and `quick-search` on Haiku. Any helper without a `model` runs on Sonnet (`CLAUDE_CODE_SUBAGENT_MODEL` in the global settings).
 - Simple lookups (one file, one function, a short summary) go to `quick-search`; questions across several systems go to `code-explorer`.
-- Investigation goes to `code-explorer` (read-only), several in parallel for independent questions. Test runs go to `test-runner` (reports failures only). Godot 4 API and warning questions go to `godot-docs-checker` (read-only + web). These three never edit files.
-- Teammates run Godot through the lock scripts the lead gives them, so only one Godot instance runs at a time (parallel instances can hang).
+- Investigation goes to `code-explorer` (read-only). Test runs go to `test-runner` (reports failures only). Godot 4 API and warning questions go to `godot-docs-checker` (read-only + web). These three never edit files.
+- Helpers run Godot through the lock script, so only one Godot instance runs at a time (parallel instances can hang).
 - No subagent commits or pushes; only the main session does, after reviewing the diff. Updating CLAUDE.md and the Obsidian notes stays with the main session.
