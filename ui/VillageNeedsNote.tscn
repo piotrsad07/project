@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/village_needs_note.gd" id="1_needs"]
+
+[node name="VillageNeedsNote" type="PanelContainer"]
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 18.0
+offset_top = -18.0
+offset_right = 338.0
+offset_bottom = -18.0
+grow_vertical = 0
+rotation = -0.020943951
+custom_minimum_size = Vector2(320, 0)
+theme_type_variation = &"NeedsNote"
+script = ExtResource("1_needs")

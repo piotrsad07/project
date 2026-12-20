@@ -1,6 +1,6 @@
 extends SceneTree
-## The field tool in the real scene: the Add field (F) and Remove field (Shift+F) buttons and
-## keys, dragging a rectangle with a green (allowed) or red (too far) preview, applying it with a
+## The field tool in the real scene: the Add field and Remove field requests of the Building panel and
+## the F and Shift+F keys, dragging a rectangle with a green (allowed) or red (too far) preview, applying it with a
 ## command, refusing, cancelling and mode switching. No window or mouse needed: the tool's
 ## cell-level methods stand in for the mouse.
 ## Run from the project folder:
@@ -19,26 +19,23 @@ func _initialize() -> void:
 	var tool: FieldTool = main.get("field_tool")
 	var selector: BuildingSelector = main.get("building_selector")
 	var panel: BuildPanel = main.get_node("UI/BuildPanel")
+	var building_panel: BuildingPanel = main.get_node("UI/BuildingPanel")
 	var spot := _find_grass_area(state.map, 9, 8)
 	var farm := state.add_building(load("res://data/buildings/farmhouse.tres"), spot)
 	var house := state.add_building(load("res://data/buildings/house.tres"), spot + Vector2i(0, 5))
 	await process_frame
-	var add_button := _find_button(panel, "Add field (F)")
-	var remove_button := _find_button(panel, "Remove field (Shift+F)")
-	_check(add_button != null and not add_button.visible, "the add button exists and is hidden with nothing selected")
-	_check(remove_button != null and not remove_button.visible, "the remove button exists and is hidden")
+	_check(building_panel.shown_building() == null, "the Building panel shows nothing with nothing selected")
 	_check(panel.card_for(&"farmhouse") != null, "the build panel has a farmhouse button")
 
 	selector.select_cell(house.grid_position)
-	_check(not add_button.visible, "the buttons stay hidden for a house")
 	_check(not tool.start(house, FieldTool.Mode.ADD), "the tool does not start for a house")
 	main.call("_on_field_tool_selected", FieldTool.Mode.ADD)
 	_check(not tool.is_active(), "the add key does nothing for a house")
 
 	selector.select_cell(farm.grid_position)
-	_check(add_button.visible and remove_button.visible, "the buttons show for a selected farmhouse")
-	add_button.pressed.emit()
-	_check(tool.is_active() and main.call("_is_mouse_tool_active"), "pressing Add starts the tool, and other clicks step aside")
+	_check(building_panel.shown_building() == farm, "the Building panel shows the selected farmhouse")
+	building_panel.add_field_requested.emit()
+	_check(tool.is_active() and main.call("_is_mouse_tool_active"), "the Add request starts the tool, and other clicks step aside")
 
 	# A valid drag: green, then applied on release.
 	var rect := Rect2i(spot.x + 3, spot.y, 3, 2)
@@ -56,14 +53,14 @@ func _initialize() -> void:
 	# Dragging backwards gives the same rectangle.
 	var messages: Array[String] = []
 	tool.message.connect(func(text: String) -> void: messages.append(text))
-	add_button.pressed.emit()
+	building_panel.add_field_requested.emit()
 	tool.begin_drag(rect.end - Vector2i.ONE + Vector2i(0, 3))
 	tool.update_drag(rect.position + Vector2i(0, 3))
 	_check(tool.drag_rect() == Rect2i(rect.position + Vector2i(0, 3), rect.size), "dragging backwards gives the same kind of rectangle")
 	tool.cancel()
 
 	# A too-far drag: red, refused, tool stays on.
-	add_button.pressed.emit()
+	building_panel.add_field_requested.emit()
 	var far := farm.footprint_centre() + Vector2(farm.type.max_field_distance + 5, 0)
 	tool.begin_drag(Vector2i(far))
 	tool.update_drag(Vector2i(far) + Vector2i(2, 2))
@@ -75,15 +72,15 @@ func _initialize() -> void:
 	_check(messages.size() == 1 and messages[0].contains("Too far from the farmhouse"), "a refused drag says why")
 
 	# Remove mode.
-	remove_button.pressed.emit()
-	_check(tool.is_active() and tool.mode() == FieldTool.Mode.REMOVE, "pressing Remove starts the tool in remove mode")
+	building_panel.remove_field_requested.emit()
+	_check(tool.is_active() and tool.mode() == FieldTool.Mode.REMOVE, "the Remove request starts the tool in remove mode")
 	var part := Rect2i(rect.position, Vector2i(3, 1))
 	tool.begin_drag(part.position)
 	tool.update_drag(part.end - Vector2i.ONE)
 	_check(tool.preview_is_valid() and tool.shown_tile_count() == 3, "the remove preview shows the 3 field tiles in the rectangle")
 	tool.finish_drag()
 	_check(state.fields.cells_of(farm).size() == 3 and not tool.is_active(), "letting go removes those 3 fields and ends the tool")
-	remove_button.pressed.emit()
+	building_panel.remove_field_requested.emit()
 	tool.begin_drag(spot + Vector2i(10, 6))
 	tool.finish_drag()
 	_check(tool.is_active() and messages.back().contains("No fields"), "removing where there are no fields is refused and the tool stays on")
@@ -108,9 +105,9 @@ func _initialize() -> void:
 	panel.demolish_selected.emit()
 	_check(not tool.is_active(), "starting demolish mode ends the tool")
 	selector.select_cell(farm.grid_position)
-	add_button.pressed.emit()
+	building_panel.add_field_requested.emit()
 	selector.deselect()
-	_check(not tool.is_active() and not add_button.visible, "deselecting ends the tool and hides the buttons")
+	_check(not tool.is_active() and building_panel.shown_building() == null, "deselecting ends the tool and hides the panel")
 
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
 	quit(1 if _failures > 0 else 0)
@@ -142,13 +139,6 @@ func _test_input_actions() -> void:
 	left.button_index = MOUSE_BUTTON_LEFT
 	left.pressed = true
 	_check(left.is_action("field_confirm"), "left-click is field_confirm")
-
-
-func _find_button(panel: BuildPanel, text: String) -> Button:
-	for child in panel.find_children("*", "Button", true, false):
-		if (child as Button).text == text:
-			return child
-	return null
 
 
 func _find_grass_area(map: MapData, width: int, height: int) -> Vector2i:

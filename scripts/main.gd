@@ -22,6 +22,8 @@ extends Node3D
 @export var game_clock_def: GameClockDef
 ## How hunger works: loss per game hour, when workers eat, how slow hungry workers are.
 @export var hunger_def: HungerDef
+## What the Village needs note reports: food threshold, how long "done" lines stay, line count.
+@export var village_needs_def: VillageNeedsDef
 ## Every road type (so a save can find roads by id).
 @export var road_catalog: RoadCatalog
 ## Every unit type (so a save can find workers' units by id).
@@ -64,6 +66,8 @@ var fields_view: FieldsView
 var hover_highlight: HoverHighlight
 ## The numbers on the rope tags (settlers, homes, meals), worked out from the game state.
 var settlement_summary: SettlementSummary
+## The problems and news shown on the Village needs note (rebuilt each game, never saved).
+var village_needs: VillageNeeds
 ## Which resources are pinned to the bottom-right stack (remembered in user://ui_settings.cfg).
 var resource_pins: ResourcePins
 ## Pauses the game while a parchment scroll is open and gives the player's pause and speed back.
@@ -91,6 +95,8 @@ var _open_scroll: ParchmentScroll = null
 @onready var _message_label: MessageLabel = $UI/MessageLabel
 @onready var _jobs_panel: JobsPanel = $UI/JobsPanel
 @onready var _settler_panel: SettlerPanel = $UI/SettlerPanel
+@onready var _building_panel: BuildingPanel = $UI/BuildingPanel
+@onready var _needs_note: VillageNeedsNote = $UI/VillageNeedsNote
 @onready var _clock_panel: ClockPanel = $UI/ClockPanel
 @onready var _pause_menu: PauseMenu = $UI/PauseMenu
 ## The banner menu on the top pole.
@@ -138,11 +144,8 @@ func _ready() -> void:
 	_add_field_tool()
 	_add_building_selector()
 	_add_worker_selector()
-	_build_panel.work_area_selected.connect(_on_work_area_selected)
-	_build_panel.add_field_selected.connect(_on_field_tool_selected.bind(FieldTool.Mode.ADD))
-	_build_panel.remove_field_selected.connect(_on_field_tool_selected.bind(FieldTool.Mode.REMOVE))
+	_add_building_panel()
 	building_selector.selection_changed.connect(_on_selection_changed)
-	building_selector.selection_changed.connect(_buildings_view.set_selected)
 	_pause_menu.resume_requested.connect(close_menu)
 	_pause_menu.save_requested.connect(save_to_slot)
 	_pause_menu.load_requested.connect(load_from_slot)
@@ -370,6 +373,10 @@ func _setup_hud() -> void:
 	settlement_summary = SettlementSummary.new()
 	settlement_summary.setup(game_state, worker_system, resource_catalog, hunger_def,
 			game_clock_def.hours_per_day)
+	village_needs = VillageNeeds.new()
+	village_needs.setup(game_state, worker_system, village_needs_def, hunger_def, resource_catalog)
+	_needs_note.setup(village_needs)
+	_needs_note.line_clicked.connect(_on_need_clicked)
 	hud_tags.position = HUD_TAGS_POSITION
 	hud_tags.setup(settlement_summary)
 	hud_banners.position = HUD_BANNERS_POSITION
@@ -574,11 +581,8 @@ func _on_field_tool_selected(mode: FieldTool.Mode) -> void:
 		_message_label.show_message("Drag a rectangle on the map. Right-click or Esc to cancel")
 
 
-## The "Set work area" button is only there for a selected building with a work radius, the
-## field buttons only for a farmhouse. A different selection ends the tools.
-func _on_selection_changed(building: PlacedBuilding) -> void:
-	_build_panel.show_work_area_button(building != null and building.type.work_radius > 0)
-	_build_panel.show_field_buttons(building != null and building.type.max_field_distance > 0)
+## A different selection ends the work area and field tools.
+func _on_selection_changed(_building: PlacedBuilding) -> void:
 	if work_area_tool.is_active():
 		work_area_tool.cancel()
 	if field_tool.is_active():
@@ -623,6 +627,7 @@ func simulate(step: float) -> void:
 	worker_system.move_workers(step)
 	path_wear.tick(step)
 	hunger_system.tick(worker_system.workers, step)
+	village_needs.tick(step)
 
 
 ## Made here rather than in the scene: added last, it gets clicks first, so it steps aside
@@ -682,9 +687,35 @@ func _on_worker_selection_changed(worker: Worker) -> void:
 		building_selector.deselect()
 
 
+## The building panel shows the selected building; its buttons start the tools through the
+## same handlers as the G, F and Shift+F keys. Only one of the settler and building panels
+## is open at a time (the two selectors drop each other, see _add_worker_selector).
+func _add_building_panel() -> void:
+	_building_panel.setup(game_state, worker_system)
+	building_selector.selection_changed.connect(_building_panel.show_building)
+	_building_panel.close_requested.connect(building_selector.deselect)
+	_building_panel.work_area_requested.connect(_on_work_area_selected)
+	_building_panel.add_field_requested.connect(_on_field_tool_selected.bind(FieldTool.Mode.ADD))
+	_building_panel.remove_field_requested.connect(_on_field_tool_selected.bind(FieldTool.Mode.REMOVE))
+	_building_panel.demolished.connect(_message_label.show_message)
+
+
+## A click on a Village needs line moves the camera to what it is about.
+func _on_need_clicked(line: VillageNeeds.Line) -> void:
+	if line.building != null:
+		focus_camera_on_building(line.building)
+	elif line.has_cell:
+		focus_camera_on_cell(line.cell)
+
+
 ## Glides the camera to the middle of a building.
 func focus_camera_on_building(building: PlacedBuilding) -> void:
 	_camera_rig.focus_on(_map_view.footprint_center(building.grid_position, building.size()))
+
+
+## Glides the camera to the middle of one tile.
+func focus_camera_on_cell(cell: Vector2i) -> void:
+	_camera_rig.focus_on(_map_view.footprint_center(cell, Vector2i(1, 1)))
 
 
 ## Glides the camera to a worker, or to its workplace while it is inside (it can't be seen then).

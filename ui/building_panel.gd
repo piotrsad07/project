@@ -1,0 +1,373 @@
+class_name BuildingPanel
+extends PanelContainer
+## The building panel on the right (docs/ui_spec.md, piece 8): the building's name and what it is,
+## its workers (or residents for a house) with Unassign / Auto-assign, its storage with a bar per
+## resource, and buttons for the work area, fields and Demolish.
+## Only shows the game; changes go through commands. Texts refresh twice a second while open and
+## at once when workers, the status or the building list change. The rows are only rebuilt when
+## their content changed, so nothing flickers. Styles come from the theme by name.
+
+## The close button was pressed.
+signal close_requested
+## "Set work area" was pressed (main.gd starts the work area tool).
+signal work_area_requested
+## "Add field" was pressed.
+signal add_field_requested
+## "Remove field" was pressed.
+signal remove_field_requested
+## The building was demolished through the panel; `message` says what it refunded.
+signal demolished(message: String)
+
+## Seconds between refreshes while the panel is open.
+@export var refresh_interval: float = 0.5
+
+var _state: GameState
+var _system: WorkerSystem
+var _building: PlacedBuilding
+var _since_refresh := 0.0
+var _refresh_queued := false
+## What the rows were built from; the rows are rebuilt only when this changes.
+var _signature := ""
+## Workers whose state_changed we listen to.
+var _watched: Array[Worker] = []
+
+var _title: Label
+var _subtitle: Label
+var _body: VBoxContainer
+var _buttons: HFlowContainer
+## Kept while building the rows, for tests.
+var _headings: Array[String] = []
+var _worker_rows: Array[String] = []
+var _storage_texts: Array[String] = []
+var _storage_bars: Array[ProgressBar] = []
+var _unassign_buttons: Array[Button] = []
+
+
+func _init() -> void:
+	custom_minimum_size = Vector2(420, 0)
+	visible = false
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 10)
+	add_child(column)
+	column.add_child(_make_header())
+	_body = VBoxContainer.new()
+	_body.add_theme_constant_override("separation", 6)
+	column.add_child(_body)
+	_buttons = HFlowContainer.new()
+	_buttons.add_theme_constant_override("h_separation", 8)
+	_buttons.add_theme_constant_override("v_separation", 8)
+	column.add_child(_buttons)
+
+
+## Gives the panel the game to read from. Call once before show_building.
+func setup(state: GameState, system: WorkerSystem) -> void:
+	_state = state
+	_system = system
+	state.worker_assignment_changed.connect(_request_refresh.unbind(2))
+	state.building_removed.connect(_on_building_removed)
+
+
+## Shows this building (null hides the panel, like close).
+func show_building(building: PlacedBuilding) -> void:
+	_release()
+	_building = building
+	visible = building != null
+	if building == null:
+		return
+	building.status_changed.connect(_request_refresh)
+	_signature = ""
+	_build_buttons()
+	refresh()
+
+
+func close() -> void:
+	show_building(null)
+
+
+## The building shown, or null.
+func shown_building() -> PlacedBuilding:
+	return _building
+
+
+## Updates the texts, and rebuilds the rows if their content changed.
+func refresh() -> void:
+	_refresh_queued = false
+	if _building == null:
+		return
+	_since_refresh = 0.0
+	_title.text = _building.display_name
+	_subtitle.text = _subtitle_text()
+	var workers := _state.assigned_workers(_building)
+	var residents := _residents()
+	var everyone: Array[Worker] = []
+	everyone.append_array(workers)
+	everyone.append_array(residents)
+	_watch(everyone)
+	var signature := _signature_of(workers, residents)
+	if signature == _signature:
+		return
+	_signature = signature
+	_rebuild_body(workers, residents)
+
+
+func name_text() -> String:
+	return _title.text
+
+
+func subtitle_text() -> String:
+	return _subtitle.text
+
+
+## The section headings, e.g. "Workers 1 of 2". Used by tests.
+func heading_texts() -> Array[String]:
+	return _headings
+
+
+## "Aldric|Chopping" for each worker or resident row. Used by tests.
+func worker_row_texts() -> Array[String]:
+	return _worker_rows
+
+
+## "14 / 20 wood" for each stored resource. Used by tests.
+func storage_texts() -> Array[String]:
+	return _storage_texts
+
+
+func storage_bars() -> Array[ProgressBar]:
+	return _storage_bars
+
+
+func unassign_buttons() -> Array[Button]:
+	return _unassign_buttons
+
+
+## A button of the panel by its node name: Close, AutoAssign, WorkArea, AddField, RemoveField,
+## Demolish (null if there is none). Used by tests.
+func button(button_name: String) -> Button:
+	return find_child(button_name, true, false) as Button
+
+
+func _process(delta: float) -> void:
+	if not visible:
+		return
+	_since_refresh += delta
+	if _since_refresh >= refresh_interval:
+		refresh()
+
+
+# ---------- building the panel ----------
+
+func _make_header() -> Control:
+	var row := HBoxContainer.new()
+	var info := VBoxContainer.new()
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_title = _label("", "TitleLabel")
+	info.add_child(_title)
+	_subtitle = _label("", "MutedLabel")
+	info.add_child(_subtitle)
+	row.add_child(info)
+	var close_button := Button.new()
+	close_button.name = "Close"
+	close_button.text = "X"
+	close_button.tooltip_text = "Close (Esc)"
+	close_button.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	close_button.pressed.connect(func() -> void: close_requested.emit())
+	row.add_child(close_button)
+	return row
+
+
+## "Woodcutter, No trees, work area 8 tiles": the type, what is wrong, and the work area.
+func _subtitle_text() -> String:
+	var text := _building.type.display_name
+	if _building.status != "":
+		text += ", " + _building.status
+	if _building.type.work_radius > 0:
+		text += ", work area %d tiles" % _building.type.work_radius
+	return text
+
+
+func _build_buttons() -> void:
+	_clear(_buttons)
+	var type := _building.type
+	if type.work_radius > 0:
+		_add_button("WorkArea", "Set work area (G)", work_area_requested.emit)
+	if type.max_field_distance > 0:
+		_add_button("AddField", "Add field (F)", add_field_requested.emit)
+		_add_button("RemoveField", "Remove field (Shift+F)", remove_field_requested.emit)
+	_add_button("Demolish", "Demolish", _demolish).theme_type_variation = &"DangerButton"
+
+
+func _add_button(node_name: String, text: String, on_pressed: Callable) -> Button:
+	var item := Button.new()
+	item.name = node_name
+	item.text = text
+	item.custom_minimum_size = Vector2(0, 44)
+	item.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	item.pressed.connect(on_pressed)
+	_buttons.add_child(item)
+	return item
+
+
+func _signature_of(workers: Array[Worker], residents: Array[Worker]) -> String:
+	var parts: PackedStringArray = [str(_state.free_slots(_building))]
+	for worker in workers + residents:
+		parts.append("%s|%s" % [worker.display_name, worker.state_text()])
+	parts.append_array(_storage_lines())
+	return "\n".join(parts)
+
+
+func _rebuild_body(workers: Array[Worker], residents: Array[Worker]) -> void:
+	_clear(_body)
+	_headings.clear()
+	_worker_rows.clear()
+	_storage_texts.clear()
+	_storage_bars.clear()
+	_unassign_buttons.clear()
+	var type := _building.type
+	if type.worker_slots > 0:
+		_add_heading("Workers %d of %d" % [workers.size(), type.worker_slots])
+		for worker in workers:
+			_add_worker_row(worker, true)
+		if _state.free_slots(_building) > 0:
+			_add_auto_assign()
+	if type.spawns_unit != null:
+		_add_heading("Residents %d of %d" % [residents.size(), type.spawn_limit])
+		for worker in residents:
+			_add_worker_row(worker, false)
+	if not type.storage.is_empty():
+		_add_heading("Storage")
+		_add_storage()
+
+
+func _add_heading(text: String) -> void:
+	_headings.append(text)
+	_body.add_child(_label(text, "MutedLabel"))
+
+
+func _add_worker_row(worker: Worker, with_unassign: bool) -> void:
+	var row := HBoxContainer.new()
+	var worker_name := _label(worker.display_name, "CardNameLabel")
+	worker_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(worker_name)
+	row.add_child(_label(worker.state_text(), "DetailNoteGoodLabel"))
+	if with_unassign:
+		var unassign := Button.new()
+		unassign.text = "Unassign"
+		unassign.pressed.connect(_unassign.bind(worker))
+		row.add_child(unassign)
+		_unassign_buttons.append(unassign)
+	_worker_rows.append("%s|%s" % [worker.display_name, worker.state_text()])
+	_body.add_child(row)
+
+
+func _add_auto_assign() -> void:
+	var item := Button.new()
+	item.name = "AutoAssign"
+	item.text = "Auto-assign"
+	item.pressed.connect(_auto_assign)
+	_body.add_child(item)
+
+
+func _add_storage() -> void:
+	for resource in _building.type.storage:
+		var line := _storage_line(resource)
+		_storage_texts.append(line)
+		_body.add_child(_label(line, "CardNameLabel"))
+		var bar := ProgressBar.new()
+		bar.theme_type_variation = &"StorageBar"
+		bar.show_percentage = false
+		bar.custom_minimum_size = Vector2(0, 6)
+		bar.max_value = _building.storage.capacity_of(resource)
+		bar.value = _building.storage.get_amount(resource)
+		_storage_bars.append(bar)
+		_body.add_child(bar)
+
+
+## "14 / 20 wood" for every resource this building can hold.
+func _storage_lines() -> PackedStringArray:
+	var lines: PackedStringArray = []
+	for resource in _building.type.storage:
+		lines.append(_storage_line(resource))
+	return lines
+
+
+func _storage_line(resource: ResourceDef) -> String:
+	return "%d / %d %s" % [_building.storage.get_amount(resource), _building.storage.capacity_of(resource), resource.display_name.to_lower()]
+
+
+## The workers that live here (only for a house).
+func _residents() -> Array[Worker]:
+	var result: Array[Worker] = []
+	if _building.type.spawns_unit == null:
+		return result
+	for worker in _system.workers:
+		if worker.home == _building:
+			result.append(worker)
+	return result
+
+
+# ---------- actions and signals ----------
+
+func _auto_assign() -> void:
+	var worker := _system.best_free_worker(_building)
+	if worker != null:
+		_state.execute(AssignWorkerCommand.new(worker, _building))
+
+
+func _unassign(worker: Worker) -> void:
+	_state.execute(UnassignWorkerCommand.new(worker))
+
+
+func _demolish() -> void:
+	var building := _building
+	var was_site := building.is_under_construction()
+	var command := DemolishBuildingCommand.new(building.grid_position)
+	if _state.execute(command):
+		close()
+		demolished.emit(DemolishTool.demolish_message(building, was_site, command))
+
+
+func _on_building_removed(building: PlacedBuilding) -> void:
+	if building == _building:
+		close()
+
+
+## Refreshes at the end of the frame, so several changes cause one refresh (and a button is never
+## freed while its own `pressed` signal is still running).
+func _request_refresh() -> void:
+	if _building == null or _refresh_queued:
+		return
+	_refresh_queued = true
+	refresh.call_deferred()
+
+
+## Listens to exactly these workers' state changes.
+func _watch(workers: Array[Worker]) -> void:
+	for worker in _watched:
+		if not workers.has(worker) and worker.state_changed.is_connected(_request_refresh):
+			worker.state_changed.disconnect(_request_refresh)
+	for worker in workers:
+		if not worker.state_changed.is_connected(_request_refresh):
+			worker.state_changed.connect(_request_refresh)
+	_watched = workers.duplicate()
+
+
+## Stops listening to the building and its workers.
+func _release() -> void:
+	if _building != null and _building.status_changed.is_connected(_request_refresh):
+		_building.status_changed.disconnect(_request_refresh)
+	_watch([] as Array[Worker])
+	_building = null
+
+
+func _clear(container: Control) -> void:
+	for child in container.get_children():
+		container.remove_child(child)
+		child.queue_free()
+
+
+func _label(text: String, style: StringName) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.theme_type_variation = style
+	return label

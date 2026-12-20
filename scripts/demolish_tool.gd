@@ -92,11 +92,17 @@ func demolish_hovered() -> void:
 	var command := DemolishBuildingCommand.new(building.grid_position)
 	if _state.execute(command):
 		_set_hovered(null)
-		var refund := command.refund
-		var refund_text := "refunded %s" % StockpileService.describe(refund) if not refund.is_empty() else "no refund"
-		var pile_text := ", goods fell on the ground" if command.pile != null else ""
-		var what := "%s site" % building.type.display_name if was_site else building.type.display_name
-		demolished.emit("Demolished %s, %s%s" % [what, refund_text, pile_text])
+		demolished.emit(demolish_message(building, was_site, command))
+
+
+## The sentence shown after a demolish: "Demolished Woodcutter, refunded 5 Wood". Call it after
+## the command ran (it reads the refund and the pile from it). Also used by the building panel.
+static func demolish_message(building: PlacedBuilding, was_site: bool, command: DemolishBuildingCommand) -> String:
+	var refund := command.refund
+	var refund_text := "refunded %s" % StockpileService.describe(refund) if not refund.is_empty() else "no refund"
+	var pile_text := ", goods fell on the ground" if command.pile != null else ""
+	var what := "%s site" % building.type.display_name if was_site else building.type.display_name
+	return "Demolished %s, %s%s" % [what, refund_text, pile_text]
 
 
 func _set_hovered(building: PlacedBuilding) -> void:

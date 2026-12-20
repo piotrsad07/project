@@ -17,12 +17,12 @@ var look_seed: String = "":
 
 
 func _init() -> void:
-	custom_minimum_size = Vector2(80, 92)
+	custom_minimum_size = Vector2(76, 86)
 
 
 func _draw() -> void:
 	var c := size * 0.5
-	var radii := size * 0.5 - Vector2(3, 3)
+	var radii := size * 0.5 - Vector2(1, 1)
 	draw_colored_polygon(_ellipse(c, radii, 0.0, TAU), UiPalette.PORTRAIT_BACK)
 	var hair := _hair_colour()
 	var head_c := c + Vector2(0, -radii.y * 0.12)
@@ -38,7 +38,7 @@ func _draw() -> void:
 	_draw_face(head_c, head_r, hair)
 	var frame := _ellipse(c, radii, 0.0, TAU)
 	frame.append(frame[0])
-	draw_polyline(frame, UiPalette.PORTRAIT_FRAME, 3.0, true)
+	draw_polyline(frame, UiPalette.PORTRAIT_FRAME, 2.0, true)
 
 
 ## Shoulders: the bottom of the frame oval, under a rounded top.

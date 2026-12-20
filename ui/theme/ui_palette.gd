@@ -88,6 +88,13 @@ const CARD_BAD_BG := Color(80.0 / 255.0, 30.0 / 255.0, 20.0 / 255.0, 0.35)
 const CARD_BAD_TEXT := Color("#f08a6a")
 const CARD_COST := Color("#b8ad95")
 const CARD_OK_NOTE := Color("#9fd479")
+## Village needs note: diamonds that must read on parchment, the nail and the storage bar.
+const NEED_RED := Color("#b8322a")
+const NEED_AMBER := Color("#c98a1a")
+const NEED_GREEN := Color("#4f8a2e")
+const NAIL := Color("#4a4a46")
+const NAIL_SHADE := Color("#2a2a26")
+const STORAGE_FILL := Color("#b07a42")
 ## The small house picture on a card (the roof comes from BuildingDef.color).
 const HOUSE_WALL := Color("#d8b07a")
 const HOUSE_OUTLINE := Color("#4a2c14")

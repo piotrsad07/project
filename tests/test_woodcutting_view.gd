@@ -71,13 +71,11 @@ func _initialize() -> void:
 	system.tick(0.25)
 	_check(not agent.get_node("Model/CarriedLog").visible, "after unloading the log is gone")
 
-	# The building's status floats above it.
+	# The building's status is kept on the building (the Building panel shows it).
 	cutter.set_status("No trees")
-	buildings_view._process(0.0)
-	_check(buildings_view.status_text_of(cutter) == "No trees", "the No trees status shows above the building")
+	_check(cutter.status == "No trees", "the No trees status is set on the building")
 	cutter.set_status("")
-	buildings_view._process(0.0)
-	_check(buildings_view.status_text_of(cutter) == "", "and hides when the problem is gone")
+	_check(cutter.status == "", "and clears when the problem is gone")
 	_check_sapling_growth(state, map_view, tree as Vector2i)
 	_finish(main)
 

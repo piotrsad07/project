@@ -30,7 +30,6 @@ func _initialize() -> void:
 	_test_tab_contents(panel, buildings, categories)
 	await _test_affordable_and_not(panel, state, buildings, wood, stone)
 	_test_road_and_demolish(panel, roads)
-	_test_context_buttons(panel)
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
 	quit(1 if _failures > 0 else 0)
 
@@ -117,17 +116,6 @@ func _test_road_and_demolish(panel: BuildPanel, roads: RoadCatalog) -> void:
 	_check(panel.details_text().contains("Any size") and panel.details_text().contains("Click a building to tear it down."), "demolish details")
 
 
-func _test_context_buttons(panel: BuildPanel) -> void:
-	var work := _find_button(panel, "Set work area (G)")
-	var add := _find_button(panel, "Add field (F)")
-	var remove := _find_button(panel, "Remove field (Shift+F)")
-	_check(work != null and add != null and remove != null, "the context buttons exist")
-	_check(not work.visible and not add.visible and not remove.visible, "they are hidden by default")
-	panel.show_work_area_button(true)
-	panel.show_field_buttons(true)
-	_check(work.visible and add.visible and remove.visible, "show_* shows them")
-
-
 func _label_texts(card: Button) -> Array[String]:
 	var result: Array[String] = []
 	for label in card.find_children("*", "Label", true, false):
@@ -140,13 +128,6 @@ func _label_variations(card: Button) -> Array[StringName]:
 	for label in card.find_children("*", "Label", true, false):
 		result.append((label as Label).theme_type_variation)
 	return result
-
-
-func _find_button(node: Node, text: String) -> Button:
-	for child in node.find_children("*", "Button", true, false):
-		if (child as Button).text == text:
-			return child
-	return null
 
 
 func _check(condition: bool, label: String) -> void:

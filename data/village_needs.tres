@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="VillageNeedsDef" format=3]
+
+[ext_resource type="Script" path="res://data/village_needs_def.gd" id="1_needs"]
+
+[resource]
+script = ExtResource("1_needs")
+low_food_meals = 4.0
+green_hold_hours = 6.0
+max_lines = 3
+recompute_seconds = 0.5
+ignored_statuses = PackedStringArray("Waiting for spring")

@@ -1,7 +1,7 @@
 class_name BuildPanel
 extends PanelContainer
 ## The build menu: tabs from the build category catalog, a grid of cards for the open tab,
-## the details of the chosen card, and (for now) the context buttons of a selected building.
+## and the details of the chosen card.
 ## It only shows things and sends signals; the stockpile says what can be afforded.
 
 ## Sent when the player picks a building card they can afford.
@@ -10,19 +10,12 @@ signal building_selected(type: BuildingDef)
 signal road_selected(road: RoadDef)
 ## Sent when the player picks the Demolish card.
 signal demolish_selected
-## Sent when the player clicks the "Set work area" button (shown only for a selected building
-## with a work radius).
-signal work_area_selected
-## Sent when the player clicks "Add field" or "Remove field" (shown only for a selected farmhouse).
-signal add_field_selected
-signal remove_field_selected
 
 const DEMOLISH_ID := &"demolish"
 
 @onready var _tabs: HBoxContainer = $Margin/Content/Tabs
 @onready var _cards: GridContainer = $Margin/Content/Cards
 @onready var _details: VBoxContainer = $Margin/Content/Details
-@onready var _context: VBoxContainer = $Margin/Content/Context
 
 var _stockpile: StockpileService
 var _buildings: BuildingCatalog
@@ -39,17 +32,8 @@ var _selected_id: StringName = &""
 var _note_label: Label
 var _refresh_queued: bool = false
 
-var _work_area_button: Button
-var _add_field_button: Button
-var _remove_field_button: Button
-
 
 func _ready() -> void:
-	_work_area_button = _make_context_button("Set work area (G)", work_area_selected)
-	_add_field_button = _make_context_button("Add field (F)", add_field_selected)
-	_remove_field_button = _make_context_button("Remove field (Shift+F)", remove_field_selected)
-	show_work_area_button(false)
-	show_field_buttons(false)
 	if _categories != null:
 		_build_tabs()
 
@@ -63,19 +47,6 @@ func setup(stockpile: StockpileService, buildings: BuildingCatalog, roads: RoadC
 	_stockpile.changed.connect(_queue_refresh)
 	if is_node_ready():
 		_build_tabs()
-
-
-## Shows or hides the "Set work area" button (shown while a building with a work radius is selected).
-func show_work_area_button(shown: bool) -> void:
-	_work_area_button.visible = shown
-	_update_context_visibility()
-
-
-## Shows or hides the field buttons (shown while a farmhouse is selected).
-func show_field_buttons(shown: bool) -> void:
-	_add_field_button.visible = shown
-	_remove_field_button.visible = shown
-	_update_context_visibility()
 
 
 ## Opens the tab with this id (clears the chosen card).
@@ -380,21 +351,3 @@ func _workers_text(count: int) -> String:
 
 func _description_of(entry: Dictionary) -> String:
 	return entry["def"].description
-
-
-# --- context buttons ---
-
-func _make_context_button(text: String, signal_to_send: Signal) -> Button:
-	var button := Button.new()
-	button.text = text
-	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	button.focus_mode = Control.FOCUS_NONE
-	button.pressed.connect(signal_to_send.emit)
-	_context.add_child(button)
-	return button
-
-
-func _update_context_visibility() -> void:
-	if _context == null or _work_area_button == null or _remove_field_button == null:
-		return
-	_context.visible = _work_area_button.visible or _add_field_button.visible or _remove_field_button.visible

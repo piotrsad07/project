@@ -3,6 +3,9 @@
 [ext_resource type="Script" uid="uid://b18q20jvm68yv" path="res://scripts/main.gd" id="1_main"]
 [ext_resource type="PackedScene" path="res://ui/JobsPanel.tscn" id="22_jobs"]
 [ext_resource type="PackedScene" path="res://ui/SettlerPanel.tscn" id="60_settler"]
+[ext_resource type="PackedScene" path="res://ui/BuildingPanel.tscn" id="61_building"]
+[ext_resource type="PackedScene" path="res://ui/VillageNeedsNote.tscn" id="62_needsnote"]
+[ext_resource type="Resource" path="res://data/village_needs.tres" id="63_needs"]
 [ext_resource type="Resource" path="res://data/profession_catalog.tres" id="23_professions"]
 [ext_resource type="Resource" path="res://data/building_catalog.tres" id="24_buildings"]
 [ext_resource type="Script" uid="uid://b1ffer58tpf74" path="res://scripts/camera_controller.gd" id="2_camera"]
@@ -52,6 +55,7 @@ path_wear_def = ExtResource("18_wear")
 game_rules = ExtResource("20_rules")
 game_clock_def = ExtResource("30_clock")
 hunger_def = ExtResource("40_hunger")
+village_needs_def = ExtResource("63_needs")
 road_catalog = ExtResource("41_roadcat")
 unit_catalog = ExtResource("42_unitcat")
 crop_catalog = ExtResource("44_cropcat")
@@ -117,6 +121,10 @@ script = ExtResource("51_pole")
 [node name="ClockPanel" parent="UI" instance=ExtResource("31_clockpanel")]
 
 [node name="SettlerPanel" parent="UI" instance=ExtResource("60_settler")]
+
+[node name="BuildingPanel" parent="UI" instance=ExtResource("61_building")]
+
+[node name="VillageNeedsNote" parent="UI" instance=ExtResource("62_needsnote")]
 
 [node name="JobsPanel" parent="UI" instance=ExtResource("22_jobs")]
 

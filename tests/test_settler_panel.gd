@@ -31,6 +31,7 @@ func _initialize() -> void:
 	_test_overview(panel, worker, system, house)
 	_test_skills(panel, worker)
 	_test_jobs(panel, worker, state, system)
+	_test_coming_later(panel)
 	_test_tabs_and_close(panel, worker)
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
 	quit(1 if _failures > 0 else 0)
@@ -90,6 +91,19 @@ func _test_jobs(panel: SettlerPanel, worker: Worker, state: GameState, system: W
 	for i in _woodcutter.worker_slots:
 		state.execute(AssignWorkerCommand.new(system.spawn_worker_at(_unit, Vector2i(25, 25 + i)), cutter))
 	_check(panel.job_choice_texts().size() == 1, "a full workplace is not offered (%s)" % str(panel.job_choice_texts()))
+
+
+func _test_coming_later(panel: SettlerPanel) -> void:
+	_check(_has_label(panel, "Happiness: Coming later"), "Overview has the 'Happiness: Coming later' line")
+	_check(_has_label(panel, "Job priorities: Coming later"), "Jobs has the 'Job priorities: Coming later' line")
+	_check(not _has_label(panel, "Job priorities come in a later step."), "the old priorities line is gone")
+
+
+func _has_label(panel: SettlerPanel, text: String) -> bool:
+	for node in panel.find_children("*", "Label", true, false):
+		if (node as Label).text == text:
+			return true
+	return false
 
 
 func _test_tabs_and_close(panel: SettlerPanel, worker: Worker) -> void:

@@ -1,5 +1,5 @@
 extends SceneTree
-## The "Set work area" tool in the real scene: the button and the G key, dragging a rectangle with
+## The "Set work area" tool in the real scene: the Building panel request and the G key, dragging a rectangle with
 ## a green (allowed) or red (too far) preview, applying it, cancelling, mode switching, and the
 ## selection showing the chosen rectangle instead of the circle. No window or real mouse needed:
 ## the tool's cell-level methods stand in for the mouse.
@@ -19,25 +19,24 @@ func _initialize() -> void:
 	var tool: WorkAreaTool = main.get("work_area_tool")
 	var selector: BuildingSelector = main.get("building_selector")
 	var panel: BuildPanel = main.get_node("UI/BuildPanel")
+	var building_panel: BuildingPanel = main.get_node("UI/BuildingPanel")
 	var spot := _find_grass_area(state.map, 8, 4)
 	var cutter := state.add_building(load("res://data/buildings/woodcutter.tres"), spot)
 	var house := state.add_building(load("res://data/buildings/house.tres"), spot + Vector2i(0, 6))
 	await process_frame
-	var button := _find_button(panel, "Set work area (G)")
-	_check(button != null and not button.visible, "the button exists and is hidden with nothing selected")
+	_check(building_panel.shown_building() == null, "the Building panel shows nothing with nothing selected")
 
 	selector.select_cell(house.grid_position)
-	_check(not button.visible, "the button stays hidden for a house (no work radius)")
-	main._on_work_area_selected()
-	_check(not tool.is_active(), "the tool does not start for a house")
+	building_panel.work_area_requested.emit()
+	_check(not tool.is_active(), "the tool does not start for a house (no work radius)")
 
 	selector.select_cell(cutter.grid_position)
-	_check(button.visible, "the button shows for a selected woodcutter")
+	_check(building_panel.shown_building() == cutter, "the Building panel shows the selected woodcutter")
 	var circle_tiles := selector.radius_view().shown_tile_count()
 	_check(circle_tiles > 0, "the selection shows the default circle")
 
-	button.pressed.emit()
-	_check(tool.is_active() and main.call("_is_mouse_tool_active"), "pressing the button starts the tool, and other clicks step aside")
+	building_panel.work_area_requested.emit()
+	_check(tool.is_active() and main.call("_is_mouse_tool_active"), "the panel request starts the tool, and other clicks step aside")
 
 	# A valid drag: green, then applied on release.
 	var rect := Rect2i(spot.x + 4, spot.y, 3, 3)
@@ -54,7 +53,7 @@ func _initialize() -> void:
 	_check(selector.radius_view().shown_tile_count() == 9, "the selection now shows the chosen rectangle instead of the circle")
 
 	# Dragging backwards (bottom-right to top-left) gives the same kind of rectangle.
-	button.pressed.emit()
+	building_panel.work_area_requested.emit()
 	tool.begin_drag(rect.end - Vector2i.ONE)
 	tool.update_drag(rect.position)
 	_check(tool.drag_rect() == rect, "dragging backwards gives the same rectangle")
@@ -63,7 +62,7 @@ func _initialize() -> void:
 	# A too-far drag: red, refused, tool stays on.
 	var messages: Array[String] = []
 	tool.message.connect(func(text: String) -> void: messages.append(text))
-	button.pressed.emit()
+	building_panel.work_area_requested.emit()
 	var far := cutter.footprint_centre() + Vector2(cutter.type.max_work_distance + 5, 0)
 	tool.begin_drag(Vector2i(far))
 	tool.update_drag(Vector2i(far) + Vector2i(2, 2))
@@ -91,9 +90,9 @@ func _initialize() -> void:
 	panel.demolish_selected.emit()
 	_check(not tool.is_active(), "starting demolish mode ends the tool")
 	selector.select_cell(cutter.grid_position)
-	button.pressed.emit()
+	building_panel.work_area_requested.emit()
 	selector.deselect()
-	_check(not tool.is_active() and not button.visible, "deselecting ends the tool and hides the button")
+	_check(not tool.is_active() and building_panel.shown_building() == null, "deselecting ends the tool and hides the panel")
 
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
 	quit(1 if _failures > 0 else 0)
@@ -118,13 +117,6 @@ func _test_input_actions() -> void:
 	left.button_index = MOUSE_BUTTON_LEFT
 	left.pressed = true
 	_check(left.is_action("work_area_confirm"), "left-click is work_area_confirm")
-
-
-func _find_button(panel: BuildPanel, text: String) -> Button:
-	for child in panel.find_children("*", "Button", true, false):
-		if (child as Button).text == text:
-			return child
-	return null
 
 
 func _find_grass_area(map: MapData, width: int, height: int) -> Vector2i:

@@ -18,11 +18,14 @@ Top-down 3D settlement builder with squad battles and a 4-player PvP "Blitz" mod
 ## Features, controls and tests
 - Every feature (what it does, files, input actions, tests, known limits) is described in the Obsidian vault, not here. Start at the note Settlement Game/Code map; see "Code map" below for the rules.
 
+## UI
+- Thornvale look: one project theme (no scripts in it); code asks for named styles with `theme_type_variation` and draws colours from `UiPalette`. Right side: Settler and Building panels (one at a time); bottom left: Village needs note. Spec `docs/ui_spec.md`; details in the Obsidian notes (Thornvale theme, Building panel, Village needs).
+
 ## Testing
-- Run one test from the project folder with the console exe in the parent folder:
-  `..\..\Godot_v4.8-stable_win64_console.exe --headless --path . -s res://tests/test_game_state.gd`
-- Each feature note lists the tests that cover it. Run Godot tests one at a time (parallel instances can hang).
-- After adding a new `class_name`, run `..\..\Godot_v4.8-stable_win64_console.exe --headless --path . --import` once, or headless runs don't see it.
+- Run one test from the project folder through the lock script (it waits for any other Godot run, adds `--path`, returns Godot's exit code):
+  `bash .claude/scripts/godot_locked.sh --headless -s res://tests/test_game_state.gd`
+- Each feature note lists the tests that cover it. Run Godot tests one at a time (parallel instances can hang); agent teammates must always use the lock script.
+- After adding a new `class_name`, run `bash .claude/scripts/godot_locked.sh --headless --import` once, or headless runs don't see it.
 - Two window tests (`test_debug_resources_input`, `test_debug_path_input`) run without `--headless`. Judge every test by its exit code (some print their own PASS line).
 - Headless runs don't print GDScript warnings. Those only show in the editor, so ask me to check the warning list there.
 

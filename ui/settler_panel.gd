@@ -2,7 +2,7 @@ class_name SettlerPanel
 extends PanelContainer
 ## The settler panel on the right (docs/ui_spec.md, piece 8): oval portrait, name with a gender
 ## sign, "Woodcutter, age 21", trait chips, and three tabs:
-## - Overview: Lives in, Works at, Doing now, Last meal, and the Hunger bar.
+## - Overview: Lives in, Works at, Doing now, Last meal, the Hunger bar and a "Happiness: Coming later" line.
 ## - Jobs: the profession and workplace, and a drop-down to move the settler to a workplace with
 ##   a free slot or take them off work (AssignWorkerCommand / UnassignWorkerCommand).
 ## - Skills: every skill with its level and a bar to the next level.
@@ -18,6 +18,8 @@ enum Tab { OVERVIEW, JOBS, SKILLS }
 @export var refresh_interval: float = 0.5
 
 const NO_WORKPLACE_TEXT := "No workplace (hauler)"
+const HAPPINESS_TEXT := "Happiness: Coming later"
+const PRIORITIES_TEXT := "Job priorities: Coming later"
 
 var _state: GameState
 var _system: WorkerSystem
@@ -226,6 +228,7 @@ func _make_header() -> Control:
 	close.name = "Close"
 	close.text = "X"
 	close.tooltip_text = "Close (Esc)"
+	close.custom_minimum_size = Vector2(32, 32)
 	close.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	close.pressed.connect(func() -> void: close_requested.emit())
 	row.add_child(close)
@@ -248,11 +251,12 @@ func _make_overview() -> Control:
 	var caption := _label("Hunger", "MutedLabel")
 	caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hunger_row.add_child(caption)
-	_hunger_value = _label("", "MutedLabel")
+	_hunger_value = _label("", "")
 	hunger_row.add_child(_hunger_value)
 	page.add_child(hunger_row)
-	_hunger_bar = _bar("")
+	_hunger_bar = _bar("HungerBar")
 	page.add_child(_hunger_bar)
+	page.add_child(_label(HAPPINESS_TEXT, "MutedLabel"))
 	return page
 
 
@@ -283,7 +287,7 @@ func _make_jobs() -> Control:
 	_job_choice.name = "JobChoice"
 	_job_choice.item_selected.connect(_on_job_chosen)
 	page.add_child(_job_choice)
-	page.add_child(_label("Job priorities come in a later step.", "MutedLabel"))
+	page.add_child(_label(PRIORITIES_TEXT, "MutedLabel"))
 	return page
 
 

@@ -1,0 +1,175 @@
+class_name VillageNeeds
+extends RefCounted
+## What the settlement needs right now, for the "Village needs" note: red (people suffer),
+## amber (something is stuck) and green (good news). Worked out live from the game state; a
+## line keeps the time it first appeared while the problem lasts. Nothing is saved: after a
+## load the lines are simply worked out again and green news is gone.
+
+enum Severity { RED, AMBER, GREEN }
+
+const MAX_TEXT := 40
+
+signal changed
+
+
+class Line extends RefCounted:
+	var severity: VillageNeeds.Severity = VillageNeeds.Severity.AMBER
+	var text: String = ""
+	var key: String = ""
+	var since_hours: float = 0.0
+	var building: PlacedBuilding = null
+	var cell: Vector2i = Vector2i.ZERO
+	var has_cell: bool = false
+
+
+var _state: GameState
+var _system: WorkerSystem
+var _def: VillageNeedsDef
+var _hunger: HungerDef
+var _foods: Array[ResourceDef] = []
+## key -> game hours when the problem was first seen.
+var _since: Dictionary[String, float] = {}
+## key -> Line of a green "finished" note, kept for green_hold_hours.
+var _greens: Dictionary[String, Line] = {}
+var _lines: Array[Line] = []
+var _signature: String = ""
+var _accumulated: float = 0.0
+
+
+func setup(state: GameState, system: WorkerSystem, def: VillageNeedsDef, hunger_def: HungerDef, catalog: ResourceCatalog) -> void:
+	_state = state
+	_system = system
+	_def = def
+	_hunger = hunger_def
+	for resource in catalog.resources:
+		if resource.food_value > 0.0:
+			_foods.append(resource)
+	state.construction_finished.connect(_on_construction_finished)
+	_recompute()
+
+
+## Call with the game seconds that passed; the lines are rechecked every recompute_seconds.
+func tick(game_seconds: float) -> void:
+	_accumulated += game_seconds
+	if _accumulated >= _def.recompute_seconds:
+		_accumulated = 0.0
+		_recompute()
+
+
+## The lines to show: red first, then amber, then green; newest first; at most max_lines.
+func lines() -> Array[Line]:
+	return _lines
+
+
+func _on_construction_finished(building: PlacedBuilding, _site: ConstructionSite) -> void:
+	var key := "done:%d" % building.get_instance_id()
+	var line := _make_line(Severity.GREEN, "%s finished" % building.display_name, key, building)
+	line.since_hours = _state.clock.total_hours
+	_greens[key] = line
+	_recompute()
+
+
+func _recompute() -> void:
+	var now := _state.clock.total_hours
+	var found: Array[Line] = []
+	_collect_red(found)
+	_collect_amber(found)
+	_collect_green(found, now)
+	var seen: Dictionary[String, float] = {}
+	for line in found:
+		if line.severity != Severity.GREEN:
+			line.since_hours = _since.get(line.key, now)
+			seen[line.key] = line.since_hours
+	_since = seen
+	found.sort_custom(_is_before)
+	_lines = found.slice(0, _def.max_lines)
+	_emit_if_visible_changed()
+
+
+func _collect_red(found: Array[Line]) -> void:
+	var settlers := _system.workers.size()
+	var hungry := _system.workers.filter(func(worker: Worker) -> bool: return worker.hunger_status != "").size()
+	if hungry > 0:
+		found.append(_make_line(Severity.RED, "%d %s hungry, no food" % [hungry, _settlers_word(hungry)], "hungry"))
+	var homeless := _system.workers.filter(func(worker: Worker) -> bool: return worker.home == null).size()
+	if homeless > 0:
+		found.append(_make_line(Severity.RED, "%d %s no home" % [homeless, "settler has" if homeless == 1 else "settlers have"], "homeless"))
+	if settlers > 0 and _state.stockpile.warehouses().is_empty():
+		found.append(_make_line(Severity.RED, "No storehouse", "nostorehouse"))
+
+
+func _collect_amber(found: Array[Line]) -> void:
+	for building in _state.buildings:
+		if building.status != "" and not _def.ignored_statuses.has(building.status):
+			var text := "%s: %s" % [building.display_name, building.status.left(1).to_lower() + building.status.substr(1)]
+			found.append(_make_line(Severity.AMBER, text, "status:%d" % building.get_instance_id(), building))
+	if _system.workers.size() > 0 and not _state.stockpile.warehouses().is_empty() and _food_meals() < _def.low_food_meals:
+		found.append(_make_line(Severity.AMBER, "Food is running low", "low_food"))
+	var idle := _idle_free_workers()
+	if idle > 0 and _has_free_job_slot():
+		found.append(_make_line(Severity.AMBER, "%d idle %s, jobs open" % [idle, "settler" if idle == 1 else "settlers"], "idle"))
+
+
+## Greens that are still fresh stay; old ones are forgotten.
+func _collect_green(found: Array[Line], now: float) -> void:
+	for key in _greens.keys():
+		var line := _greens[key]
+		if now - line.since_hours > _def.green_hold_hours or not _state.buildings.has(line.building):
+			_greens.erase(key)
+		else:
+			found.append(line)
+
+
+## Settlers with no workplace that stand idle (haulers busy hauling or building are not idle).
+func _idle_free_workers() -> int:
+	var count := 0
+	for worker in _system.workers:
+		if worker.state == Worker.State.IDLE and _state.workplace_of(worker) == null:
+			count += 1
+	return count
+
+
+func _has_free_job_slot() -> bool:
+	for building in _state.buildings:
+		if _state.free_slots(building) > 0:
+			return true
+	return false
+
+
+func _food_meals() -> float:
+	var total := 0.0
+	for resource in _foods:
+		total += SettlementSummary.meals_from(_state.stockpile, resource, _hunger)
+	return total
+
+
+func _make_line(severity: Severity, text: String, key: String, building: PlacedBuilding = null) -> Line:
+	var line := Line.new()
+	line.severity = severity
+	line.text = text.left(MAX_TEXT)
+	line.key = key
+	line.building = building
+	return line
+
+
+func _settlers_word(count: int) -> String:
+	return "settler" if count == 1 else "settlers"
+
+
+## Red before amber before green; inside a colour the newest first (key keeps ties steady).
+func _is_before(a: Line, b: Line) -> bool:
+	if a.severity != b.severity:
+		return a.severity < b.severity
+	if a.since_hours != b.since_hours:
+		return a.since_hours > b.since_hours
+	return a.key < b.key
+
+
+func _emit_if_visible_changed() -> void:
+	var parts: Array[String] = []
+	for line in _lines:
+		parts.append("%s|%s" % [line.key, line.text])
+	var signature := "\n".join(parts)
+	if signature != _signature:
+		_signature = signature
+		changed.emit()
