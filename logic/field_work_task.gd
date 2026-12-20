@@ -94,7 +94,7 @@ func tick(delta: float) -> void:
 	if not _tile_still_fits():
 		_give_up()
 		return
-	_progress += delta * worker.work_speed_multiplier()
+	_progress += worker.work_progress(delta)
 	if _progress < work_time():
 		return
 	if not can_complete():

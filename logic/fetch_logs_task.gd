@@ -57,7 +57,7 @@ func _pick_up() -> void:
 	var resources := pile.storage.resources_inside() if pile != null else ([] as Array[ResourceDef])
 	if not resources.is_empty():
 		var resource := resources[0]
-		var amount := mini(worker.type.carry_capacity, mini(pile.storage.available_to_take(resource),
+		var amount := mini(worker.carry_capacity(), mini(pile.storage.available_to_take(resource),
 				worker.workplace.storage.free_space(resource)))
 		if amount > 0:
 			pile.storage.remove_available(resource, amount)

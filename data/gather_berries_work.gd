@@ -17,7 +17,7 @@ func next_task(worker: Worker, context: WorkplaceSystem) -> WorkerTask:
 		return null
 	building.set_status("")
 	var bush := context.bushes.bush_at(found["cell"])
-	var needed := mini(bush.berries_per_harvest, worker.type.carry_capacity)
+	var needed := mini(bush.berries_per_harvest, worker.carry_capacity())
 	if building.storage.free_space(bush.yields) < needed:
 		return null   # full: wait until haulers have taken some berries away
 	context.bushes.reserve(found["cell"], worker)

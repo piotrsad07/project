@@ -29,8 +29,27 @@ extends Resource
 @export var carry_capacity: int = 10
 ## The profession of a unit with no workplace (hauler/builder: carries goods and builds).
 @export var default_profession: ProfessionDef
-## Names given to new units of this kind, at random (empty = "Worker 1", "Worker 2"...).
+## Names given to new male units of this kind, at random (empty = "Worker 1", "Worker 2"...).
+## Also used for women when `female_name_list` is empty.
 @export var name_list: NameListDef
+## Names given to new female units of this kind (empty = they use `name_list`).
+@export var female_name_list: NameListDef
+## The skills units of this kind can learn by working (empty = no skills, work speed stays 1.0).
+@export var skills: SkillCatalog
+
+@export_group("Profile")
+## Youngest age a new unit of this kind can have, in years.
+@export_range(1, 100) var min_age: int = 19
+## Oldest age a new unit of this kind can have, in years.
+@export_range(1, 100) var max_age: int = 24
+## Chance that a new unit is a woman (0 = never, 1 = always).
+@export_range(0.0, 1.0) var female_chance: float = 0.5
+## The traits new units can get (empty = no traits).
+@export var traits: TraitCatalog
+## Fewest traits a new unit gets.
+@export_range(0, 5) var min_traits: int = 1
+## Most traits a new unit gets.
+@export_range(0, 5) var max_traits: int = 2
 
 @export_group("Turning")
 ## How quickly the model turns toward where it walks, in 1/seconds. 8 closes most of a

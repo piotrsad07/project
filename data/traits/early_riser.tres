@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="TraitDef" format=3]
+
+[ext_resource type="Script" path="res://data/trait_def.gd" id="1_trait"]
+
+[resource]
+script = ExtResource("1_trait")
+id = &"early_riser"
+display_name = "Early riser"
+description = "Up before the sun."

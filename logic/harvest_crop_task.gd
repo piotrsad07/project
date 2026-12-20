@@ -41,7 +41,7 @@ func complete() -> void:
 ## Another harvest has to fit on the worker's back and in the farmhouse.
 func can_chain() -> bool:
 	var yield_amount := _farm.crop.yield_per_tile
-	if worker.carried_amount + yield_amount > worker.type.carry_capacity:
+	if worker.carried_amount + yield_amount > worker.carry_capacity():
 		return false
 	return worker.workplace.storage.free_space(_farm.crop.yields) >= yield_amount
 

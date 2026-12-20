@@ -4,4 +4,4 @@
 
 [resource]
 script = ExtResource("1_names")
-names = PackedStringArray("Aldric", "Bertram", "Cedric", "Edmund", "Godwin", "Hugh", "Osric", "Roland", "Thurstan", "Wulfric", "Agnes", "Beatrice", "Cecily", "Edith", "Gisela", "Isolde", "Matilda", "Rowena", "Sibyl", "Winifred", "Ansel", "Baldwin", "Elric", "Gunther", "Leofric", "Merek", "Odo", "Percival", "Randolf", "Tristan", "Adela", "Elswyth", "Hilda", "Juliana", "Maud", "Odette", "Rohesia", "Ysolde", "Emma", "Alys")
+names = PackedStringArray("Aldric", "Bertram", "Cedric", "Edmund", "Godwin", "Hugh", "Osric", "Roland", "Thurstan", "Wulfric", "Ansel", "Baldwin", "Elric", "Gunther", "Leofric", "Merek", "Odo", "Percival", "Randolf", "Tristan")

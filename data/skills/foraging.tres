@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="SkillDef" format=3]
+
+[ext_resource type="Script" path="res://data/skill_def.gd" id="1_skill"]
+[ext_resource type="Resource" path="res://data/professions/forager.tres" id="2_prof"]
+
+[resource]
+script = ExtResource("1_skill")
+id = &"foraging"
+display_name = "Foraging"
+profession = ExtResource("2_prof")
+xp_per_level = 60.0
+max_level = 10
+speed_bonus_per_level = 0.05

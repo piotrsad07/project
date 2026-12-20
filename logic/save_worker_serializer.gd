@@ -3,7 +3,10 @@ extends RefCounted
 ## Workers and the game clock <-> Dictionary.
 ## Worker entry: {"unit": id, "name": String, "x": int, "y": int, "home": building index (-1 none),
 ## "workplace": building index (-1 none), "carried_resource": id or "", "carried_amount": int,
-## "hunger": float}. Building index = position in GameState.buildings.
+## "hunger": float, "skills": {skill id: experience}, "gender": "male"/"female", "age": int,
+## "traits": [trait id], "last_meal": resource id or "", "hours_since_meal": float}.
+## Building index = position in GameState.buildings. Profile fields are optional: a save without
+## them guesses the gender from the name and rolls a fresh age and traits.
 ## Clock entry: {"total_hours": float, "speed": int, "paused": bool}.
 ## Jobs and tasks are NOT saved: restored workers are IDLE (assigned ones walk to work on their own).
 ## Carried goods are restored as they were (carried_resource / carried_amount), nothing is moved.
@@ -44,6 +47,12 @@ static func _write_worker(worker: Worker, state: GameState) -> Dictionary:
 		"carried_resource": carried_id,
 		"carried_amount": worker.carried_amount if carried_id != "" else 0,
 		"hunger": worker.hunger,
+		"skills": worker.skills.to_dictionary(),
+		"gender": "female" if worker.is_female() else "male",
+		"age": worker.age,
+		"traits": _trait_ids(worker),
+		"last_meal": String(worker.last_meal.id) if worker.last_meal != null else "",
+		"hours_since_meal": worker.hours_since_meal,
 	}
 
 
@@ -79,6 +88,10 @@ static func _restore_worker(entry: Dictionary, system: WorkerSystem, state: Game
 	var home := _building_at(buildings, int(entry.get("home", -1)))
 	var worker := system.add_restored_worker(unit, String(entry.get("name", "")), tile, home)
 	worker.hunger = float(entry.get("hunger", _full_hunger(ctx)))
+	var saved_skills: Variant = entry.get("skills", {})   # older saves have none: a fresh worker
+	if saved_skills is Dictionary:
+		worker.skills.load_dictionary(saved_skills)
+	_restore_profile(entry, worker, ctx)
 	_restore_carried(entry, worker, ctx)
 	var workplace := _building_at(buildings, int(entry.get("workplace", -1)))
 	if workplace != null:
@@ -100,3 +113,30 @@ static func _restore_carried(entry: Dictionary, worker: Worker, ctx: SaveContext
 		return
 	worker.carried_resource = resource
 	worker.carried_amount = int(entry.get("carried_amount", 0))
+
+
+static func _trait_ids(worker: Worker) -> Array:
+	var ids: Array = []
+	for item in worker.traits:
+		ids.append(String(item.id))
+	return ids
+
+
+## Gender, age, traits and last meal. Older saves have none of these: the gender is guessed from
+## the name and the age and traits are rolled fresh.
+static func _restore_profile(entry: Dictionary, worker: Worker, ctx: SaveContext) -> void:
+	if not entry.has("gender"):
+		WorkerProfiles.roll(worker, RandomNumberGenerator.new())
+		worker.gender = WorkerProfiles.guess_gender(worker.type, worker.display_name)
+		return
+	worker.gender = Worker.Gender.FEMALE if String(entry["gender"]) == "female" else Worker.Gender.MALE
+	worker.age = int(entry.get("age", worker.age))
+	worker.traits.clear()
+	var catalog := worker.type.traits
+	for id in entry.get("traits", []):
+		var found: TraitDef = catalog.find(StringName(id)) if catalog != null else null
+		if found != null:
+			worker.traits.append(found)
+	var meal_id := String(entry.get("last_meal", ""))
+	worker.last_meal = ctx.find_resource(StringName(meal_id)) if meal_id != "" else null
+	worker.hours_since_meal = float(entry.get("hours_since_meal", -1.0))

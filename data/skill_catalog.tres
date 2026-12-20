@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="SkillCatalog" format=3]
+
+[ext_resource type="Script" path="res://data/skill_def.gd" id="1_def"]
+[ext_resource type="Script" path="res://data/skill_catalog.gd" id="2_catalog"]
+[ext_resource type="Resource" path="res://data/skills/building.tres" id="3_building"]
+[ext_resource type="Resource" path="res://data/skills/woodcutting.tres" id="4_woodcutting"]
+[ext_resource type="Resource" path="res://data/skills/forestry.tres" id="5_forestry"]
+[ext_resource type="Resource" path="res://data/skills/foraging.tres" id="6_foraging"]
+[ext_resource type="Resource" path="res://data/skills/farming.tres" id="7_farming"]
+
+[resource]
+script = ExtResource("2_catalog")
+skills = Array[ExtResource("1_def")]([ExtResource("3_building"), ExtResource("4_woodcutting"), ExtResource("5_forestry"), ExtResource("6_foraging"), ExtResource("7_farming")])

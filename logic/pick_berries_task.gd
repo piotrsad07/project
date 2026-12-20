@@ -47,10 +47,10 @@ func tick(delta: float) -> void:
 	if bush == null:
 		worker.finish_task()   # the bush is gone (someone else picked it)
 		return
-	_progress += delta * worker.work_speed_multiplier()
+	_progress += worker.work_progress(delta)
 	if _progress < bush.pick_time_seconds:
 		return
-	var amount := mini(bush.berries_per_harvest, worker.type.carry_capacity)
+	var amount := mini(bush.berries_per_harvest, worker.carry_capacity())
 	var home := worker.workplace
 	if home == null or home.storage.free_space(bush.yields) < amount:
 		return   # the hut is full: wait with the berries on the bush until haulers make room

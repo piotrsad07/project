@@ -7,6 +7,8 @@ extends RefCounted
 
 ## Sent when a house has spawned a worker.
 signal worker_spawned(worker: Worker)
+## Sent when a worker reaches a new level in a skill by working (not when a save loads).
+signal worker_levelled_up(worker: Worker, skill: SkillDef, level: int)
 
 ## Gives workers inside their workplace work from its BuildingDef.work behaviour; its `trees` knows the trees.
 var workplaces: WorkplaceSystem
@@ -55,6 +57,7 @@ func _init(state: GameState, service: PathfindingService, spawn_existing: bool =
 	state.unit_tile_check = _has_worker_at
 	_remember_solid_tiles()
 	workplaces = WorkplaceSystem.new(state, service)
+	workplaces.board = board
 	if spawn_existing:
 		for building in state.buildings:
 			_spawn_workers_for(building)
@@ -180,12 +183,36 @@ func _build(delta: float) -> void:
 	for worker in workers:
 		if not worker.is_building():
 			continue
-		var site := worker.job.target
-		site.construction.progress += delta * worker.work_speed_multiplier()
+		var site := worker.building_site()
+		if site == null or not site.is_under_construction():
+			worker.finish_building(board)   # another builder finished it this frame
+			continue
+		site.construction.progress += worker.work_progress(delta)
 		if site.construction.is_built():
-			site.construction.build_job = null
+			_complete_site(site)
+
+
+## A site has had enough work: every worker going to or building it stops (builders go back
+## to their workshop), an unclaimed BUILD job is dropped, and the real building appears.
+func _complete_site(site: PlacedBuilding) -> void:
+	var job := site.construction.build_job
+	site.construction.build_job = null
+	_stop_builders_of(site)
+	if job != null and job.state == Job.State.OPEN:
+		board.cancel(job)
+	_state.finish_construction(site)
+
+
+## Ends the build work of every worker heading to or working on this site.
+func _stop_builders_of(site: PlacedBuilding) -> void:
+	for worker in workers:
+		if worker.building_site() == site:
 			worker.finish_building(board)
-			_state.finish_construction(site)
+
+
+## How many workers are going to or building this site (haulers with its BUILD job and builders).
+static func builders_at(all_workers: Array[Worker], site: PlacedBuilding) -> int:
+	return all_workers.filter(func(worker: Worker) -> bool: return worker.building_site() == site).size()
 
 
 ## Posts haul jobs only for piles of goods (used when a new warehouse appears).
@@ -254,7 +281,9 @@ func spawn_worker_at(type: UnitDef, cell: Vector2i) -> Worker:
 
 
 func _add_worker(worker: Worker) -> Worker:
-	worker.display_name = names.next(worker.type.name_list, worker.type.display_name)
+	WorkerProfiles.roll(worker, names.rng)
+	var list := WorkerProfiles.name_list_for(worker.type, worker.gender)
+	worker.display_name = names.next(list, worker.type.display_name)
 	return _register_worker(worker)
 
 
@@ -263,6 +292,8 @@ func _register_worker(worker: Worker) -> Worker:
 	_apply_hunger_def(worker, true)
 	workers.append(worker)
 	worker.tile_entered.connect(_on_worker_tile_entered)
+	worker.skills.level_up.connect(func(skill: SkillDef, reached: int) -> void:
+		worker_levelled_up.emit(worker, skill, reached))
 	worker_spawned.emit(worker)
 	return worker
 
@@ -307,7 +338,6 @@ func workers_inside(building: PlacedBuilding) -> Array[Worker]:
 
 
 ## The worker with no workplace that is cheapest to walk to this building's door, or null.
-## Used by the Jobs tab's auto-assign.
 func nearest_free_worker(building: PlacedBuilding) -> Worker:
 	var best: Worker = null
 	var best_cost := INF
@@ -322,6 +352,35 @@ func nearest_free_worker(building: PlacedBuilding) -> Worker:
 			best_cost = cost
 			best = worker
 	return best
+
+
+## The free worker best at this building's work: the highest level in the skill its profession
+## trains (see Worker.skills), and of those the cheapest to walk to its door. Null if no free
+## worker can reach it. Used by the Jobs tab's auto-assign.
+func best_free_worker(building: PlacedBuilding) -> Worker:
+	var best: Worker = null
+	var best_level := -1
+	var best_cost := INF
+	for worker in workers:
+		if _state.workplace_of(worker) != null:
+			continue
+		var path := _service.find_path_to_building(worker.tile, building)
+		if path.is_empty() and worker.tile != building.entrance_cell():
+			continue
+		var level := worker.skills.level(_skill_for(worker, building))
+		var cost := _service.path_cost(path)
+		if level > best_level or (level == best_level and cost < best_cost):
+			best_level = level
+			best_cost = cost
+			best = worker
+	return best
+
+
+## The skill this worker would train working in this building (null if none).
+static func _skill_for(worker: Worker, building: PlacedBuilding) -> SkillDef:
+	if worker.type.skills == null:
+		return null
+	return worker.type.skills.for_profession(building.type.required_profession)
 
 
 ## Buildings with a `production` make `amount` of their `output` every `interval_seconds`.
@@ -464,6 +523,7 @@ func _on_worker_tile_entered(cell: Vector2i) -> void:
 func _on_building_removed(building: PlacedBuilding) -> void:
 	_production_timers.erase(building)
 	_cancel_jobs_of(building)
+	_stop_builders_of(building)
 	for worker in workers_of(building):
 		worker.home = null
 	_revalidate_all()

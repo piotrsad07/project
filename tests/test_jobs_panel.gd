@@ -43,7 +43,7 @@ func _initialize() -> void:
 		_check(texts.has(JobsPanel.worker_line(worker)), "the list shows '%s'" % JobsPanel.worker_line(worker))
 	_check(texts.has("No buildings with worker slots yet."), "with no woodcutter it says there are no workplaces")
 	_check(panel.content().get_child_count() > 0 and _all_nodes(panel.content()).any(func(n: Node) -> bool: return n is Label and (n as Label).text.begins_with("Workers")), "the rows live under content()")
-	_check(texts.has("Hauler 2 · Woodcutter 0 · Forester 0 · Forager 0 · Farmer 0"), "it counts workers per profession from the catalog")
+	_check(texts.has("Hauler 2 · Woodcutter 0 · Forester 0 · Forager 0 · Farmer 0 · Builder 0"), "it counts workers per profession from the catalog")
 
 	# A woodcutter appears with two free slots.
 	var spot: Vector2i = state.find_building_spot(load("res://data/buildings/woodcutter.tres"), Vector2i(int(state.map.width / 2.0) + 6, int(state.map.height / 2.0)))
@@ -53,14 +53,14 @@ func _initialize() -> void:
 	_check(not _label_texts(panel).any(func(t: String) -> bool: return t.contains("(%d, %d)" % [spot.x, spot.y])), "no coordinates are shown")
 	_check(_buttons(panel, "Auto-assign").size() == 2, "it has two Auto-assign buttons")
 
-	# Auto-assign picks the nearest free worker.
-	var nearest := system.nearest_free_worker(cutter)
+	# Auto-assign picks the best free worker (all are level 0 here, so the nearest).
+	var nearest := system.best_free_worker(cutter)
 	_buttons(panel, "Auto-assign")[0].pressed.emit()
 	await process_frame
 	_check(state.workplace_of(nearest) == cutter, "Auto-assign gave the slot to the nearest free worker (%s)" % nearest.display_name)
 	_check(_label_texts(panel).has("%s  1/2" % cutter.display_name), "the woodcutter shows 1/2")
 	_check(_label_texts(panel).has(JobsPanel.worker_line(nearest)) and nearest.profession_name() == "Woodcutter", "the worker's line says Woodcutter")
-	_check(_label_texts(panel).has("Hauler 1 · Woodcutter 1 · Forester 0 · Forager 0 · Farmer 0"), "the profession counts update")
+	_check(_label_texts(panel).has("Hauler 1 · Woodcutter 1 · Forester 0 · Forager 0 · Farmer 0 · Builder 0"), "the profession counts update")
 
 	# Picking the other worker by name.
 	var other := system.workers[0] if system.workers[0] != nearest else system.workers[1]

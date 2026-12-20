@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TraitCatalog" format=3]
+
+[ext_resource type="Script" path="res://data/trait_def.gd" id="1_def"]
+[ext_resource type="Script" path="res://data/trait_catalog.gd" id="2_catalog"]
+[ext_resource type="Resource" path="res://data/traits/strong.tres" id="3_strong"]
+[ext_resource type="Resource" path="res://data/traits/early_riser.tres" id="4_early"]
+[ext_resource type="Resource" path="res://data/traits/hard_worker.tres" id="5_hard"]
+[ext_resource type="Resource" path="res://data/traits/glutton.tres" id="6_glutton"]
+[ext_resource type="Resource" path="res://data/traits/cheerful.tres" id="7_cheerful"]
+[ext_resource type="Resource" path="res://data/traits/lazy.tres" id="8_lazy"]
+
+[resource]
+script = ExtResource("2_catalog")
+traits = Array[ExtResource("1_def")]([ExtResource("3_strong"), ExtResource("4_early"), ExtResource("5_hard"), ExtResource("6_glutton"), ExtResource("7_cheerful"), ExtResource("8_lazy")])

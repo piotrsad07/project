@@ -160,6 +160,11 @@ func _make_workers(session: GameSession, cutter: PlacedBuilding) -> void:
 	extra.carried_amount = 2
 	var assigned := system.spawn_worker_at(unit, cutter.entrance_cell())
 	state.assign_worker(assigned, cutter)
+	assigned.skills.xp[&"woodcutting"] = 150.25
+	extra.skills.xp[&"building"] = 30.5
+	assigned.record_meal(load("res://data/resources/food.tres"))
+	assigned.hours_since_meal = 2.5
+	extra.gender = Worker.Gender.FEMALE
 	state.set_work_area(cutter, Rect2i(cutter.grid_position.x - 3, cutter.grid_position.y - 3, 8, 6))
 	state.add_pile(_log_pile, _spot(state, _log_pile, Vector2i(16, 30)), 0, {_wood: 3}, assigned)
 	var hunger := 20.0
@@ -190,7 +195,25 @@ func _worker_text(worker: Worker) -> String:
 	var home := str(worker.home.grid_position) if worker.home != null else "none"
 	var work := str(worker.workplace.grid_position) if worker.workplace != null else "none"
 	var carried := "%s x%d" % [worker.carried_resource.id if worker.carried_resource != null else "-", worker.carried_amount]
-	return "%s tile=%s home=%s work=%s carry=%s hunger=%.2f" % [worker.display_name, worker.tile, home, work, carried, worker.hunger]
+	return "%s tile=%s home=%s work=%s carry=%s hunger=%.2f skills=%s %s" % [worker.display_name, worker.tile, home, work, carried, worker.hunger, _skills_text(worker), _profile_text(worker)]
+
+
+## "female age=21 traits=strong,lazy meal=food 2.50h".
+func _profile_text(worker: Worker) -> String:
+	var ids: Array[String] = []
+	for item in worker.traits:
+		ids.append(String(item.id))
+	var meal := String(worker.last_meal.id) if worker.last_meal != null else "-"
+	return "%s age=%d traits=%s meal=%s %.2fh" % ["female" if worker.is_female() else "male", worker.age, ",".join(ids), meal, worker.hours_since_meal]
+
+
+## "building:30.50 woodcutting:150.25" (sorted, so the order of the dictionary doesn't matter).
+func _skills_text(worker: Worker) -> String:
+	var parts: Array[String] = []
+	for skill_id in worker.skills.xp:
+		parts.append("%s:%.2f" % [skill_id, worker.skills.xp[skill_id]])
+	parts.sort()
+	return " ".join(parts)
 
 
 func _worker_texts(system: WorkerSystem) -> Array[String]:
@@ -332,10 +355,19 @@ func _test_version_1_save(session: GameSession, ctx: SaveContext) -> void:
 		entry.erase("name")
 	for entry in data["workers"]:
 		entry.erase("hunger")
+		entry.erase("skills")
+		for key in ["gender", "age", "traits", "last_meal", "hours_since_meal"]:
+			entry.erase(key)
 	var loaded := SaveLoadService.from_dictionary(data, ctx)
 	_check(loaded != null, "version 1 save loads")
 	if loaded == null:
 		return
+	_check(loaded.worker_system.workers.all(func(w: Worker) -> bool: return w.skills.xp.is_empty()), "a save without skills gives workers no experience")
+	for worker in loaded.worker_system.workers:
+		var female_name := worker.display_name.get_slice(" ", 0) in worker.type.female_name_list.names
+		_check(worker.is_female() == female_name, "an old save guesses %s's gender from the name" % worker.display_name)
+		_check(worker.age >= worker.type.min_age and worker.age <= worker.type.max_age, "an old save rolls an age in range")
+		_check(worker.last_meal == null and worker.hours_since_meal < 0.0, "an old save has no last meal")
 	var names := _finished_names(loaded.state)
 	var seen := {}
 	for building_name in names:

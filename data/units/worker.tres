@@ -5,6 +5,9 @@
 [ext_resource type="Script" path="res://data/unit_def.gd" id="3_3uavh"]
 [ext_resource type="Resource" path="res://data/professions/hauler.tres" id="4_prof"]
 [ext_resource type="Resource" path="res://data/names/medieval_names.tres" id="5_names"]
+[ext_resource type="Resource" path="res://data/skill_catalog.tres" id="6_skills"]
+[ext_resource type="Resource" path="res://data/names/medieval_female_names.tres" id="7_fnames"]
+[ext_resource type="Resource" path="res://data/trait_catalog.tres" id="8_traits"]
 
 [resource]
 script = ExtResource("3_3uavh")
@@ -21,3 +24,11 @@ turn_speed = 8.0
 corner_radius = 0.35
 default_profession = ExtResource("4_prof")
 name_list = ExtResource("5_names")
+skills = ExtResource("6_skills")
+female_name_list = ExtResource("7_fnames")
+min_age = 19
+max_age = 24
+female_chance = 0.5
+traits = ExtResource("8_traits")
+min_traits = 1
+max_traits = 2

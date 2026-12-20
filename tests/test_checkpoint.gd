@@ -96,6 +96,9 @@ func _make_session() -> GameSession:
 	var session := GameSession.new()
 	var settings := (load("res://data/default_map_settings.tres") as MapSettings).duplicate() as MapSettings
 	settings.map_seed = SEED
+	# The settlement below is laid out by hand for this seed's map without lakes (lakes flood
+	# bushes, which moves the whole layout), so this test keeps lakes off. Lakes: test_map_generator.
+	settings.lake_count = 0
 	session.settings = settings
 	session.state = GameState.new(MapGenerator.generate(settings))
 	session.state.rules = _ctx.game_rules

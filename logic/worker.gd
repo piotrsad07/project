@@ -15,6 +15,7 @@ extends RefCounted
 ## HaulTask: TO_PICKUP -> TO_TARGET. BuildTask: TO_PICKUP -> WORKING. GoToWorkTask:
 ## TO_WORKPLACE -> AT_WORKPLACE. ChopTreeTask: TO_TREE -> CHOPPING. FetchLogsTask: TO_LOGS -> AT_LOGS.
 ## PlantTreeTask: TO_SPOT -> PLANTING. PickBerriesTask: TO_BUSH -> PICKING.
+enum Gender { MALE, FEMALE }
 enum State { IDLE, TO_PICKUP, TO_TARGET, WORKING, TO_WORKPLACE, AT_WORKPLACE, TO_TREE, CHOPPING, TO_LOGS, AT_LOGS, TO_SPOT, PLANTING, TO_BUSH, PICKING, TO_EAT, EATING, TO_FIELD, PLOWING, SOWING, HARVESTING }
 
 ## Sent when there is a new route to walk (after claiming, after pickup, or after re-planning).
@@ -58,6 +59,18 @@ var hunger: float = 100.0
 var hunger_def: HungerDef
 ## "Hungry: no food" while hungry and no food exists, else "" (WorkerSystem keeps it up to date).
 var hunger_status: String = ""
+## Experience in each skill; work of the current profession trains its skill (see work_progress).
+var skills: WorkerSkills = WorkerSkills.new()
+## Man or woman (chooses the name list and the portrait). WorkerProfiles rolls it.
+var gender: Gender = Gender.MALE
+## Age in years (WorkerProfiles rolls it from the unit's min_age..max_age).
+var age: int = 20
+## Personality traits shown in the settler panel (labels only for now).
+var traits: Array[TraitDef] = []
+## What the worker ate last (null = nothing yet). EatTask sets it.
+var last_meal: ResourceDef
+## Game hours since the last meal (-1 = never ate). HungerSystem counts it up.
+var hours_since_meal: float = -1.0
 ## Makes the meal task for this worker (WorkerSystem sets it; returns null when there is no
 ## food or no hunger rules). Empty = this worker never eats.
 var meal_planner: Callable = Callable()
@@ -168,11 +181,54 @@ func state_text() -> String:
 	return task.label() if task != null else "Idle"
 
 
-## 1.0 normally, hungry_work_multiplier while hungry. Applies to work progress, not walking.
+## Work speed: the profession's work_speed (builders 1.5), times the skill bonus of the current
+## profession, times hungry_work_multiplier while hungry. Applies to work progress, not walking.
 func work_speed_multiplier() -> float:
+	var speed := skills.speed_multiplier(current_skill())
+	var current := profession()
+	if current != null:
+		speed *= current.work_speed
 	if hunger_def != null and hunger < hunger_def.eat_below:
-		return hunger_def.hungry_work_multiplier
-	return 1.0
+		speed *= hunger_def.hungry_work_multiplier
+	return speed
+
+
+## Does `delta` seconds of timed work (chopping, planting, picking, field work, building):
+## trains the current profession's skill and returns how much progress that work makes.
+func work_progress(delta: float) -> float:
+	var progress := delta * work_speed_multiplier()
+	skills.add_xp(current_skill(), delta)
+	return progress
+
+
+## The skill the current profession trains (null if the unit has no skills or none matches).
+func current_skill() -> SkillDef:
+	if type == null or type.skills == null:
+		return null
+	return type.skills.for_profession(profession())
+
+
+## How much this worker can carry at once: the unit's carry_capacity times its workplace's
+## carry_multiplier (3x for storehouse haulers with a cart).
+func carry_capacity() -> int:
+	var multiplier := workplace.type.carry_multiplier if workplace != null else 1.0
+	return maxi(1, int(type.carry_capacity * multiplier))
+
+
+## The message shown when this worker reaches a new level, e.g. "Aldric is now Woodcutting 3".
+func level_up_message(skill: SkillDef, reached: int) -> String:
+	return "%s is now %s %d" % [display_name, skill.display_name, reached]
+
+
+## Current skill for the UI, e.g. "Woodcutting 2 (40%)" ("" with no skill).
+func skill_text() -> String:
+	var skill := current_skill()
+	if skill == null:
+		return ""
+	var level := skills.level(skill)
+	if level >= skill.max_level:
+		return "%s %d (max)" % [skill.display_name, level]
+	return "%s %d (%d%%)" % [skill.display_name, level, int(skills.level_progress(skill) * 100.0)]
 
 
 ## True if the worker is hungry enough to eat and carries nothing (never mid-carry).
@@ -187,6 +243,32 @@ func try_start_meal() -> bool:
 		return false
 	var meal: WorkerTask = meal_planner.call()
 	return meal != null and begin(meal)
+
+
+## Remembers a meal (EatTask calls this when the worker finishes eating).
+func record_meal(food: ResourceDef) -> void:
+	last_meal = food
+	hours_since_meal = 0.0
+
+
+## E.g. "Berries, 2 h ago", "Bread, just now" or "Nothing yet".
+func last_meal_text() -> String:
+	if last_meal == null or hours_since_meal < 0.0:
+		return "Nothing yet"
+	var hours := int(hours_since_meal)
+	if hours < 1:
+		return "%s, just now" % last_meal.display_name
+	return "%s, %d h ago" % [last_meal.display_name, hours]
+
+
+## E.g. "Woodcutter, age 21".
+func job_and_age_text() -> String:
+	return "%s, age %d" % [profession_name(), age]
+
+
+## True for a woman (the female portrait and marker).
+func is_female() -> bool:
+	return gender == Gender.FEMALE
 
 
 ## E.g. "Carrying 10 wood".
@@ -214,7 +296,17 @@ func is_at_work() -> bool:
 
 ## True while working at a construction site (a BuildTask; another task may use WORKING too).
 func is_building() -> bool:
-	return state == State.WORKING and task is BuildTask
+	return state == State.WORKING and (task is BuildTask or task is SiteBuildTask)
+
+
+## The construction site this worker is going to build or building (null if none): a hauler's
+## BUILD job (BuildTask) or a builder's site (SiteBuildTask).
+func building_site() -> PlacedBuilding:
+	var build := task as BuildTask
+	if build != null:
+		return build.job.target
+	var site_task := task as SiteBuildTask
+	return site_task.site if site_task != null else null
 
 
 ## Starts a task, dropping the current one first. False if it couldn't start.
@@ -289,7 +381,7 @@ func retry_walk_to_work(_service: PathfindingService) -> bool:
 func try_claim(board: JobBoard, service: PathfindingService) -> bool:
 	if state != State.IDLE or workplace != null:
 		return false   # assigned workers never take haul or build jobs
-	var claimed := board.claim_nearest(self, tile, service, type.carry_capacity)
+	var claimed := board.claim_nearest(self, tile, service, carry_capacity())
 	if claimed == null:
 		return false
 	if claimed.type == Job.Type.BUILD:
@@ -303,10 +395,13 @@ func on_route_finished(_board: JobBoard = null, _service: PathfindingService = n
 		task.on_arrived()
 
 
-## The building work is done (WorkerSystem calls this): the BUILD job ends.
+## The site is finished or gone (WorkerSystem calls this): a BUILD job ends, a builder goes
+## back to its workshop. Works whether the worker is building or still on its way.
 func finish_building(_board: JobBoard = null) -> void:
-	if is_building():
+	if task is BuildTask:
 		(task as BuildTask).finish()
+	elif task is SiteBuildTask:
+		(task as SiteBuildTask).finish()
 
 
 ## Call when a building, road or tile has changed. Re-plans the route from where the worker is

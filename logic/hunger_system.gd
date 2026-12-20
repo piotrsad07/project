@@ -17,7 +17,10 @@ func tick(workers: Array[Worker], game_delta: float) -> void:
 	if game_delta <= 0.0 or seconds_per_game_hour <= 0.0:
 		return
 	var loss: float = def.loss_per_game_hour * game_delta / seconds_per_game_hour
+	var hours: float = game_delta / seconds_per_game_hour
 	for worker: Worker in workers:
+		if worker.hours_since_meal >= 0.0:
+			worker.hours_since_meal += hours
 		var before: int = int(worker.hunger)
 		worker.hunger = maxf(0.0, worker.hunger - loss)
 		if int(worker.hunger) != before:

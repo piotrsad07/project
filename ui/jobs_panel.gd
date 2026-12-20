@@ -88,9 +88,12 @@ static func profession_counts(workers: Array[Worker], catalog: ProfessionCatalog
 	return " · ".join(parts)
 
 
-## One line per worker: "Aldric: Woodcutter, Working inside".
+## One line per worker: "Aldric: Woodcutter, Working inside, Woodcutting 1 (40%)".
 static func worker_line(worker: Worker) -> String:
 	var line := "%s: %s, %s" % [worker.display_name, worker.profession_name(), worker.state_text()]
+	var skill := worker.skill_text()
+	if skill != "":
+		line += ", " + skill
 	if worker.get("hunger_def") != null:
 		line += ", Hunger %d" % int(round(worker.hunger))
 		if worker.hunger < worker.hunger_def.eat_below:
@@ -181,7 +184,7 @@ func _free_workers() -> Array[Worker]:
 
 
 func _auto_assign(building: PlacedBuilding) -> void:
-	var worker := _system.nearest_free_worker(building)
+	var worker := _system.best_free_worker(building)
 	if worker != null:
 		_state.execute(AssignWorkerCommand.new(worker, building))
 
