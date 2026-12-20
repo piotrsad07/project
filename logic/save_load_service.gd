@@ -30,12 +30,17 @@ static func load_slot(ctx: SaveContext, slot_name: String) -> GameSession:
 static func save_game(session: GameSession, ctx: SaveContext, path: String = QUICKSAVE_PATH, display_name: String = "") -> bool:
 	var text: String = JSON.stringify(to_dictionary(session, ctx, display_name))
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
-	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	# Write a temp file first, so a crash mid-write never destroys the old save.
+	var tmp := path + ".tmp"
+	var file: FileAccess = FileAccess.open(tmp, FileAccess.WRITE)
 	if file == null:
 		return false
-	file.store_string(text)
+	var written := file.store_string(text)
 	file.close()
-	return true
+	if not written:
+		DirAccess.remove_absolute(tmp)
+		return false
+	return DirAccess.rename_absolute(tmp, path) == OK
 
 
 static func has_save(path: String = QUICKSAVE_PATH) -> bool:

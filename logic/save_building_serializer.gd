@@ -19,16 +19,14 @@ static func write(state: GameState, worker_system: WorkerSystem) -> Array:
 
 
 ## Returns the restored buildings in the same order as `data` (so indexes match).
-## An entry whose type is unknown is skipped (the result is then shorter).
+## An entry whose type is unknown gives a null at its index, so the other indexes stay right.
 static func apply(data: Array, state: GameState, ctx: SaveContext) -> Array[PlacedBuilding]:
 	var result: Array[PlacedBuilding] = []
 	var unnamed: Array[PlacedBuilding] = []
 	for entry in data:
 		var building := _apply_one(entry, state, ctx)
-		if building == null:
-			continue
 		result.append(building)
-		if not _apply_name(building, entry):
+		if building != null and not _apply_name(building, entry):
 			unnamed.append(building)
 	# Second pass, so a fresh name never collides with a saved one.
 	for building in unnamed:
@@ -43,7 +41,7 @@ static func link_owners(data: Array, buildings: Array[PlacedBuilding], workers: 
 	var count := mini(data.size(), buildings.size())
 	for i in count:
 		var index := int(data[i].get("owner_worker", -1))
-		if index >= 0 and index < workers.size():
+		if buildings[i] != null and index >= 0 and index < workers.size():
 			buildings[i].owner_worker = workers[index]
 
 

@@ -4,6 +4,11 @@ extends RefCounted
 ## so the same settings always give the same map.
 
 
+## Raise this whenever a change makes the same settings give a different map (saves store only the
+## differences from the generated map).
+const GENERATOR_VERSION: int = 1
+
+
 static func generate(settings: MapSettings) -> MapData:
 	var map := MapData.new(settings.width, settings.height)
 	var forest_noise := _make_noise(settings.map_seed, settings.forest_frequency)

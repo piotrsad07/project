@@ -73,9 +73,8 @@ static func _building_at(buildings: Array[PlacedBuilding], index: int) -> Placed
 static func apply_workers(data: Array, system: WorkerSystem, state: GameState, buildings: Array[PlacedBuilding], ctx: SaveContext) -> Array[Worker]:
 	var result: Array[Worker] = []
 	for entry in data:
-		var worker := _restore_worker(entry, system, state, buildings, ctx)
-		if worker != null:
-			result.append(worker)
+		# A skipped worker leaves a null, so pile owner indexes stay right.
+		result.append(_restore_worker(entry, system, state, buildings, ctx))
 	return result
 
 

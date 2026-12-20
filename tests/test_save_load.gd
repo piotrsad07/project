@@ -44,6 +44,9 @@ func _initialize() -> void:
 	_test_loaded_game_keeps_running(session, ctx)
 	_test_fields(session, ctx)
 	_test_version_2_without_fields(session, ctx)
+	_test_unknown_building_keeps_indexes(session, ctx)
+	_test_generator_version(session, ctx)
+	_test_save_leaves_no_tmp_file(session, ctx)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_PATH))
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
 	quit(1 if _failures > 0 else 0)
@@ -464,6 +467,36 @@ func _test_loaded_game_keeps_running(session: GameSession, ctx: SaveContext) -> 
 		loaded.worker_system.move_workers(0.05)
 		loaded.hunger_system.tick(loaded.worker_system.workers, 0.05)
 	_check(loaded.worker_system.workers.size() == before, "worker count unchanged after running")
+
+
+# ---------- safe saving and data changes ----------
+
+## A removed building id (the first building, the storehouse) must not shift homes and workplaces.
+func _test_unknown_building_keeps_indexes(session: GameSession, ctx: SaveContext) -> void:
+	var data := SaveLoadService.to_dictionary(session, ctx).duplicate(true)
+	data["buildings"][0]["type"] = "no_such_building"
+	var loaded := SaveLoadService.from_dictionary(data, ctx)
+	_check(loaded != null, "unknown building id: load returned a session")
+	if loaded == null:
+		return
+	_check(loaded.state.buildings.size() == session.state.buildings.size() - 1, "unknown building id: only that building is skipped")
+	_check(_worker_texts(session.worker_system) == _worker_texts(loaded.worker_system), "unknown building id: homes and workplaces stay right")
+
+
+func _test_generator_version(session: GameSession, ctx: SaveContext) -> void:
+	var data := SaveLoadService.to_dictionary(session, ctx).duplicate(true)
+	_check(data["world"]["generator_version"] == MapGenerator.GENERATOR_VERSION, "save stores the generator version")
+	data["world"]["generator_version"] = MapGenerator.GENERATOR_VERSION + 1
+	_check(SaveLoadService.from_dictionary(data, ctx) == null, "other generator version is refused")
+	_check(SaveLoadService.last_error.contains("map generator"), "generator message is clear: '%s'" % SaveLoadService.last_error)
+	data["world"].erase("generator_version")
+	_check(SaveLoadService.from_dictionary(data, ctx) != null, "a save without a generator version still loads")
+
+
+func _test_save_leaves_no_tmp_file(session: GameSession, ctx: SaveContext) -> void:
+	_check(SaveLoadService.save_game(session, ctx, TEST_PATH), "save over an existing file succeeds")
+	_check(not FileAccess.file_exists(TEST_PATH + ".tmp"), "no .tmp file is left after saving")
+	_check(SaveLoadService.load_game(ctx, TEST_PATH) != null, "the file saved over loads")
 
 
 # ---------- fields and seasons ----------

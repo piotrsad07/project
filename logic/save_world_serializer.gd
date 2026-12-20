@@ -15,6 +15,7 @@ static func write(state: GameState, settings: MapSettings, wear: PathWearSystem,
 		if counts[cell] > 0.0:
 			wear_list.append([cell.x, cell.y, counts[cell]])
 	return {
+		"generator_version": MapGenerator.GENERATOR_VERSION,
 		"settings": _settings_to_dict(settings),
 		"tiles": _changed_tiles(state.map, settings),
 		"roads": _roads_to_list(state),
@@ -38,7 +39,12 @@ static func read_settings(data: Dictionary) -> MapSettings:
 
 
 ## Regenerates the map from the saved settings and applies the changed tiles (MapData.set_tile).
+## Returns null (and sets SaveLoadService.last_error) if the save was made by another generator version;
+## saves without the field (older ones) load as before.
 static func read_map(data: Dictionary, settings: MapSettings) -> MapData:
+	if data.has("generator_version") and int(data["generator_version"]) != MapGenerator.GENERATOR_VERSION:
+		SaveLoadService.last_error = "This save was made with a different map generator and can't be loaded."
+		return null
 	var map := MapGenerator.generate(settings)
 	for entry in data.get("tiles", []):
 		map.set_tile(int(entry[0]), int(entry[1]), int(entry[2]) as MapData.Tile)
