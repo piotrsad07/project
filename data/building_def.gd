@@ -48,6 +48,11 @@ enum ModelShape { BOX, LOGS }
 @export_range(0, 10) var worker_slots: int = 0
 ## The profession a worker takes on while assigned here (e.g. woodcutter).
 @export var required_profession: ProfessionDef
+## How many workers may build a construction site of this building at once (builders from a
+## Builder's workshop plus a hauler holding its BUILD job). Their work adds up.
+@export_range(1, 10) var max_builders: int = 3
+## How much more its assigned workers can carry, e.g. 3.0 = storehouse haulers with a cart.
+@export_range(1.0, 10.0) var carry_multiplier: float = 1.0
 ## What its assigned workers do when they are inside and free (e.g. data/work/chop_trees.tres:
 ## leave to chop trees). Empty = they stay inside (and produce, if it has a `production`).
 @export var work: WorkBehaviour

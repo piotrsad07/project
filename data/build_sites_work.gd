@@ -1,0 +1,38 @@
+class_name BuildSitesWork
+extends WorkBehaviour
+## Builders: the worker walks to the nearest construction site that has all its materials and
+## still has room for another builder (BuildingDef.max_builders of the site), and builds there
+## (SiteBuildTask). Several builders can work on one site at once; their work adds up. With
+## no such site the worker stays inside and the building's status shows `no_site_status`.
+
+## Shown above the building when no site is ready to build.
+@export var no_site_status: String = "No sites to build"
+
+
+func next_task(worker: Worker, context: WorkplaceSystem) -> WorkerTask:
+	var building := worker.workplace
+	var best: PlacedBuilding = null
+	var best_cost := INF
+	for site in context.state.buildings:
+		if not site.is_under_construction() or not site.construction.has_all_materials():
+			continue
+		if WorkerSystem.builders_at(context.all_workers, site) >= site.type.max_builders:
+			continue
+		var path := context.service.find_path_to_building(worker.tile, site)
+		if path.is_empty() and worker.tile != site.entrance_cell():
+			continue
+		var cost := context.service.path_cost(path)
+		if cost < best_cost:
+			best_cost = cost
+			best = site
+	if best == null:
+		building.set_status(no_site_status)
+		worker.state_changed.emit()   # its label says it is idle
+		return null
+	building.set_status("")
+	return SiteBuildTask.new(best, context.service)
+
+
+func on_unattended(building: PlacedBuilding) -> void:
+	if building.status == no_site_status:
+		building.set_status("")

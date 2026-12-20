@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="BuildSitesWork" format=3]
+
+[ext_resource type="Script" path="res://data/build_sites_work.gd" id="1_work"]
+
+[resource]
+script = ExtResource("1_work")
+no_site_status = "No sites to build"

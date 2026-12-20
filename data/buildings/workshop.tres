@@ -6,11 +6,13 @@
 [ext_resource type="Script" path="res://data/building_def.gd" id="4_opvls"]
 
 [ext_resource type="Resource" path="res://data/build_categories/production.tres" id="cat_production"]
+[ext_resource type="Resource" path="res://data/professions/builder.tres" id="5_builder"]
+[ext_resource type="Resource" path="res://data/work/build_sites.tres" id="6_work"]
 
 [resource]
 script = ExtResource("4_opvls")
 id = &"workshop"
-display_name = "Workshop"
+display_name = "Builder's workshop"
 footprint = Vector2i(2, 3)
 height = 1.8
 entrance_offset = Vector2i(0, 3)
@@ -21,4 +23,7 @@ ExtResource("3_6ksi7"): 20
 })
 build_time_seconds = 25.0
 build_category = ExtResource("cat_production")
-description = "A big building for later. It does no work yet."
+worker_slots = 2
+required_profession = ExtResource("5_builder")
+work = ExtResource("6_work")
+description = "Home of the builders. Builders go out to construction sites that have all their materials and build 1.5x as fast; several can work on one site."

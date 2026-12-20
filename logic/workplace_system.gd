@@ -18,6 +18,10 @@ var bushes: BushService
 ## Saplings growing into trees, and the planting spots foresters claim (`growth.spots`).
 ## It is also in the context for PlantTreesWork.
 var growth: TileGrowthService
+## The job board (set by WorkerSystem), for behaviours that take jobs (HaulJobsWork).
+var board: JobBoard
+## Every worker (set each tick), so behaviours can see who is busy where (BuildSitesWork).
+var all_workers: Array[Worker] = []
 
 var _search_timer: float = 0.0
 
@@ -32,6 +36,7 @@ func _init(game_state: GameState, pathfinding: PathfindingService) -> void:
 
 ## Every SEARCH_INTERVAL seconds, each worker inside a building with a work behaviour gets its next task.
 func tick(delta: float, workers: Array[Worker]) -> void:
+	all_workers = workers
 	growth.tick(delta)
 	state.fields.tick(delta)
 	state.fields.release_stale()

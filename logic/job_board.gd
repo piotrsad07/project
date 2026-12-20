@@ -82,15 +82,19 @@ func claimed_jobs() -> Array[Job]:
 ## Jobs that pick up from a pile of goods come first: any reachable pile job beats every
 ## other job, however close (piles are only temporary storage). Cheapest walk decides among equals.
 ## Skips jobs bigger than `max_amount`, jobs whose pickup can't be reached, and
-## jobs whose target can't be reached from the pickup. Returns null if none fits.
+## jobs whose target can't be reached from the pickup (and BUILD jobs if `include_build` is
+## false). A claimer that can carry more tops the job up from matching jobs (see _top_up).
+## Returns null if none fits.
 ## A job can only be claimed once: after this it is no longer open.
 func claim_nearest(claimer: RefCounted, from_tile: Vector2i, service: PathfindingService,
-		max_amount: int) -> Job:
+		max_amount: int, include_build: bool = true) -> Job:
 	var best: Job = null
 	var best_cost := INF
 	var best_is_pile := false
 	for job in open_jobs():
 		if job.amount > max_amount:
+			continue
+		if job.type == Job.Type.BUILD and not include_build:
 			continue
 		if _claimable_amount(job) <= 0:
 			continue   # the goods were used up or the room is gone: not worth a walk
@@ -120,7 +124,30 @@ func claim_nearest(claimer: RefCounted, from_tile: Vector2i, service: Pathfindin
 		best.reserved = true
 		best.state = Job.State.CLAIMED
 		best.claimed_by = claimer
+		_top_up(best, max_amount)
 	return best
+
+
+## A claimer that carries more than one load (a cart) also takes the same goods from other open
+## jobs with the same pickup and target, up to `max_amount`. Their goods and room are promised
+## to the claimed job; a job left with nothing is removed.
+func _top_up(job: Job, max_amount: int) -> void:
+	for other in open_jobs():
+		var room := max_amount - job.amount
+		if room <= 0:
+			return
+		if other.type != Job.Type.HAUL or other.source != job.source or other.target != job.target or other.resource != job.resource:
+			continue
+		var extra := mini(room, mini(other.amount, mini(job.source.storage.available_to_take(job.resource),
+				job.target.storage.free_space(job.resource))))
+		if extra <= 0:
+			continue
+		job.source.storage.reserve_take(job.resource, extra)
+		job.target.storage.reserve_space(job.resource, extra)
+		job.amount += extra
+		other.amount -= extra
+		if other.amount <= 0:
+			cancel(other)
 
 
 ## How much of the job can be promised right now (0 if nothing).

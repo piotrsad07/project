@@ -24,6 +24,7 @@ func _initialize() -> void:
 	_test_demolish_frees_workers()
 	_test_names()
 	_test_nearest_free_worker()
+	_test_best_free_worker()
 	_test_new_profession_needs_no_code()
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
 	quit(1 if _failures > 0 else 0)
@@ -97,7 +98,8 @@ func _test_refused_assignments() -> void:
 	_check(world.state.free_slots(world.cutter) == 0, "two workers fill the woodcutter")
 	_check(not world.state.execute(AssignWorkerCommand.new(third, world.cutter)), "a third worker is refused: no free slot")
 	_check(not world.state.execute(AssignWorkerCommand.new(first, world.cutter)), "assigning a worker where it already works is refused")
-	_check(not world.state.execute(AssignWorkerCommand.new(third, world.store)), "a building without worker slots is refused")
+	var house := world.state.add_building(load("res://data/buildings/house.tres") as BuildingDef, Vector2i(20, 14))
+	_check(not world.state.execute(AssignWorkerCommand.new(third, house)), "a building without worker slots is refused")
 	_check(not world.state.execute(UnassignWorkerCommand.new(third)), "unassigning a worker with no workplace is refused")
 	var site := world.state.add_construction_site(_cutter, Vector2i(8, 2))
 	_check(not world.state.execute(AssignWorkerCommand.new(third, site)), "a construction site is refused")
@@ -189,7 +191,7 @@ func _test_names() -> void:
 	var seen: Dictionary = {}
 	for i in 10:
 		var worker := _worker_at(world, Vector2i(10 + i, 12))
-		_check(worker.display_name in _unit.name_list.names, "worker %d has a name from the list (%s)" % [i, worker.display_name])
+		_check(worker.display_name in WorkerProfiles.name_list_for(_unit, worker.gender).names, "worker %d has a name from the list of their gender (%s)" % [i, worker.display_name])
 		seen[worker.display_name] = true
 	_check(seen.size() == 10, "10 workers get 10 different names")
 	var pool := NamePool.new()
@@ -208,6 +210,22 @@ func _test_nearest_free_worker() -> void:
 	_check(world.system.nearest_free_worker(world.cutter) == far, "an assigned worker is skipped")
 	world.state.execute(AssignWorkerCommand.new(far, world.cutter))
 	_check(world.system.nearest_free_worker(world.cutter) == null, "no free worker left: none")
+
+
+func _test_best_free_worker() -> void:
+	var world := _make_world()
+	var woodcutting: SkillDef = load("res://data/skills/woodcutting.tres")
+	var far := _worker_at(world, Vector2i(25, 12))
+	var near := _worker_at(world, Vector2i(6, 6))
+	_check(world.system.best_free_worker(world.cutter) == near, "with equal skill, auto-assign picks the nearest free worker")
+	far.skills.add_xp(woodcutting, woodcutting.xp_per_level * 3.0)
+	_check(world.system.best_free_worker(world.cutter) == far, "a free worker with more Woodcutting is picked over a nearer one")
+	near.skills.add_xp(load("res://data/skills/farming.tres") as SkillDef, 9999.0)
+	_check(world.system.best_free_worker(world.cutter) == far, "skill in another profession doesn't count")
+	world.state.execute(AssignWorkerCommand.new(far, world.cutter))
+	_check(world.system.best_free_worker(world.cutter) == near, "an assigned worker is skipped")
+	world.state.execute(AssignWorkerCommand.new(near, world.cutter))
+	_check(world.system.best_free_worker(world.cutter) == null, "no free worker left: none")
 
 
 ## A stonecutter and a quarry made only from data (as a new .tres would be) work like the woodcutter.
@@ -241,7 +259,7 @@ func _test_new_profession_needs_no_code() -> void:
 	_check(workers[0].profession() == stonecutter, "they are stonecutters")
 	world.system.tick(6.0)
 	_check(site.storage.get_amount(stone) == 9, "3 stonecutters make 3 x 3 stone in 6 s")
-	_check(JobsPanel.profession_counts(world.system.workers, catalog) == "Hauler 0 · Woodcutter 0 · Forester 0 · Forager 0 · Farmer 0 · Stonecutter 3", "the Jobs tab counts the new profession")
+	_check(JobsPanel.profession_counts(world.system.workers, catalog) == "Hauler 0 · Woodcutter 0 · Forester 0 · Forager 0 · Farmer 0 · Builder 0 · Stonecutter 3", "the Jobs tab counts the new profession")
 
 
 func _check(condition: bool, label: String) -> void:

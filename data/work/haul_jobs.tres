@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="HaulJobsWork" format=3]
+
+[ext_resource type="Script" path="res://data/haul_jobs_work.gd" id="1_work"]
+
+[resource]
+script = ExtResource("1_work")
+no_job_status = "Nothing to haul"
