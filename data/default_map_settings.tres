@@ -4,3 +4,4 @@
 
 [resource]
 script = ExtResource("1_settings")
+lake_count = 3

@@ -3,7 +3,9 @@ extends RefCounted
 ## Where foresters may plant saplings, which spot is nearest to walk to, and who has claimed
 ## which spot, so two foresters never plant on the same tile. A spot is open grass or a bare
 ## stump that is not on or next to a door, not on a worn path, and whose sapling (later a solid
-## tree) would not cut a way between the tiles around it.
+## tree) would not cut a way between the tiles around it. Saplings and claimed spots count as
+## trees already for that check, because they turn solid later (several saplings that each
+## looked harmless could otherwise grow into a wall together).
 
 ## The 8 tiles around a tile, in order round the ring (each one touches the next one).
 const RING: Array[Vector2i] = [
@@ -58,7 +60,7 @@ func cuts_route(cell: Vector2i) -> bool:
 		return false   # the whole ring is walkable (or none of it is)
 	for i in RING.size():
 		var index := (start + i) % RING.size()
-		if _service.is_walkable(cell + RING[index]):
+		if _stays_walkable(cell + RING[index]):
 			group_has_side = group_has_side or _is_side(index)
 			continue
 		if group_has_side:
@@ -173,9 +175,17 @@ func _has_unit_on(cell: Vector2i) -> bool:
 ## -1 if no ring tile is solid.
 func _ring_start(cell: Vector2i) -> int:
 	for index in RING.size():
-		if not _service.is_walkable(cell + RING[index]):
+		if not _stays_walkable(cell + RING[index]):
 			return index
 	return -1
+
+
+## True if the tile is walkable now and will stay so: a sapling, or a spot a forester has
+## claimed, will become a solid tree.
+func _stays_walkable(cell: Vector2i) -> bool:
+	if not _service.is_walkable(cell) or _reserved.has(cell):
+		return false
+	return _state.map.get_tile(cell.x, cell.y) != MapData.Tile.SAPLING
 
 
 ## True for the ring positions straight beside the tile (not the corners).

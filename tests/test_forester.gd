@@ -22,6 +22,7 @@ var _plant_work: PlantTreesWork = load("res://data/work/plant_trees.tres")
 func _initialize() -> void:
 	_test_spot_choice()
 	_test_refused_tiles()
+	_test_saplings_count_as_trees()
 	_test_outside_radius_never_chosen()
 	_test_reservation()
 	_test_growth()
@@ -164,6 +165,22 @@ func _test_refused_tiles() -> void:
 	var in_range := world.spots.spots_in_range(world.forester)
 	for refused in [road, Vector2i(3, 3), world.forester.entrance_cell(), worn, water, stone, worker_tile, gap, piled]:
 		_check(not in_range.has(refused), "%s is not listed as a spot" % [refused])
+
+
+## Three stones under (8, 6): a tree there is fine while (8, 5) is open, but not once a sapling
+## stands on (8, 5), because both would grow into a wall between the tiles left and right.
+func _test_saplings_count_as_trees() -> void:
+	var world := _make_world()
+	for x in [7, 8, 9]:
+		world.state.set_tile(Vector2i(x, 7), MapData.Tile.STONE)
+	var cell := Vector2i(8, 6)
+	_check(world.spots.is_plantable(cell), "(setup) with open grass above, (8, 6) is plantable")
+	world.state.set_tile(Vector2i(8, 5), MapData.Tile.SAPLING)
+	_check(not world.spots.is_plantable(cell), "a spot that would close a gap once the sapling beside it grows is refused")
+	world.state.set_tile(Vector2i(8, 5), MapData.Tile.GRASS)
+	var worker := world.system.spawn_worker_at(_unit, Vector2i(12, 12))
+	_check(world.spots.reserve(Vector2i(8, 5), worker), "(setup) a forester claims (8, 5)")
+	_check(not world.spots.is_plantable(cell), "a spot claimed by a forester counts as a tree too")
 
 
 func _test_outside_radius_never_chosen() -> void:

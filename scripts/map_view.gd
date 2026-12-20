@@ -10,6 +10,7 @@ const GRASS_COLOR := Color(0.33, 0.6, 0.27)
 const TRUNK_COLOR := Color(0.45, 0.3, 0.18)
 const LEAVES_COLOR := Color(0.16, 0.4, 0.17)
 const STONE_COLOR := Color(0.55, 0.55, 0.55)
+const WATER_COLOR := Color(0.22, 0.45, 0.7)
 const STUMP_COLOR := Color(0.5, 0.36, 0.22)
 const SAPLING_LEAVES_COLOR := Color(0.3, 0.62, 0.25)
 const BUSH_COLOR := Color(0.22, 0.5, 0.2)
@@ -109,6 +110,7 @@ func _draw_map() -> void:
 	var grass: Array[Transform3D] = []
 	var trees: Array[Transform3D] = []
 	var stones: Array[Transform3D] = []
+	var water: Array[Transform3D] = []
 	var bushes: Array[Vector2i] = []
 	for y in map.height:
 		for x in map.width:
@@ -123,6 +125,8 @@ func _draw_map() -> void:
 					bushes.append(Vector2i(x, y))
 				MapData.Tile.STONE:
 					stones.append(Transform3D(Basis(), center))
+				MapData.Tile.WATER:
+					water.append(Transform3D(Basis(), center))
 
 	var t := settings.tile_size
 	var grass_mesh := _box(Vector3(t, 0.2, t), GRASS_COLOR)
@@ -131,6 +135,7 @@ func _draw_map() -> void:
 	_trunks = _add_shapes("TreeTrunks", _tree_trunk_mesh(), trees, Vector3(0, TRUNK_HEIGHT / 2.0, 0))
 	_leaves = _add_shapes("TreeLeaves", _tree_leaves_mesh(), trees, Vector3(0, LEAVES_HEIGHT, 0))
 	_add_shapes("Stones", _box(Vector3(t * 0.9, 0.3, t * 0.9), STONE_COLOR), stones, Vector3(0, 0.15, 0))
+	_add_shapes("Water", _box(Vector3(t, 0.04, t), WATER_COLOR), water, Vector3(0, 0.0, 0))
 	for cell in bushes:
 		refresh_tile(cell)
 

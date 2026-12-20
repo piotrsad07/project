@@ -2,7 +2,7 @@ class_name MapData
 extends RefCounted
 ## A grid that records what is on each tile. Pure data: nothing is drawn here.
 
-## WATER is new: the map generator doesn't make lakes yet, so for now it only appears in tests.
+## WATER is a lake tile (solid); the generator makes lakes when MapSettings.lake_count > 0.
 ## STUMP is what a chopped TREE leaves behind (walkable). SAPLING is a young tree a forester
 ## planted (walkable); it grows into a TREE. BERRY_BUSH and BERRY_BUSH_EMPTY are solid bushes
 ## foragers pick (full, then empty until it regrows). FIELD is a farm field tile (walkable,

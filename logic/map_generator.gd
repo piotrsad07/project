@@ -16,7 +16,49 @@ static func generate(settings: MapSettings) -> MapData:
 		for x in settings.width:
 			map.set_tile(x, y, _pick_tile(settings, forest_noise, stone_noise, rng, x, y))
 	_place_bushes(map, settings)
+	_place_lakes(map, settings)
 	return map
+
+
+## Round-ish WATER lakes, placed last with their own random numbers (seed + 3), so with
+## lake_count 0 the map is exactly as before, and with lakes only the flooded tiles change.
+## Lakes stay `lake_keep_clear` tiles away from the middle of the map (the start area).
+static func _place_lakes(map: MapData, settings: MapSettings) -> void:
+	if settings.lake_count <= 0:
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = settings.map_seed + 3
+	var shore := _make_noise(settings.map_seed + 3, 0.25)
+	var middle := Vector2(map.width, map.height) / 2.0
+	var smallest := mini(settings.lake_radius_min, settings.lake_radius_max)
+	var largest := maxi(settings.lake_radius_min, settings.lake_radius_max)
+	for _lake in settings.lake_count:
+		var radius := float(rng.randi_range(smallest, largest))
+		var reach := radius * (1.0 + settings.lake_shore_roughness)
+		for _attempt in 20:
+			var centre := Vector2(rng.randf_range(0.0, map.width), rng.randf_range(0.0, map.height))
+			if centre.distance_to(middle) >= settings.lake_keep_clear + reach:
+				_flood(map, settings, shore, centre, radius)
+				break
+
+
+## Turns the tiles within `radius` of `centre` (made uneven by the shore noise) into WATER,
+## except inside the keep-clear circle around the middle of the map.
+static func _flood(map: MapData, settings: MapSettings, shore: FastNoiseLite, centre: Vector2, radius: float) -> void:
+	var middle := Vector2(map.width, map.height) / 2.0
+	var reach := ceili(radius * (1.0 + settings.lake_shore_roughness))
+	for dy in range(-reach, reach + 1):
+		for dx in range(-reach, reach + 1):
+			var x := floori(centre.x) + dx
+			var y := floori(centre.y) + dy
+			if not map.in_bounds(x, y):
+				continue
+			var spot := Vector2(x + 0.5, y + 0.5)
+			if spot.distance_to(middle) < settings.lake_keep_clear:
+				continue
+			var edge := radius * (1.0 + settings.lake_shore_roughness * shore.get_noise_2d(x, y))
+			if spot.distance_to(centre) <= edge:
+				map.set_tile(x, y, MapData.Tile.WATER)
 
 
 ## Small berry bush clusters on grass near forest edges. It has its own random numbers

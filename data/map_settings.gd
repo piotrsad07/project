@@ -35,3 +35,16 @@ extends Resource
 @export_range(0, 4) var bush_cluster_radius: int = 1
 ## Chance (0 to 1) that each grass tile inside a cluster gets a bush.
 @export_range(0.0, 1.0) var bush_fill_chance: float = 0.6
+
+@export_group("Lakes")
+## How many lakes the map tries to have (0 = none). A lake that finds no room is skipped.
+@export_range(0, 20) var lake_count: int = 0
+## Smallest lake radius, in tiles.
+@export_range(1, 20) var lake_radius_min: int = 3
+## Largest lake radius, in tiles.
+@export_range(1, 20) var lake_radius_max: int = 5
+## How ragged the shore is: 0 = round lakes, 0.5 = very uneven.
+@export_range(0.0, 0.8) var lake_shore_roughness: float = 0.35
+## No water this close (in tiles) to the middle of the map, so the starting pile and
+## the first workers always have dry land.
+@export_range(0, 64) var lake_keep_clear: int = 10
