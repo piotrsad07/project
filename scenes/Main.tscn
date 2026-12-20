@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://b18q20jvm68yv" path="res://scripts/main.gd" id="1_main"]
 [ext_resource type="PackedScene" path="res://ui/JobsPanel.tscn" id="22_jobs"]
+[ext_resource type="PackedScene" path="res://ui/SettlerPanel.tscn" id="60_settler"]
 [ext_resource type="Resource" path="res://data/profession_catalog.tres" id="23_professions"]
 [ext_resource type="Resource" path="res://data/building_catalog.tres" id="24_buildings"]
 [ext_resource type="Script" uid="uid://b1ffer58tpf74" path="res://scripts/camera_controller.gd" id="2_camera"]
@@ -114,6 +115,8 @@ script = ExtResource("51_pole")
 [node name="MessageLabel" parent="UI" unique_id=1894130910 instance=ExtResource("8_msg")]
 
 [node name="ClockPanel" parent="UI" instance=ExtResource("31_clockpanel")]
+
+[node name="SettlerPanel" parent="UI" instance=ExtResource("60_settler")]
 
 [node name="JobsPanel" parent="UI" instance=ExtResource("22_jobs")]
 

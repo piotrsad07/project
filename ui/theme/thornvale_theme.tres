@@ -978,6 +978,41 @@ corner_radius_top_right = 26
 corner_radius_bottom_right = 26
 corner_radius_bottom_left = 26
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_settler_card"]
+content_margin_left = 10.0
+content_margin_top = 7.0
+content_margin_right = 10.0
+content_margin_bottom = 7.0
+bg_color = Color(0.09411765, 0.11764706, 0.08627451, 0.7)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.85098039, 0.70588235, 0.41568627, 0.25)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_trait_chip"]
+content_margin_left = 8.0
+content_margin_top = 2.0
+content_margin_right = 8.0
+content_margin_bottom = 2.0
+bg_color = Color(0, 0, 0, 0)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.85098039, 0.70588235, 0.41568627, 0.6)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_skill_fill"]
+bg_color = Color(0.56078431, 0.74901961, 0.35294118, 1)
+
 [resource]
 default_font = ExtResource("7_whd0l")
 default_font_size = 16
@@ -1279,3 +1314,12 @@ WaxSealButton/styles/hover = SubResource("StyleBoxFlat_ohgli")
 WaxSealButton/styles/hover_pressed = SubResource("StyleBoxFlat_qjrpm")
 WaxSealButton/styles/normal = SubResource("StyleBoxFlat_mlav1")
 WaxSealButton/styles/pressed = SubResource("StyleBoxFlat_vxkfl")
+InfoCard/base_type = &"PanelContainer"
+InfoCard/styles/panel = SubResource("StyleBoxFlat_settler_card")
+SkillBar/base_type = &"ProgressBar"
+SkillBar/styles/fill = SubResource("StyleBoxFlat_skill_fill")
+TraitChipLabel/base_type = &"Label"
+TraitChipLabel/colors/font_color = Color(0.9490196, 0.8392157, 0.54901963, 1)
+TraitChipLabel/font_sizes/font_size = 13
+TraitChipLabel/fonts/font = ExtResource("2_3o584")
+TraitChipLabel/styles/normal = SubResource("StyleBoxFlat_trait_chip")

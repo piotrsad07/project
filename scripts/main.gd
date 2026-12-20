@@ -52,6 +52,8 @@ var path_wear: PathWearSystem
 var hunger_system: HungerSystem
 ## Click-to-select for placed buildings (shows a woodcutter's work radius).
 var building_selector: BuildingSelector
+## Click a settler in the world to select them and open the settler panel (made in code).
+var worker_selector: WorkerSelector
 ## Drag a rectangle to choose the selected building's work area (made in code like the selector).
 var work_area_tool: WorkAreaTool
 ## Drag a rectangle to add or remove the selected farmhouse's fields (made in code).
@@ -88,6 +90,7 @@ var _open_scroll: ParchmentScroll = null
 @onready var _pinned_resources: PinnedResources = $UI/PinnedResources
 @onready var _message_label: MessageLabel = $UI/MessageLabel
 @onready var _jobs_panel: JobsPanel = $UI/JobsPanel
+@onready var _settler_panel: SettlerPanel = $UI/SettlerPanel
 @onready var _clock_panel: ClockPanel = $UI/ClockPanel
 @onready var _pause_menu: PauseMenu = $UI/PauseMenu
 ## The banner menu on the top pole.
@@ -125,6 +128,7 @@ func _ready() -> void:
 	_build_panel.road_selected.connect(_on_road_selected)
 	_build_panel.setup(game_state.stockpile, building_catalog, road_catalog, build_category_catalog)
 	_jobs_panel.setup(game_state, worker_system, profession_catalog)
+	worker_system.worker_levelled_up.connect(_on_worker_levelled_up)
 	_setup_hud()
 	_setup_scrolls()
 	_add_hover_highlight()
@@ -133,6 +137,7 @@ func _ready() -> void:
 	_add_work_area_tool()
 	_add_field_tool()
 	_add_building_selector()
+	_add_worker_selector()
 	_build_panel.work_area_selected.connect(_on_work_area_selected)
 	_build_panel.add_field_selected.connect(_on_field_tool_selected.bind(FieldTool.Mode.ADD))
 	_build_panel.remove_field_selected.connect(_on_field_tool_selected.bind(FieldTool.Mode.REMOVE))
@@ -149,6 +154,11 @@ func _ready() -> void:
 
 
 ## A fresh game: a new state on the generated map, with all the rule systems.
+## A worker got better at its work: say so in the message label.
+func _on_worker_levelled_up(worker: Worker, skill: SkillDef, reached: int) -> void:
+	_message_label.show_message(worker.level_up_message(skill, reached))
+
+
 func _create_new_game() -> void:
 	game_state = GameState.new(_map_view.map)
 	game_state.rules = game_rules
@@ -231,9 +241,10 @@ func is_menu_open() -> bool:
 
 
 ## Esc opens the menu only when nothing else wants the key: a tool (placing, roads, demolish,
-## work area, debug path) or a selected building is cancelled by Esc first, as always.
+## work area, debug path), a selected building or a selected settler is cancelled by Esc first.
 func _esc_is_free() -> bool:
 	return not _is_mouse_tool_active() and building_selector.selected() == null \
+		and worker_selector.selected() == null \
 		and _open_scroll == null
 
 
@@ -480,6 +491,7 @@ func _stop_tools() -> void:
 	work_area_tool.cancel()
 	field_tool.cancel()
 	building_selector.deselect()
+	worker_selector.deselect()
 
 
 ## A banner's key (J, H, I, ...) works like clicking the banner. True if the key belonged
@@ -508,6 +520,7 @@ func _on_building_selected(type: BuildingDef) -> void:
 	work_area_tool.cancel()
 	field_tool.cancel()
 	building_selector.deselect()
+	worker_selector.deselect()
 	_placer.start_placing(type)
 
 
@@ -517,6 +530,7 @@ func _on_road_selected(road: RoadDef) -> void:
 	work_area_tool.cancel()
 	field_tool.cancel()
 	building_selector.deselect()
+	worker_selector.deselect()
 	_road_placer.start_placing(road)
 
 
@@ -530,6 +544,7 @@ func _on_demolish_selected() -> void:
 	work_area_tool.cancel()
 	field_tool.cancel()
 	building_selector.deselect()
+	worker_selector.deselect()
 	_demolish_tool.start()
 
 
@@ -641,6 +656,30 @@ func _on_jobs_building_clicked(building: PlacedBuilding) -> void:
 func _on_jobs_worker_clicked(worker: Worker) -> void:
 	_jobs_panel.close()
 	focus_camera_on_worker(worker)
+	worker_selector.select(worker)
+
+
+## Made here rather than in the scene, after the BuildingSelector: added later, it gets clicks
+## first, so a settler standing in front of a building is picked before the building.
+## Selecting a settler drops the selected building and the other way round; the settler panel
+## shows the selected settler.
+func _add_worker_selector() -> void:
+	worker_selector = WorkerSelector.new()
+	worker_selector.name = "WorkerSelector"
+	add_child(worker_selector)
+	worker_selector.setup(game_state, worker_system, _map_view, _camera_rig, _is_mouse_tool_active)
+	_settler_panel.setup(game_state, worker_system)
+	_settler_panel.close_requested.connect(worker_selector.deselect)
+	worker_selector.selection_changed.connect(_on_worker_selection_changed)
+	building_selector.selection_changed.connect(func(building: PlacedBuilding) -> void:
+		if building != null:
+			worker_selector.deselect())
+
+
+func _on_worker_selection_changed(worker: Worker) -> void:
+	_settler_panel.show_worker(worker)
+	if worker != null:
+		building_selector.deselect()
 
 
 ## Glides the camera to the middle of a building.

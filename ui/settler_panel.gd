@@ -1,0 +1,396 @@
+class_name SettlerPanel
+extends PanelContainer
+## The settler panel on the right (docs/ui_spec.md, piece 8): oval portrait, name with a gender
+## sign, "Woodcutter, age 21", trait chips, and three tabs:
+## - Overview: Lives in, Works at, Doing now, Last meal, and the Hunger bar.
+## - Jobs: the profession and workplace, and a drop-down to move the settler to a workplace with
+##   a free slot or take them off work (AssignWorkerCommand / UnassignWorkerCommand).
+## - Skills: every skill with its level and a bar to the next level.
+## Only shows the game; changes go through commands. Texts refresh twice a second while open
+## and at once when the settler's state changes. Styles come from the theme by name.
+
+## The close button was pressed.
+signal close_requested
+
+enum Tab { OVERVIEW, JOBS, SKILLS }
+
+## Seconds between refreshes of the texts and bars while the panel is open.
+@export var refresh_interval: float = 0.5
+
+const NO_WORKPLACE_TEXT := "No workplace (hauler)"
+
+var _state: GameState
+var _system: WorkerSystem
+var _worker: Worker
+var _since_refresh := 0.0
+
+var _portrait: SettlerPortrait
+var _name_label: Label
+var _gender: GenderMarker
+var _subtitle: Label
+var _chips: HBoxContainer
+var _tabs: TabBar
+var _pages: Array[Control] = []
+## Value labels of the Overview cards, by key: lives_in, works_at, doing_now, last_meal.
+var _values: Dictionary[String, Label] = {}
+var _hunger_value: Label
+var _hunger_bar: ProgressBar
+var _profession_label: Label
+var _workplace_label: Label
+var _job_choice: OptionButton
+## The building behind each drop-down item (null = no workplace).
+var _job_targets: Array[PlacedBuilding] = []
+var _skills_box: VBoxContainer
+
+
+func _init() -> void:
+	custom_minimum_size = Vector2(420, 0)
+	visible = false
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 10)
+	add_child(column)
+	column.add_child(_make_header())
+	_tabs = TabBar.new()
+	_tabs.name = "Tabs"
+	for title in ["Overview", "Jobs", "Skills"]:
+		_tabs.add_tab(title)
+	_tabs.tab_changed.connect(_on_tab_changed)
+	column.add_child(_tabs)
+	_pages = [_make_overview(), _make_jobs(), _make_skills()]
+	for page in _pages:
+		column.add_child(page)
+	_on_tab_changed(Tab.OVERVIEW)
+
+
+## Gives the panel the game to read from. Call once before show_worker.
+func setup(state: GameState, system: WorkerSystem) -> void:
+	_state = state
+	_system = system
+	state.worker_assignment_changed.connect(func(_w: Worker, _b: PlacedBuilding) -> void: _refresh_jobs())
+	state.building_placed.connect(func(_b: PlacedBuilding) -> void: _refresh_jobs())
+	state.building_removed.connect(func(_b: PlacedBuilding) -> void: _refresh_jobs())
+	state.construction_finished.connect(func(_b: PlacedBuilding, _s: ConstructionSite) -> void: _refresh_jobs())
+
+
+## Shows this settler (null hides the panel).
+func show_worker(worker: Worker) -> void:
+	if _worker != null and _worker.state_changed.is_connected(refresh):
+		_worker.state_changed.disconnect(refresh)
+	_worker = worker
+	visible = worker != null
+	if worker == null:
+		return
+	worker.state_changed.connect(refresh)
+	_build_chips()
+	_build_skills()
+	_refresh_jobs()
+	refresh()
+
+
+## The settler shown, or null.
+func shown_worker() -> Worker:
+	return _worker
+
+
+## Switches to a tab (Tab.OVERVIEW, Tab.JOBS or Tab.SKILLS).
+func select_tab(tab: Tab) -> void:
+	_tabs.current_tab = tab
+
+
+func current_tab() -> Tab:
+	return _tabs.current_tab as Tab
+
+
+## Updates every text and bar from the game.
+func refresh() -> void:
+	if _worker == null:
+		return
+	_since_refresh = 0.0
+	_portrait.female = _worker.is_female()
+	_portrait.look_seed = _worker.display_name
+	_name_label.text = _worker.display_name
+	_gender.female = _worker.is_female()
+	_subtitle.text = _worker.job_and_age_text()
+	_values["lives_in"].text = home_text(_worker)
+	_values["works_at"].text = _worker.workplace.display_name if _worker.workplace != null else "Nowhere (hauler)"
+	_values["doing_now"].text = _worker.state_text()
+	_values["last_meal"].text = _worker.last_meal_text()
+	var max_hunger := _worker.hunger_def.max_hunger if _worker.hunger_def != null else 100.0
+	_hunger_bar.max_value = max_hunger
+	_hunger_bar.value = _worker.hunger
+	_hunger_value.text = "%d / %d" % [int(_worker.hunger), int(max_hunger)]
+	_profession_label.text = "Profession: %s" % _worker.profession_name()
+	_workplace_label.text = "Workplace: %s" % _values["works_at"].text
+	_refresh_skill_rows()
+
+
+## "House 2 (2 of 2)": the home and how full it is, or "Homeless".
+func home_text(worker: Worker) -> String:
+	if worker.home == null:
+		return "Homeless"
+	var living := 0
+	if _system != null:
+		for other in _system.workers:
+			if other.home == worker.home:
+				living += 1
+	return "%s (%d of %d)" % [worker.home.display_name, living, worker.home.type.spawn_limit]
+
+
+## The text of an Overview card: lives_in, works_at, doing_now or last_meal. Used by tests.
+func value_text(key: String) -> String:
+	return _values[key].text
+
+
+func name_text() -> String:
+	return _name_label.text
+
+
+func subtitle_text() -> String:
+	return _subtitle.text
+
+
+func hunger_text() -> String:
+	return _hunger_value.text
+
+
+## The trait chip texts, in order. Used by tests.
+func trait_texts() -> Array[String]:
+	var texts: Array[String] = []
+	for chip in _chips.get_children():
+		texts.append((chip as Label).text)
+	return texts
+
+
+## "Woodcutting|Level 2" for each skill row. Used by tests.
+func skill_texts() -> Array[String]:
+	var texts: Array[String] = []
+	for row in _skills_box.get_children():
+		texts.append("%s|%s" % [(row.get_child(0).get_child(0) as Label).text, (row.get_child(0).get_child(2) as Label).text])
+	return texts
+
+
+## The drop-down texts of the Jobs tab. Used by tests.
+func job_choice_texts() -> Array[String]:
+	var texts: Array[String] = []
+	for i in _job_choice.item_count:
+		texts.append(_job_choice.get_item_text(i))
+	return texts
+
+
+## Picks a drop-down item as if the player chose it. Used by tests.
+func choose_job(index: int) -> void:
+	_job_choice.select(index)
+	_on_job_chosen(index)
+
+
+func portrait() -> SettlerPortrait:
+	return _portrait
+
+
+func gender_marker() -> GenderMarker:
+	return _gender
+
+
+func _process(delta: float) -> void:
+	if not visible:
+		return
+	_since_refresh += delta
+	if _since_refresh >= refresh_interval:
+		refresh()
+
+
+# ---------- building the panel ----------
+
+func _make_header() -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	_portrait = SettlerPortrait.new()
+	row.add_child(_portrait)
+	var info := VBoxContainer.new()
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.add_theme_constant_override("separation", 4)
+	var name_row := HBoxContainer.new()
+	_name_label = _label("", "TitleLabel")
+	name_row.add_child(_name_label)
+	_gender = GenderMarker.new()
+	_gender.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	name_row.add_child(_gender)
+	info.add_child(name_row)
+	_subtitle = _label("", "MutedLabel")
+	info.add_child(_subtitle)
+	_chips = HBoxContainer.new()
+	_chips.add_theme_constant_override("separation", 6)
+	info.add_child(_chips)
+	row.add_child(info)
+	var close := Button.new()
+	close.name = "Close"
+	close.text = "X"
+	close.tooltip_text = "Close (Esc)"
+	close.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	close.pressed.connect(func() -> void: close_requested.emit())
+	row.add_child(close)
+	return row
+
+
+func _make_overview() -> Control:
+	var page := VBoxContainer.new()
+	page.add_theme_constant_override("separation", 8)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	grid.add_child(_make_card("lives_in", "Lives in", "CardNameLabel"))
+	grid.add_child(_make_card("works_at", "Works at", "CardNameLabel"))
+	grid.add_child(_make_card("doing_now", "Doing now", "DetailNoteGoodLabel"))
+	grid.add_child(_make_card("last_meal", "Last meal", "CardNameLabel"))
+	page.add_child(grid)
+	var hunger_row := HBoxContainer.new()
+	var caption := _label("Hunger", "MutedLabel")
+	caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hunger_row.add_child(caption)
+	_hunger_value = _label("", "MutedLabel")
+	hunger_row.add_child(_hunger_value)
+	page.add_child(hunger_row)
+	_hunger_bar = _bar("")
+	page.add_child(_hunger_bar)
+	return page
+
+
+func _make_card(key: String, caption: String, value_style: StringName) -> Control:
+	var card := PanelContainer.new()
+	card.theme_type_variation = &"InfoCard"
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var box := VBoxContainer.new()
+	box.add_child(_label(caption, "MutedLabel"))
+	var value := _label("", value_style)
+	value.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	value.custom_minimum_size = Vector2(170, 0)
+	box.add_child(value)
+	card.add_child(box)
+	_values[key] = value
+	return card
+
+
+func _make_jobs() -> Control:
+	var page := VBoxContainer.new()
+	page.add_theme_constant_override("separation", 8)
+	_profession_label = _label("", "CardNameLabel")
+	page.add_child(_profession_label)
+	_workplace_label = _label("", "CardNameLabel")
+	page.add_child(_workplace_label)
+	page.add_child(_label("Move to another workplace:", "MutedLabel"))
+	_job_choice = OptionButton.new()
+	_job_choice.name = "JobChoice"
+	_job_choice.item_selected.connect(_on_job_chosen)
+	page.add_child(_job_choice)
+	page.add_child(_label("Job priorities come in a later step.", "MutedLabel"))
+	return page
+
+
+func _make_skills() -> Control:
+	_skills_box = VBoxContainer.new()
+	_skills_box.add_theme_constant_override("separation", 6)
+	return _skills_box
+
+
+func _build_chips() -> void:
+	for chip in _chips.get_children():
+		_chips.remove_child(chip)
+		chip.queue_free()
+	for item in _worker.traits:
+		var chip := _label(item.display_name, "TraitChipLabel")
+		chip.tooltip_text = item.description
+		chip.mouse_filter = Control.MOUSE_FILTER_PASS
+		_chips.add_child(chip)
+
+
+## One row per skill of the settler's unit: name, level, and a bar to the next level.
+func _build_skills() -> void:
+	for row in _skills_box.get_children():
+		_skills_box.remove_child(row)
+		row.queue_free()
+	if _worker.type.skills == null:
+		_skills_box.add_child(_label("No skills", "MutedLabel"))
+		return
+	for skill in _worker.type.skills.skills:
+		var row := VBoxContainer.new()
+		var line := HBoxContainer.new()
+		line.add_child(_label(skill.display_name, "CardNameLabel"))
+		var note := _label("", "MutedLabel")
+		note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		line.add_child(note)
+		line.add_child(_label("", "MutedLabel"))
+		row.add_child(line)
+		row.add_child(_bar("SkillBar"))
+		row.set_meta("skill", skill)
+		_skills_box.add_child(row)
+
+
+func _refresh_skill_rows() -> void:
+	var current := _worker.current_skill()
+	for row in _skills_box.get_children():
+		if not row.has_meta("skill"):
+			continue
+		var skill: SkillDef = row.get_meta("skill")
+		var line := row.get_child(0)
+		(line.get_child(1) as Label).text = "  (current job)" if skill == current else ""
+		(line.get_child(2) as Label).text = "Level %d" % _worker.skills.level(skill)
+		(row.get_child(1) as ProgressBar).value = _worker.skills.level_progress(skill)
+
+
+## Fills the drop-down: "No workplace", then every finished workplace with a free slot (and the
+## current one, selected).
+func _refresh_jobs() -> void:
+	if _worker == null or _state == null:
+		return
+	_job_choice.clear()
+	_job_targets.clear()
+	_job_choice.add_item(NO_WORKPLACE_TEXT)
+	_job_targets.append(null)
+	var current := _state.workplace_of(_worker)
+	for building in _state.buildings:
+		if building.type.worker_slots <= 0 or building.is_under_construction():
+			continue
+		if building != current and not _state.can_assign_worker(_worker, building):
+			continue
+		var profession := building.type.required_profession
+		var job_name := profession.display_name if profession != null else "Worker"
+		_job_choice.add_item("%s (%s, %d free)" % [building.display_name, job_name, _state.free_slots(building)])
+		_job_targets.append(building)
+	_job_choice.select(maxi(_job_targets.find(current), 0))
+
+
+func _on_job_chosen(index: int) -> void:
+	if _worker == null or index < 0 or index >= _job_targets.size():
+		return
+	var target := _job_targets[index]
+	if target == _state.workplace_of(_worker):
+		return
+	if target == null:
+		_state.execute(UnassignWorkerCommand.new(_worker))
+	else:
+		_state.execute(AssignWorkerCommand.new(_worker, target))
+	refresh()
+
+
+func _on_tab_changed(tab: int) -> void:
+	for i in _pages.size():
+		_pages[i].visible = i == tab
+
+
+func _label(text: String, style: StringName) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.theme_type_variation = style
+	return label
+
+
+func _bar(style: StringName) -> ProgressBar:
+	var bar := ProgressBar.new()
+	bar.show_percentage = false
+	bar.custom_minimum_size = Vector2(0, 6)
+	bar.max_value = 1.0
+	bar.step = 0.0
+	if style != &"":
+		bar.theme_type_variation = style
+	return bar
