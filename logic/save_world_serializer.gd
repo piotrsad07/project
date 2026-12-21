@@ -5,8 +5,9 @@ extends RefCounted
 ## and PathWearSystem.import_counts(entries) (import calls _update_stage so pathfinding and views refresh).
 ## Dictionary is JSON-safe: only ints, floats, strings, arrays, dictionaries.
 
-## {"settings": {all MapSettings exports}, "tiles": [[x, y, tile_int], ...]  (only tiles that differ
-## from MapGenerator.generate(settings)), "roads": [[x, y, road_id], ...],
+## {"settings": {all MapSettings exports}, "cells": [[cell_x, cell_y], ...] (the owned world cells;
+## older saves have none = just the start cell), "tiles": [[x, y, tile_int], ...]  (only tiles that differ
+## from MapGenerator.generate_world(settings, cells)), "roads": [[x, y, road_id], ...],
 ## "wear": [[x, y, count], ...], "growth": [[x, y, seconds_left], ...]}
 static func write(state: GameState, settings: MapSettings, wear: PathWearSystem, growth: TileGrowthService) -> Dictionary:
 	var wear_list: Array = []
@@ -17,7 +18,8 @@ static func write(state: GameState, settings: MapSettings, wear: PathWearSystem,
 	return {
 		"generator_version": MapGenerator.GENERATOR_VERSION,
 		"settings": _settings_to_dict(settings),
-		"tiles": _changed_tiles(state.map, settings),
+		"cells": _cells_to_list(state.world),
+		"tiles": _changed_tiles(state.map, settings, state.world.owned_cells()),
 		"roads": _roads_to_list(state),
 		"wear": wear_list,
 		"growth": growth.export_timers(),
@@ -45,10 +47,29 @@ static func read_map(data: Dictionary, settings: MapSettings) -> MapData:
 	if data.has("generator_version") and int(data["generator_version"]) != MapGenerator.GENERATOR_VERSION:
 		SaveLoadService.last_error = "This save was made with a different map generator and can't be loaded."
 		return null
-	var map := MapGenerator.generate(settings)
+	var map := MapGenerator.generate_world(settings, read_cells(data))
 	for entry in data.get("tiles", []):
 		map.set_tile(int(entry[0]), int(entry[1]), int(entry[2]) as MapData.Tile)
 	return map
+
+
+## The owned world cells of a save (just the start cell for saves from before world cells).
+static func read_cells(data: Dictionary) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = [WorldMap.START_CELL]
+	for entry in data.get("cells", []):
+		var cell := Vector2i(int(entry[0]), int(entry[1]))
+		if not cells.has(cell):
+			cells.append(cell)
+	return cells
+
+
+## Gives the state the saved owned cells and the settings it needs to merge more. The map was
+## already built for them by read_map, so the cells are recorded without growing it again.
+static func apply_world(data: Dictionary, state: GameState, settings: MapSettings) -> void:
+	state.map_settings = settings
+	for cell in read_cells(data):
+		if not state.world.owns(cell):
+			state.world.merge(cell)
 
 
 ## Call after PathfindingService and WorkerSystem exist (road_placed must reach them).
@@ -86,11 +107,18 @@ static func _settings_to_dict(settings: MapSettings) -> Dictionary:
 	return result
 
 
-static func _changed_tiles(map: MapData, settings: MapSettings) -> Array:
-	var base := MapGenerator.generate(settings)
+static func _cells_to_list(world: WorldMap) -> Array:
 	var result: Array = []
-	for y in map.height:
-		for x in map.width:
+	for cell in world.owned_cells():
+		result.append([cell.x, cell.y])
+	return result
+
+
+static func _changed_tiles(map: MapData, settings: MapSettings, cells: Array[Vector2i]) -> Array:
+	var base := MapGenerator.generate_world(settings, cells)
+	var result: Array = []
+	for y in range(base.origin.y, base.origin.y + base.height):
+		for x in range(base.origin.x, base.origin.x + base.width):
 			var tile := map.get_tile(x, y)
 			if tile != base.get_tile(x, y):
 				result.append([x, y, int(tile)])
@@ -99,8 +127,9 @@ static func _changed_tiles(map: MapData, settings: MapSettings) -> Array:
 
 static func _roads_to_list(state: GameState) -> Array:
 	var result: Array = []
-	for y in state.map.height:
-		for x in state.map.width:
+	var area := state.map.rect()
+	for y in range(area.position.y, area.end.y):
+		for x in range(area.position.x, area.end.x):
 			var road := state.road_at(Vector2i(x, y))
 			if road != null:
 				result.append([x, y, String(road.id)])

@@ -1,120 +1,192 @@
 class_name MapGenerator
 extends RefCounted
-## Turns MapSettings into MapData. Uses only the seed for randomness,
-## so the same settings always give the same map.
+## Turns MapSettings into MapData. Everything is worked out from the seed and the tile's
+## position in the whole world (cell * map size + tile), so two neighbouring world cells
+## continue each other: the same forests, stone, bush clusters and lakes cross the border.
+## The same settings always give the same map.
 
 
 ## Raise this whenever a change makes the same settings give a different map (saves store only the
 ## differences from the generated map).
-const GENERATOR_VERSION: int = 1
+## 2: trees, bushes and lakes depend on the world position (world cells), not on drawing order.
+const GENERATOR_VERSION: int = 2
+
+
+## What the generator needs while it works out tiles: the settings, the two noises and one
+## random number generator that is reseeded for every roll (see _roll).
+class Ctx extends RefCounted:
+	var settings: MapSettings
+	var forest: FastNoiseLite
+	var stone: FastNoiseLite
+	var rng := RandomNumberGenerator.new()
 
 
 static func generate(settings: MapSettings) -> MapData:
-	var map := MapData.new(settings.width, settings.height)
-	var forest_noise := _make_noise(settings.map_seed, settings.forest_frequency)
+	var ctx := Ctx.new()
+	ctx.settings = settings
+	ctx.forest = _make_noise(settings.map_seed, settings.forest_frequency)
 	# A different seed for stone so stone patches don't line up with forests.
-	var stone_noise := _make_noise(settings.map_seed + 1, settings.stone_frequency)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = settings.map_seed
-
+	ctx.stone = _make_noise(settings.map_seed + 1, settings.stone_frequency)
+	var map := MapData.new(settings.width, settings.height)
+	var origin := world_origin(settings)
 	for y in settings.height:
 		for x in settings.width:
-			map.set_tile(x, y, _pick_tile(settings, forest_noise, stone_noise, rng, x, y))
-	_place_bushes(map, settings)
-	_place_lakes(map, settings)
+			map.set_tile(x, y, _base_tile(ctx, origin.x + x, origin.y + y))
+	_place_bushes(map, ctx, origin)
+	_place_lakes(map, ctx, origin)
 	return map
 
 
-## Round-ish WATER lakes, placed last with their own random numbers (seed + 3), so with
-## lake_count 0 the map is exactly as before, and with lakes only the flooded tiles change.
-## Lakes stay `lake_keep_clear` tiles away from the middle of the map (the start area).
-static func _place_lakes(map: MapData, settings: MapSettings) -> void:
-	if settings.lake_count <= 0:
-		return
-	var rng := RandomNumberGenerator.new()
-	rng.seed = settings.map_seed + 3
-	var shore := _make_noise(settings.map_seed + 3, 0.25)
-	var middle := Vector2(map.width, map.height) / 2.0
-	var smallest := mini(settings.lake_radius_min, settings.lake_radius_max)
-	var largest := maxi(settings.lake_radius_min, settings.lake_radius_max)
-	for _lake in settings.lake_count:
-		var radius := float(rng.randi_range(smallest, largest))
-		var reach := radius * (1.0 + settings.lake_shore_roughness)
-		for _attempt in 20:
-			var centre := Vector2(rng.randf_range(0.0, map.width), rng.randf_range(0.0, map.height))
-			if centre.distance_to(middle) >= settings.lake_keep_clear + reach:
-				_flood(map, settings, shore, centre, radius)
-				break
+## Adds the tiles of a world cell to `map` (it grows to hold them, nothing already on it moves).
+## `settings` are the start cell's settings; the cell's tiles are what generate() makes for it.
+static func add_cell(map: MapData, settings: MapSettings, cell: Vector2i) -> void:
+	var cell_settings := settings.duplicate() as MapSettings
+	cell_settings.world_cell = cell
+	var area := Rect2i(world_origin(cell_settings), Vector2i(settings.width, settings.height))
+	map.grow_to_include(area)
+	map.paste(generate(cell_settings), area.position)
 
 
-## Turns the tiles within `radius` of `centre` (made uneven by the shore noise) into WATER,
-## except inside the keep-clear circle around the middle of the map.
-static func _flood(map: MapData, settings: MapSettings, shore: FastNoiseLite, centre: Vector2, radius: float) -> void:
-	var middle := Vector2(map.width, map.height) / 2.0
-	var reach := ceili(radius * (1.0 + settings.lake_shore_roughness))
-	for dy in range(-reach, reach + 1):
-		for dx in range(-reach, reach + 1):
-			var x := floori(centre.x) + dx
-			var y := floori(centre.y) + dy
-			if not map.in_bounds(x, y):
-				continue
-			var spot := Vector2(x + 0.5, y + 0.5)
-			if spot.distance_to(middle) < settings.lake_keep_clear:
-				continue
-			var edge := radius * (1.0 + settings.lake_shore_roughness * shore.get_noise_2d(x, y))
-			if spot.distance_to(centre) <= edge:
-				map.set_tile(x, y, MapData.Tile.WATER)
+## The map of a settlement that owns these world cells: the start cell plus every other one.
+static func generate_world(settings: MapSettings, cells: Array[Vector2i]) -> MapData:
+	var map := generate(settings)
+	for cell in cells:
+		if cell != settings.world_cell:
+			add_cell(map, settings, cell)
+	return map
 
 
-## Small berry bush clusters on grass near forest edges. It has its own random numbers
-## (seed + 2), so trees and stone are exactly where they were before bushes existed.
-static func _place_bushes(map: MapData, settings: MapSettings) -> void:
+## World position (in tiles) of the top-left tile of the settings' world cell.
+static func world_origin(settings: MapSettings) -> Vector2i:
+	return settings.world_cell * Vector2i(settings.width, settings.height)
+
+
+## What the land is before bushes and lakes: STONE, TREE or GRASS at one world position.
+static func _base_tile(ctx: Ctx, wx: int, wy: int) -> MapData.Tile:
+	var settings := ctx.settings
+	if ctx.stone.get_noise_2d(wx, wy) > settings.stone_threshold:
+		return MapData.Tile.STONE
+	if ctx.forest.get_noise_2d(wx, wy) > settings.forest_threshold \
+			and _roll(ctx, 0, wx, wy) < settings.tree_density:
+		return MapData.Tile.TREE
+	return MapData.Tile.GRASS
+
+
+## A repeatable number from 0 to 1 for (kind, world position): the same input always gives
+## the same number, whatever order the tiles are visited in or which cell is being made.
+static func _roll(ctx: Ctx, kind: int, wx: int, wy: int) -> float:
+	ctx.rng.seed = _mix(ctx.settings.map_seed, kind, wx, wy)
+	return ctx.rng.randf()
+
+
+static func _mix(map_seed: int, kind: int, wx: int, wy: int) -> int:
+	return (map_seed * 1000003) ^ (kind * 83492791) ^ (wx * 73856093) ^ (wy * 19349663)
+
+
+## Small berry bush clusters on grass near forest edges. A tile gets a bush if it is a cluster
+## start, or lies within the cluster radius of a start and wins its own roll. Starts are found
+## from world positions, so a cluster can reach across the border into the next cell.
+static func _place_bushes(map: MapData, ctx: Ctx, origin: Vector2i) -> void:
+	var settings := ctx.settings
 	if settings.bush_density <= 0.0:
 		return
-	var rng := RandomNumberGenerator.new()
-	rng.seed = settings.map_seed + 2
-	var starts: Array[Vector2i] = []
+	var radius := settings.bush_cluster_radius
 	for y in map.height:
 		for x in map.width:
-			var roll: float = rng.randf()   # always drawn, like the tiles above
-			if roll < settings.bush_density and _near_tree(map, x, y, settings.bush_edge_distance):
-				starts.append(Vector2i(x, y))
-	for start in starts:
-		_fill_cluster(map, settings, rng, start)
+			var wx := origin.x + x
+			var wy := origin.y + y
+			if map.get_tile(x, y) != MapData.Tile.GRASS:
+				continue
+			if _is_bush_start(ctx, wx, wy) or _in_cluster(ctx, wx, wy, radius):
+				map.set_tile(x, y, MapData.Tile.BERRY_BUSH)
 
 
-## True if the tile is grass and a tree stands within `distance` tiles.
-static func _near_tree(map: MapData, x: int, y: int, distance: int) -> bool:
-	if map.get_tile(x, y) != MapData.Tile.GRASS:
+## True if some cluster start within `radius` tiles gives this (grass) tile a bush.
+static func _in_cluster(ctx: Ctx, wx: int, wy: int, radius: int) -> bool:
+	var size := radius * 2 + 1
+	for dy in range(-radius, radius + 1):
+		for dx in range(-radius, radius + 1):
+			if (dx != 0 or dy != 0) and _is_bush_start(ctx, wx + dx, wy + dy):
+				# One roll per (offset from the start, tile), so a cluster is the same from any cell.
+				var kind := 2 + (dx + radius) * size + (dy + radius)
+				if _roll(ctx, kind, wx, wy) < ctx.settings.bush_fill_chance:
+					return true
+	return false
+
+
+## A cluster starts on a grass tile near a tree, with chance `bush_density`.
+static func _is_bush_start(ctx: Ctx, wx: int, wy: int) -> bool:
+	if _roll(ctx, 1, wx, wy) >= ctx.settings.bush_density:
 		return false
+	if _base_tile(ctx, wx, wy) != MapData.Tile.GRASS:
+		return false
+	var distance := ctx.settings.bush_edge_distance
 	for dy in range(-distance, distance + 1):
 		for dx in range(-distance, distance + 1):
-			if map.in_bounds(x + dx, y + dy) and map.get_tile(x + dx, y + dy) == MapData.Tile.TREE:
+			if _base_tile(ctx, wx + dx, wy + dy) == MapData.Tile.TREE:
 				return true
 	return false
 
 
-## Bushes on the grass tiles around `start` (and on it), each with `bush_fill_chance`.
-static func _fill_cluster(map: MapData, settings: MapSettings, rng: RandomNumberGenerator, start: Vector2i) -> void:
-	var radius := settings.bush_cluster_radius
-	for dy in range(-radius, radius + 1):
-		for dx in range(-radius, radius + 1):
-			var cell := start + Vector2i(dx, dy)
-			var roll: float = rng.randf()
-			if map.in_bounds(cell.x, cell.y) and map.get_tile(cell.x, cell.y) == MapData.Tile.GRASS \
-					and (cell == start or roll < settings.bush_fill_chance):
-				map.set_tile(cell.x, cell.y, MapData.Tile.BERRY_BUSH)
+## Round-ish WATER lakes, placed last. Every world cell has its own lakes (worked out from
+## the seed and the cell), so a lake from a neighbouring cell can flood into this one.
+## Lakes stay `lake_keep_clear` tiles away from the middle of their cell (the start area).
+static func _place_lakes(map: MapData, ctx: Ctx, origin: Vector2i) -> void:
+	var settings := ctx.settings
+	if settings.lake_count <= 0:
+		return
+	var shore := _make_noise(settings.map_seed + 3, 0.25)
+	var largest := maxi(settings.lake_radius_min, settings.lake_radius_max)
+	var reach := ceili(largest * (1.0 + settings.lake_shore_roughness) / float(mini(settings.width, settings.height)))
+	for cy in range(-reach, reach + 1):
+		for cx in range(-reach, reach + 1):
+			for lake in _lakes_of_cell(settings, settings.world_cell + Vector2i(cx, cy)):
+				var centre: Vector2 = lake["centre"]
+				var radius: float = lake["radius"]
+				_flood(map, settings, shore, origin, centre, radius)
 
 
-static func _pick_tile(settings: MapSettings, forest_noise: FastNoiseLite,
-		stone_noise: FastNoiseLite, rng: RandomNumberGenerator, x: int, y: int) -> MapData.Tile:
-	# Always draw a random number so every tile uses the RNG the same way.
-	var tree_roll: float = rng.randf()
-	if stone_noise.get_noise_2d(x, y) > settings.stone_threshold:
-		return MapData.Tile.STONE
-	if forest_noise.get_noise_2d(x, y) > settings.forest_threshold and tree_roll < settings.tree_density:
-		return MapData.Tile.TREE
-	return MapData.Tile.GRASS
+## The lakes of one world cell: [{"centre": world position (Vector2), "radius": float}, ...].
+static func _lakes_of_cell(settings: MapSettings, cell: Vector2i) -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = _mix(settings.map_seed + 3, 99, cell.x, cell.y)
+	var size := Vector2(settings.width, settings.height)
+	var first := Vector2(cell * Vector2i(settings.width, settings.height))
+	var middle := first + size / 2.0
+	var smallest := mini(settings.lake_radius_min, settings.lake_radius_max)
+	var largest := maxi(settings.lake_radius_min, settings.lake_radius_max)
+	var lakes: Array = []
+	for _lake in settings.lake_count:
+		var radius := float(rng.randi_range(smallest, largest))
+		var reach := radius * (1.0 + settings.lake_shore_roughness)
+		for _attempt in 20:
+			var centre := first + Vector2(rng.randf_range(0.0, size.x), rng.randf_range(0.0, size.y))
+			if centre.distance_to(middle) >= settings.lake_keep_clear + reach:
+				lakes.append({"centre": centre, "radius": radius})
+				break
+	return lakes
+
+
+## Turns the tiles of this map within `radius` of the world position `centre` (made uneven by
+## the shore noise) into WATER, except inside the keep-clear circle around the middle of the map.
+static func _flood(map: MapData, settings: MapSettings, shore: FastNoiseLite, origin: Vector2i,
+		centre: Vector2, radius: float) -> void:
+	var middle := Vector2(origin) + Vector2(map.width, map.height) / 2.0
+	var reach := ceili(radius * (1.0 + settings.lake_shore_roughness))
+	for dy in range(-reach, reach + 1):
+		for dx in range(-reach, reach + 1):
+			var wx := floori(centre.x) + dx
+			var wy := floori(centre.y) + dy
+			var x := wx - origin.x
+			var y := wy - origin.y
+			if not map.in_bounds(x, y):
+				continue
+			var spot := Vector2(wx + 0.5, wy + 0.5)
+			if spot.distance_to(middle) < settings.lake_keep_clear:
+				continue
+			var edge := radius * (1.0 + settings.lake_shore_roughness * shore.get_noise_2d(wx, wy))
+			if spot.distance_to(centre) <= edge:
+				map.set_tile(x, y, MapData.Tile.WATER)
 
 
 static func _make_noise(noise_seed: int, frequency: float) -> FastNoiseLite:

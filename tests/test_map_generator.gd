@@ -18,6 +18,9 @@ func _initialize() -> void:
 	_test_water_is_solid()
 	_test_old_save_settings_have_no_lakes()
 	_test_default_map_has_lakes()
+	_test_cell_zero_is_the_default_cell()
+	_test_neighbour_cells_continue_each_other()
+	_test_lakes_cross_the_border()
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
 	quit(1 if _failures > 0 else 0)
 
@@ -108,6 +111,53 @@ func _test_default_map_has_lakes() -> void:
 	var settings := load("res://data/default_map_settings.tres") as MapSettings
 	var map := MapGenerator.generate(settings)
 	_check(settings.lake_count > 0 and map.count(MapData.Tile.WATER) > 0, "the default map has lakes (lake_count %d)" % settings.lake_count)
+
+
+func _test_cell_zero_is_the_default_cell() -> void:
+	var plain := _settings(8)
+	var explicit := _settings(8)
+	explicit.world_cell = Vector2i.ZERO
+	_check(MapGenerator.generate(plain).equals(MapGenerator.generate(explicit)), "world_cell 0,0 is the default map")
+	var next := _settings(8)
+	next.world_cell = Vector2i(1, 0)
+	_check(not MapGenerator.generate(plain).equals(MapGenerator.generate(next)), "cell 1,0 is a different map from cell 0,0")
+
+
+## Two neighbouring cells together must equal one map twice as wide: same forests, stone and bush
+## clusters right across the border (lakes are left out: they keep their own cell middles dry).
+func _test_neighbour_cells_continue_each_other() -> void:
+	for map_seed in [3, 77, 12345]:
+		var wide := _settings(map_seed)
+		wide.width = 128
+		var left := _settings(map_seed)
+		var right := _settings(map_seed)
+		right.world_cell = Vector2i(1, 0)
+		# The wide map's cells are 128 wide, so reuse cell sizes of 64 by generating it as one cell.
+		var wide_map := MapGenerator.generate(wide)
+		var left_map := MapGenerator.generate(left)
+		var right_map := MapGenerator.generate(right)
+		var same := true
+		for y in 64:
+			for x in 64:
+				if left_map.get_tile(x, y) != wide_map.get_tile(x, y) or right_map.get_tile(x, y) != wide_map.get_tile(x + 64, y):
+					same = false
+		_check(same, "seed %d: cells 0,0 and 1,0 together equal one map twice as wide" % map_seed)
+		_check(wide_map.count(MapData.Tile.BERRY_BUSH) > 0, "seed %d: the map has bushes to compare" % map_seed)
+
+
+func _test_lakes_cross_the_border() -> void:
+	var joined := 0
+	for map_seed in [1, 2, 3, 4, 5, 6]:
+		var left := _lake_settings(map_seed)
+		left.lake_count = 20
+		var right := left.duplicate() as MapSettings
+		right.world_cell = Vector2i(1, 0)
+		var a := MapGenerator.generate(left)
+		var b := MapGenerator.generate(right)
+		for y in left.height:
+			if a.get_tile(left.width - 1, y) == MapData.Tile.WATER and b.get_tile(0, y) == MapData.Tile.WATER:
+				joined += 1
+	_check(joined > 0, "a lake continues across the border into the next cell (%d joined rows)" % joined)
 
 
 func _settings(map_seed: int) -> MapSettings:

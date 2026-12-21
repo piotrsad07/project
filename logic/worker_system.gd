@@ -53,6 +53,7 @@ func _init(state: GameState, service: PathfindingService) -> void:
 	state.construction_finished.connect(_on_construction_finished)
 	state.worker_assignment_changed.connect(_on_worker_assignment_changed)
 	state.tile_changed.connect(_on_tile_changed)
+	state.world_cell_merged.connect(func(_cell: Vector2i) -> void: _remember_solid_tiles())
 	state.work_area_changed.connect(_on_work_area_changed)
 	state.unit_tile_check = _has_worker_at
 	_remember_solid_tiles()
@@ -526,8 +527,9 @@ func _on_tile_changed(cell: Vector2i) -> void:
 
 ## Notes which map tiles are solid now (see `_was_solid`).
 func _remember_solid_tiles() -> void:
-	for y in _state.map.height:
-		for x in _state.map.width:
+	var area := _state.map.rect()
+	for y in range(area.position.y, area.end.y):
+		for x in range(area.position.x, area.end.x):
 			if not _service.is_walkable(Vector2i(x, y)):
 				_was_solid[Vector2i(x, y)] = true
 

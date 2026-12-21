@@ -11,6 +11,9 @@ extends Resource
 @export_range(4, 512) var height: int = 64
 ## Size of one tile in metres.
 @export var tile_size: float = 1.5
+## Which cell of the world map this map is (0, 0 = the starting cell). The generator samples its
+## noise at the cell's place in the world, so neighbouring cells continue each other.
+@export var world_cell: Vector2i = Vector2i.ZERO
 
 @export_group("Trees")
 ## How big the forest clumps are. Smaller = larger, smoother forests.

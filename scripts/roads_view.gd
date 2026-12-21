@@ -13,8 +13,9 @@ func setup(state: GameState, map_view: MapView) -> void:
 	_map_view = map_view
 	state.road_placed.connect(_on_road_placed)
 	# Roads that exist already (a loaded game).
-	for y in state.map.height:
-		for x in state.map.width:
+	var area := state.map.rect()
+	for y in range(area.position.y, area.end.y):
+		for x in range(area.position.x, area.end.x):
 			var road := state.road_at(Vector2i(x, y))
 			if road != null:
 				_on_road_placed(Vector2i(x, y), road)

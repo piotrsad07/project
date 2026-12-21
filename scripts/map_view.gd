@@ -42,10 +42,12 @@ var _grass_material: StandardMaterial3D
 var _ground_target: Color = GRASS_COLOR
 var _fade_start: Color = GRASS_COLOR
 var _fade_time: float = 0.0
-## Which copy in the tree multimeshes draws the tree on each tile (to hide it once chopped).
+## Which copy in the tree multimeshes draws the tree on each tile (to hide it once chopped),
+## and which two multimeshes (trunks, leaves) hold it: every world cell has its own pair.
 var _tree_index: Dictionary[Vector2i, int] = {}
-var _trunks: MultiMeshInstance3D
-var _leaves: MultiMeshInstance3D
+var _tree_meshes: Dictionary[Vector2i, Array] = {}
+## The grass box mesh shared by every cell, so one material can change colour with the season.
+var _grass_mesh: BoxMesh
 ## The stump drawn on each chopped tile.
 var _stumps: Dictionary[Vector2i, MeshInstance3D] = {}
 ## The sapling drawn on each planted tile.
@@ -72,13 +74,20 @@ func _ready() -> void:
 		pending_settings = null
 	else:
 		map = MapGenerator.generate(settings)
-	_draw_map()
+	_draw_region(map.rect(), "")
 
 
 ## The area the map covers on the ground (X and Z), for the camera limits.
 func get_world_bounds() -> Rect2:
-	var size := Vector2(map.width, map.height) * settings.tile_size
-	return Rect2(-size / 2.0, size)
+	var area := map.rect()
+	var t := settings.tile_size
+	return Rect2((Vector2(area.position) - _anchor()) * t, Vector2(area.size) * t)
+
+
+## The middle of the start cell in tile units. The ground is laid out around this point, so
+## nothing moves in the world when the map grows to another side.
+func _anchor() -> Vector2:
+	return Vector2(settings.width, settings.height) / 2.0
 
 
 ## Which grid tile a world position falls on (may be outside the map).
@@ -91,13 +100,13 @@ func world_to_grid(world_position: Vector3) -> Vector2i:
 ## x 3 to 4 and y 5 to 6), so it can be compared with the pathfinding grid exactly.
 func world_to_tile_units(world_position: Vector3) -> Vector2:
 	var t := settings.tile_size
-	return Vector2(world_position.x / t + map.width / 2.0, world_position.z / t + map.height / 2.0)
+	return Vector2(world_position.x / t, world_position.z / t) + _anchor()
 
 
 ## World position (on the ground) of a point in tile units, the opposite of world_to_tile_units.
 func tile_units_to_world(units: Vector2) -> Vector3:
 	var t := settings.tile_size
-	return Vector3((units.x - map.width / 2.0) * t, 0.0, (units.y - map.height / 2.0) * t)
+	return Vector3((units.x - _anchor().x) * t, 0.0, (units.y - _anchor().y) * t)
 
 
 ## World position of the middle of a building footprint whose corner is on `corner`.
@@ -106,19 +115,25 @@ func footprint_center(corner: Vector2i, footprint: Vector2i) -> Vector3:
 	return (_tile_center(corner.x, corner.y) + _tile_center(far_corner.x, far_corner.y)) / 2.0
 
 
-func _draw_map() -> void:
+## Draws the tiles of `area` (VOID tiles stay empty). `suffix` keeps the node names of one
+## world cell apart from the others'.
+func _draw_region(area: Rect2i, suffix: String) -> void:
 	var grass: Array[Transform3D] = []
 	var trees: Array[Transform3D] = []
 	var stones: Array[Transform3D] = []
 	var water: Array[Transform3D] = []
 	var bushes: Array[Vector2i] = []
-	for y in map.height:
-		for x in map.width:
+	var tree_cells: Array[Vector2i] = []
+	for y in range(area.position.y, area.end.y):
+		for x in range(area.position.x, area.end.x):
+			if map.get_tile(x, y) == MapData.Tile.VOID:
+				continue
 			var center := _tile_center(x, y)
 			grass.append(Transform3D(Basis(), center))
 			match map.get_tile(x, y):
 				MapData.Tile.TREE:
 					_tree_index[Vector2i(x, y)] = trees.size()
+					tree_cells.append(Vector2i(x, y))
 					trees.append(Transform3D(Basis(), center))
 				MapData.Tile.BERRY_BUSH, MapData.Tile.BERRY_BUSH_EMPTY, \
 				MapData.Tile.STUMP, MapData.Tile.SAPLING:
@@ -129,21 +144,31 @@ func _draw_map() -> void:
 					water.append(Transform3D(Basis(), center))
 
 	var t := settings.tile_size
-	var grass_mesh := _box(Vector3(t, 0.2, t), GRASS_COLOR)
-	_grass_material = grass_mesh.material as StandardMaterial3D
-	_add_shapes("Grass", grass_mesh, grass, Vector3(0, -0.1, 0))
-	_trunks = _add_shapes("TreeTrunks", _tree_trunk_mesh(), trees, Vector3(0, TRUNK_HEIGHT / 2.0, 0))
-	_leaves = _add_shapes("TreeLeaves", _tree_leaves_mesh(), trees, Vector3(0, LEAVES_HEIGHT, 0))
-	_add_shapes("Stones", _box(Vector3(t * 0.9, 0.3, t * 0.9), STONE_COLOR), stones, Vector3(0, 0.15, 0))
-	_add_shapes("Water", _box(Vector3(t, 0.04, t), WATER_COLOR), water, Vector3(0, 0.0, 0))
+	if _grass_mesh == null:
+		_grass_mesh = _box(Vector3(t, 0.2, t), GRASS_COLOR)
+		_grass_material = _grass_mesh.material as StandardMaterial3D
+		_apply_ground_color(_ground_target)
+	_add_shapes("Grass" + suffix, _grass_mesh, grass, Vector3(0, -0.1, 0))
+	var trunks := _add_shapes("TreeTrunks" + suffix, _tree_trunk_mesh(), trees, Vector3(0, TRUNK_HEIGHT / 2.0, 0))
+	var leaves := _add_shapes("TreeLeaves" + suffix, _tree_leaves_mesh(), trees, Vector3(0, LEAVES_HEIGHT, 0))
+	for cell in tree_cells:
+		_tree_meshes[cell] = [trunks, leaves]
+	_add_shapes("Stones" + suffix, _box(Vector3(t * 0.9, 0.3, t * 0.9), STONE_COLOR), stones, Vector3(0, 0.15, 0))
+	_add_shapes("Water" + suffix, _box(Vector3(t, 0.04, t), WATER_COLOR), water, Vector3(0, 0.0, 0))
 	for cell in bushes:
 		refresh_tile(cell)
+
+
+## A world cell was merged: draws the tiles the map gained (the cell's own tiles).
+func _on_world_cell_merged(cell: Vector2i) -> void:
+	var size := Vector2i(settings.width, settings.height)
+	_draw_region(Rect2i(cell * size, size), "_%d_%d" % [cell.x, cell.y])
 
 
 ## World position of the middle of a tile, with the whole map centred on (0, 0, 0).
 func _tile_center(x: int, y: int) -> Vector3:
 	var t := settings.tile_size
-	return Vector3((x - map.width / 2.0 + 0.5) * t, 0.0, (y - map.height / 2.0 + 0.5) * t)
+	return Vector3((x - _anchor().x + 0.5) * t, 0.0, (y - _anchor().y + 0.5) * t)
 
 
 ## Draws one mesh at many places at once (fast, even for thousands of copies).
@@ -196,6 +221,7 @@ func _tree_leaves_mesh() -> BoxMesh:
 ## planted saplings appear and grow into trees).
 func watch(state: GameState) -> void:
 	state.tile_changed.connect(refresh_tile)
+	state.world_cell_merged.connect(_on_world_cell_merged)
 	_set_ground_target(_season_tint(state.clock), false)
 	if state.clock.has_signal("season_changed"):
 		state.clock.connect("season_changed", _on_season_changed)
@@ -279,9 +305,11 @@ func _hide_map_tree(cell: Vector2i) -> void:
 	if not _tree_index.has(cell):
 		return
 	var hidden := Transform3D(Basis().scaled(Vector3.ZERO), Vector3.ZERO)
-	_trunks.multimesh.set_instance_transform(_tree_index[cell], hidden)
-	_leaves.multimesh.set_instance_transform(_tree_index[cell], hidden)
+	var meshes: Array = _tree_meshes[cell]
+	(meshes[0] as MultiMeshInstance3D).multimesh.set_instance_transform(_tree_index[cell], hidden)
+	(meshes[1] as MultiMeshInstance3D).multimesh.set_instance_transform(_tree_index[cell], hidden)
 	_tree_index.erase(cell)
+	_tree_meshes.erase(cell)
 
 
 ## Frees the node drawn on this tile in `nodes` (stumps, saplings or grown trees), if any.

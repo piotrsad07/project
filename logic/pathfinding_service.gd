@@ -16,7 +16,7 @@ var _wear_speed: Dictionary[Vector2i, float] = {}
 func _init(state: GameState, catalog: TerrainCatalog) -> void:
 	_state = state
 	_terrain = catalog
-	_grid.region = Rect2i(0, 0, state.map.width, state.map.height)
+	_grid.region = state.map.rect()
 	_grid.cell_size = Vector2.ONE
 	# Eight directions, but a diagonal step needs both tiles beside it to be free,
 	# so routes never squeeze past the corner of a building.
@@ -24,9 +24,8 @@ func _init(state: GameState, catalog: TerrainCatalog) -> void:
 	_grid.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
 	_grid.min_weight = _cheapest_terrain_weight()
 	_grid.update()
-	for y in state.map.height:
-		for x in state.map.width:
-			_refresh_tile(Vector2i(x, y))
+	_refresh_all()
+	state.world_cell_merged.connect(_on_world_cell_merged)
 	state.building_placed.connect(_on_building_placed)
 	state.road_placed.connect(_on_road_placed)
 	state.building_removed.connect(_on_building_removed)
@@ -152,6 +151,20 @@ func path_cost(path: Array[Vector2i]) -> float:
 		var length := sqrt(2.0) if step.x != 0 and step.y != 0 else 1.0
 		total += get_cost(path[i]) * length
 	return total
+
+
+## The map grew: the grid covers the new tiles too (the new ground is solid until its tiles are read).
+func _on_world_cell_merged(_cell: Vector2i) -> void:
+	_grid.region = _state.map.rect()
+	_grid.update()
+	_refresh_all()
+
+
+func _refresh_all() -> void:
+	var area := _state.map.rect()
+	for y in range(area.position.y, area.end.y):
+		for x in range(area.position.x, area.end.x):
+			_refresh_tile(Vector2i(x, y))
 
 
 func _on_building_placed(building: PlacedBuilding) -> void:

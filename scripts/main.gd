@@ -93,6 +93,7 @@ var _open_scroll: ParchmentScroll = null
 @onready var _entrance_markers: EntranceMarkers = $EntranceMarkers
 @onready var _build_panel: BuildPanel = $UI/BuildPanel
 @onready var _resources_panel: ResourcesPanel = $UI/ResourcesPanel
+@onready var _world_map_panel: WorldMapPanel = $UI/WorldMapPanel
 @onready var _pinned_resources: PinnedResources = $UI/PinnedResources
 @onready var _message_label: MessageLabel = $UI/MessageLabel
 @onready var _jobs_panel: JobsPanel = $UI/JobsPanel
@@ -118,6 +119,8 @@ func _ready() -> void:
 		_use_session(loaded)
 	else:
 		_create_new_game()
+	game_state.map_settings = _map_view.settings
+	game_state.world_cell_merged.connect(_on_world_cell_merged)
 	_clock_panel.setup(game_state)
 	_map_view.watch(game_state)
 	_buildings_view.setup(game_state, _map_view)
@@ -138,6 +141,8 @@ func _ready() -> void:
 	_jobs_panel.setup(game_state, worker_system, profession_catalog)
 	worker_system.worker_levelled_up.connect(_on_worker_levelled_up)
 	_setup_hud()
+	_world_map_panel.setup(game_state, func() -> int: return settlement_summary.settlers())
+	_world_map_panel.merged.connect(_message_label.show_message)
 	_setup_scrolls()
 	_add_hover_highlight()
 	_placer.placement_problem.connect(_message_label.show_message)
@@ -156,6 +161,11 @@ func _ready() -> void:
 		_message_label.show_message("Loaded")
 	else:
 		_place_starting_pile()
+
+
+## A world cell was merged: the camera may now go as far as the bigger map.
+func _on_world_cell_merged(_cell: Vector2i) -> void:
+	_camera_rig.set_map_bounds(_map_view.get_world_bounds())
 
 
 ## A fresh game: a new state on the generated map, with all the rule systems.
@@ -336,6 +346,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif _press_banner_key(event):
 		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("toggle_world_map"):
+		_world_map_panel.toggle()
+		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("set_work_area"):
 		_on_work_area_selected()
 		get_viewport().set_input_as_handled()
@@ -432,7 +445,7 @@ func _setup_scrolls() -> void:
 	world_dim.gui_input.connect(_on_world_dim_input)
 	$UI.add_child(world_dim)
 	$UI.move_child(world_dim, 0)
-	for scroll: ParchmentScroll in [_jobs_panel, _resources_panel]:
+	for scroll: ParchmentScroll in [_jobs_panel, _resources_panel, _world_map_panel]:
 		scroll.opened.connect(_on_scroll_opened.bind(scroll))
 		scroll.closed.connect(_on_scroll_closed.bind(scroll))
 
@@ -486,6 +499,9 @@ func _scroll_input(event: InputEvent) -> void:
 		_open_scroll.close()
 		get_viewport().set_input_as_handled()
 	elif _press_banner_key(event):
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("toggle_world_map"):
+		_world_map_panel.toggle()
 		get_viewport().set_input_as_handled()
 
 

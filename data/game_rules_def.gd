@@ -18,3 +18,27 @@ extends Resource
 
 ## Work speed of a settler with no home (0.8 = 20% slower; 1.0 here so tests stay exact, game_rules.tres sets 0.8).
 @export_range(0.1, 1.0) var homeless_work_multiplier: float = 1.0
+
+@export_group("World cells")
+## Settlers needed for each merge of a neighbouring world cell: the first number unlocks the
+## first merge, the second the second merge, and so on. Later merges need the last number.
+@export var merge_population_milestones: PackedInt32Array = PackedInt32Array([10, 25, 45, 70, 100])
+## The food that every merge costs (see merge_food_cost).
+@export var merge_food: ResourceDef
+## How much of `merge_food` one merge costs.
+@export_range(0, 1000) var merge_food_cost: int = 40
+
+
+## Settlers needed for the next merge, when `merges_done` cells were merged already.
+func merge_population_needed(merges_done: int) -> int:
+	if merge_population_milestones.is_empty():
+		return 0
+	return merge_population_milestones[mini(merges_done, merge_population_milestones.size() - 1)]
+
+
+## What one merge costs (empty if no food is set).
+func merge_cost() -> Dictionary[ResourceDef, int]:
+	var cost: Dictionary[ResourceDef, int] = {}
+	if merge_food != null and merge_food_cost > 0:
+		cost[merge_food] = merge_food_cost
+	return cost

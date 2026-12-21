@@ -2,8 +2,12 @@
 
 [ext_resource type="Script" uid="uid://bqk4ihcutyyp5" path="res://data/game_rules_def.gd" id="1_rules"]
 [ext_resource type="Resource" path="res://data/buildings/pile.tres" id="2_pile"]
+[ext_resource type="Resource" path="res://data/resources/food.tres" id="3_food"]
 
 [resource]
 script = ExtResource("1_rules")
 pile_type = ExtResource("2_pile")
 homeless_work_multiplier = 0.8
+merge_population_milestones = PackedInt32Array(10, 25, 45, 70, 100)
+merge_food = ExtResource("3_food")
+merge_food_cost = 40
