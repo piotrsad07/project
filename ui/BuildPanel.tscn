@@ -28,8 +28,13 @@ text = "Build"
 [node name="Tabs" type="HBoxContainer" parent="Margin/Content"]
 layout_mode = 2
 
-[node name="Cards" type="GridContainer" parent="Margin/Content"]
+[node name="Scroll" type="ScrollContainer" parent="Margin/Content"]
 layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="Cards" type="GridContainer" parent="Margin/Content/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
 columns = 2
 
 [node name="Details" type="VBoxContainer" parent="Margin/Content"]

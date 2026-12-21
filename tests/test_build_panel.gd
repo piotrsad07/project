@@ -30,6 +30,7 @@ func _initialize() -> void:
 	_test_tab_contents(panel, buildings, categories)
 	await _test_affordable_and_not(panel, state, buildings, wood, stone)
 	_test_road_and_demolish(panel, roads)
+	await _test_stays_above_note(panel)
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
 	quit(1 if _failures > 0 else 0)
 
@@ -54,7 +55,7 @@ func _test_tab_contents(panel: BuildPanel, buildings: BuildingCatalog, categorie
 				expected.append(type.id)
 		var shown: Array[StringName] = []
 		for type in buildings.buildings:
-			if panel.is_card_affordable(type.id) or panel.get_node("Margin/Content/Cards").has_node("Card_%s" % type.id):
+			if panel.is_card_affordable(type.id) or panel.get_node("Margin/Content/Scroll/Cards").has_node("Card_%s" % type.id):
 				shown.append(type.id)
 		_check(shown == expected and not expected.is_empty(), "tab '%s' shows exactly its buildings %s" % [category.id, expected])
 	for hidden in [&"pile", &"log_pile"]:
@@ -121,6 +122,23 @@ func _label_texts(card: Button) -> Array[String]:
 	for label in card.find_children("*", "Label", true, false):
 		result.append((label as Label).text)
 	return result
+
+
+## A long tab must not reach the Village needs note: the card list scrolls instead.
+func _test_stays_above_note(panel: BuildPanel) -> void:
+	root.size = Vector2i(1280, 900)
+	panel.select_tab(&"production")
+	await process_frame
+	await process_frame
+	var bottom := panel.position.y + panel.size.y
+	_check(bottom <= 900.0 - BuildPanel.NOTE_RESERVE + 1.0, "tall build menu ends above the note (bottom %s)" % bottom)
+	var scroll: ScrollContainer = panel.get_node("Margin/Content/Scroll")
+	var cards: Control = panel.get_node("Margin/Content/Scroll/Cards")
+	_check(scroll.size.y < cards.size.y, "the card list scrolls when the window is short")
+	root.size = Vector2i(1280, 2000)
+	await process_frame
+	await process_frame
+	_check(is_equal_approx(scroll.size.y, cards.size.y), "in a tall window nothing scrolls")
 
 
 func _label_variations(card: Button) -> Array[StringName]:

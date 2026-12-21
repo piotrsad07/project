@@ -56,7 +56,7 @@ func shows_owned(cell: Vector2i) -> bool:
 
 
 ## Why this cell can't be merged now ("" if it can): not enough settlers or not enough food.
-func blocked_reason(cell: Vector2i) -> String:
+func blocked_reason(_cell: Vector2i) -> String:
 	var rules := _state.rules
 	var needed := rules.merge_population_needed(_state.world.merges_done())
 	if _settlers() < needed:
