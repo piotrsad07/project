@@ -91,7 +91,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _try_place() -> void:
 	if _state.execute(PlaceRoadCommand.new(_road, _cell)):
 		return
-	if not _state.stockpile.can_afford(_road.cost) and _state.can_place_road(_cell):
+	if not _state.stockpile.can_afford(_road.cost) and _state.can_place_road(_cell, _road):
 		placement_problem.emit(_missing_text())
 
 
@@ -107,7 +107,7 @@ func _update_preview() -> void:
 	if not affordable and not _warned_cost:
 		placement_problem.emit(_missing_text())
 	_warned_cost = not affordable
-	var valid := affordable and _state.can_place_road(_cell)
+	var valid := affordable and _state.can_place_road(_cell, _road)
 	_preview_material.albedo_color = VALID_COLOR if valid else BLOCKED_COLOR
 	_preview.visible = true
 

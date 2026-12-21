@@ -241,6 +241,9 @@ func _observe(session: GameSession, step: float) -> void:
 
 
 func _check_stuck(worker: Worker, entry: Dictionary, index: int) -> void:
+	if worker.environment_multiplier <= 0.0:   # asleep or flooded out: not stuck
+		entry["since"] = _game_time
+		return
 	var waiting := worker.state == Worker.State.IDLE or worker.state == Worker.State.AT_WORKPLACE
 	var signature := "%d|%s|%.2f|%d|%s" % [worker.state, str(worker.tile), worker.chop_progress, worker.carried_amount, worker.task.get_class() if worker.task != null else ""]
 	if waiting or signature != entry["sig"]:

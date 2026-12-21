@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3]
+
+[ext_resource type="Script" path="res://data/resource_def.gd" id="res_script"]
+[ext_resource type="Script" path="res://data/building_def.gd" id="def"]
+[ext_resource type="Resource" path="res://data/resources/wood.tres" id="r_wood"]
+[ext_resource type="Resource" path="res://data/build_categories/housing.tres" id="cat"]
+[ext_resource type="Resource" path="res://data/professions/bard.tres" id="prof"]
+
+[resource]
+script = ExtResource("def")
+id = &"bard_stage"
+display_name = "Bard's stage"
+footprint = Vector2i(2, 2)
+entrance_offset = Vector2i(0, 2)
+height = 0.6
+color = Color(0.7, 0.3, 0.6, 1)
+cost = Dictionary[ExtResource("res_script"), int]({
+ExtResource("r_wood"): 30
+})
+description = "A bard sings here and lifts the mood."
+build_category = ExtResource("cat")
+worker_slots = 1
+required_profession = ExtResource("prof")
+has_bard = true

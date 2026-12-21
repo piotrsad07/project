@@ -5,7 +5,7 @@ extends SceneTree
 ##   Godot_v4.8-stable_win64_console.exe --headless --path . -s res://tests/test_hud_banners.gd
 
 const ORDER: Array[StringName] = [&"build", &"jobs", &"happiness", &"stores", &"trade", &"research", &"military"]
-const DISABLED: Array[StringName] = [&"happiness", &"trade", &"research", &"military"]
+const DISABLED: Array[StringName] = [&"trade", &"research", &"military"]
 const KEYS: Dictionary[StringName, String] = {&"jobs": "J", &"happiness": "H", &"stores": "I", &"trade": "T", &"research": "U", &"military": "N"}
 
 var _failures: int = 0

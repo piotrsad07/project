@@ -5,3 +5,6 @@
 [resource]
 script = ExtResource("1_settings")
 lake_count = 3
+river_count = 1
+ridge_count = 1
+ruin_density = 0.001

@@ -1,0 +1,44 @@
+class_name LifeDef
+extends Resource
+## The numbers of village life (data/life.tres): food rot, animals, pets, people and the village.
+## GameRulesDef.life points at it; without one none of this happens.
+
+@export_group("Food rot")
+## Share of each stored food that rots per day (rounded down per store).
+@export_range(0.0, 1.0) var spoil_per_day: float = 0.05
+## Rot is multiplied by this when there is a cellar, and by cat_spoil_multiplier with a cat.
+@export_range(0.0, 1.0) var cellar_spoil_multiplier: float = 0.4
+@export_range(0.0, 1.0) var cat_spoil_multiplier: float = 0.7
+
+@export_group("Animals and pets")
+## Wild animals on a new map, and the most there can be.
+@export_range(0, 100) var animals_at_start: int = 8
+@export_range(0, 100) var animal_cap: int = 14
+## Chance per day that the animals have one young (needs at least two).
+@export_range(0.0, 1.0) var animal_breed_chance: float = 0.5
+## Chance per day that a stray cat (food stored) or dog (a hunter's lodge) moves in, and the most of each.
+@export_range(0.0, 1.0) var pet_chance: float = 0.25
+@export_range(0, 10) var pet_cap: int = 2
+## Extra meat per hunt with a dog.
+@export_range(0, 10) var dog_hunt_bonus: int = 1
+
+@export_group("People")
+## Settlers younger than this learn faster beside a skilled one.
+@export_range(0, 60) var apprentice_below_age: int = 22
+## How many levels better the teacher must be, how close (tiles) and the learning speed-up.
+@export_range(1, 50) var teacher_level_gap: int = 3
+@export_range(1, 20) var teacher_reach: int = 5
+@export_range(1.0, 5.0) var apprentice_xp_multiplier: float = 1.5
+## Days between personal wishes, and what settlers can wish for.
+@export_range(1, 60) var wish_every_days: int = 3
+@export var wish_goods: Dictionary[ResourceDef, int] = {}
+## Settlers this old may die (0 = never), with this chance each day.
+@export_range(0, 200) var old_age: int = 70
+@export_range(0.0, 1.0) var old_age_death_chance: float = 0.05
+## A settler this good at a job may make a named masterwork, with this chance each day.
+@export_range(1, 100) var masterwork_level: int = 10
+@export_range(0.0, 1.0) var masterwork_chance: float = 0.05
+
+@export_group("Charter")
+## The rules the player can switch on.
+@export var charter: Array[CharterRuleDef] = []

@@ -22,6 +22,8 @@ signal work_area_changed(building: PlacedBuilding)
 signal world_cell_merged(cell: Vector2i)
 
 var map: MapData
+## Wishes, the charter, place names, memorials, animals and pets (see VillageLife).
+var life: VillageLifeState = VillageLifeState.new()
 ## The player's resources: what their warehouses hold (see StockpileService).
 var stockpile: StockpileService = StockpileService.new()
 ## The rules of this game (refund ratio and so on). Main gives it the chosen set.
@@ -74,6 +76,8 @@ func can_place(type: BuildingDef, grid_position: Vector2i, rotation_degrees: int
 	for cell in Footprint.cells(type.footprint, grid_position, rotation_degrees):
 		if not is_tile_buildable(cell) or _has_unit_on(cell) or is_entrance_tile(cell):
 			return false
+	if type.needs_water_within > 0 and not WeatherService.is_near_water(map, grid_position, type.needs_water_within):
+		return false
 	return not lacks_deposit(type, grid_position, rotation_degrees)
 
 
@@ -128,7 +132,9 @@ func road_at(cell: Vector2i) -> RoadDef:
 
 
 ## True if a road can go on this tile: same rules as a building (grass, free).
-func can_place_road(cell: Vector2i) -> bool:
+func can_place_road(cell: Vector2i, road: RoadDef = null) -> bool:
+	if road != null and road.on_water:
+		return is_on_map(cell) and map.get_tile(cell.x, cell.y) == MapData.Tile.WATER and not _roads.has(cell)
 	return is_tile_buildable(cell)
 
 

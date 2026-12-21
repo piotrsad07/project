@@ -23,6 +23,10 @@ func setup(system: WorkerSystem, service: PathfindingService, map_view: MapView)
 		agent.setup(worker, system, service, map_view)
 		agents.append(agent)
 	system.worker_spawned.connect(add_agent)
+	system.worker_removed.connect(func(gone: Worker) -> void:
+		for agent in agents.filter(func(a: WorkerAgent) -> bool: return a.worker == gone):
+			agents.erase(agent)
+			agent.queue_free())
 	for worker in system.workers:
 		add_agent.call(worker)
 

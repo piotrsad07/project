@@ -25,6 +25,14 @@ extends Resource
 ## The weather that can happen (empty = always fine).
 @export var weather: WeatherCatalog
 
+## How close (tiles) to water a spring flood stops work.
+@export_range(0, 6) var flood_reach: int = 2
+## What searching a ruin gives.
+@export var ruin_loot: Dictionary[ResourceDef, int] = {}
+
+## Food rot, animals, people and the charter (empty = none of it happens).
+@export var life: LifeDef
+
 @export_group("World cells")
 ## Settlers needed for each merge of a neighbouring world cell: the first number unlocks the
 ## first merge, the second the second merge, and so on. Later merges need the last number.

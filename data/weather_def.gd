@@ -12,6 +12,8 @@ extends Resource
 @export_range(0.0, 1.0) var outdoor_work_multiplier: float = 1.0
 ## True = watchtowers warn about it a day ahead.
 @export var is_severe: bool = false
+## True = in spring it makes the river flood that day and the next.
+@export var causes_flood: bool = false
 ## Sunlight colour and strength (view only).
 @export var light_color: Color = Color.WHITE
 @export var light_energy: float = 1.0

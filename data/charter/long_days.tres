@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="CharterRuleDef" format=3]
+
+[ext_resource type="Script" path="res://data/charter_rule_def.gd" id="1_c"]
+
+[resource]
+script = ExtResource("1_c")
+id = &"long_days"
+display_name = "Long days"
+description = "Settlers work on by lamplight at half speed, and eat more."
+night_work_bonus = 0.5
+hunger_multiplier = 1.2

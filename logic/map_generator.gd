@@ -41,6 +41,9 @@ static func generate(settings: MapSettings) -> MapData:
 	_place_bushes(map, ctx, origin)
 	_place_ground_deposits(map, ctx, origin)
 	_place_lakes(map, ctx, origin)
+	_place_ridge(map, ctx, origin)
+	_place_river(map, ctx, origin)
+	_place_ruins(map, ctx, origin)
 	return map
 
 
@@ -223,6 +226,48 @@ static func _flood(map: MapData, settings: MapSettings, shore: FastNoiseLite, or
 			var edge := radius * (1.0 + settings.lake_shore_roughness * shore.get_noise_2d(wx, wy))
 			if spot.distance_to(centre) <= edge:
 				map.set_tile(x, y, MapData.Tile.WATER)
+
+
+## A ridge three tiles thick across every start-row cell, with a pass every so often.
+## World positions only, so it continues into neighbouring cells.
+static func _place_ridge(map: MapData, ctx: Ctx, origin: Vector2i) -> void:
+	var settings := ctx.settings
+	if settings.ridge_count <= 0:
+		return
+	var wobble := _make_noise(settings.map_seed + 7, 0.05)
+	var middle := int(settings.height / 2.0) - settings.ridge_offset
+	for x in map.width:
+		var wx := origin.x + x
+		if posmod(wx, settings.ridge_gap_every) < settings.ridge_gap_width:
+			continue
+		var centre := middle + roundi(wobble.get_noise_1d(wx) * 3.0)
+		for wy in range(centre - 1, centre + 2):
+			if map.in_bounds(x, wy - origin.y):
+				map.set_tile(x, wy - origin.y, MapData.Tile.MOUNTAIN)
+
+
+## A river two tiles wide from north to south.
+static func _place_river(map: MapData, ctx: Ctx, origin: Vector2i) -> void:
+	var settings := ctx.settings
+	if settings.river_count <= 0:
+		return
+	var wobble := _make_noise(settings.map_seed + 8, 0.03)
+	var middle := int(settings.width / 2.0) + settings.river_offset
+	for y in map.height:
+		var left := middle + roundi(wobble.get_noise_1d(origin.y + y) * 5.0)
+		for wx in range(left, left + 2):
+			if map.in_bounds(wx - origin.x, y):
+				map.set_tile(wx - origin.x, y, MapData.Tile.WATER)
+
+
+static func _place_ruins(map: MapData, ctx: Ctx, origin: Vector2i) -> void:
+	if ctx.settings.ruin_density <= 0.0:
+		return
+	for y in map.height:
+		for x in map.width:
+			if map.get_tile(x, y) == MapData.Tile.GRASS \
+					and _roll(ctx, 1000, origin.x + x, origin.y + y) < ctx.settings.ruin_density:
+				map.set_tile(x, y, MapData.Tile.RUIN)
 
 
 static func _make_noise(noise_seed: int, frequency: float) -> FastNoiseLite:

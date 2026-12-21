@@ -10,6 +10,7 @@ seasons = Array[StringName]([&"spring", &"autumn"])
 weight = 1
 outdoor_work_multiplier = 0.5
 is_severe = true
+causes_flood = true
 light_color = Color(0.55, 0.6, 0.75, 1)
 light_energy = 0.5
 particle_color = Color(0.5, 0.55, 0.8, 0.8)

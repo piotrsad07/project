@@ -45,6 +45,7 @@ func setup(state: GameState, system: WorkerSystem, professions: ProfessionCatalo
 	state.construction_finished.connect(_on_change.unbind(2))
 	state.worker_assignment_changed.connect(_on_change.unbind(2))
 	system.worker_spawned.connect(_on_worker_spawned)
+	system.worker_removed.connect(_on_change.unbind(1))
 	for worker in system.workers:
 		worker.state_changed.connect(_update_worker_label.bind(worker))
 	refresh()

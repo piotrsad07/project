@@ -94,6 +94,7 @@ var _open_scroll: ParchmentScroll = null
 @onready var _build_panel: BuildPanel = $UI/BuildPanel
 @onready var _resources_panel: ResourcesPanel = $UI/ResourcesPanel
 @onready var _world_map_panel: WorldMapPanel = $UI/WorldMapPanel
+@onready var _village_panel: VillagePanel = $UI/VillagePanel
 @onready var _pinned_resources: PinnedResources = $UI/PinnedResources
 @onready var _message_label: MessageLabel = $UI/MessageLabel
 @onready var _jobs_panel: JobsPanel = $UI/JobsPanel
@@ -124,6 +125,14 @@ func _ready() -> void:
 		game_state.generate_underground()
 	game_state.world_cell_merged.connect(_on_world_cell_merged)
 	_clock_panel.setup(game_state)
+	var map_actions := MapActions.new()
+	add_child(map_actions)
+	map_actions.setup(game_state, _map_view, _camera_rig)
+	map_actions.message.connect(_message_label.show_message)
+	var life_view := LifeView.new()
+	add_child(life_view)
+	life_view.setup(game_state, _map_view)
+	worker_system.life.news.connect(_message_label.show_message)
 	var sky := SkyView.new()
 	add_child(sky)
 	sky.setup(game_state, $DirectionalLight3D, _camera_rig)
@@ -424,6 +433,8 @@ func _setup_hud() -> void:
 	_follow_panel(&"build", _build_panel)
 	_follow_panel(&"jobs", _jobs_panel)
 	_follow_panel(&"stores", _resources_panel)
+	_village_panel.setup(game_state, worker_system)
+	_follow_panel(&"happiness", _village_panel)
 
 
 ## Keeps a banner hanging low while its panel is open, however the panel was opened.
@@ -443,6 +454,8 @@ func _on_banner_pressed(banner_id: StringName) -> void:
 			_jobs_panel.toggle()
 		&"stores":
 			_resources_panel.toggle()
+		&"happiness":
+			_village_panel.toggle()
 
 
 ## The parchment scrolls (Jobs, Resources): opening one pauses the game, dims the world and
@@ -457,7 +470,7 @@ func _setup_scrolls() -> void:
 	world_dim.gui_input.connect(_on_world_dim_input)
 	$UI.add_child(world_dim)
 	$UI.move_child(world_dim, 0)
-	for scroll: ParchmentScroll in [_jobs_panel, _resources_panel, _world_map_panel]:
+	for scroll: ParchmentScroll in [_jobs_panel, _resources_panel, _world_map_panel, _village_panel]:
 		scroll.opened.connect(_on_scroll_opened.bind(scroll))
 		scroll.closed.connect(_on_scroll_closed.bind(scroll))
 
@@ -663,6 +676,7 @@ func simulate(step: float) -> void:
 	worker_system.tick(step)
 	worker_system.move_workers(step)
 	path_wear.tick(step)
+	hunger_system.multiplier = worker_system.life.hunger_multiplier()
 	hunger_system.tick(worker_system.workers, step)
 	village_needs.tick(step)
 

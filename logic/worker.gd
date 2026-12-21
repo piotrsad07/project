@@ -69,6 +69,8 @@ var gender: Gender = Gender.MALE
 var homeless_work_multiplier: float = 1.0
 ## Work speed from night, weather and floods (WorkerSystem sets it). 0 = resting.
 var environment_multiplier: float = 1.0
+## Learning speed for an apprentice beside a teacher (VillageLife sets it).
+var xp_multiplier: float = 1.0
 ## Game days lived since the last birthday (PopulationSystem counts it up).
 var year_days: int = 0
 ## Age in years (WorkerProfiles rolls it from the unit's min_age..max_age).
@@ -217,7 +219,7 @@ func work_progress(delta: float) -> float:
 		return 0.0   # resting: no work and no experience
 	var progress := delta * work_speed_multiplier()
 	var skill := current_skill()
-	skills.add_xp(skill, delta, stat(Stats.XP_RATE, skill))
+	skills.add_xp(skill, delta * xp_multiplier, stat(Stats.XP_RATE, skill))
 	_train_general(SkillDef.Training.ANY_WORK, delta)
 	return progress
 

@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3]
+
+[ext_resource type="Script" path="res://data/resource_def.gd" id="res_script"]
+[ext_resource type="Script" path="res://data/building_def.gd" id="def"]
+[ext_resource type="Resource" path="res://data/resources/plank.tres" id="r_plank"]
+[ext_resource type="Resource" path="res://data/resources/cut_stone.tres" id="r_cut_stone"]
+[ext_resource type="Resource" path="res://data/resources/brick.tres" id="r_brick"]
+[ext_resource type="Resource" path="res://data/resources/glass.tres" id="r_glass"]
+[ext_resource type="Resource" path="res://data/build_categories/housing.tres" id="cat"]
+
+[resource]
+script = ExtResource("def")
+id = &"great_hall"
+display_name = "Great Banner Hall"
+footprint = Vector2i(4, 4)
+entrance_offset = Vector2i(0, 4)
+height = 5.0
+color = Color(0.75, 0.2, 0.2, 1)
+cost = Dictionary[ExtResource("res_script"), int]({
+ExtResource("r_plank"): 150,
+ExtResource("r_cut_stone"): 120,
+ExtResource("r_brick"): 100,
+ExtResource("r_glass"): 60
+})
+description = "The village's crowning work. Finish it to win."
+build_category = ExtResource("cat")
+is_great_hall = true
+build_time_seconds = 300.0
+max_builders = 6

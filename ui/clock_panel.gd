@@ -43,6 +43,8 @@ func refresh_time() -> void:
 ## The season and time, with today's weather after it unless it is fine.
 func _time_text(clock: GameClock) -> String:
 	var weather := WeatherService.today(_state.rules.weather, clock)
+	if WeatherService.is_flood_day(_state.rules.weather, clock, clock.day()):
+		return "%s, Flood" % clock.describe_with_season()
 	if weather == null or weather.particle_color.a <= 0.0:
 		return clock.describe_with_season()
 	return "%s, %s" % [clock.describe_with_season(), weather.display_name]
