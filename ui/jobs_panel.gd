@@ -225,6 +225,8 @@ func _add_label(text: String, variation: StringName = &"ParchmentLabel") -> Labe
 	var label := Label.new()
 	label.theme_type_variation = variation
 	label.text = text
+	# Without wrapping, a long line stretches the whole sheet past the scroll's edges.
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	content().add_child(label)
 	return label
 

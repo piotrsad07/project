@@ -37,6 +37,7 @@ func _ready() -> void:
 	%SealButton.pressed.connect(close)
 	%RollUpButton.pressed.connect(close)
 	%Sheet.resized.connect(_clamp_offset)
+	%Sheet.minimum_size_changed.connect(_fit_sheet, CONNECT_DEFERRED)
 	resized.connect(_clamp_offset)
 
 
@@ -116,6 +117,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	if is_open() and event.is_action_pressed(&"scroll_close"):
 		close()
 		get_viewport().set_input_as_handled()
+
+
+## A plain Control grows with its content but never shrinks by itself (wrapped labels are very
+## tall for one frame, and rows get removed).
+func _fit_sheet() -> void:
+	%Sheet.size.y = 0.0  # Clamped up to the content's minimum height.
 
 
 func _clamp_offset() -> void:

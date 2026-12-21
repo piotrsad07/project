@@ -41,6 +41,10 @@ func _initialize() -> void:
 	_check(not panel.visible, "J closes it")
 	_press(main, "toggle_jobs")
 	_check(panel.visible, "J opens it again")
+	for i in 3:
+		await process_frame
+	var sheet: Control = panel.get_node("%Sheet")
+	_check(sheet.size.x <= panel.size.x and sheet.size.y <= sheet.get_combined_minimum_size().y, "the sheet fits the scroll: %s" % sheet.size)
 
 	# The worker list.
 	var texts := _label_texts(panel)
