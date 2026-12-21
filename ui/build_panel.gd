@@ -12,9 +12,14 @@ signal road_selected(road: RoadDef)
 signal demolish_selected
 
 const DEMOLISH_ID := &"demolish"
+## Room kept free under the panel for the "Village needs" note (bottom left), so the two never overlap.
+const NOTE_RESERVE := 210.0
+## The card list never gets shorter than this, however small the window.
+const MIN_CARDS_HEIGHT := 140.0
 
 @onready var _tabs: HBoxContainer = $Margin/Content/Tabs
-@onready var _cards: GridContainer = $Margin/Content/Cards
+@onready var _scroll: ScrollContainer = $Margin/Content/Scroll
+@onready var _cards: GridContainer = $Margin/Content/Scroll/Cards
 @onready var _details: VBoxContainer = $Margin/Content/Details
 
 var _stockpile: StockpileService
@@ -34,8 +39,24 @@ var _refresh_queued: bool = false
 
 
 func _ready() -> void:
+	minimum_size_changed.connect(_fit_height)
+	get_viewport().size_changed.connect(_fit_height)
+	visibility_changed.connect(_fit_height)
 	if _categories != null:
 		_build_tabs()
+	_fit_height.call_deferred()
+
+
+## Keeps the panel above the Village needs note: when the cards are taller than the room left,
+## the card list scrolls (mouse wheel) instead of the panel growing down over the note.
+func _fit_height() -> void:
+	if _scroll == null or not visible:
+		return
+	var rest := get_combined_minimum_size().y - _scroll.custom_minimum_size.y
+	var room := get_viewport_rect().size.y - position.y - NOTE_RESERVE - rest
+	var wanted := clampf(_cards.get_combined_minimum_size().y, 0.0, maxf(room, MIN_CARDS_HEIGHT))
+	if not is_equal_approx(_scroll.custom_minimum_size.y, wanted):
+		_scroll.custom_minimum_size.y = wanted
 
 
 ## Gives the panel what it shows. Call once after the panel is in the scene.
