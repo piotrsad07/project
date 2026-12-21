@@ -124,21 +124,38 @@ func _label_texts(card: Button) -> Array[String]:
 	return result
 
 
-## A long tab must not reach the Village needs note: the card list scrolls instead.
+## The menu ends just above the Village needs note; a long tab scrolls instead of reaching it.
 func _test_stays_above_note(panel: BuildPanel) -> void:
 	root.size = Vector2i(1280, 900)
+	var note := Control.new()
+	note.position = Vector2(18.0, 750.0)
+	note.size = Vector2(320.0, 130.0)
+	root.add_child(note)
+	panel.set_note_below(note)
 	panel.select_tab(&"production")
 	await process_frame
 	await process_frame
-	var bottom := panel.position.y + panel.size.y
-	_check(bottom <= panel.get_viewport_rect().size.y - BuildPanel.NOTE_RESERVE + 1.0, "tall build menu ends above the note (bottom %s)" % bottom)
+	_check_bottom(panel, note.position.y - BuildPanel.NOTE_GAP, "a long tab")
 	var scroll: ScrollContainer = panel.get_node("Margin/Content/Scroll")
 	var cards: Control = panel.get_node("Margin/Content/Scroll/Cards")
 	_check(scroll.size.y < cards.size.y, "the card list scrolls when the window is short")
-	root.size = Vector2i(1280, 2000)
+	panel.select_tab(&"demolish")
 	await process_frame
 	await process_frame
-	_check(is_equal_approx(scroll.size.y, cards.size.y), "in a tall window nothing scrolls")
+	_check_bottom(panel, note.position.y - BuildPanel.NOTE_GAP, "a short tab")
+	note.position.y = 700.0
+	await process_frame
+	await process_frame
+	_check_bottom(panel, 700.0 - BuildPanel.NOTE_GAP, "after the note grows")
+	note.visible = false
+	await process_frame
+	await process_frame
+	_check_bottom(panel, panel.get_viewport_rect().size.y - BuildPanel.BOTTOM_MARGIN, "with the note hidden")
+
+
+func _check_bottom(panel: BuildPanel, wanted: float, label: String) -> void:
+	var bottom := panel.position.y + panel.size.y
+	_check(absf(bottom - wanted) <= 1.0, "%s: menu ends at %s (bottom %s)" % [label, wanted, bottom])
 
 
 func _label_variations(card: Button) -> Array[StringName]:

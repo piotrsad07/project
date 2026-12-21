@@ -12,8 +12,10 @@ signal road_selected(road: RoadDef)
 signal demolish_selected
 
 const DEMOLISH_ID := &"demolish"
-## Room kept free under the panel for the "Village needs" note (bottom left), so the two never overlap.
-const NOTE_RESERVE := 210.0
+## Gap between the panel's bottom edge and the "Village needs" note under it.
+const NOTE_GAP := 14.0
+## Gap to the bottom of the window when the note is hidden.
+const BOTTOM_MARGIN := 18.0
 ## The card list never gets shorter than this, however small the window.
 const MIN_CARDS_HEIGHT := 140.0
 
@@ -36,6 +38,7 @@ var _entries: Array[Dictionary] = []
 var _selected_id: StringName = &""
 var _note_label: Label
 var _refresh_queued: bool = false
+var _note_below: Control
 
 
 func _ready() -> void:
@@ -47,16 +50,26 @@ func _ready() -> void:
 	_fit_height.call_deferred()
 
 
-## Keeps the panel above the Village needs note: when the cards are taller than the room left,
-## the card list scrolls (mouse wheel) instead of the panel growing down over the note.
+## Stretches the panel down to just above the note set with set_note_below (or the window's bottom
+## while that is hidden); cards that do not fit scroll (mouse wheel).
 func _fit_height() -> void:
 	if _scroll == null or not visible:
 		return
+	var bottom := get_viewport_rect().size.y - BOTTOM_MARGIN
+	if _note_below != null and _note_below.visible:
+		bottom = _note_below.position.y - NOTE_GAP
 	var rest := get_combined_minimum_size().y - _scroll.custom_minimum_size.y
-	var room := get_viewport_rect().size.y - position.y - NOTE_RESERVE - rest
-	var wanted := clampf(_cards.get_combined_minimum_size().y, 0.0, maxf(room, MIN_CARDS_HEIGHT))
-	if not is_equal_approx(_scroll.custom_minimum_size.y, wanted):
-		_scroll.custom_minimum_size.y = wanted
+	_scroll.custom_minimum_size.y = maxf(bottom - position.y - rest, MIN_CARDS_HEIGHT)
+	# A Control does not shrink by itself when its contents do.
+	size.y = 0.0
+
+
+## The panel ends above this note and follows it as it grows, shrinks or hides.
+func set_note_below(note: Control) -> void:
+	_note_below = note
+	note.item_rect_changed.connect(_fit_height)
+	note.visibility_changed.connect(_fit_height)
+	_fit_height()
 
 
 ## Gives the panel what it shows. Call once after the panel is in the scene.

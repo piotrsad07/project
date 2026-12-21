@@ -401,6 +401,7 @@ func _setup_hud() -> void:
 	village_needs = VillageNeeds.new()
 	village_needs.setup(game_state, worker_system, village_needs_def, hunger_def, resource_catalog)
 	_needs_note.setup(village_needs)
+	_build_panel.set_note_below(_needs_note)
 	_needs_note.line_clicked.connect(_on_need_clicked)
 	hud_tags.position = HUD_TAGS_POSITION
 	hud_tags.setup(settlement_summary)
