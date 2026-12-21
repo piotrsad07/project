@@ -14,7 +14,7 @@ Rules (from CLAUDE.md, read it first):
 - No parameter named like a built-in property; whole-number division with `int()`.
 - No plugins, no folder layout changes, nothing outside the project.
 - Every logic or data change gets a test in /tests (follow existing tests). Run the affected tests:
-  `../../Godot_v4.8-stable_win64_console.exe --headless --path . -s res://tests/<test_file>.gd`
+  `bash .claude/scripts/godot_locked.sh --headless -s res://tests/<test_file>.gd`
 
 Never:
 - commit, `git add`, `git reset`, `git checkout`, or `git stash`;

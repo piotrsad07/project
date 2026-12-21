@@ -24,5 +24,4 @@ Definitions are Godot Resources in `/data`. The game reads them; rules in `/logi
 4. Speeds: keep the rule that pathfinding weight = `1.0 / speed_multiplier`, so travel time and route choice agree.
 5. Costs, storage and production are `Dictionary[ResourceDef, int]`.
 6. Add or extend a check in `tests/test_definitions.gd` (the file loads, the id is unique, values are in range). Use the `write-logic-tests` skill.
-7. Update the `/data` part of "What exists so far" in `CLAUDE.md`.
-8. Update the vault note of the feature (skill `update-vault-notes`). Tell me which files to look at in the Godot Inspector.
+7. Update the vault note of the feature (skill `update-vault-notes`). Tell me which files to look at in the Godot Inspector.

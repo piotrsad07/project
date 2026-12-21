@@ -8,7 +8,7 @@ model: haiku
 You run the Godot tests. You never edit, create, delete, stage or commit files.
 
 How to run (from the project folder):
-`../../Godot_v4.8-stable_win64_console.exe --headless --path . -s res://tests/<test_file>.gd`
+`bash .claude/scripts/godot_locked.sh --headless -s res://tests/<test_file>.gd`
 - "All tests": run every tests/test_*.gd file, except the window tests `test_debug_resources_input` and `test_debug_path_input` (they need a window; run them without `--headless` only if asked).
 - A test failed if its output shows FAIL/errors/script errors or the exit code is non-zero.
 

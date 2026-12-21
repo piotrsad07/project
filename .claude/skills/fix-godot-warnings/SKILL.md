@@ -18,4 +18,4 @@ My Godot editor is in Polish: the Errors tab is "Błędy" and the Output panel m
    - `.uid` or missing resource errors after a move or rename: check the path in the `.tscn` / `.tres`; do not delete `.uid` files.
 4. Keep the architecture: no node code in `/logic`, no hard-coded keys.
 5. Run the tests that touch the changed files.
-6. Tell me to reopen the project or press "Reload" and check that Błędy is empty. Do not commit.
+6. Tell me to reopen the project or press "Reload" and check that Błędy is empty. Then finish with the `finish-step` skill, which commits and pushes.

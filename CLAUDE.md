@@ -52,7 +52,8 @@ Top-down 3D settlement builder with squad battles and a 4-player PvP "Blitz" mod
 - Keep the vault up to date automatically, without being asked: after every change (new, moved, renamed or deleted files, new or changed classes, rules, tests or controls) update the matching Obsidian notes in the same step, and add a note for anything new that has none.
 
 ## Workflow
-- Propose a plan first and wait for my approval.
+- Propose a plan first and wait for my approval. Once I approve it, carry it out without planning or asking again.
+- To change behaviour, first check whether it is just a value in a /data file. If so, change only that and tell me which Inspector field it is; if code is needed, make it a def field, not a hard-coded number.
 - Each step is planned first and approved by me. After approval, the main session writes the code itself, one file after another (no agent teams, no parallel writers: they cost the most). Read-only helpers on cheap models (quick-search, code-explorer, test-runner) are fine.
 - Usage: one step per session, then /clear. Prefer the Obsidian notes over reading code, read only the lines needed, and run tests through test-runner (failures only).
 - Run the project or tests after changes and report the result.

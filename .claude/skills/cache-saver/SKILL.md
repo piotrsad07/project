@@ -19,7 +19,7 @@ Every step (each tool call) makes the model read the whole conversation again fr
 - Cut shell output: `| head -n 40`, `| grep`, `--quiet`, `--stat`. Never print a whole log, a whole `.tscn`/`.tres` or a long JSON.
 - Run tests through the `test-runner` agent (it reports failures only), or pipe a headless run through `grep -E "FAIL|ERROR|passed"`.
 - Don't paste files or long diffs back into replies; name the file and the lines.
-- Keep answers short: the result, what to test, and the git commands. No recaps of earlier work.
+- Keep answers short: the result, what to test, and the commit hash. No recaps of earlier work.
 - While fixing, run only the tests for the changed files; run the full suite once at the end.
 
 ## 3. Read once
@@ -29,7 +29,7 @@ Every step (each tool call) makes the model read the whole conversation again fr
 
 ## 4. Wide searches go to one helper
 - A search over many files goes to one `code-explorer` agent with a precise question; only its short answer enters this conversation. Don't spawn helpers for one or two lookups (each helper starts cold and costs its own tokens).
-- Pick the cheapest helper that can do the job: `quick-search` (Haiku) for a single lookup or short summary, `code-explorer` (Sonnet) for following several systems, `test-runner` (Haiku) for test runs. Never give a helper an Opus model.
+- Pick the cheapest helper that can do the job: `quick-search` (Haiku) for a single lookup or short summary, `code-explorer` (Haiku) for following several systems, `test-runner` (Haiku) for test runs. Never give a helper an Opus model.
 
 ## 5. Reset early
 - After a finished step, or once the session passes about 30 steps or wanders into a second topic, tell Sir: "Type /clear (or start a new thread) before the next step; CLAUDE.md and the notes reload by themselves."
@@ -41,4 +41,4 @@ Every step (each tool call) makes the model read the whole conversation again fr
 - CLAUDE.md is read on every step. Keep it to rules and pointers; feature details go in the Obsidian feature notes, never back into CLAUDE.md.
 
 ## Checking
-- `/cost` shows the session's tokens; the `explain-usage` skill shows where they went.
+- `/cost` shows the session's tokens.
