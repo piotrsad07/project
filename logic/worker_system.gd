@@ -77,6 +77,7 @@ func add_restored_worker(unit_type: UnitDef, worker_name: String, tile: Vector2i
 
 ## Moves time forward: production and building work, then posting jobs, then idle workers claiming.
 func tick(delta: float) -> void:
+	_apply_environment()
 	_produce(delta)
 	_build(delta)
 	for worker in workers:
@@ -100,8 +101,22 @@ func tick(delta: float) -> void:
 				worker.retry_walk_to_work(_service)
 			elif worker.state == Worker.State.IDLE and worker.try_start_meal():
 				continue   # hungry and food exists: eat before taking a job
-			else:
+			elif worker.environment_multiplier > 0.0:
 				worker.try_claim(board, _service)
+
+
+## Sets every worker's work speed for the time of day and the weather. Work inside a building
+## ignores the weather.
+## shortcut: sleepers rest where they are; walking home to bed would need its own task.
+func _apply_environment() -> void:
+	var rules := _state.rules
+	if rules == null:
+		return
+	var night := rules.night_work_multiplier if _state.clock.is_night() else 1.0
+	var weather := WeatherService.today(rules.weather, _state.clock)
+	var outdoor := weather.outdoor_work_multiplier if weather != null else 1.0
+	for worker in workers:
+		worker.environment_multiplier = night if worker.is_at_work() else night * outdoor
 
 
 ## Walks every worker along its route for `delta` seconds (arrivals are handled here, in the

@@ -19,6 +19,12 @@ extends Resource
 ## Work speed of a settler with no home (0.8 = 20% slower; 1.0 here so tests stay exact, game_rules.tres sets 0.8).
 @export_range(0.1, 1.0) var homeless_work_multiplier: float = 1.0
 
+@export_group("Day and weather")
+## Work speed between sunset and sunrise. 0 = settlers sleep (1.0 here so tests stay exact).
+@export_range(0.0, 1.0) var night_work_multiplier: float = 1.0
+## The weather that can happen (empty = always fine).
+@export var weather: WeatherCatalog
+
 @export_group("World cells")
 ## Settlers needed for each merge of a neighbouring world cell: the first number unlocks the
 ## first merge, the second the second merge, and so on. Later merges need the last number.

@@ -1,0 +1,19 @@
+class_name WeatherDef
+extends Resource
+## One kind of weather (data/weather/*.tres). WeatherService picks one per day.
+
+@export var id: StringName = &""
+@export var display_name: String = ""
+## Season ids this weather can happen in (empty = all).
+@export var seasons: Array[StringName] = []
+## How likely it is compared with the others.
+@export_range(0, 100) var weight: int = 1
+## Work speed outdoors on such a day.
+@export_range(0.0, 1.0) var outdoor_work_multiplier: float = 1.0
+## True = watchtowers warn about it a day ahead.
+@export var is_severe: bool = false
+## Sunlight colour and strength (view only).
+@export var light_color: Color = Color.WHITE
+@export var light_energy: float = 1.0
+## Falling particles (view only): transparent = none.
+@export var particle_color: Color = Color(0, 0, 0, 0)

@@ -67,6 +67,8 @@ var skills: WorkerSkills = WorkerSkills.new()
 var gender: Gender = Gender.MALE
 ## Work speed while homeless (GameRulesDef.homeless_work_multiplier, set by WorkerSystem).
 var homeless_work_multiplier: float = 1.0
+## Work speed from night, weather and floods (WorkerSystem sets it). 0 = resting.
+var environment_multiplier: float = 1.0
 ## Game days lived since the last birthday (PopulationSystem counts it up).
 var year_days: int = 0
 ## Age in years (WorkerProfiles rolls it from the unit's min_age..max_age).
@@ -197,7 +199,7 @@ func state_text() -> String:
 ## Work speed: the profession's work_speed (builders 1.5), times the skill bonus of the current
 ## profession, times hungry_work_multiplier while hungry. Applies to work progress, not walking.
 func work_speed_multiplier() -> float:
-	var speed := stat(Stats.WORK_SPEED)
+	var speed := stat(Stats.WORK_SPEED) * environment_multiplier
 	if home == null:
 		speed *= homeless_work_multiplier
 	var current := profession()
@@ -211,6 +213,8 @@ func work_speed_multiplier() -> float:
 ## Does `delta` seconds of timed work (chopping, planting, picking, field work, building):
 ## trains the current profession's skill and returns how much progress that work makes.
 func work_progress(delta: float) -> float:
+	if environment_multiplier <= 0.0:
+		return 0.0   # resting: no work and no experience
 	var progress := delta * work_speed_multiplier()
 	var skill := current_skill()
 	skills.add_xp(skill, delta, stat(Stats.XP_RATE, skill))

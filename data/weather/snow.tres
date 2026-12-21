@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="WeatherDef" format=3]
+
+[ext_resource type="Script" path="res://data/weather_def.gd" id="1_w"]
+
+[resource]
+script = ExtResource("1_w")
+id = &"snow"
+display_name = "Snow"
+seasons = Array[StringName]([&"winter"])
+weight = 4
+outdoor_work_multiplier = 0.7
+is_severe = false
+light_color = Color(0.9, 0.93, 1, 1)
+light_energy = 0.8
+particle_color = Color(1, 1, 1, 0.9)

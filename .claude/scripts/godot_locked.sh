@@ -5,8 +5,10 @@
 #   bash .claude/scripts/godot_locked.sh --headless --import
 # Waits for any other run to finish first, then returns Godot's exit code.
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-exe="$root/../../Godot_v4.8-stable_win64_console.exe"
-lock="$root/.claude/godot.lock"
+# In a git worktree the exe and the lock belong to the main project folder, so all copies share them.
+main="$(dirname "$(git -C "$root" rev-parse --path-format=absolute --git-common-dir)")"
+exe="$main/../../Godot_v4.8-stable_win64_console.exe"
+lock="$main/.claude/godot.lock"
 
 # A lock is stale when the run that made it is gone (killed runs skip the EXIT trap).
 # Checked every second, so a dead lock is cleared at once, not after a timeout.
