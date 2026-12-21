@@ -149,7 +149,9 @@ func _test_generation() -> void:
 	var reach := settings.bush_edge_distance + settings.bush_cluster_radius
 	for y in map.height:
 		for x in map.width:
-			if map.get_tile(x, y) == MapData.Tile.BERRY_BUSH and not _tree_within(plain, x, y, reach):
+			# Bushes within `reach` of the edge may belong to a forest in the next world cell.
+			var inside := x >= reach and y >= reach and x < map.width - reach and y < map.height - reach
+			if inside and map.get_tile(x, y) == MapData.Tile.BERRY_BUSH and not _tree_within(plain, x, y, reach):
 				near_forest = false
 	_check(near_forest, "every bush is near a forest")
 
