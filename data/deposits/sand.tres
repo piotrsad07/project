@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="DepositDef" format=3]
+
+[ext_resource type="Script" path="res://data/deposit_def.gd" id="1_dep"]
+[ext_resource type="Resource" path="res://data/resources/sand.tres" id="2_res"]
+
+[resource]
+script = ExtResource("1_dep")
+display_name = "Sand"
+yields = ExtResource("2_res")
+work_label = "Digging"
+amount = 8
+mine_time_seconds = 5.0
+depleted_tile = 0
+hidden_until_researched = false

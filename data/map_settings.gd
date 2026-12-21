@@ -29,6 +29,16 @@ extends Resource
 ## Noise must be above this for stone. Higher = fewer, smaller patches.
 @export_range(-1.0, 1.0) var stone_threshold: float = 0.45
 
+@export_group("Clay and sand")
+## How big the clay patches are. Smaller = larger patches.
+@export var clay_frequency: float = 0.1
+## Noise must be above this for clay (on grass). Higher = fewer, smaller patches.
+@export_range(-1.0, 1.0) var clay_threshold: float = 0.55
+## How big the sand patches are. Smaller = larger patches.
+@export var sand_frequency: float = 0.1
+## Noise must be above this for sand (on grass). Higher = fewer, smaller patches.
+@export_range(-1.0, 1.0) var sand_threshold: float = 0.55
+
 @export_group("Bushes")
 ## Chance (0 to 1) that a grass tile near a forest starts a bush cluster.
 @export_range(0.0, 1.0) var bush_density: float = 0.01

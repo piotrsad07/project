@@ -19,6 +19,6 @@ func for_profession(profession: ProfessionDef) -> SkillDef:
 	if profession == null:
 		return null
 	for skill in skills:
-		if skill.profession == profession:
+		if skill.is_trained_by(profession):
 			return skill
 	return null

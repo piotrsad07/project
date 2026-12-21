@@ -17,7 +17,7 @@ var _terrain: TerrainCatalog = load("res://data/terrain_catalog.tres")
 var _buildings: BuildingCatalog = load("res://data/building_catalog.tres")
 var _professions: ProfessionCatalog = load("res://data/profession_catalog.tres")
 var _skills: SkillCatalog = load("res://data/skill_catalog.tres")
-var _work: MineStoneWork = load("res://data/work/mine_stone.tres")
+var _work: MineDepositWork = load("res://data/work/mine_stone.tres")
 
 
 func _initialize() -> void:
@@ -27,7 +27,7 @@ func _initialize() -> void:
 	_test_reservation()
 	_test_mining_and_carrying_home()
 	_test_labels()
-	_test_no_stone_status()
+	_test_no_deposit_status()
 	_test_hidden_deposit_ignored()
 	_test_waits_when_quarry_is_full()
 	_test_deposit_runs_out()
@@ -44,7 +44,7 @@ class World:
 	var state: GameState
 	var service: PathfindingService
 	var system: WorkerSystem
-	var stone: StoneService
+	var stone: DepositService
 	var quarry: PlacedBuilding
 
 
@@ -53,7 +53,7 @@ func _make_world() -> World:
 	world.state = GameState.new(MapData.new(30, 20))
 	world.service = PathfindingService.new(world.state, _terrain)
 	world.system = WorkerSystem.new(world.state, world.service)
-	world.stone = world.system.workplaces.stone
+	world.stone = world.system.workplaces.deposits_for(_stone)
 	world.quarry = world.state.add_building(_quarry, Vector2i(2, 2))
 	return world
 
@@ -91,7 +91,7 @@ func _tile(world: World, cell: Vector2i) -> MapData.Tile:
 
 
 func _rock_of(worker: Worker) -> Vector2i:
-	var task := worker.task as MineStoneTask
+	var task := worker.task as MineDepositTask
 	return task.rock_cell if task != null else Vector2i(-1, -1)
 
 
@@ -107,7 +107,7 @@ func _test_definitions() -> void:
 	_check(_quarry.required_profession != null and _quarry.required_profession.id == &"stonecutter" and _quarry.required_profession in _professions.professions, "the quarry needs stonecutters (in the catalog)")
 	var mining := _skills.find(&"mining")
 	_check(mining != null and mining.profession == _quarry.required_profession and not mining.bonuses.is_empty(), "Mining is a skill of the stonecutter with a work speed bonus")
-	_check(_work.no_stone_status == "No stone", "the status text is in the data")
+	_check(_work.no_deposit_status == "No stone", "the status text is in the data")
 
 
 func _test_nearest_stone() -> void:
@@ -141,7 +141,7 @@ func _test_reservation() -> void:
 	var first := _worker_inside(world, world.quarry)
 	var second := _worker_inside(world, world.quarry)
 	world.system.tick(1.0)
-	_check(first.task is MineStoneTask and second.task is MineStoneTask and _rock_of(first) != _rock_of(second), "two miners go to different tiles")
+	_check(first.task is MineDepositTask and second.task is MineDepositTask and _rock_of(first) != _rock_of(second), "two miners go to different tiles")
 
 
 func _test_mining_and_carrying_home() -> void:
@@ -174,7 +174,7 @@ func _test_labels() -> void:
 	_check(worker.state_text() == "Mining", "the label says Mining")
 
 
-func _test_no_stone_status() -> void:
+func _test_no_deposit_status() -> void:
 	var world := _make_world()
 	var worker := _worker_inside(world, world.quarry)
 	world.system.tick(2.0)
@@ -241,7 +241,7 @@ func _test_work_area_change() -> void:
 	var worker := _worker_inside(world, world.quarry)
 	_tick_until(world, worker, Worker.State.TO_ROCK)
 	world.state.execute(SetWorkAreaCommand.new(world.quarry, Rect2i(10, 10, 4, 4)))
-	_check(not worker.task is MineStoneTask and not world.stone.is_reserved(rock), "a new area without the stone drops the task and the claim")
+	_check(not worker.task is MineDepositTask and not world.stone.is_reserved(rock), "a new area without the stone drops the task and the claim")
 
 
 func _test_hauled_to_storehouse() -> void:

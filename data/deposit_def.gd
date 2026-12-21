@@ -8,6 +8,8 @@ extends Resource
 @export var display_name: String = "Stone"
 ## What mining gives.
 @export var yields: ResourceDef
+## Word for the work, shown on the worker ("Mining", "Digging").
+@export var work_label: String = "Mining"
 ## How much one deposit tile holds (a worker carries home at most its carry capacity).
 @export_range(1, 100) var amount: int = 8
 ## Seconds a worker needs to mine one tile.

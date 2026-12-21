@@ -15,8 +15,9 @@ var service: PathfindingService
 var trees: TreeService
 ## The map's berry bushes and who has claimed which (used by GatherBerriesWork and its task).
 var bushes: BushService
-## The map's stone deposits and who has claimed which (used by MineStoneWork and its task).
-var stone: StoneService
+## The map's deposits (stone, clay, sand), one service per material, and who has claimed which
+## (used by MineDepositWork and its task). Ask for one with deposits_for(material).
+var deposits: Dictionary[ResourceDef, DepositService] = {}
 ## Saplings growing into trees, and the planting spots foresters claim (`growth.spots`).
 ## It is also in the context for PlantTreesWork.
 var growth: TileGrowthService
@@ -33,7 +34,6 @@ func _init(game_state: GameState, pathfinding: PathfindingService) -> void:
 	service = pathfinding
 	trees = TreeService.new(state, service)
 	bushes = BushService.new(state, service)
-	stone = StoneService.new(state, service)
 	growth = TileGrowthService.new(state, service)
 
 
@@ -45,7 +45,8 @@ func tick(delta: float, workers: Array[Worker]) -> void:
 	state.fields.release_stale()
 	trees.release_stale()
 	bushes.release_stale()
-	stone.release_stale()
+	for deposit_service in deposits.values():
+		deposit_service.release_stale()
 	_search_timer += delta
 	if _search_timer < SEARCH_INTERVAL:
 		return
@@ -60,6 +61,13 @@ func tick(delta: float, workers: Array[Worker]) -> void:
 				worker.begin(next)
 
 
+## The deposit service of one material (made on first use).
+func deposits_for(material: ResourceDef) -> DepositService:
+	if not deposits.has(material):
+		deposits[material] = DepositService.new(state, service, material)
+	return deposits[material]
+
+
 ## The building got a new work area: its workers give up a tree or planting spot outside it
 ## (the claim is released and they walk back to work to look again). Saplings already planted
 ## are only map tiles, so they keep growing. Chopping a tree that is already inside is untouched.
@@ -69,7 +77,8 @@ func apply_work_area(building: PlacedBuilding) -> void:
 			worker.begin(GoToWorkTask.new(service))   # starting a new task cancels the old one
 	trees.release_outside_area(building)
 	bushes.release_outside_area(building)
-	stone.release_outside_area(building)
+	for deposit_service in deposits.values():
+		deposit_service.release_outside_area(building)
 
 
 ## True if the worker is going to chop a tree or plant a spot that is outside the building's area.
@@ -80,7 +89,7 @@ func _targets_outside(worker: Worker, building: PlacedBuilding) -> bool:
 	var pick := worker.task as PickBerriesTask
 	if pick != null:
 		return not building.is_in_work_area(pick.bush_cell)
-	var mine := worker.task as MineStoneTask
+	var mine := worker.task as MineDepositTask
 	if mine != null:
 		return not building.is_in_work_area(mine.rock_cell)
 	var plant := worker.task as PlantTreeTask

@@ -13,7 +13,9 @@
 [ext_resource type="Resource" path="res://data/buildings/forager_hut.tres" id="10_hut"]
 [ext_resource type="Resource" path="res://data/buildings/farmhouse.tres" id="11_farm"]
 [ext_resource type="Resource" path="res://data/buildings/quarry.tres" id="12_quarry"]
+[ext_resource type="Resource" path="res://data/buildings/clay_pit.tres" id="13_clay_pit"]
+[ext_resource type="Resource" path="res://data/buildings/sand_pit.tres" id="14_sand_pit"]
 
 [resource]
 script = ExtResource("7_catalog")
-buildings = Array[ExtResource("1_def")]([ExtResource("2_house"), ExtResource("3_pile"), ExtResource("4_storehouse"), ExtResource("5_woodcutter"), ExtResource("6_workshop"), ExtResource("8_log_pile"), ExtResource("9_forester"), ExtResource("10_hut"), ExtResource("11_farm"), ExtResource("12_quarry")])
+buildings = Array[ExtResource("1_def")]([ExtResource("2_house"), ExtResource("3_pile"), ExtResource("4_storehouse"), ExtResource("5_woodcutter"), ExtResource("6_workshop"), ExtResource("8_log_pile"), ExtResource("9_forester"), ExtResource("10_hut"), ExtResource("11_farm"), ExtResource("12_quarry"), ExtResource("13_clay_pit"), ExtResource("14_sand_pit")])

@@ -19,6 +19,8 @@ enum Training { PROFESSION_WORK, ANY_WORK, WALKING, CARRYING }
 @export var training: Training = Training.PROFESSION_WORK
 ## The profession whose work trains this skill (job skills only).
 @export var profession: ProfessionDef
+## More professions whose work trains the same skill (Mining: the digger as well as the stonecutter).
+@export var also_trained_by: Array[ProfessionDef] = []
 ## Seconds of training needed for each level (before passion and trait multipliers).
 @export_range(0.1, 3600.0) var xp_per_level: float = 20.0
 ## Experience lost per game hour while the skill is not trained (0 = never fades).
@@ -27,6 +29,11 @@ enum Training { PROFESSION_WORK, ANY_WORK, WALKING, CARRYING }
 @export var bonuses: Array[SkillBonus] = []
 ## One-off rewards at set levels.
 @export var perks: Array[SkillPerk] = []
+
+
+## True if the work of this profession trains this skill.
+func is_trained_by(trainee: ProfessionDef) -> bool:
+	return trainee != null and (trainee == profession or trainee in also_trained_by)
 
 
 ## The level reached with this much experience, at most `cap`.

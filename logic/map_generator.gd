@@ -9,7 +9,8 @@ extends RefCounted
 ## Raise this whenever a change makes the same settings give a different map (saves store only the
 ## differences from the generated map).
 ## 2: trees, bushes and lakes depend on the world position (world cells), not on drawing order.
-const GENERATOR_VERSION: int = 2
+## 3: clay and sand patches on grass (saves made before it are refused).
+const GENERATOR_VERSION: int = 3
 
 
 ## What the generator needs while it works out tiles: the settings, the two noises and one
@@ -18,6 +19,8 @@ class Ctx extends RefCounted:
 	var settings: MapSettings
 	var forest: FastNoiseLite
 	var stone: FastNoiseLite
+	var clay: FastNoiseLite
+	var sand: FastNoiseLite
 	var rng := RandomNumberGenerator.new()
 
 
@@ -27,12 +30,15 @@ static func generate(settings: MapSettings) -> MapData:
 	ctx.forest = _make_noise(settings.map_seed, settings.forest_frequency)
 	# A different seed for stone so stone patches don't line up with forests.
 	ctx.stone = _make_noise(settings.map_seed + 1, settings.stone_frequency)
+	ctx.clay = _make_noise(settings.map_seed + 4, settings.clay_frequency)
+	ctx.sand = _make_noise(settings.map_seed + 5, settings.sand_frequency)
 	var map := MapData.new(settings.width, settings.height)
 	var origin := world_origin(settings)
 	for y in settings.height:
 		for x in settings.width:
 			map.set_tile(x, y, _base_tile(ctx, origin.x + x, origin.y + y))
 	_place_bushes(map, ctx, origin)
+	_place_ground_deposits(map, ctx, origin)
 	_place_lakes(map, ctx, origin)
 	return map
 
@@ -81,6 +87,21 @@ static func _roll(ctx: Ctx, kind: int, wx: int, wy: int) -> float:
 
 static func _mix(map_seed: int, kind: int, wx: int, wy: int) -> int:
 	return (map_seed * 1000003) ^ (kind * 83492791) ^ (wx * 73856093) ^ (wy * 19349663)
+
+
+## Clay and sand patches on plain grass (after trees, stone and bushes, so none of those move).
+## Worked out from the world position only, so patches continue across world cells.
+static func _place_ground_deposits(map: MapData, ctx: Ctx, origin: Vector2i) -> void:
+	for y in map.height:
+		for x in map.width:
+			if map.get_tile(x, y) != MapData.Tile.GRASS:
+				continue
+			var wx := origin.x + x
+			var wy := origin.y + y
+			if ctx.clay.get_noise_2d(wx, wy) > ctx.settings.clay_threshold:
+				map.set_tile(x, y, MapData.Tile.CLAY)
+			elif ctx.sand.get_noise_2d(wx, wy) > ctx.settings.sand_threshold:
+				map.set_tile(x, y, MapData.Tile.SAND)
 
 
 ## Small berry bush clusters on grass near forest edges. A tile gets a bush if it is a cluster

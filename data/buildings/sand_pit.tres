@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3]
+
+[ext_resource type="Script" path="res://data/resource_def.gd" id="1_res"]
+[ext_resource type="Resource" path="res://data/resources/wood.tres" id="2_wood"]
+[ext_resource type="Resource" path="res://data/resources/sand.tres" id="2_out"]
+[ext_resource type="Script" path="res://data/building_def.gd" id="3_def"]
+[ext_resource type="Resource" path="res://data/professions/digger.tres" id="4_prof"]
+[ext_resource type="Resource" path="res://data/work/dig_sand.tres" id="5_work"]
+[ext_resource type="Resource" path="res://data/build_categories/production.tres" id="cat_production"]
+
+[resource]
+script = ExtResource("3_def")
+id = &"sand_pit"
+display_name = "Sand Pit"
+footprint = Vector2i(2, 2)
+height = 1.0
+entrance_offset = Vector2i(0, 2)
+color = Color(0.8, 0.72, 0.45, 1)
+cost = Dictionary[ExtResource("1_res"), int]({
+ExtResource("2_wood"): 30
+})
+build_time_seconds = 15.0
+output = ExtResource("2_out")
+worker_slots = 2
+required_profession = ExtResource("4_prof")
+work_radius = 8
+max_work_distance = 20
+work = ExtResource("5_work")
+storage = Dictionary[ExtResource("1_res"), int]({
+ExtResource("2_out"): 20
+})
+build_category = ExtResource("cat_production")
+description = "Workers dig sand in its work area and carry it home."

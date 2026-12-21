@@ -11,6 +11,8 @@ const TRUNK_COLOR := Color(0.45, 0.3, 0.18)
 const LEAVES_COLOR := Color(0.16, 0.4, 0.17)
 const STONE_COLOR := Color(0.55, 0.55, 0.55)
 const WATER_COLOR := Color(0.22, 0.45, 0.7)
+const CLAY_COLOR := Color(0.72, 0.45, 0.3)
+const SAND_COLOR := Color(0.88, 0.8, 0.5)
 const STUMP_COLOR := Color(0.5, 0.36, 0.22)
 const SAPLING_LEAVES_COLOR := Color(0.3, 0.62, 0.25)
 const BUSH_COLOR := Color(0.22, 0.5, 0.2)
@@ -55,6 +57,8 @@ var _saplings: Dictionary[Vector2i, Node3D] = {}
 ## The berry bushes drawn: full ones (with berries) and picked ones (plain green).
 var _full_bushes: Dictionary[Vector2i, Node3D] = {}
 var _empty_bushes: Dictionary[Vector2i, Node3D] = {}
+## The clay and sand patches drawn (a flat coloured slab on the grass; removed when dug out).
+var _patches: Dictionary[Vector2i, Node3D] = {}
 ## Trees that grew from saplings during play (map trees are in the multimeshes instead).
 var _grown_trees: Dictionary[Vector2i, Node3D] = {}
 
@@ -136,7 +140,7 @@ func _draw_region(area: Rect2i, suffix: String) -> void:
 					tree_cells.append(Vector2i(x, y))
 					trees.append(Transform3D(Basis(), center))
 				MapData.Tile.BERRY_BUSH, MapData.Tile.BERRY_BUSH_EMPTY, \
-				MapData.Tile.STUMP, MapData.Tile.SAPLING:
+				MapData.Tile.STUMP, MapData.Tile.SAPLING, MapData.Tile.CLAY, MapData.Tile.SAND:
 					bushes.append(Vector2i(x, y))
 				MapData.Tile.STONE:
 					stones.append(Transform3D(Basis(), center))
@@ -287,6 +291,8 @@ func refresh_tile(cell: Vector2i) -> void:
 		_remove_node(_full_bushes, cell)
 	if tile != MapData.Tile.BERRY_BUSH_EMPTY:
 		_remove_node(_empty_bushes, cell)
+	if tile != MapData.Tile.CLAY and tile != MapData.Tile.SAND:
+		_remove_node(_patches, cell)
 	match tile:
 		MapData.Tile.STUMP:
 			_add_stump(cell)
@@ -298,6 +304,10 @@ func refresh_tile(cell: Vector2i) -> void:
 			_add_bush(cell, true)
 		MapData.Tile.BERRY_BUSH_EMPTY:
 			_add_bush(cell, false)
+		MapData.Tile.CLAY:
+			_add_patch(cell, CLAY_COLOR)
+		MapData.Tile.SAND:
+			_add_patch(cell, SAND_COLOR)
 
 
 ## Hides the multimesh copy of a generated tree on this tile (if it still shows one).
@@ -318,6 +328,23 @@ func _remove_node(nodes: Dictionary, cell: Vector2i) -> void:
 		return
 	(nodes[cell] as Node).queue_free()
 	nodes.erase(cell)
+
+
+## A clay or sand patch: a flat coloured slab just above the grass.
+func _add_patch(cell: Vector2i, color: Color) -> void:
+	if _patches.has(cell):
+		return
+	var patch := MeshInstance3D.new()
+	patch.name = "Patch_%d_%d" % [cell.x, cell.y]
+	patch.mesh = _box(Vector3(settings.tile_size * 0.96, 0.04, settings.tile_size * 0.96), color)
+	patch.position = _tile_center(cell.x, cell.y) + Vector3(0, 0.02, 0)
+	add_child(patch)
+	_patches[cell] = patch
+
+
+## True if a clay or sand patch is drawn on this tile (used by tests).
+func shows_patch(cell: Vector2i) -> bool:
+	return _patches.has(cell)
 
 
 func _add_stump(cell: Vector2i) -> void:
