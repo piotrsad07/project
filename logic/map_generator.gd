@@ -11,7 +11,13 @@ extends RefCounted
 ## 2: trees, bushes and lakes depend on the world position (world cells), not on drawing order.
 ## 3: clay and sand patches on grass.
 ## 4: deep deposits (coal) under the map (saves made before it are refused).
-const GENERATOR_VERSION: int = 4
+## 5: mountain clumps, and ridge passes are always cleared.
+const GENERATOR_VERSION: int = 5
+
+## Tiles cleared on each side of the ridge's middle line inside a pass.
+const PASS_REACH: int = 4
+## No mountain clump starts this close to the ridge, so clumps never wall off a pass.
+const MASSIF_RIDGE_GAP: int = 8
 
 
 ## What the generator needs while it works out tiles: the settings, the two noises and one
@@ -41,6 +47,7 @@ static func generate(settings: MapSettings) -> MapData:
 	_place_bushes(map, ctx, origin)
 	_place_ground_deposits(map, ctx, origin)
 	_place_lakes(map, ctx, origin)
+	_place_massifs(map, ctx, origin)
 	_place_ridge(map, ctx, origin)
 	_place_river(map, ctx, origin)
 	_place_ruins(map, ctx, origin)
@@ -228,22 +235,49 @@ static func _flood(map: MapData, settings: MapSettings, shore: FastNoiseLite, or
 				map.set_tile(x, y, MapData.Tile.WATER)
 
 
-## A ridge three tiles thick across every start-row cell, with a pass every so often.
+## Clumps of mountain away from the start and the ridge. World positions only, so they continue
+## into neighbouring cells. Water stays water.
+static func _place_massifs(map: MapData, ctx: Ctx, origin: Vector2i) -> void:
+	var settings := ctx.settings
+	if settings.massif_threshold >= 1.0:
+		return
+	var noise := _make_noise(settings.map_seed + 9, settings.massif_frequency)
+	var start := Vector2(settings.width, settings.height) / 2.0
+	for y in map.height:
+		for x in map.width:
+			var spot := Vector2i(origin.x + x, origin.y + y)
+			if map.get_tile(x, y) == MapData.Tile.WATER \
+					or noise.get_noise_2d(spot.x, spot.y) <= settings.massif_threshold \
+					or (Vector2(spot) + Vector2(0.5, 0.5)).distance_to(start) < settings.massif_keep_clear \
+					or _near_ridge(settings, spot.y):
+				continue
+			map.set_tile(x, y, MapData.Tile.MOUNTAIN)
+
+
+static func _near_ridge(settings: MapSettings, wy: int) -> bool:
+	return settings.ridge_count > 0 and absi(wy - _ridge_middle(settings)) <= MASSIF_RIDGE_GAP
+
+
+static func _ridge_middle(settings: MapSettings) -> int:
+	return int(settings.height / 2.0) - settings.ridge_offset
+
+
+## A ridge three tiles thick across every start-row cell, with a pass every so often. A pass is
+## cleared to grass on both sides too, so forest, stone or a lake can't close it.
 ## World positions only, so it continues into neighbouring cells.
 static func _place_ridge(map: MapData, ctx: Ctx, origin: Vector2i) -> void:
 	var settings := ctx.settings
 	if settings.ridge_count <= 0:
 		return
 	var wobble := _make_noise(settings.map_seed + 7, 0.05)
-	var middle := int(settings.height / 2.0) - settings.ridge_offset
 	for x in map.width:
 		var wx := origin.x + x
-		if posmod(wx, settings.ridge_gap_every) < settings.ridge_gap_width:
-			continue
-		var centre := middle + roundi(wobble.get_noise_1d(wx) * 3.0)
-		for wy in range(centre - 1, centre + 2):
+		var is_pass := posmod(wx, settings.ridge_gap_every) < settings.ridge_gap_width
+		var centre := _ridge_middle(settings) + roundi(wobble.get_noise_1d(wx) * 3.0)
+		var reach := PASS_REACH if is_pass else 1
+		for wy in range(centre - reach, centre + reach + 1):
 			if map.in_bounds(x, wy - origin.y):
-				map.set_tile(x, wy - origin.y, MapData.Tile.MOUNTAIN)
+				map.set_tile(x, wy - origin.y, MapData.Tile.GRASS if is_pass else MapData.Tile.MOUNTAIN)
 
 
 ## A river two tiles wide from north to south.

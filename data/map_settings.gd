@@ -70,6 +70,12 @@ extends Resource
 @export_range(8, 128) var ridge_gap_every: int = 24
 ## How wide each pass is, in tiles.
 @export_range(1, 16) var ridge_gap_width: int = 4
+## How big the other mountain clumps are. Smaller = larger clumps.
+@export var massif_frequency: float = 0.07
+## Noise must be above this for a mountain clump. Higher = fewer, smaller clumps; 1 = none.
+@export_range(-1.0, 1.0) var massif_threshold: float = 1.0
+## No mountain clump this close (in tiles) to the middle of the start cell.
+@export_range(0, 64) var massif_keep_clear: int = 18
 ## Chance (0 to 1) that a grass tile holds a ruin.
 @export_range(0.0, 0.1) var ruin_density: float = 0.0
 

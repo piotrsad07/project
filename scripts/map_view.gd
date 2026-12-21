@@ -12,6 +12,11 @@ const LEAVES_COLOR := Color(0.16, 0.4, 0.17)
 const STONE_COLOR := Color(0.55, 0.55, 0.55)
 const WATER_COLOR := Color(0.22, 0.45, 0.7)
 const MOUNTAIN_COLOR := Color(0.42, 0.38, 0.36)
+## Mountain heights in metres: blocks inside a clump stand taller than the ones on its edge.
+const MOUNTAIN_EDGE_HEIGHT := 1.1
+const MOUNTAIN_CORE_HEIGHT := 2.1
+## How much one block's height may differ from its neighbours'.
+const MOUNTAIN_HEIGHT_SPREAD := 0.6
 const RUIN_COLOR := Color(0.68, 0.66, 0.58)
 const CLAY_COLOR := Color(0.72, 0.45, 0.3)
 const SAND_COLOR := Color(0.88, 0.8, 0.5)
@@ -152,7 +157,7 @@ func _draw_region(area: Rect2i, suffix: String) -> void:
 				MapData.Tile.STUMP, MapData.Tile.SAPLING, MapData.Tile.CLAY, MapData.Tile.SAND, MapData.Tile.RUIN:
 					bushes.append(Vector2i(x, y))
 				MapData.Tile.MOUNTAIN:
-					mountains.append(Transform3D(Basis(), center))
+					mountains.append(_mountain_transform(Vector2i(x, y)))
 				MapData.Tile.STONE:
 					stones.append(Transform3D(Basis(), center))
 				MapData.Tile.WATER:
@@ -170,9 +175,22 @@ func _draw_region(area: Rect2i, suffix: String) -> void:
 		_tree_meshes[cell] = [trunks, leaves]
 	_add_shapes("Stones" + suffix, _box(Vector3(t * 0.9, 0.3, t * 0.9), STONE_COLOR), stones, Vector3(0, 0.15, 0))
 	_add_shapes("Water" + suffix, _box(Vector3(t, 0.04, t), WATER_COLOR), water, Vector3(0, 0.0, 0))
-	_add_shapes("Mountains" + suffix, _box(Vector3(t, 1.8, t), MOUNTAIN_COLOR), mountains, Vector3(0, 0.9, 0))
+	_add_shapes("Mountains" + suffix, _box(Vector3(t, 1.0, t), MOUNTAIN_COLOR), mountains, Vector3.ZERO)
 	for cell in bushes:
 		refresh_tile(cell)
+
+
+## A one metre block stretched to this mountain tile's height, standing on the ground. The
+## height depends only on the tile and its neighbours, so it is the same after loading.
+func _mountain_transform(cell: Vector2i) -> Transform3D:
+	var height := MOUNTAIN_CORE_HEIGHT
+	for offset in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+		var next: Vector2i = cell + offset
+		if map.in_bounds(next.x, next.y) and map.get_tile(next.x, next.y) != MapData.Tile.MOUNTAIN:
+			height = MOUNTAIN_EDGE_HEIGHT
+	height += (posmod(hash(cell), 100) / 100.0 - 0.5) * MOUNTAIN_HEIGHT_SPREAD
+	var basis := Basis.from_scale(Vector3(1.0, height, 1.0))
+	return Transform3D(basis, _tile_center(cell.x, cell.y) + Vector3(0, height / 2.0, 0))
 
 
 ## A world cell was merged: draws the tiles the map gained (the cell's own tiles).
