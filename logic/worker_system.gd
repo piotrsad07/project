@@ -94,6 +94,8 @@ func tick(delta: float) -> void:
 		_claim_timer = 0.0
 		_update_hunger_status()
 		for worker in workers:
+			if worker.is_building() and worker.try_start_meal():
+				continue   # building takes long: a hungry builder leaves the site to eat
 			if worker.workplace != null:
 				worker.retry_walk_to_work(_service)
 			elif worker.state == Worker.State.IDLE and worker.try_start_meal():
@@ -327,14 +329,15 @@ func _register_worker(worker: Worker) -> Worker:
 ## Restored workers keep the hunger the save file sets afterwards.
 func _apply_hunger_def(worker: Worker, fresh: bool) -> void:
 	worker.hunger_def = hunger_def
-	worker.meal_planner = _make_meal
+	worker.meal_planner = _make_meal.bind(worker)
 	if fresh and hunger_def != null:
 		worker.hunger = hunger_def.max_hunger
 
 
-## The meal task for a hungry worker, or null when there are no hunger rules or no food.
-func _make_meal() -> WorkerTask:
-	if hunger_def == null or not food_finder.has_food():
+## The meal task for a hungry worker, or null when there are no hunger rules or no food it can
+## walk to (starting a meal that fails would drop the worker's current task).
+func _make_meal(worker: Worker) -> WorkerTask:
+	if hunger_def == null or food_finder.find_nearest(worker.tile).is_empty():
 		return null
 	return EatTask.new(_service, food_finder, hunger_def)
 

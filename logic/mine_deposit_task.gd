@@ -56,7 +56,9 @@ func tick(delta: float) -> void:
 	var amount := mini(deposit.amount, worker.carry_capacity())
 	var home := worker.workplace
 	if home == null or home.storage.free_space(deposit.yields) < amount:
-		return   # the quarry is full: wait until haulers make room
+		_deposits.release(rock_cell)
+		worker.finish_task()   # full: give the rock up and wait inside, where it can eat
+		return
 	_deposits.mine(rock_cell)
 	home.storage.reserve_space(deposit.yields, amount)
 	worker.carried_resource = deposit.yields

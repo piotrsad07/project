@@ -98,7 +98,8 @@ func tick(delta: float) -> void:
 	if _progress < work_time():
 		return
 	if not can_complete():
-		return   # e.g. the farmhouse is full: wait on the tile until haulers make room
+		worker.try_start_meal()   # e.g. the farmhouse is full: wait on the tile, but not hungry
+		return
 	complete()
 	_fields.release(cell)
 	_go_on()
@@ -146,6 +147,8 @@ func _give_up() -> void:
 
 ## The tile is done: on to the next free tile that needs the same work, or home.
 func _go_on() -> void:
+	if worker.try_start_meal():
+		return   # hungry: eat before the next tile
 	if can_chain():
 		var building := worker.workplace
 		var found := _fields.find_nearest(building, worker.tile, wanted_state(), service)

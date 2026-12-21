@@ -30,6 +30,7 @@ func _initialize() -> void:
 	_test_no_deposit_status()
 	_test_hidden_deposit_ignored()
 	_test_waits_when_quarry_is_full()
+	_test_full_while_mining_gives_up()
 	_test_deposit_runs_out()
 	_test_mining_skill()
 	_test_work_area_change()
@@ -204,6 +205,19 @@ func _test_waits_when_quarry_is_full() -> void:
 	world.quarry.storage.remove_available(_stone, 10)
 	world.system.tick(1.0)
 	_check(worker.state == Worker.State.TO_ROCK, "once there is room it goes")
+
+
+func _test_full_while_mining_gives_up() -> void:
+	var world := _make_world()
+	var rock := Vector2i(6, 6)
+	world.state.set_tile(rock, MapData.Tile.STONE)
+	var worker := _worker_inside(world, world.quarry)
+	world.system.tick(1.0)
+	_walk(worker, world)
+	_check(worker.state == Worker.State.MINING, "(setup) it mines")
+	world.quarry.storage.add_produced(_stone, _quarry.storage[_stone])
+	world.system.tick(_deposit.mine_time_seconds + 1.0)
+	_check(worker.state != Worker.State.MINING and _tile(world, rock) == MapData.Tile.STONE, "a quarry that fills up sends the miner back, stone kept")
 
 
 func _test_deposit_runs_out() -> void:
