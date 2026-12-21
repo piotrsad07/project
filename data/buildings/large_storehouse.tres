@@ -23,6 +23,7 @@
 [ext_resource type="Resource" path="res://data/resources/charcoal.tres" id="36_charcoal"]
 [ext_resource type="Resource" path="res://data/resources/fish.tres" id="r_fish"]
 [ext_resource type="Resource" path="res://data/resources/meat.tres" id="r_meat"]
+[ext_resource type="Resource" path="res://data/resources/herbs.tres" id="r_herbs"]
 
 [resource]
 script = ExtResource("4_6vmkg")
@@ -44,6 +45,7 @@ ExtResource("3_j8tbp"): 200,
 ExtResource("5_qlp4m"): 200,
 ExtResource("6_berries"): 200,
 ExtResource("7_wheat"): 200,
+ExtResource("r_herbs"): 200,
 ExtResource("20_clay"): 200,
 ExtResource("21_sand"): 200,
 ExtResource("22_coal"): 200,

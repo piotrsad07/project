@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ResourceDef" format=3]
+
+[ext_resource type="Script" path="res://data/resource_def.gd" id="1_res"]
+[ext_resource type="Texture2D" path="res://ui/icons/resources/herbs.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_res")
+id = &"herbs"
+display_name = "Herbs"
+color = Color(0.35, 0.6, 0.3, 1)
+icon = ExtResource("2_icon")

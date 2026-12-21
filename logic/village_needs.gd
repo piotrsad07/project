@@ -28,6 +28,7 @@ var _def: VillageNeedsDef
 var _hunger: HungerDef
 var _foods: Array[ResourceDef] = []
 var _warmth: WarmthSystem
+var _illness: IllnessSystem
 ## key -> game hours when the problem was first seen.
 var _since: Dictionary[String, float] = {}
 ## key -> Line of a green "finished" note, kept for green_hold_hours.
@@ -52,6 +53,12 @@ func setup(state: GameState, system: WorkerSystem, def: VillageNeedsDef, hunger_
 ## Turns on the warning to store fuel before winter.
 func set_warmth(warmth: WarmthSystem) -> void:
 	_warmth = warmth
+	_recompute()
+
+
+## Turns on the lines about ill settlers.
+func set_illness(illness: IllnessSystem) -> void:
+	_illness = illness
 	_recompute()
 
 
@@ -122,12 +129,26 @@ func _collect_red(found: Array[Line]) -> void:
 	var homeless := _system.workers.filter(func(worker: Worker) -> bool: return worker.home == null).size()
 	if homeless > 0:
 		found.append(_make_line(Severity.RED, "%d %s no home" % [homeless, "settler has" if homeless == 1 else "settlers have"], "homeless"))
+	_collect_illness(found)
 	var cold := _state.buildings.filter(func(building: PlacedBuilding) -> bool: return building.is_cold)
 	if not cold.is_empty():
 		var text := "%d %s no firewood" % [cold.size(), "home has" if cold.size() == 1 else "homes have"]
 		found.append(_make_line(Severity.RED, text, "cold", cold[0]))
 	if settlers > 0 and _state.stockpile.warehouses().is_empty():
 		found.append(_make_line(Severity.RED, "No storehouse", "nostorehouse"))
+
+
+## Red while the ill get no care, amber while they do.
+func _collect_illness(found: Array[Line]) -> void:
+	var ill := _illness.ill_workers().size() if _illness != null else 0
+	if ill == 0:
+		return
+	if not _illness.has_healer():
+		found.append(_make_line(Severity.RED, "%d ill, no healer" % ill, "ill"))
+	elif _illness.remedy_stock() < _illness.def.remedy_per_patient:
+		found.append(_make_line(Severity.RED, "%d ill, no herbs" % ill, "ill"))
+	else:
+		found.append(_make_line(Severity.AMBER, "%d %s ill, in care" % [ill, _settlers_word(ill)], "ill"))
 
 
 func _collect_amber(found: Array[Line]) -> void:
