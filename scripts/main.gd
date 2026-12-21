@@ -409,7 +409,7 @@ func _setup_hud() -> void:
 			func() -> float: return settlement_summary.food_meals())
 	game_state.clock.day_changed.connect(func(_day: int) -> void: population.on_new_day())
 	population.newcomer_arrived.connect(func(who: Worker) -> void: _message_label.show_message("%s has arrived" % who.display_name))
-	population.child_born.connect(func(who: Worker) -> void: _message_label.show_message("%s was born" % who.display_name))
+	population.child_born.connect(func(who: Worker, _mother: Worker, _father: Worker) -> void: _message_label.show_message("%s was born" % who.display_name))
 	hud_banners.position = HUD_BANNERS_POSITION
 	hud_banners.setup(hud_banner_catalog)
 	hud_banners.banner_pressed.connect(_on_banner_pressed)

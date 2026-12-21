@@ -1,7 +1,7 @@
 class_name SaveWorkerSerializer
 extends RefCounted
 ## Workers and the game clock <-> Dictionary.
-## Worker entry: {"unit": id, "name": String, "x": int, "y": int, "home": building index (-1 none),
+## Worker entry: {"id": int, "mother": int, "father": int (settler ids, 0 = none), "unit": id, "name": String, "x": int, "y": int, "home": building index (-1 none),
 ## "workplace": building index (-1 none), "carried_resource": id or "", "carried_amount": int,
 ## "hunger": float, "skills": {skill id: experience}, "gender": "male"/"female", "age": int,
 ## "traits": [trait id], "last_meal": resource id or "", "hours_since_meal": float}.
@@ -38,6 +38,9 @@ static func _write_worker(worker: Worker, state: GameState) -> Dictionary:
 	if worker.carried_resource != null and worker.carried_amount > 0:
 		carried_id = String(worker.carried_resource.id)
 	return {
+		"id": worker.settler_id,
+		"mother": worker.mother_id,
+		"father": worker.father_id,
 		"unit": String(worker.type.id),
 		"name": worker.display_name,
 		"x": worker.tile.x,
@@ -77,7 +80,22 @@ static func apply_workers(data: Array, system: WorkerSystem, state: GameState, b
 	for entry in data:
 		# A skipped worker leaves a null, so pile owner indexes stay right.
 		result.append(_restore_worker(entry, system, state, buildings, ctx))
+	_restore_ids(data, result, system)
 	return result
+
+
+## Gives every restored settler the saved number. Older saves have none: those keep the number
+## given while loading.
+static func _restore_ids(data: Array, restored: Array[Worker], system: WorkerSystem) -> void:
+	for index in restored.size():
+		var worker := restored[index]
+		if worker == null:
+			continue
+		var entry: Dictionary = data[index]
+		worker.settler_id = int(entry.get("id", worker.settler_id))
+		worker.mother_id = int(entry.get("mother", 0))
+		worker.father_id = int(entry.get("father", 0))
+		system.next_settler_id = maxi(system.next_settler_id, worker.settler_id + 1)
 
 
 static func _restore_worker(entry: Dictionary, system: WorkerSystem, state: GameState, buildings: Array[PlacedBuilding], ctx: SaveContext) -> Worker:

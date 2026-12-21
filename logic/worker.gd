@@ -28,6 +28,12 @@ signal state_changed
 signal arrived
 
 var type: UnitDef
+## Permanent number of this settler, never reused (the WorkerSystem gives it; 0 = none yet).
+## Saves, the chronicle and relationships point at settlers with it, not with names.
+var settler_id: int = 0
+## settler_id of the parents, for settlers born in the village (0 = came from elsewhere).
+var mother_id: int = 0
+var father_id: int = 0
 ## The worker's name, e.g. "Aldric" (given by the WorkerSystem).
 var display_name: String = ""
 ## The house this worker lives in.

@@ -26,6 +26,8 @@ const RESCUE_COOLDOWN := 0.5
 var job_size: int = 10
 var board: JobBoard = JobBoard.new()
 var workers: Array[Worker] = []
+## The number the next new settler gets (see Worker.settler_id).
+var next_settler_id: int = 1
 ## Gives every new worker a random name from its UnitDef's name list.
 var names: NamePool = NamePool.new()
 ## The hunger rules (null = nobody gets hungry). Set with set_hunger_def().
@@ -72,7 +74,16 @@ func set_hunger_def(def: HungerDef) -> void:
 func add_restored_worker(unit_type: UnitDef, worker_name: String, tile: Vector2i, home: PlacedBuilding) -> Worker:
 	var worker := Worker.new(unit_type, home, tile)
 	worker.display_name = worker_name
+	names.reserve(worker_name)
 	return _register_worker(worker)
+
+
+## The settler with this number, or null.
+func worker_by_id(settler_id: int) -> Worker:
+	for worker in workers:
+		if worker.settler_id == settler_id:
+			return worker
+	return null
 
 
 ## Moves time forward: production and building work, then posting jobs, then idle workers claiming.
@@ -312,6 +323,8 @@ func _add_worker(worker: Worker, gender: int = -1) -> Worker:
 
 
 func _register_worker(worker: Worker) -> Worker:
+	worker.settler_id = next_settler_id
+	next_settler_id += 1
 	worker.use_service(_service)
 	worker.refresh_move_speed()
 	worker.homeless_work_multiplier = _state.rules.homeless_work_multiplier if _state.rules != null else 1.0

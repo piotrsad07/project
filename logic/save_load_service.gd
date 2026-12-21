@@ -86,6 +86,7 @@ static func to_dictionary(session: GameSession, _ctx: SaveContext, display_name:
 		"clock": SaveWorkerSerializer.write_clock(session.state.clock),
 		"workers": SaveWorkerSerializer.write_workers(session.worker_system, session.state),
 		"fields": SaveFieldSerializer.write(session.state),
+		"next_settler_id": session.worker_system.next_settler_id,
 	}
 
 
@@ -113,6 +114,7 @@ static func from_dictionary(data: Dictionary, ctx: SaveContext) -> GameSession:
 	SaveWorldSerializer.apply_roads(data["world"], state, ctx)
 	var workers: Array[Worker] = SaveWorkerSerializer.apply_workers(data["workers"], system, state, buildings, ctx)
 	SaveBuildingSerializer.link_owners(data["buildings"], buildings, workers)
+	system.next_settler_id = maxi(system.next_settler_id, int(data.get("next_settler_id", 1)))
 	session.path_wear = PathWearSystem.new(state, session.pathfinding, ctx.path_wear_def)
 	system.wear = session.path_wear
 	SaveWorldSerializer.apply_wear(data["world"], session.path_wear)
