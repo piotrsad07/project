@@ -13,6 +13,8 @@ var def: DailyRoutineDef
 var rng := RandomNumberGenerator.new()
 ## Every worker (the WorkerSystem's own list), to count who sits where.
 var workers: Array[Worker]
+## True while the charter's "Long days" rule keeps everyone working past evening.
+var works_late := false
 
 var _state: GameState
 var _service: PathfindingService
@@ -36,7 +38,7 @@ func phase() -> Phase:
 
 
 func is_off_duty() -> bool:
-	return phase() != Phase.WORK
+	return phase() != Phase.WORK and not works_late
 
 
 ## What a worker who has just stopped working does now.

@@ -36,6 +36,16 @@ func _initialize() -> void:
 	main.worker_system.routine.tavern_visited.emit(second, null)
 	_check(_count(state, &"tavern") == 1, "only the first tavern evening is written down")
 
+	# Day and night: with a routine nobody is frozen at night; "Long days" keeps them working.
+	var routine: DailyRoutine = main.worker_system.routine
+	while routine.phase() != DailyRoutine.Phase.NIGHT:
+		state.clock.total_hours += 1.0
+	main.worker_system.tick(0.1)
+	_check(routine.is_off_duty() and first.environment_multiplier > 0.0, "nights belong to the daily routine")
+	state.life.charter.append(&"long_days")
+	main.worker_system.tick(0.1)
+	_check(not routine.is_off_duty() and first.environment_multiplier < 1.0, "long days: work on at night, slower")
+
 	print("PASS" if _failures == 0 else "FAIL (%d)" % _failures)
 	quit(_failures)
 

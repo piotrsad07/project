@@ -57,6 +57,22 @@ extends Resource
 ## Chance (0 to 1) that each grass tile inside a cluster gets a bush.
 @export_range(0.0, 1.0) var bush_fill_chance: float = 0.6
 
+@export_group("Rivers and mountains")
+## 1 = a river runs north to south east of the start, 0 = none. Only bridges cross it.
+@export_range(0, 1) var river_count: int = 0
+## How far east of the middle of the start cell the river runs, in tiles.
+@export_range(0, 200) var river_offset: int = 15
+## 1 = a mountain ridge with a few passes runs west to east north of the start, 0 = none.
+@export_range(0, 1) var ridge_count: int = 0
+## How far north of the middle of the start cell the ridge runs, in tiles.
+@export_range(0, 200) var ridge_offset: int = 22
+## A pass through the ridge starts every this many tiles.
+@export_range(8, 128) var ridge_gap_every: int = 24
+## How wide each pass is, in tiles.
+@export_range(1, 16) var ridge_gap_width: int = 4
+## Chance (0 to 1) that a grass tile holds a ruin.
+@export_range(0.0, 0.1) var ruin_density: float = 0.0
+
 @export_group("Lakes")
 ## How many lakes the map tries to have (0 = none). A lake that finds no room is skipped.
 @export_range(0, 20) var lake_count: int = 0

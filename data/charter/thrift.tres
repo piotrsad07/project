@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="CharterRuleDef" format=3]
+
+[ext_resource type="Script" path="res://data/charter_rule_def.gd" id="1_c"]
+
+[resource]
+script = ExtResource("1_c")
+id = &"thrift"
+display_name = "Thrift"
+description = "Smaller meals: settlers get hungry more slowly."
+hunger_multiplier = 0.8

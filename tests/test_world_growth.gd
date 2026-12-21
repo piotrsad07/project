@@ -25,6 +25,8 @@ func _initialize() -> void:
 
 func _settings() -> MapSettings:
 	var settings := load("res://data/default_map_settings.tres").duplicate() as MapSettings
+	settings.river_count = 0   # this is about merged cells: no river in the way
+	settings.ridge_count = 0
 	settings.width = 32
 	settings.height = 32
 	return settings

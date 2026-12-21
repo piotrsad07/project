@@ -14,6 +14,9 @@ extends Resource
 ## Short text for the build menu details.
 @export_multiline var description: String = ""
 
+## True for a bridge: it is laid on water (and only there).
+@export var on_water: bool = false
+
 @export_group("Cost")
 ## What one road tile costs to build, e.g. wood -> 1.
 @export var cost: Dictionary[ResourceDef, int] = {}

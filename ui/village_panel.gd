@@ -1,0 +1,78 @@
+class_name VillagePanel
+extends ParchmentScroll
+## The Village scroll: wishes to grant, the charter, the village's beauty and animals, named
+## places, masterworks and the memorial. Buttons run commands; rebuilt each time it opens.
+
+## How many of the newest masterworks and memorials are listed.
+const LIST_LENGTH := 10
+
+var _state: GameState
+var _system: WorkerSystem
+
+
+func setup(state: GameState, system: WorkerSystem) -> void:
+	_state = state
+	_system = system
+	opened.connect(refresh)
+
+
+func refresh() -> void:
+	for child in content().get_children():
+		content().remove_child(child)
+		child.queue_free()
+	var rules := _state.rules.life
+	if rules == null:
+		return
+	var life := _state.life
+	if life.won:
+		_line("The Great Banner Hall stands. You have won!", &"ParchmentHeadingLabel")
+	_heading("Wishes")
+	if life.wishes.is_empty():
+		_line("Nobody is wishing for anything.")
+	for i in life.wishes.size():
+		var wish := life.wishes[i]
+		var command := GrantWishCommand.new(i)
+		var button := _button("%s: %d %s (give)" % [wish["who"], wish["amount"], wish["resource"]], command)
+		button.disabled = not command.is_valid(_state)
+	_heading("Charter")
+	for rule in rules.charter:
+		var button := _button("%s: %s" % [rule.display_name, "on" if life.charter.has(rule.id) else "off"],
+				ToggleCharterCommand.new(rule.id))
+		button.tooltip_text = rule.description
+		_line(rule.description, &"ParchmentMutedLabel")
+	_heading("Village")
+	_line("Beauty %d, wild animals %d, cats %d, dogs %d" % [_system.life.beauty(), life.animals.size(), life.cats, life.dogs])
+	_list("Named places (L names the spot under the mouse)", life.places.values())
+	_list("Masterworks", life.masterworks.slice(-LIST_LENGTH))
+	_list("Memorial", life.memorials.slice(-LIST_LENGTH))
+
+
+func _list(title_text: String, lines: Array) -> void:
+	_heading(title_text)
+	if lines.is_empty():
+		_line("None yet.")
+	for line in lines:
+		_line(str(line))
+
+
+func _heading(text: String) -> void:
+	_line(text, &"ParchmentHeadingLabel")
+
+
+func _line(text: String, variation: StringName = &"ParchmentLabel") -> void:
+	var label := Label.new()
+	label.theme_type_variation = variation
+	label.text = text
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	content().add_child(label)
+
+
+func _button(text: String, command: Command) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.focus_mode = Control.FOCUS_NONE
+	button.pressed.connect(func() -> void:
+		_state.execute(command)
+		refresh.call_deferred())
+	content().add_child(button)
+	return button

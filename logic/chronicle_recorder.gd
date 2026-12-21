@@ -17,6 +17,7 @@ func _init(chronicle_def: ChronicleDef, state: GameState, system: WorkerSystem, 
 	state.fields.crop_harvested.connect(_on_harvest)
 	state.worker_assignment_changed.connect(_on_assignment)
 	system.worker_levelled_up.connect(_on_level_up)
+	system.life.died.connect(_on_death)
 	state.feast_held.connect(_on_feast)
 	state.letter_answered.connect(_on_letter)
 
@@ -81,6 +82,10 @@ func _on_level_up(worker: Worker, skill: SkillDef, reached: int) -> void:
 		return
 	var words := {"name": worker.display_name, "level": reached, "skill": skill.display_name}
 	_state.chronicle.add(&"skill", def.skill_text.format(words), [worker])
+
+
+func _on_death(worker: Worker, line: String) -> void:
+	_state.chronicle.add(&"death", line, [worker])
 
 
 func _on_feast(settlers: Array[Worker]) -> void:

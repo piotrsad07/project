@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="RoadDef" format=3]
+
+[ext_resource type="Script" path="res://data/resource_def.gd" id="1_res"]
+[ext_resource type="Resource" path="res://data/resources/wood.tres" id="2_wood"]
+[ext_resource type="Script" path="res://data/road_def.gd" id="3_road"]
+
+[resource]
+script = ExtResource("3_road")
+id = &"bridge"
+display_name = "Bridge"
+speed_multiplier = 1.0
+on_water = true
+color = Color(0.6, 0.45, 0.25, 1)
+cost = Dictionary[ExtResource("1_res"), int]({
+ExtResource("2_wood"): 4
+})
+description = "Laid on water, one tile at a time, so settlers can cross."

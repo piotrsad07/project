@@ -45,6 +45,12 @@ func minute() -> int:
 	return int(floor((total_hours - floor(total_hours)) * 60.0))
 
 
+## True from sunset to sunrise.
+func is_night() -> bool:
+	var now := fposmod(total_hours, float(def.hours_per_day))
+	return now < def.sunrise_hour or now >= def.sunset_hour
+
+
 ## "Day 1, 06:00".
 func describe() -> String:
 	return "Day %d, %02d:%02d" % [day(), hour(), minute()]

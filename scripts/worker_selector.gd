@@ -32,6 +32,9 @@ func setup(state: GameState, system: WorkerSystem, map_view: MapView, camera_rig
 	_ring.name = "SelectedWorkerRing"
 	add_child(_ring)
 	_ring.setup(state, map_view)
+	system.worker_removed.connect(func(gone: Worker) -> void:
+		if gone == _selected:
+			deselect())
 
 
 ## The selected settler, or null.

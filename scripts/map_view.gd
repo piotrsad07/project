@@ -11,6 +11,8 @@ const TRUNK_COLOR := Color(0.45, 0.3, 0.18)
 const LEAVES_COLOR := Color(0.16, 0.4, 0.17)
 const STONE_COLOR := Color(0.55, 0.55, 0.55)
 const WATER_COLOR := Color(0.22, 0.45, 0.7)
+const MOUNTAIN_COLOR := Color(0.42, 0.38, 0.36)
+const RUIN_COLOR := Color(0.68, 0.66, 0.58)
 const CLAY_COLOR := Color(0.72, 0.45, 0.3)
 const SAND_COLOR := Color(0.88, 0.8, 0.5)
 const DEPOSIT_MARKER_COLOR := Color(0.12, 0.12, 0.15)
@@ -63,6 +65,8 @@ var _patches: Dictionary[Vector2i, Node3D] = {}
 ## Dark markers on revealed deep deposits (coal), so the player can see where a shaft may stand.
 var _deposit_markers: Dictionary[Vector2i, Node3D] = {}
 var _watched: GameState
+## The broken walls drawn on ruin tiles.
+var _ruins: Dictionary[Vector2i, Node3D] = {}
 ## Trees that grew from saplings during play (map trees are in the multimeshes instead).
 var _grown_trees: Dictionary[Vector2i, Node3D] = {}
 
@@ -130,6 +134,7 @@ func _draw_region(area: Rect2i, suffix: String) -> void:
 	var trees: Array[Transform3D] = []
 	var stones: Array[Transform3D] = []
 	var water: Array[Transform3D] = []
+	var mountains: Array[Transform3D] = []
 	var bushes: Array[Vector2i] = []
 	var tree_cells: Array[Vector2i] = []
 	for y in range(area.position.y, area.end.y):
@@ -144,8 +149,10 @@ func _draw_region(area: Rect2i, suffix: String) -> void:
 					tree_cells.append(Vector2i(x, y))
 					trees.append(Transform3D(Basis(), center))
 				MapData.Tile.BERRY_BUSH, MapData.Tile.BERRY_BUSH_EMPTY, \
-				MapData.Tile.STUMP, MapData.Tile.SAPLING, MapData.Tile.CLAY, MapData.Tile.SAND:
+				MapData.Tile.STUMP, MapData.Tile.SAPLING, MapData.Tile.CLAY, MapData.Tile.SAND, MapData.Tile.RUIN:
 					bushes.append(Vector2i(x, y))
+				MapData.Tile.MOUNTAIN:
+					mountains.append(Transform3D(Basis(), center))
 				MapData.Tile.STONE:
 					stones.append(Transform3D(Basis(), center))
 				MapData.Tile.WATER:
@@ -163,6 +170,7 @@ func _draw_region(area: Rect2i, suffix: String) -> void:
 		_tree_meshes[cell] = [trunks, leaves]
 	_add_shapes("Stones" + suffix, _box(Vector3(t * 0.9, 0.3, t * 0.9), STONE_COLOR), stones, Vector3(0, 0.15, 0))
 	_add_shapes("Water" + suffix, _box(Vector3(t, 0.04, t), WATER_COLOR), water, Vector3(0, 0.0, 0))
+	_add_shapes("Mountains" + suffix, _box(Vector3(t, 1.8, t), MOUNTAIN_COLOR), mountains, Vector3(0, 0.9, 0))
 	for cell in bushes:
 		refresh_tile(cell)
 
@@ -301,7 +309,11 @@ func refresh_tile(cell: Vector2i) -> void:
 		_remove_node(_empty_bushes, cell)
 	if tile != MapData.Tile.CLAY and tile != MapData.Tile.SAND:
 		_remove_node(_patches, cell)
+	if tile != MapData.Tile.RUIN:
+		_remove_node(_ruins, cell)
 	match tile:
+		MapData.Tile.RUIN:
+			_add_ruin(cell)
 		MapData.Tile.STUMP:
 			_add_stump(cell)
 		MapData.Tile.SAPLING:
@@ -316,6 +328,22 @@ func refresh_tile(cell: Vector2i) -> void:
 			_add_patch(cell, CLAY_COLOR)
 		MapData.Tile.SAND:
 			_add_patch(cell, SAND_COLOR)
+
+
+## Two broken walls.
+func _add_ruin(cell: Vector2i) -> void:
+	if _ruins.has(cell):
+		return
+	var ruin := Node3D.new()
+	ruin.position = _tile_center(cell.x, cell.y)
+	var tall := _mesh_node(_box(Vector3(1.2, 0.9, 0.25), RUIN_COLOR), 0.45)
+	tall.position.z = -0.4
+	var low := _mesh_node(_box(Vector3(0.25, 0.4, 0.8), RUIN_COLOR), 0.2)
+	low.position.x = -0.45
+	ruin.add_child(tall)
+	ruin.add_child(low)
+	add_child(ruin)
+	_ruins[cell] = ruin
 
 
 ## Hides the multimesh copy of a generated tree on this tile (if it still shows one).

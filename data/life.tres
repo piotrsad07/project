@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="LifeDef" format=3]
+
+[ext_resource type="Script" path="res://data/life_def.gd" id="1_life"]
+[ext_resource type="Script" path="res://data/resource_def.gd" id="2_res"]
+[ext_resource type="Resource" path="res://data/resources/berries.tres" id="3_berries"]
+[ext_resource type="Resource" path="res://data/resources/bread.tres" id="4_bread"]
+[ext_resource type="Resource" path="res://data/resources/fish.tres" id="5_fish"]
+[ext_resource type="Script" path="res://data/charter_rule_def.gd" id="6_rule"]
+[ext_resource type="Resource" path="res://data/charter/long_days.tres" id="7_long"]
+[ext_resource type="Resource" path="res://data/charter/thrift.tres" id="8_thrift"]
+[ext_resource type="Resource" path="res://data/charter/rest_day.tres" id="9_rest"]
+
+[resource]
+script = ExtResource("1_life")
+wish_goods = Dictionary[ExtResource("2_res"), int]({
+ExtResource("3_berries"): 10,
+ExtResource("4_bread"): 8,
+ExtResource("5_fish"): 8
+})
+charter = Array[ExtResource("6_rule")]([ExtResource("7_long"), ExtResource("8_thrift"), ExtResource("9_rest")])

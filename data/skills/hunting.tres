@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="SkillDef" format=3]
+
+[ext_resource type="Script" path="res://data/skill_bonus.gd" id="1_bonus"]
+[ext_resource type="Script" path="res://data/skill_def.gd" id="2_skill"]
+[ext_resource type="Resource" path="res://data/professions/hunter.tres" id="4_scholar"]
+
+[sub_resource type="Curve" id="Curve_craft1"]
+_limits = [0.0, 2.0, 0.0, 150.0]
+_data = [Vector2(0, 0), 0.0, 0.005, 1, 1, Vector2(100, 0.5), 0.005, 0.005, 1, 1, Vector2(150, 0.75), 0.005, 0.0, 1, 1]
+point_count = 3
+
+[sub_resource type="Resource" id="Resource_craft2"]
+script = ExtResource("1_bonus")
+stat = &"work_speed"
+curve = SubResource("Curve_craft1")
+
+[resource]
+script = ExtResource("2_skill")
+id = &"hunting"
+display_name = "Hunting"
+category = 0
+training = 0
+profession = ExtResource("4_scholar")
+xp_per_level = 60.0
+bonuses = Array[ExtResource("1_bonus")]([SubResource("Resource_craft2")])

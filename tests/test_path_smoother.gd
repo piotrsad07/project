@@ -130,7 +130,9 @@ func _test_line_clear_between_any_points() -> void:
 ## On a generated map with a few roads: for many random trips the smoothed
 ## route keeps its ends, has only clear lines, and never costs more.
 func _test_smoothing_never_makes_things_worse() -> void:
-	var settings: MapSettings = load("res://data/default_map_settings.tres")
+	var settings: MapSettings = load("res://data/default_map_settings.tres").duplicate()
+	settings.river_count = 0   # this is about smoothing: keep the map open
+	settings.ridge_count = 0
 	var state := StateFactory.with_goods(MapGenerator.generate(settings), {_wood: 9999})
 	for x in range(5, 40):
 		state.execute(PlaceRoadCommand.new(_road, Vector2i(x, 20)))

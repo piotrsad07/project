@@ -32,6 +32,24 @@ enum ModelShape { BOX, LOGS }
 ## price; it must have the same footprint and entrance.
 @export var upgrade_to: BuildingDef
 
+## True for a watchtower: it warns of storms and floods a day ahead.
+@export var warns_weather: bool = false
+
+## It may only stand within this many tiles of water (0 = anywhere): the fisher's hut.
+@export_range(0, 10) var needs_water_within: int = 0
+## Each production cycle takes one wild animal within `work_radius`: the hunter's lodge.
+@export var hunts: bool = false
+## True for a cellar: stored food rots more slowly.
+@export var is_cellar: bool = false
+## How much it adds to the village's beauty (gardens, statues).
+@export_range(0, 100) var beauty: int = 0
+## True for the bard's stage: its bard lifts the village's mood.
+@export var has_bard: bool = false
+## True for a graveyard: the dead are buried and remembered here.
+@export var is_graveyard: bool = false
+## True for the Great Banner Hall: finishing it wins the game.
+@export var is_great_hall: bool = false
+
 @export_group("Cost")
 ## What it costs to build, e.g. wood -> 30.
 @export var cost: Dictionary[ResourceDef, int] = {}

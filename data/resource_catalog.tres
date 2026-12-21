@@ -17,7 +17,9 @@
 [ext_resource type="Resource" path="res://data/resources/glass.tres" id="34_glass"]
 [ext_resource type="Resource" path="res://data/resources/cut_stone.tres" id="35_cut_stone"]
 [ext_resource type="Resource" path="res://data/resources/charcoal.tres" id="36_charcoal"]
+[ext_resource type="Resource" path="res://data/resources/fish.tres" id="r_fish"]
+[ext_resource type="Resource" path="res://data/resources/meat.tres" id="r_meat"]
 
 [resource]
 script = ExtResource("5_8bq64")
-resources = Array[ExtResource("1_lt5hi")]([ExtResource("2_dd5lk"), ExtResource("3_p23fd"), ExtResource("4_l5lcg"), ExtResource("6_berries"), ExtResource("7_wheat"), ExtResource("8_clay"), ExtResource("9_sand"), ExtResource("10_coal"), ExtResource("11_plank"), ExtResource("31_flour"), ExtResource("32_bread"), ExtResource("33_brick"), ExtResource("34_glass"), ExtResource("35_cut_stone"), ExtResource("36_charcoal")])
+resources = Array[ExtResource("1_lt5hi")]([ExtResource("2_dd5lk"), ExtResource("3_p23fd"), ExtResource("4_l5lcg"), ExtResource("6_berries"), ExtResource("7_wheat"), ExtResource("8_clay"), ExtResource("9_sand"), ExtResource("10_coal"), ExtResource("11_plank"), ExtResource("31_flour"), ExtResource("32_bread"), ExtResource("33_brick"), ExtResource("34_glass"), ExtResource("35_cut_stone"), ExtResource("36_charcoal"), ExtResource("r_meat"), ExtResource("r_fish")])

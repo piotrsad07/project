@@ -37,7 +37,17 @@ func refresh_time() -> void:
 	var hour_now := float(clock.hour()) + float(clock.minute()) / 60.0
 	_dial.set_time(hour_now, clock.def.sunrise_hour, clock.def.sunset_hour)
 	_ribbon.paused = clock.paused
-	_ribbon.text = PAUSED_TEXT if clock.paused else clock.describe_with_season()
+	_ribbon.text = PAUSED_TEXT if clock.paused else _time_text(clock)
+
+
+## The season and time, with today's weather after it unless it is fine.
+func _time_text(clock: GameClock) -> String:
+	var weather := WeatherService.today(_state.rules.weather, clock)
+	if WeatherService.is_flood_day(_state.rules.weather, clock, clock.day()):
+		return "%s, Flood" % clock.describe_with_season()
+	if weather == null or weather.particle_color.a <= 0.0:
+		return clock.describe_with_season()
+	return "%s, %s" % [clock.describe_with_season(), weather.display_name]
 
 
 ## What the ribbon shows right now.

@@ -5,6 +5,8 @@ extends RefCounted
 ## Create the PathfindingService BEFORE this, so it has already updated its tiles when
 ## a building or road is placed and this class reacts to it.
 
+## Sent when a settler dies.
+signal worker_removed(worker: Worker)
 ## Sent when a house has spawned a worker.
 signal worker_spawned(worker: Worker)
 ## Sent when a worker reaches a new level in a skill by working (not when a save loads).
@@ -25,6 +27,8 @@ const RESCUE_COOLDOWN := 0.5
 ## Goods per haul job. Workers that can't carry this much won't claim it.
 var job_size: int = 10
 var board: JobBoard = JobBoard.new()
+## Animals, food rot, wishes and the rest of village life.
+var life: VillageLife
 var workers: Array[Worker] = []
 ## The number the next new settler gets (see Worker.settler_id).
 var next_settler_id: int = 1
@@ -64,6 +68,7 @@ func _init(state: GameState, service: PathfindingService) -> void:
 	_remember_solid_tiles()
 	workplaces = WorkplaceSystem.new(state, service)
 	workplaces.board = board
+	life = VillageLife.new(state, self)
 
 
 ## Sets the hunger rules for every worker now and for workers added later (new ones start full).
@@ -106,6 +111,8 @@ func worker_by_id(settler_id: int) -> Worker:
 ## Moves time forward: production and building work, then posting jobs, then idle workers claiming.
 func tick(delta: float) -> void:
 	_state.effects.expire(_state.clock.total_hours)
+	life.tick(delta)
+	_apply_environment()
 	_produce(delta)
 	_study(delta)
 	_build(delta)
@@ -134,7 +141,7 @@ func tick(delta: float) -> void:
 				worker.retry_walk_to_work(_service)
 			elif worker.state == Worker.State.IDLE and worker.try_start_meal():
 				continue   # hungry and food exists: eat before taking a job
-			else:
+			elif worker.environment_multiplier > 0.0:
 				worker.try_claim(board, _service)
 
 
@@ -142,6 +149,35 @@ func tick(delta: float) -> void:
 func _on_village_effects_changed() -> void:
 	for worker in workers:
 		worker.refresh_move_speed()
+
+
+## Sets every worker's work speed for the time of day and the weather. Work inside a building
+## ignores the weather.
+## shortcut: sleepers rest where they are; walking home to bed would need its own task.
+func _apply_environment() -> void:
+	var rules := _state.rules
+	if rules == null:
+		return
+	# With a daily routine settlers go home and sleep, so the plain night rule is only for games
+	# without one. The charter's long days keep them working through the night at reduced speed.
+	var night := 1.0
+	var bonus := life.night_bonus()
+	if routine == null:
+		if _state.clock.is_night():
+			night = minf(rules.night_work_multiplier + bonus, 1.0)
+	else:
+		routine.works_late = bonus > 0.0
+		if routine.works_late and routine.phase() != DailyRoutine.Phase.WORK:
+			night = bonus
+	var weather := WeatherService.today(rules.weather, _state.clock)
+	var outdoor := weather.outdoor_work_multiplier if weather != null else 1.0
+	var rest := life.is_rest_day()
+	var flood := WeatherService.is_flood_day(rules.weather, _state.clock, _state.clock.day())
+	for worker in workers:
+		var speed := night if worker.is_at_work() else night * outdoor
+		if flood and WeatherService.is_near_water(_state.map, worker.tile, rules.flood_reach):
+			speed = 0.0
+		worker.environment_multiplier = 0.0 if rest else speed
 
 
 ## Walks every worker along its route for `delta` seconds (arrivals are handled here, in the
@@ -328,6 +364,18 @@ func _load_size(source: PlacedBuilding, resource: ResourceDef) -> int:
 	return job_size if available >= job_size else 0
 
 
+## Takes a settler out of the game (old age): their job, workplace and carried goods are given up.
+func remove_worker(worker: Worker) -> void:
+	worker.release_job(board)
+	if _state.workplace_of(worker) != null:
+		_state.unassign_worker(worker)
+	worker.drop_task()
+	if worker.carried_amount > 0:
+		stash_carried(worker)
+	workers.erase(worker)
+	worker_removed.emit(worker)
+
+
 ## Adds a worker to a house, standing on its entrance tile (none if the entrance is blocked).
 ## Used by spawning and tests.
 func spawn_worker(type: UnitDef, home: PlacedBuilding, gender: int = -1) -> Worker:
@@ -472,6 +520,12 @@ func _produce(delta: float) -> void:
 			building.set_status(blocked if not _state.assigned_workers(building).is_empty() else "")
 			if blocked != "":
 				continue   # missing inputs or output full: the timer waits
+		if def.hunts and life.def() != null:
+			var near := _state.life.animals.any(func(cell: Vector2i) -> bool:
+				return Vector2(cell - building.grid_position).length() <= def.work_radius)
+			building.set_status("" if near else "No game nearby")
+			if not near:
+				continue
 		var progress := delta
 		if def.worker_slots > 0:
 			progress = 0.0
@@ -485,6 +539,10 @@ func _produce(delta: float) -> void:
 				break
 			timer -= production.interval_seconds
 			var amount := production.amount
+			if def.hunts and life.def() != null:
+				if not Wildlife.hunt(_state, building.grid_position, def.work_radius):
+					break
+				amount += life.def().dog_hunt_bonus if _state.life.dogs > 0 else 0
 			if def.requires_deposit != null:
 				amount = _state.underground.draw(building.cells(), def.requires_deposit, mini(amount, building.storage.free_space(def.output)))
 				building.set_status("" if amount > 0 else "Deposit empty")

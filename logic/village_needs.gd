@@ -68,6 +68,26 @@ func lines() -> Array[Line]:
 	return _lines
 
 
+## A finished watchtower sees tomorrow's storm or flood coming.
+func _collect_warnings(found: Array[Line]) -> void:
+	var tower: PlacedBuilding = null
+	for building in _state.buildings:
+		if building.type.warns_weather and not building.is_under_construction():
+			tower = building
+			break
+	if tower == null:
+		return
+	var tomorrow := _state.clock.day() + 1
+	var weather := WeatherService.on_day(_state.rules.weather, _state.clock, tomorrow)
+	var text := ""
+	if WeatherService.is_flood_day(_state.rules.weather, _state.clock, tomorrow):
+		text = "Flood expected tomorrow"
+	elif weather != null and weather.is_severe:
+		text = "%s expected tomorrow" % weather.display_name
+	if text != "":
+		found.append(_make_line(Severity.AMBER, text, "weather", tower))
+
+
 func _on_construction_finished(building: PlacedBuilding, _site: ConstructionSite) -> void:
 	var key := "done:%d" % building.get_instance_id()
 	var line := _make_line(Severity.GREEN, "%s finished" % building.display_name, key, building)
@@ -81,6 +101,7 @@ func _recompute() -> void:
 	var found: Array[Line] = []
 	_collect_red(found)
 	_collect_amber(found)
+	_collect_warnings(found)
 	_collect_green(found, now)
 	var seen: Dictionary[String, float] = {}
 	for line in found:

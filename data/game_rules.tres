@@ -4,10 +4,23 @@
 [ext_resource type="Resource" path="res://data/buildings/pile.tres" id="2_pile"]
 [ext_resource type="Resource" path="res://data/resources/food.tres" id="3_food"]
 
+[ext_resource type="Resource" path="res://data/weather_catalog.tres" id="4_weather"]
+
+[ext_resource type="Resource" path="res://data/resources/wood.tres" id="5_wood"]
+
+[ext_resource type="Resource" path="res://data/life.tres" id="6_life"]
+
 [resource]
 script = ExtResource("1_rules")
 pile_type = ExtResource("2_pile")
 homeless_work_multiplier = 0.8
+night_work_multiplier = 0.0
+life = ExtResource("6_life")
+ruin_loot = {
+ExtResource("5_wood"): 30,
+ExtResource("3_food"): 20
+}
+weather = ExtResource("4_weather")
 merge_population_milestones = PackedInt32Array(10, 25, 45, 70, 100)
 merge_food = ExtResource("3_food")
 merge_food_cost = 40

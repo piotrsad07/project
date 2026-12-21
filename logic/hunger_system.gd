@@ -4,6 +4,8 @@ extends RefCounted
 
 var def: HungerDef
 var seconds_per_game_hour: float
+## How fast hunger falls compared with the def (the village charter sets it).
+var multiplier: float = 1.0
 
 
 func _init(hunger_def: HungerDef, game_seconds_per_hour: float) -> void:
@@ -17,7 +19,7 @@ func _init(hunger_def: HungerDef, game_seconds_per_hour: float) -> void:
 func tick(workers: Array[Worker], game_delta: float) -> void:
 	if game_delta <= 0.0 or seconds_per_game_hour <= 0.0:
 		return
-	var loss: float = def.loss_per_game_hour * game_delta / seconds_per_game_hour
+	var loss: float = def.loss_per_game_hour * multiplier * game_delta / seconds_per_game_hour
 	var hours: float = game_delta / seconds_per_game_hour
 	for worker: Worker in workers:
 		if worker.hours_since_meal >= 0.0:
@@ -25,7 +27,8 @@ func tick(workers: Array[Worker], game_delta: float) -> void:
 		var before: int = int(worker.hunger)
 		var asleep := worker.is_asleep()
 		var drain := worker.routine.def.sleep_hunger_multiplier if asleep else 1.0
-		worker.hunger = maxf(0.0, worker.hunger - loss * drain * worker.stat(Stats.HUNGER_DRAIN) * worker.village_factor(Stats.HUNGER_DRAIN))
+		if worker.environment_multiplier > 0.0:   # a day of rest or a flood: no hungrier
+			worker.hunger = maxf(0.0, worker.hunger - loss * drain * worker.stat(Stats.HUNGER_DRAIN) * worker.village_factor(Stats.HUNGER_DRAIN))
 		if worker.type.skills != null:
 			worker.skills.fade(worker.type.skills.skills, 0.0 if asleep else hours)   # no fading asleep
 		if int(worker.hunger) != before:

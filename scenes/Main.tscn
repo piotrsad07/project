@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" path="res://ui/JobsPanel.tscn" id="22_jobs"]
 [ext_resource type="PackedScene" path="res://ui/ChroniclePanel.tscn" id="71_chronicle"]
 [ext_resource type="PackedScene" path="res://ui/WorldMapPanel.tscn" id="70_worldmap"]
+[ext_resource type="PackedScene" path="res://ui/VillagePanel.tscn" id="71_village"]
 [ext_resource type="PackedScene" path="res://ui/SettlerPanel.tscn" id="60_settler"]
 [ext_resource type="PackedScene" path="res://ui/BuildingPanel.tscn" id="61_building"]
 [ext_resource type="PackedScene" path="res://ui/VillageNeedsNote.tscn" id="62_needsnote"]
@@ -138,5 +139,7 @@ script = ExtResource("51_pole")
 [node name="WorldMapPanel" parent="UI" instance=ExtResource("70_worldmap")]
 
 [node name="ChroniclePanel" parent="UI" instance=ExtResource("71_chronicle")]
+
+[node name="VillagePanel" parent="UI" instance=ExtResource("71_village")]
 
 [node name="PauseMenu" parent="UI" instance=ExtResource("43_pausemenu")]
