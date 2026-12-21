@@ -85,7 +85,7 @@ func is_tile_buildable(cell: Vector2i) -> bool:
 
 
 func is_on_map(cell: Vector2i) -> bool:
-	return cell.x >= 0 and cell.y >= 0 and cell.x < map.width and cell.y < map.height
+	return map.in_bounds(cell.x, cell.y)
 
 
 ## The building on a tile, or null.
@@ -284,6 +284,8 @@ func assign_worker(worker: Worker, building: PlacedBuilding) -> void:
 
 ## Adds a world cell to the settlement, without checks. Use execute(MergeCellCommand) instead.
 func merge_cell(cell: Vector2i) -> void:
+	if map_settings != null:
+		MapGenerator.add_cell(map, map_settings, cell)
 	world.merge(cell)
 	world_cell_merged.emit(cell)
 

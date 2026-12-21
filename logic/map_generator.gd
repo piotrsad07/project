@@ -37,6 +37,25 @@ static func generate(settings: MapSettings) -> MapData:
 	return map
 
 
+## Adds the tiles of a world cell to `map` (it grows to hold them, nothing already on it moves).
+## `settings` are the start cell's settings; the cell's tiles are what generate() makes for it.
+static func add_cell(map: MapData, settings: MapSettings, cell: Vector2i) -> void:
+	var cell_settings := settings.duplicate() as MapSettings
+	cell_settings.world_cell = cell
+	var area := Rect2i(world_origin(cell_settings), Vector2i(settings.width, settings.height))
+	map.grow_to_include(area)
+	map.paste(generate(cell_settings), area.position)
+
+
+## The map of a settlement that owns these world cells: the start cell plus every other one.
+static func generate_world(settings: MapSettings, cells: Array[Vector2i]) -> MapData:
+	var map := generate(settings)
+	for cell in cells:
+		if cell != settings.world_cell:
+			add_cell(map, settings, cell)
+	return map
+
+
 ## World position (in tiles) of the top-left tile of the settings' world cell.
 static func world_origin(settings: MapSettings) -> Vector2i:
 	return settings.world_cell * Vector2i(settings.width, settings.height)

@@ -116,6 +116,8 @@ func _ready() -> void:
 		_use_session(loaded)
 	else:
 		_create_new_game()
+	game_state.map_settings = _map_view.settings
+	game_state.world_cell_merged.connect(_on_world_cell_merged)
 	_clock_panel.setup(game_state)
 	_map_view.watch(game_state)
 	_buildings_view.setup(game_state, _map_view)
@@ -154,6 +156,11 @@ func _ready() -> void:
 		_message_label.show_message("Loaded")
 	else:
 		_place_starting_pile()
+
+
+## A world cell was merged: the camera may now go as far as the bigger map.
+func _on_world_cell_merged(_cell: Vector2i) -> void:
+	_camera_rig.set_map_bounds(_map_view.get_world_bounds())
 
 
 ## A fresh game: a new state on the generated map, with all the rule systems.

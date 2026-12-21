@@ -89,8 +89,8 @@ static func _settings_to_dict(settings: MapSettings) -> Dictionary:
 static func _changed_tiles(map: MapData, settings: MapSettings) -> Array:
 	var base := MapGenerator.generate(settings)
 	var result: Array = []
-	for y in map.height:
-		for x in map.width:
+	for y in range(base.origin.y, base.origin.y + base.height):
+		for x in range(base.origin.x, base.origin.x + base.width):
 			var tile := map.get_tile(x, y)
 			if tile != base.get_tile(x, y):
 				result.append([x, y, int(tile)])
@@ -99,8 +99,9 @@ static func _changed_tiles(map: MapData, settings: MapSettings) -> Array:
 
 static func _roads_to_list(state: GameState) -> Array:
 	var result: Array = []
-	for y in state.map.height:
-		for x in state.map.width:
+	var area := state.map.rect()
+	for y in range(area.position.y, area.end.y):
+		for x in range(area.position.x, area.end.x):
 			var road := state.road_at(Vector2i(x, y))
 			if road != null:
 				result.append([x, y, String(road.id)])

@@ -103,8 +103,9 @@ func _grow(cell: Vector2i) -> void:
 
 ## Starts timers for tiles already on the map (saplings, empty bushes).
 func _find_existing() -> void:
-	for y in _state.map.height:
-		for x in _state.map.width:
+	var area := _state.map.rect()
+	for y in range(area.position.y, area.end.y):
+		for x in range(area.position.x, area.end.x):
 			_on_tile_changed(Vector2i(x, y))
 
 
