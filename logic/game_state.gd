@@ -18,6 +18,8 @@ signal worker_assignment_changed(worker: Worker, building: PlacedBuilding)
 signal tile_changed(cell: Vector2i)
 ## Sent after the player chose a new work area for a building (see SetWorkAreaCommand).
 signal work_area_changed(building: PlacedBuilding)
+## Sent after a world cell was added to the settlement (see merge_cell), once the map has grown.
+signal world_cell_merged(cell: Vector2i)
 
 var map: MapData
 ## The player's resources: what their warehouses hold (see StockpileService).
@@ -28,6 +30,11 @@ var rules: GameRulesDef = GameRulesDef.new()
 var clock: GameClock = GameClock.new()
 ## Farm fields: which tiles are fields, who owns them, and the crop on each (see FieldService).
 var fields: FieldService
+## Which world cells the settlement owns (see MergeCellCommand).
+var world: WorldMap = WorldMap.new()
+## The settings the map was generated from. Needed to make the tiles of a merged cell; without
+## them (some tests) a merge only records the cell.
+var map_settings: MapSettings
 var buildings: Array[PlacedBuilding] = []
 ## Which building stands on each taken tile.
 var _occupied: Dictionary[Vector2i, PlacedBuilding] = {}
@@ -273,6 +280,12 @@ func can_assign_worker(worker: Worker, building: PlacedBuilding) -> bool:
 func assign_worker(worker: Worker, building: PlacedBuilding) -> void:
 	_workplaces[worker] = building
 	worker_assignment_changed.emit(worker, building)
+
+
+## Adds a world cell to the settlement, without checks. Use execute(MergeCellCommand) instead.
+func merge_cell(cell: Vector2i) -> void:
+	world.merge(cell)
+	world_cell_merged.emit(cell)
 
 
 ## Sets the building's work area, without checks. Use execute(SetWorkAreaCommand) instead.
