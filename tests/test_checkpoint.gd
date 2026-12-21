@@ -37,6 +37,7 @@ var _placed: Array[PlacedBuilding] = []
 
 
 func _initialize() -> void:
+	WorkerProfiles.neutral_stats = true   # random traits would change the numbers
 	_ctx = _make_context()
 	var session := _make_session()
 	_script_settlement(session)

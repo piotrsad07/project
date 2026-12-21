@@ -19,6 +19,7 @@ var _terrain: TerrainCatalog = load("res://data/terrain_catalog.tres")
 
 
 func _initialize() -> void:
+	WorkerProfiles.neutral_stats = true   # random traits would change the numbers
 	_test_placing_creates_a_site_without_paying()
 	_test_materials_are_reserved()
 	_test_deliveries_fill_the_site()
@@ -41,7 +42,8 @@ class World:
 func _make_world(wood: int, stone: int = 0) -> World:
 	var world := World.new()
 	world.state = GameState.new(MapData.new(30, 14))
-	world.state.rules = load("res://data/game_rules.tres")
+	world.state.rules = (load("res://data/game_rules.tres") as GameRulesDef).duplicate()
+	world.state.rules.homeless_work_multiplier = 1.0   # exact build times (the penalty is tested in test_population)
 	world.service = PathfindingService.new(world.state, _terrain)
 	world.system = WorkerSystem.new(world.state, world.service)
 	world.store = world.state.add_building(_storehouse, Vector2i(2, 2))
@@ -133,7 +135,7 @@ func _test_completion_after_build_time() -> void:
 	var more := _run_until(world, func() -> bool: return not site.is_under_construction(), 2.0)
 	_check(more >= 0.0 and finished == [site], "it is finished at its build time and construction_finished is sent")
 	_check(site.storage.is_empty() and site.storage.capacity_of(_wood) == 0, "the materials were used up; it has its real storage")
-	_check(world.system.workers_of(site).size() == _house.spawn_limit, "the finished house spawns its worker")
+	_check(world.system.workers_of(site).size() == 1 and world.system.workers.size() == 1, "the finished house takes in the homeless builder and spawns nobody")
 	_check(world.system.workers[0].state == Worker.State.IDLE, "the builder is free again")
 	_check(world.state.stockpile.total(_wood) == 70, "the stock is 70 wood: the house cost 30 in the end")
 

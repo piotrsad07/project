@@ -9,6 +9,7 @@ var _wood: ResourceDef = load("res://data/resources/wood.tres")
 
 
 func _initialize() -> void:
+	WorkerProfiles.neutral_stats = true   # random traits would change the numbers
 	_test_model_door_matches_the_data()
 	_test_unit_mover_face_turns_gradually()
 	var main: Node = (load("res://scenes/Main.tscn") as PackedScene).instantiate()
@@ -49,6 +50,7 @@ func _initialize() -> void:
 	await process_frame
 	_check(markers.marker_count() == markers_at_start + 2 and markers.marker_of(house) == null, "a demolished building's marker is removed")
 	var house2 := state.add_building(load("res://data/buildings/house.tres"), spot + Vector2i(11, 3))
+	main.worker_system.spawn_worker(load("res://data/units/worker.tres"), house2)
 
 	# Workers face the door when they arrive.
 	var agent: WorkerAgent = (main.get_node("WorkersView") as WorkersView).agents[0]

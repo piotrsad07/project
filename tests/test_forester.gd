@@ -20,6 +20,7 @@ var _plant_work: PlantTreesWork = load("res://data/work/plant_trees.tres")
 
 
 func _initialize() -> void:
+	WorkerProfiles.neutral_stats = true   # random traits would change the numbers
 	_test_spot_choice()
 	_test_refused_tiles()
 	_test_saplings_count_as_trees()

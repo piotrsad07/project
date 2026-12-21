@@ -1,9 +1,17 @@
 [gd_resource type="Resource" script_class="TraitDef" format=3]
 
+[ext_resource type="Script" path="res://data/profession_def.gd" id="1_c851o"]
 [ext_resource type="Script" path="res://data/trait_def.gd" id="1_trait"]
+[ext_resource type="Script" path="res://data/stat_change.gd" id="2_t4f61"]
+
+[sub_resource type="Resource" id="Resource_c851o"]
+script = ExtResource("2_t4f61")
+stat = &"hunger_drain"
+amount = 0.3
 
 [resource]
 script = ExtResource("1_trait")
 id = &"glutton"
 display_name = "Glutton"
 description = "Always thinking about the next meal."
+changes = Array[ExtResource("2_t4f61")]([SubResource("Resource_c851o")])

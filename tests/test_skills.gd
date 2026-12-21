@@ -1,8 +1,8 @@
 extends SceneTree
 ## Worker skills: every profession with timed work has a skill (data/skill_catalog.tres), a
 ## second of that work gives one point of experience, levels follow SkillDef.xp_per_level up to
-## max_level, each level makes that work faster, only the current profession's skill trains,
-## and a skilled woodcutter chops a tree sooner than a new one.
+## the passion's level cap, each level makes that work faster (the work_speed curve), only the
+## current profession's skill trains, and a skilled woodcutter chops a tree sooner than a new one.
 ## Run from the project folder:
 ##   Godot_v4.8-stable_win64_console.exe --headless --path . -s res://tests/test_skills.gd
 
@@ -17,6 +17,7 @@ var _terrain: TerrainCatalog = load("res://data/terrain_catalog.tres")
 
 
 func _initialize() -> void:
+	WorkerProfiles.neutral_stats = true   # random traits would change the numbers
 	_test_catalog()
 	_test_levels()
 	_test_speed()
@@ -35,12 +36,13 @@ func _test_catalog() -> void:
 	for skill in _catalog.skills:
 		_check(skill.id != &"" and not ids.has(skill.id), "skill id '%s' is set and unique" % skill.id)
 		ids[skill.id] = true
-		_check(skill.profession != null, "skill '%s' names a profession" % skill.id)
-		_check(skill.xp_per_level > 0.0 and skill.max_level > 0, "skill '%s' has sensible numbers" % skill.id)
+		_check(skill.profession != null or skill.category != SkillDef.Category.JOB, "job skill '%s' names a profession" % skill.id)
+		_check(skill.xp_per_level > 0.0 and not skill.bonuses.is_empty(), "skill '%s' has sensible numbers" % skill.id)
 	for profession in _professions.professions:
 		if profession == _unit.default_profession:
 			continue   # unassigned haulers train nothing
 		_check(_catalog.for_profession(profession) != null, "profession '%s' has a skill" % profession.id)
+	_check(_catalog.find(&"strength").category == SkillDef.Category.GENERAL, "strength is a general skill")
 	_check(_building.profession.id == &"builder", "Building is trained by builders")
 	_check(_catalog.find(&"woodcutting") == _woodcutting, "find() looks a skill up by id")
 	_check(_catalog.for_profession(null) == null, "no profession, no skill")
@@ -53,20 +55,18 @@ func _test_levels() -> void:
 	_check(skills.level(_woodcutting) == 0 and is_equal_approx(skills.level_progress(_woodcutting), 0.5), "half a level of work: still 0, halfway there")
 	skills.add_xp(_woodcutting, _woodcutting.xp_per_level * 2.0)
 	_check(skills.level(_woodcutting) == 2, "two and a half levels of work: level 2")
-	skills.add_xp(_woodcutting, _woodcutting.xp_per_level * 100.0)
-	_check(skills.level(_woodcutting) == _woodcutting.max_level, "the level stops at max_level")
-	_check(is_equal_approx(skills.level_progress(_woodcutting), 1.0), "at the top level the bar is full")
+	skills.add_xp(_woodcutting, _woodcutting.xp_per_level * 500.0)
+	_check(skills.level(_woodcutting) == WorkerSkills.FALLBACK_CAP, "the level stops at the cap (100 without a passion)")
+	_check(is_equal_approx(skills.level_progress(_woodcutting), 1.0), "at the cap the bar is full")
 	skills.add_xp(_woodcutting, -50.0)
-	_check(skills.level(_woodcutting) == _woodcutting.max_level, "negative experience is ignored")
+	_check(skills.level(_woodcutting) == WorkerSkills.FALLBACK_CAP, "negative experience is ignored")
 
 
 func _test_speed() -> void:
-	var skills := WorkerSkills.new()
-	_check(is_equal_approx(skills.speed_multiplier(_woodcutting), 1.0), "level 0 works at normal speed")
-	_check(is_equal_approx(skills.speed_multiplier(null), 1.0), "no skill works at normal speed")
-	skills.add_xp(_woodcutting, _woodcutting.xp_per_level * 3.0)
-	var expected := 1.0 + 3.0 * _woodcutting.speed_bonus_per_level
-	_check(is_equal_approx(skills.speed_multiplier(_woodcutting), expected), "level 3 works %.2fx as fast" % expected)
+	_check(is_equal_approx(_woodcutting.bonus_for(Stats.WORK_SPEED, 0), 0.0), "level 0 has no bonus")
+	_check(is_equal_approx(_woodcutting.bonus_for(Stats.WORK_SPEED, 50), 0.4), "level 50 woodcutting: +40% work speed (the curve)")
+	_check(is_equal_approx(_woodcutting.bonus_for(Stats.WORK_SPEED, 150), 1.2), "level 150 woodcutting: +120% work speed")
+	_check(is_equal_approx(_woodcutting.bonus_for(&"nothing", 50), 0.0), "a stat the skill does not touch gets no bonus")
 
 
 func _test_level_up_signal() -> void:
@@ -87,13 +87,15 @@ func _test_only_current_profession_trains() -> void:
 	_check(worker.current_skill() == null, "an unassigned hauler trains no skill")
 	var progress := worker.work_progress(2.0)
 	_check(is_equal_approx(progress, 2.0), "two seconds of hauler work make two seconds of progress")
-	_check(worker.skills.xp.is_empty(), "and give no experience")
+	_check(worker.skills.xp.keys() == [&"endurance"], "and train only endurance, a general skill (%s)" % str(worker.skills.xp.keys()))
 	var cutter := state.add_building(_woodcutter, Vector2i(2, 2))
+	worker.traits.clear()
+	worker.skills.passions.clear()
 	state.execute(AssignWorkerCommand.new(worker, cutter))
 	_check(worker.current_skill() == _woodcutting, "once a woodcutter, its work trains Woodcutting")
 	_check(worker.skill_text().begins_with("Woodcutting 0"), "the UI text names the skill and level (\"%s\")" % worker.skill_text())
-	worker.skills.add_xp(_woodcutting, _woodcutting.xp_per_level * 2.0)
-	_check(is_equal_approx(worker.work_speed_multiplier(), _woodcutting.speed_at(2)), "work speed uses the woodcutting level")
+	worker.skills.add_xp(_woodcutting, _woodcutting.xp_per_level * 50.0)
+	_check(is_equal_approx(worker.work_speed_multiplier(), 1.0 + _woodcutting.bonus_for(Stats.WORK_SPEED, 50)), "work speed uses the woodcutting level")
 
 
 func _test_save_dictionary() -> void:
@@ -112,6 +114,8 @@ func _test_system_reports_level_ups() -> void:
 	var service := PathfindingService.new(state, _terrain)
 	var system := WorkerSystem.new(state, service)
 	var worker := system.spawn_worker_at(_unit, Vector2i(10, 10))
+	worker.traits.clear()
+	worker.skills.passions.clear()
 	state.execute(AssignWorkerCommand.new(worker, state.add_building(_woodcutter, Vector2i(2, 2))))
 	var reports: Array[String] = []
 	system.worker_levelled_up.connect(func(who: Worker, skill: SkillDef, reached: int) -> void:
@@ -134,6 +138,7 @@ func _chop_time(xp: float) -> float:
 	var tree := Vector2i(6, 6)
 	state.set_tile(tree, MapData.Tile.TREE)
 	var worker := system.spawn_worker_at(_unit, cutter.entrance_cell())
+	worker.traits.clear()
 	worker.skills.xp[_woodcutting.id] = xp
 	state.execute(AssignWorkerCommand.new(worker, cutter))
 	var chopping := 0.0
@@ -149,7 +154,7 @@ func _chop_time(xp: float) -> float:
 
 func _test_skilled_woodcutter_chops_sooner() -> void:
 	var novice := _chop_time(0.0)
-	var master := _chop_time(_woodcutting.xp_per_level * _woodcutting.max_level)
+	var master := _chop_time(_woodcutting.xp_per_level * 100.0)
 	print("  chopping took %.2f s at level 0, %.2f s at max level" % [novice, master])
 	_check(novice > 0.0 and master > 0.0, "(setup) both woodcutters chopped the tree")
 	_check(master < novice * 0.8, "a max-level woodcutter chops clearly faster")

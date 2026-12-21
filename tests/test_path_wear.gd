@@ -19,6 +19,7 @@ class Setup:
 
 
 func _initialize() -> void:
+	WorkerProfiles.neutral_stats = true   # random traits would change the numbers
 	_test_counting_steps()
 	_test_decay()
 	_test_moving_up_and_down_stages()

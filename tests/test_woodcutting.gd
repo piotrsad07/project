@@ -16,6 +16,7 @@ var _tree_def: TreeDef = (load("res://data/terrain/trees.tres") as TerrainDef).t
 
 
 func _initialize() -> void:
+	WorkerProfiles.neutral_stats = true   # random traits would change the numbers
 	_test_nearest_tree_in_range()
 	_test_tree_reservation()
 	_test_stump_becomes_walkable()

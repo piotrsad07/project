@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="PassionDef" format=3]
+
+[ext_resource type="Script" path="res://data/passion_def.gd" id="1_h2lf2"]
+
+[resource]
+script = ExtResource("1_h2lf2")
+id = &"burning"
+display_name = "Burning"
+level_cap = 150
+xp_multiplier = 2.0

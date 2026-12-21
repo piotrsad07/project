@@ -12,6 +12,7 @@ var _terrain: TerrainCatalog = load("res://data/terrain_catalog.tres")
 
 
 func _initialize() -> void:
+	WorkerProfiles.neutral_stats = true   # random traits would change the numbers
 	var state := GameState.new(MapData.new(30, 20))
 	var system := WorkerSystem.new(state, PathfindingService.new(state, _terrain))
 	var needs := VillageNeeds.new()

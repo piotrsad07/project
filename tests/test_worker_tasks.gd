@@ -66,6 +66,7 @@ class VisitWork:
 
 
 func _initialize() -> void:
+	WorkerProfiles.neutral_stats = true   # random traits would change the numbers
 	var state := GameState.new(MapData.new(20, 12))
 	var service := PathfindingService.new(state, _terrain)
 	var system := WorkerSystem.new(state, service)

@@ -36,6 +36,15 @@ func settlers() -> int:
 	return _system.workers.size()
 
 
+## Settlers old enough to work.
+func adults() -> int:
+	return _system.workers.filter(func(worker: Worker) -> bool: return not worker.is_child()).size()
+
+
+func children() -> int:
+	return settlers() - adults()
+
+
 func idle() -> int:
 	var count := 0
 	for worker in _system.workers:
@@ -49,11 +58,11 @@ func working() -> int:
 	return settlers() - idle()
 
 
-## Beds in finished houses (a building that spawns a unit: spawn_limit each).
+## Beds (adult and child) in finished houses.
 func beds() -> int:
 	var total := 0
 	for building in _finished_houses():
-		total += building.type.spawn_limit
+		total += building.type.beds()
 	return total
 
 
@@ -66,9 +75,9 @@ func beds_per_house() -> int:
 	var houses := _finished_houses()
 	if houses.is_empty():
 		return 0
-	var first: int = houses[0].type.spawn_limit
+	var first: int = houses[0].type.beds()
 	for building in houses:
-		if building.type.spawn_limit != first:
+		if building.type.beds() != first:
 			return 0
 	return first
 
@@ -114,7 +123,7 @@ static func meals_from(stockpile: StockpileService, res: ResourceDef, hunger: Hu
 func _finished_houses() -> Array[PlacedBuilding]:
 	var result: Array[PlacedBuilding] = []
 	for building in _state.buildings:
-		if building.type.spawns_unit != null and not building.is_under_construction():
+		if building.type.is_house() and not building.is_under_construction():
 			result.append(building)
 	return result
 

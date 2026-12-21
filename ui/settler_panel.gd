@@ -135,7 +135,7 @@ func home_text(worker: Worker) -> String:
 		for other in _system.workers:
 			if other.home == worker.home:
 				living += 1
-	return "%s (%d of %d)" % [worker.home.display_name, living, worker.home.type.spawn_limit]
+	return "%s (%d of %d)" % [worker.home.display_name, living, worker.home.type.beds()]
 
 
 ## The text of an Overview card: lives_in, works_at, doing_now or last_meal. Used by tests.

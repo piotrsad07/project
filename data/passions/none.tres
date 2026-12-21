@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="PassionDef" format=3]
+
+[ext_resource type="Script" path="res://data/passion_def.gd" id="1_tguiy"]
+
+[resource]
+script = ExtResource("1_tguiy")
+id = &"none"
+display_name = "No passion"
+roll_weight = 0.0

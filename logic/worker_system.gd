@@ -43,7 +43,7 @@ var _claim_timer: float = 0.0
 var _was_solid: Dictionary[Vector2i, bool] = {}
 
 
-func _init(state: GameState, service: PathfindingService, spawn_existing: bool = true) -> void:
+func _init(state: GameState, service: PathfindingService) -> void:
 	food_finder = FoodFinder.new(state, service)
 	_state = state
 	_service = service
@@ -58,9 +58,6 @@ func _init(state: GameState, service: PathfindingService, spawn_existing: bool =
 	_remember_solid_tiles()
 	workplaces = WorkplaceSystem.new(state, service)
 	workplaces.board = board
-	if spawn_existing:
-		for building in state.buildings:
-			_spawn_workers_for(building)
 
 
 ## Sets the hunger rules for every worker now and for workers added later (new ones start full).
@@ -89,6 +86,7 @@ func tick(delta: float) -> void:
 		_plan_timer = 0.0
 		board.prune_stale_requests()
 		_remove_finished_piles()
+		settle_homeless()
 		plan_jobs()
 	_claim_timer += delta
 	if _claim_timer >= CLAIM_INTERVAL:
@@ -269,19 +267,22 @@ func _load_size(source: PlacedBuilding, resource: ResourceDef) -> int:
 
 ## Adds a worker to a house, standing on its entrance tile (none if the entrance is blocked).
 ## Used by spawning and tests.
-func spawn_worker(type: UnitDef, home: PlacedBuilding) -> Worker:
+func spawn_worker(type: UnitDef, home: PlacedBuilding, gender: int = -1) -> Worker:
 	if not _service.is_entrance_open(home):
 		return null
-	return _add_worker(Worker.new(type, home, home.entrance_cell()))
+	return _add_worker(Worker.new(type, home, home.entrance_cell()), gender)
 
 
 ## Adds a worker with no home, standing on this tile (the game's starting workers).
-func spawn_worker_at(type: UnitDef, cell: Vector2i) -> Worker:
-	return _add_worker(Worker.new(type, null, cell))
+## `gender` fixes the gender (-1 = random).
+func spawn_worker_at(type: UnitDef, cell: Vector2i, gender: int = -1) -> Worker:
+	return _add_worker(Worker.new(type, null, cell), gender)
 
 
-func _add_worker(worker: Worker) -> Worker:
-	WorkerProfiles.roll(worker, names.rng)
+func _add_worker(worker: Worker, gender: int = -1) -> Worker:
+	WorkerProfiles.roll(worker, names.rng, _state.rules.passion_limit if _state.rules != null else 3)
+	if gender >= 0:
+		worker.gender = gender as Worker.Gender
 	var list := WorkerProfiles.name_list_for(worker.type, worker.gender)
 	worker.display_name = names.next(list, worker.type.display_name)
 	return _register_worker(worker)
@@ -289,10 +290,13 @@ func _add_worker(worker: Worker) -> Worker:
 
 func _register_worker(worker: Worker) -> Worker:
 	worker.use_service(_service)
+	worker.refresh_move_speed()
+	worker.homeless_work_multiplier = _state.rules.homeless_work_multiplier if _state.rules != null else 1.0
 	_apply_hunger_def(worker, true)
 	workers.append(worker)
 	worker.tile_entered.connect(_on_worker_tile_entered)
 	worker.skills.level_up.connect(func(skill: SkillDef, reached: int) -> void:
+		worker.refresh_move_speed()
 		worker_levelled_up.emit(worker, skill, reached))
 	worker_spawned.emit(worker)
 	return worker
@@ -342,7 +346,7 @@ func nearest_free_worker(building: PlacedBuilding) -> Worker:
 	var best: Worker = null
 	var best_cost := INF
 	for worker in workers:
-		if _state.workplace_of(worker) != null:
+		if _state.workplace_of(worker) != null or not worker.can_work_as(building.type.required_profession):
 			continue
 		var path := _service.find_path_to_building(worker.tile, building)
 		if path.is_empty() and worker.tile != building.entrance_cell():
@@ -362,7 +366,7 @@ func best_free_worker(building: PlacedBuilding) -> Worker:
 	var best_level := -1
 	var best_cost := INF
 	for worker in workers:
-		if _state.workplace_of(worker) != null:
+		if _state.workplace_of(worker) != null or not worker.can_work_as(building.type.required_profession):
 			continue
 		var path := _service.find_path_to_building(worker.tile, building)
 		if path.is_empty() and worker.tile != building.entrance_cell():
@@ -427,24 +431,71 @@ func _stores_by_walking_cost(source: PlacedBuilding, resource: ResourceDef, amou
 	return result
 
 
-func _spawn_workers_for(building: PlacedBuilding) -> void:
-	var type := building.type.spawns_unit
-	if type == null or building.is_under_construction():
-		return
-	for i in building.type.spawn_limit - workers_of(building).size():
-		spawn_worker(type, building)
+## Homeless settlers move into free beds of finished houses (adults into adult beds, children
+## into child beds). Nobody spawns: the population only changes through other rules.
+func settle_homeless() -> void:
+	var penalty := _state.rules.homeless_work_multiplier if _state.rules != null else 1.0
+	for worker in workers:
+		worker.homeless_work_multiplier = penalty
+		if worker.home != null:
+			continue
+		var home := _best_house_for(worker)
+		if home != null:
+			worker.home = home
+			worker.state_changed.emit()
+
+
+## The house with a free bed for this settler. An adult prefers a house where it makes a couple
+## (the one adult living there is of the other gender); otherwise any free bed, same gender allowed.
+func _best_house_for(worker: Worker) -> PlacedBuilding:
+	var fallback: PlacedBuilding = null
+	for building in _state.buildings:
+		if not _has_free_bed(building, worker.is_child()):
+			continue
+		if not worker.is_child() and completes_couple(building, worker.is_female()):
+			return building
+		if fallback == null:
+			fallback = building
+	return fallback
+
+
+## True if exactly one adult lives here and its gender differs from `female` (a free adult bed
+## is needed for the second one, checked by the caller).
+func completes_couple(building: PlacedBuilding, female: bool) -> bool:
+	var adults := workers_of(building).filter(func(worker: Worker) -> bool: return not worker.is_child())
+	return adults.size() == 1 and adults[0].is_female() != female
+
+
+## A finished house with a free adult (or child) bed, or null.
+func house_with_free_bed(child: bool) -> PlacedBuilding:
+	for building in _state.buildings:
+		if _has_free_bed(building, child):
+			return building
+	return null
+
+
+func has_free_bed(building: PlacedBuilding, child: bool) -> bool:
+	return _has_free_bed(building, child)
+
+
+func _has_free_bed(building: PlacedBuilding, child: bool) -> bool:
+	if not building.type.is_house() or building.is_under_construction():
+		return false
+	var beds := building.type.child_beds if child else building.type.adult_beds
+	var used := workers_of(building).filter(func(worker: Worker) -> bool: return worker.is_child() == child)
+	return used.size() < beds
 
 
 func _on_building_placed(building: PlacedBuilding) -> void:
 	_revalidate_all()
-	_spawn_workers_for(building)
+	settle_homeless()
 	if building.is_warehouse():
 		plan_pile_jobs()   # piles can move into the new warehouse right away
 
 
-## A site became the real building: a house spawns its workers, a warehouse takes in piles.
+## A site became the real building: homeless settlers move into a house, a warehouse takes in piles.
 func _on_construction_finished(building: PlacedBuilding, _site: ConstructionSite) -> void:
-	_spawn_workers_for(building)
+	settle_homeless()
 	if building.is_warehouse():
 		plan_pile_jobs()
 

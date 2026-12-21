@@ -22,6 +22,7 @@ var _pick_work: GatherBerriesWork = load("res://data/work/gather_berries.tres")
 
 
 func _initialize() -> void:
+	WorkerProfiles.neutral_stats = true   # random traits would change the numbers
 	_test_definitions()
 	_test_generation()
 	_test_nearest_bush()

@@ -18,6 +18,7 @@ var _terrain: TerrainCatalog = load("res://data/terrain_catalog.tres")
 
 
 func _initialize() -> void:
+	WorkerProfiles.neutral_stats = true   # random traits would change the numbers
 	_test_definitions()
 	_test_carry_capacity()
 	_test_board_tops_up()

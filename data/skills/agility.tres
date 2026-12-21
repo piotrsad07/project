@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="SkillDef" format=3]
+
+[ext_resource type="Script" path="res://data/skill_bonus.gd" id="1_8ubqo"]
+[ext_resource type="Script" path="res://data/skill_perk.gd" id="2_65c72"]
+[ext_resource type="Script" path="res://data/skill_def.gd" id="3_frvir"]
+
+[sub_resource type="Curve" id="Curve_qtd2q"]
+_limits = [0.0, 2.0, 0.0, 150.0]
+_data = [Vector2(0, 0), 0.0, 0.005, 1, 1, Vector2(100, 0.5), 0.005, 0.005, 1, 1, Vector2(150, 0.75), 0.005, 0.0, 1, 1]
+point_count = 3
+
+[sub_resource type="Resource" id="Resource_mp4w1"]
+script = ExtResource("1_8ubqo")
+stat = &"move_speed"
+curve = SubResource("Curve_qtd2q")
+
+[resource]
+script = ExtResource("3_frvir")
+id = &"agility"
+display_name = "Agility"
+category = 1
+training = 2
+xp_per_level = 30.0
+bonuses = Array[ExtResource("1_8ubqo")]([SubResource("Resource_mp4w1")])

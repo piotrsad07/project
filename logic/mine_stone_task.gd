@@ -1,0 +1,79 @@
+class_name MineStoneTask
+extends WorkerTask
+## A quarry worker mines a stone tile it has claimed: TO_ROCK (walk next to it) -> MINING for
+## the deposit's mine_time_seconds -> the tile becomes plain ground and the worker carries the
+## stone straight home (no pile). Room is promised at the workplace first; GoToWorkTask puts
+## the stone in on arrival.
+
+var rock_cell: Vector2i
+var _path: Array[Vector2i]
+var _stone: StoneService
+## Seconds spent mining so far.
+var _progress: float = 0.0
+
+
+## `path` leads to a tile beside the stone (from StoneService.find_nearest).
+func _init(cell: Vector2i, path: Array[Vector2i], stone: StoneService, path_service: PathfindingService) -> void:
+	rock_cell = cell
+	_path = path
+	_stone = stone
+	service = path_service
+
+
+func start() -> bool:
+	worker.rock_cell = rock_cell
+	_progress = 0.0
+	if _path.size() <= 1:
+		worker.route = []
+		worker.route_changed.emit()
+		worker.enter_state(Worker.State.MINING)
+		return true
+	worker.enter_state(Worker.State.TO_ROCK)
+	worker.route = PathSmoother.smooth(_path, service)
+	worker.route_changed.emit()
+	return true
+
+
+func on_arrived() -> void:
+	if worker.state == Worker.State.TO_ROCK:
+		worker.route = []
+		worker.enter_state(Worker.State.MINING)
+
+
+func tick(delta: float) -> void:
+	if worker.state != Worker.State.MINING:
+		return
+	var deposit := _stone.deposit_at(rock_cell)
+	if deposit == null:
+		worker.finish_task()   # the stone is gone
+		return
+	_progress += worker.work_progress(delta)
+	if _progress < deposit.mine_time_seconds:
+		return
+	var amount := mini(deposit.amount, worker.carry_capacity())
+	var home := worker.workplace
+	if home == null or home.storage.free_space(deposit.yields) < amount:
+		return   # the quarry is full: wait until haulers make room
+	_stone.mine(rock_cell)
+	home.storage.reserve_space(deposit.yields, amount)
+	worker.carried_resource = deposit.yields
+	worker.carried_amount = amount
+	worker.finish_task()   # home (GoToWorkTask), carrying the stone
+
+
+## With no way to the stone any more it gives the tile up and goes back to work.
+func revalidate() -> bool:
+	if worker.state == Worker.State.MINING or worker.plan_route_next_to(rock_cell, service):
+		return true
+	_stone.release(rock_cell)
+	worker.finish_task()
+	return false
+
+
+func cancel() -> void:
+	if _stone.reserved_by(rock_cell) == worker:
+		_stone.release(rock_cell)
+
+
+func label() -> String:
+	return "Mining" if worker.state == Worker.State.MINING else "Going to stone"

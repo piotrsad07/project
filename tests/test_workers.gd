@@ -8,6 +8,7 @@ extends SceneTree
 var _failures: int = 0
 var _wood: ResourceDef = load("res://data/resources/wood.tres")
 var _house: BuildingDef = load("res://data/buildings/house.tres")
+var _unit: UnitDef = load("res://data/units/worker.tres")
 ## Makes wood on a timer (the real woodcutter chops trees; see test_woodcutting).
 var _cutter: BuildingDef = StateFactory.timed_producer(load("res://data/buildings/woodcutter.tres"))
 var _storehouse: BuildingDef = load("res://data/buildings/storehouse.tres")
@@ -15,7 +16,8 @@ var _terrain: TerrainCatalog = load("res://data/terrain_catalog.tres")
 
 
 func _initialize() -> void:
-	_test_house_spawns_a_worker()
+	WorkerProfiles.neutral_stats = true   # random traits would change the numbers
+	_test_homeless_move_into_a_house()
 	_test_production_fills_the_store()
 	_test_planning_posts_jobs_to_a_store_once()
 	_test_full_work_loop_and_delivery()
@@ -56,8 +58,11 @@ func _make_world(with_wood: bool = true) -> World:
 	return world
 
 
+## A house with one resident already living in it (houses no longer spawn anyone).
 func _add_house(world: World, x: int, y: int) -> PlacedBuilding:
-	return world.state.add_building(_house, Vector2i(x, y))
+	var house := world.state.add_building(_house, Vector2i(x, y))
+	world.system.spawn_worker(_unit, house)
+	return house
 
 
 ## Pretends the worker walked its whole route.
@@ -66,24 +71,23 @@ func _walk(worker: Worker, world: World) -> void:
 	worker.on_route_finished(world.system.board, world.service)
 
 
-func _test_house_spawns_a_worker() -> void:
+func _test_homeless_move_into_a_house() -> void:
 	var world := _make_world()
 	var spawned: Array[Worker] = []
 	world.system.worker_spawned.connect(func(worker: Worker) -> void: spawned.append(worker))
-	var house := _add_house(world, 8, 8)
-	_check(world.system.workers.size() == 1 and spawned.size() == 1, "placing a house spawns one worker")
-	var worker := world.system.workers[0]
-	_check(worker.home == house and worker.state == Worker.State.IDLE and worker.type.carry_capacity == 10, "it is an idle worker of the house's unit type")
-	_check(world.service.border_cells(house).has(worker.tile), "it starts on a tile beside the house")
+	var house := world.state.add_building(_house, Vector2i(8, 8))
+	_check(world.system.workers.is_empty() and spawned.is_empty(), "placing a house spawns nobody")
+	var worker := world.system.spawn_worker_at(_unit, Vector2i(10, 10))
+	_check(worker.home == null and worker.type.carry_capacity == 10, "a settler with no home is homeless")
+	world.system.settle_homeless()
+	_check(worker.home == house and worker.state == Worker.State.IDLE, "it moves into the free adult bed")
 	_check(world.system.workers.size() == 1, "the woodcutter and storehouse spawned nobody")
-	_add_house(world, 12, 8)
-	_check(world.system.workers.size() == 2, "a second house adds a second worker")
 
 
 func _test_production_fills_the_store() -> void:
 	var world := _make_world(false)
 	# One woodcutter works inside (a worker assigned while standing at the door goes straight in).
-	var woodsman := world.system.spawn_worker_at(_house.spawns_unit, world.cutter.entrance_cell())
+	var woodsman := world.system.spawn_worker_at(_unit, world.cutter.entrance_cell())
 	world.state.execute(AssignWorkerCommand.new(woodsman, world.cutter))
 	world.system.tick(10.0)
 	_check(world.cutter.storage.get_amount(_wood) == 5, "10 seconds: the woodcutter made 5 wood")

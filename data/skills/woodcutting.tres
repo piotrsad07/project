@@ -1,13 +1,42 @@
 [gd_resource type="Resource" script_class="SkillDef" format=3]
 
-[ext_resource type="Script" path="res://data/skill_def.gd" id="1_skill"]
-[ext_resource type="Resource" path="res://data/professions/woodcutter.tres" id="2_prof"]
+[ext_resource type="Script" path="res://data/skill_bonus.gd" id="1_6drxc"]
+[ext_resource type="Script" path="res://data/skill_perk.gd" id="2_2bkbt"]
+[ext_resource type="Resource" path="res://data/professions/woodcutter.tres" id="3_ugfoo"]
+[ext_resource type="Script" path="res://data/skill_def.gd" id="4_fey0j"]
+
+[sub_resource type="Curve" id="Curve_tx8qa"]
+_limits = [0.0, 2.0, 0.0, 150.0]
+_data = [Vector2(0, 0), 0.0, 0.007999999, 1, 1, Vector2(100, 0.8), 0.007999999, 0.008, 1, 1, Vector2(150, 1.2), 0.008, 0.0, 1, 1]
+point_count = 3
+
+[sub_resource type="Resource" id="Resource_l5olv"]
+script = ExtResource("1_6drxc")
+stat = &"work_speed"
+curve = SubResource("Curve_tx8qa")
+
+[sub_resource type="Curve" id="Curve_83cbv"]
+_limits = [0.0, 2.0, 0.0, 150.0]
+_data = [Vector2(0, 0), 0.0, 0.002, 1, 1, Vector2(100, 0.2), 0.002, 0.002, 1, 1, Vector2(150, 0.3), 0.002, 0.0, 1, 1]
+point_count = 3
+
+[sub_resource type="Resource" id="Resource_4ghgc"]
+script = ExtResource("1_6drxc")
+stat = &"yield"
+curve = SubResource("Curve_83cbv")
+
+[sub_resource type="Resource" id="Resource_ax3y0"]
+script = ExtResource("2_2bkbt")
+id = &"extra_log"
+level = 100
+description = "Sometimes finds an extra log: 25% more wood"
+stat = &"yield"
+amount = 0.25
 
 [resource]
-script = ExtResource("1_skill")
+script = ExtResource("4_fey0j")
 id = &"woodcutting"
 display_name = "Woodcutting"
-profession = ExtResource("2_prof")
-xp_per_level = 60.0
-max_level = 10
-speed_bonus_per_level = 0.05
+profession = ExtResource("3_ugfoo")
+bonuses = Array[ExtResource("1_6drxc")]([SubResource("Resource_l5olv"), SubResource("Resource_4ghgc")])
+perks = Array[ExtResource("2_2bkbt")]([SubResource("Resource_ax3y0")])

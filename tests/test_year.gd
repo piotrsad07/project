@@ -48,6 +48,7 @@ var _next_hourly_check: float = 0.0
 
 
 func _initialize() -> void:
+	WorkerProfiles.neutral_stats = true   # random traits would change the numbers
 	_clock_def = (load("res://data/game_clock.tres") as GameClockDef).duplicate() as GameClockDef
 	_clock_def.seconds_per_game_hour = SECONDS_PER_GAME_HOUR
 	_check(_clock_def.season_catalog != null, "(setup) the clock has the real season catalog")

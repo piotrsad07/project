@@ -10,6 +10,7 @@ var _wood: ResourceDef = load("res://data/resources/wood.tres")
 
 
 func _initialize() -> void:
+	WorkerProfiles.neutral_stats = true   # random traits would change the numbers
 	var main: Node = (load("res://scenes/Main.tscn") as PackedScene).instantiate()
 	# This test follows one house's worker, so the game's starting workers are left out.
 	var settings: StartSettings = (main.get("start_settings") as StartSettings).duplicate()
@@ -25,7 +26,8 @@ func _initialize() -> void:
 
 	var spot := _find_grass_area(state.map, 12, 4)
 	_check(spot != Vector2i(-1, -1), "found a grass area for the test")
-	state.add_building(load("res://data/buildings/house.tres"), spot)
+	var house := state.add_building(load("res://data/buildings/house.tres"), spot)
+	system.spawn_worker(load("res://data/units/worker.tres"), house)
 	var cutter := state.add_building(load("res://data/buildings/woodcutter.tres"), spot + Vector2i(4, 0))
 	var store := state.add_building(load("res://data/buildings/storehouse.tres"), spot + Vector2i(8, 0))
 	_check(view.agents.size() == 1, "the house's worker appears in the scene")

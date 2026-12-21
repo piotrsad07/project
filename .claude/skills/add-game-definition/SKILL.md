@@ -15,6 +15,7 @@ Definitions are Godot Resources in `/data`. The game reads them; rules in `/logi
 | Unit | `data/unit_def.gd` | `data/units/*.tres` | `BuildingDef.spawns_unit` if a building spawns it |
 | Terrain | `data/terrain_def.gd` | `data/terrain/*.tres` | `data/terrain_catalog.tres`; a new tile kind also needs `MapData.Tile` |
 | Road | `data/road_def.gd` | `data/roads/*.tres` | it appears in the build panel |
+| Skill, passion, trait, perk | see the `add-skill-trait-passion` skill | `data/skills`, `data/passions`, `data/traits` | their catalogs |
 
 ## Steps
 1. Read the Def script and one existing `.tres` of that kind first, and copy its layout (`[gd_resource ... script_class=...]`, `ext_resource` to the script, `id = &"snake_case"`).
@@ -24,4 +25,4 @@ Definitions are Godot Resources in `/data`. The game reads them; rules in `/logi
 5. Costs, storage and production are `Dictionary[ResourceDef, int]`.
 6. Add or extend a check in `tests/test_definitions.gd` (the file loads, the id is unique, values are in range). Use the `write-logic-tests` skill.
 7. Update the `/data` part of "What exists so far" in `CLAUDE.md`.
-8. Do not commit. Tell me which files to look at in the Godot Inspector.
+8. Update the vault note of the feature (skill `update-vault-notes`). Tell me which files to look at in the Godot Inspector.

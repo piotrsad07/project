@@ -13,6 +13,7 @@ var _unit: UnitDef = load("res://data/units/worker.tres")
 
 
 func _initialize() -> void:
+	WorkerProfiles.neutral_stats = true   # random traits would change the numbers
 	var main: Node = (load("res://scenes/Main.tscn") as PackedScene).instantiate()
 	root.add_child(main)
 	await process_frame

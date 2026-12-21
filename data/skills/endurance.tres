@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="SkillDef" format=3]
+
+[ext_resource type="Script" path="res://data/skill_bonus.gd" id="1_uhaae"]
+[ext_resource type="Script" path="res://data/skill_perk.gd" id="2_ktx8r"]
+[ext_resource type="Script" path="res://data/skill_def.gd" id="3_uajt5"]
+
+[sub_resource type="Curve" id="Curve_wiekk"]
+_limits = [-1.0, 0.0, 0.0, 150.0]
+_data = [Vector2(0, 0), 0.0, -0.004, 1, 1, Vector2(100, -0.4), -0.004, -0.0019999999, 1, 1, Vector2(150, -0.5), -0.0019999999, 0.0, 1, 1]
+point_count = 3
+
+[sub_resource type="Resource" id="Resource_cmi5u"]
+script = ExtResource("1_uhaae")
+stat = &"hunger_drain"
+curve = SubResource("Curve_wiekk")
+
+[resource]
+script = ExtResource("3_uajt5")
+id = &"endurance"
+display_name = "Endurance"
+category = 1
+training = 1
+xp_per_level = 30.0
+bonuses = Array[ExtResource("1_uhaae")]([SubResource("Resource_cmi5u")])

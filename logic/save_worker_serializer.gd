@@ -48,8 +48,10 @@ static func _write_worker(worker: Worker, state: GameState) -> Dictionary:
 		"carried_amount": worker.carried_amount if carried_id != "" else 0,
 		"hunger": worker.hunger,
 		"skills": worker.skills.to_dictionary(),
+		"passions": worker.skills.passions_to_dictionary(),
 		"gender": "female" if worker.is_female() else "male",
 		"age": worker.age,
+		"year_days": worker.year_days,
 		"traits": _trait_ids(worker),
 		"last_meal": String(worker.last_meal.id) if worker.last_meal != null else "",
 		"hours_since_meal": worker.hours_since_meal,
@@ -91,6 +93,10 @@ static func _restore_worker(entry: Dictionary, system: WorkerSystem, state: Game
 	if saved_skills is Dictionary:
 		worker.skills.load_dictionary(saved_skills)
 	_restore_profile(entry, worker, ctx)
+	var saved_passions: Variant = entry.get("passions", {})
+	if saved_passions is Dictionary:
+		worker.skills.load_passions(saved_passions, worker.type.passions)
+	worker.refresh_move_speed()
 	_restore_carried(entry, worker, ctx)
 	var workplace := _building_at(buildings, int(entry.get("workplace", -1)))
 	if workplace != null:
@@ -130,6 +136,7 @@ static func _restore_profile(entry: Dictionary, worker: Worker, ctx: SaveContext
 		return
 	worker.gender = Worker.Gender.FEMALE if String(entry["gender"]) == "female" else Worker.Gender.MALE
 	worker.age = int(entry.get("age", worker.age))
+	worker.year_days = int(entry.get("year_days", 0))
 	worker.traits.clear()
 	var catalog := worker.type.traits
 	for id in entry.get("traits", []):

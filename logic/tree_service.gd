@@ -56,7 +56,8 @@ func chop(cell: Vector2i, stand: Vector2i, owner: Worker) -> PlacedBuilding:
 		return null
 	_reserved.erase(cell)
 	_state.set_tile(cell, tree.stump_tile)
-	var goods: Dictionary[ResourceDef, int] = {tree.yields: tree.wood_amount}
+	var amount := roundi(tree.wood_amount * owner.stat(Stats.YIELD)) if owner != null else tree.wood_amount
+	var goods: Dictionary[ResourceDef, int] = {tree.yields: maxi(amount, 1)}
 	return _state.add_pile(tree.pile_type, cell, _rotation_towards(tree.pile_type, cell, stand), goods, owner)
 
 

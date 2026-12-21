@@ -27,6 +27,7 @@ Top-down 3D settlement builder with squad battles and a 4-player PvP "Blitz" mod
 - Each feature note lists the tests that cover it. Run Godot tests one at a time (parallel instances can hang).
 - After adding a new `class_name`, run `bash .claude/scripts/godot_locked.sh --headless --import` once, or headless runs don't see it.
 - Two window tests (`test_debug_resources_input`, `test_debug_path_input`) run without `--headless`. Judge every test by its exit code (some print their own PASS line).
+- Workers roll random traits and passions that change speed, carry and experience, so tests that check exact numbers start with `WorkerProfiles.neutral_stats = true` (or clear `worker.traits` and `worker.skills.passions`).
 - Headless runs don't print GDScript warnings. Those only show in the editor, so ask me to check the warning list there.
 
 ## Claude skills
@@ -36,6 +37,9 @@ Top-down 3D settlement builder with squad battles and a 4-player PvP "Blitz" mod
   - `write-logic-tests`: write or update a test in /tests for logic or data changes and run it headless.
   - `fix-godot-warnings`: fix errors and warnings pasted from the editor's Błędy tab or Output panel.
   - `finish-step`: wrap up a step: run all tests, update this file, explain the change, commit and push.
+  - `run-all-tests`: run the whole suite in the background (about 30 to 60 minutes) and report only failures.
+  - `add-skill-trait-passion`: add or tune a worker skill, passion, trait, bonus curve or perk in /data.
+  - `update-vault-notes`: update the Obsidian notes, Code map and Mind map, also when the Obsidian app is closed.
   - `cache-saver`: keep cache-read tokens low (fewer steps, small outputs, no re-reads, early /clear). Use in every session.
 - The `godot-claude-skills` plugin is installed for general GDScript and shader tips.
 - If the plugin's advice clashes with this file (for example NavigationAgent for movement, or autoload singletons holding game rules), this file wins: pathfinding uses AStarGrid2D (`PathfindingService`), rules live in /logic, and player actions are Commands.

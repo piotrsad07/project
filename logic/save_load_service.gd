@@ -48,7 +48,7 @@ static func has_save(path: String = QUICKSAVE_PATH) -> bool:
 
 
 ## Builds a fresh session (logic only, no nodes). Order: settings -> map -> GameState (rules, clock)
-## -> buildings -> PathfindingService -> WorkerSystem (spawn_existing = false) -> hunger def ->
+## -> buildings -> PathfindingService -> WorkerSystem -> hunger def ->
 ## roads -> workers -> link pile owners -> PathWearSystem -> wear -> growth -> fields -> HungerSystem.
 ## Saves older than version 3 have no "fields" and load with none.
 ## Returns null on a missing/bad/unsupported-version file; `last_error` then says why.
@@ -106,7 +106,7 @@ static func from_dictionary(data: Dictionary, ctx: SaveContext) -> GameSession:
 	session.state = state
 	var buildings: Array[PlacedBuilding] = SaveBuildingSerializer.apply(data["buildings"], state, ctx)
 	session.pathfinding = PathfindingService.new(state, ctx.terrain_catalog)
-	var system: WorkerSystem = WorkerSystem.new(state, session.pathfinding, false)
+	var system: WorkerSystem = WorkerSystem.new(state, session.pathfinding)
 	system.set_hunger_def(ctx.hunger_def)
 	session.worker_system = system
 	SaveWorldSerializer.apply_roads(data["world"], state, ctx)

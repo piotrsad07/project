@@ -16,6 +16,7 @@ var _terrain: TerrainCatalog = load("res://data/terrain_catalog.tres")
 
 
 func _initialize() -> void:
+	WorkerProfiles.neutral_stats = true   # random traits would change the numbers
 	var state := GameState.new(MapData.new(40, 40))
 	var system := WorkerSystem.new(state, PathfindingService.new(state, _terrain))
 	system.set_hunger_def(load("res://data/hunger.tres"))
@@ -78,7 +79,7 @@ func _test_house(panel: BuildingPanel, state: GameState, system: WorkerSystem) -
 	panel.show_building(house)
 	var living := system.workers.filter(func(w: Worker) -> bool: return w.home == house)
 	_check(worker in living, "the test worker lives in the house")
-	_check(panel.heading_texts() == ["Residents %d of %d" % [living.size(), _house.spawn_limit]], "a house shows residents (%s)" % str(panel.heading_texts()))
+	_check(panel.heading_texts() == ["Residents %d of %d" % [living.size(), _house.beds()]], "a house shows residents (%s)" % str(panel.heading_texts()))
 	_check("%s|%s" % [worker.display_name, worker.state_text()] in panel.worker_row_texts() and panel.worker_row_texts().size() == living.size(), "a row per resident (%s)" % str(panel.worker_row_texts()))
 	_check(panel.unassign_buttons().is_empty() and panel.button("AutoAssign") == null, "residents have no assign buttons")
 	_check(panel.storage_texts().is_empty(), "a house has no storage section")

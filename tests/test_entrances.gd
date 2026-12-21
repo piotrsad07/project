@@ -18,6 +18,7 @@ var _worker_type: UnitDef = load("res://data/units/worker.tres")
 
 
 func _initialize() -> void:
+	WorkerProfiles.neutral_stats = true   # random traits would change the numbers
 	_test_entrance_data()
 	_test_entrance_turns_with_the_building()
 	_test_entrance_is_always_beside_the_footprint()
@@ -198,6 +199,7 @@ func _test_workers_spawn_on_the_entrance() -> void:
 	var service := PathfindingService.new(state, _terrain)
 	var system := WorkerSystem.new(state, service)
 	var house := state.add_building(_house, Vector2i(8, 8), 90)
+	system.spawn_worker(load("res://data/units/worker.tres"), house)
 	_check(system.workers.size() == 1 and system.workers[0].tile == house.entrance_cell(), "a new worker stands on its house's entrance tile (%s)" % house.entrance_cell())
 	var blocked := state.add_building(_house, Vector2i(14, 8))
 	state.add_building(_plug(), blocked.entrance_cell())

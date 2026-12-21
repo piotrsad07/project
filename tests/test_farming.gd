@@ -22,6 +22,7 @@ var _clock_def: GameClockDef = load("res://data/game_clock.tres")
 
 
 func _initialize() -> void:
+	WorkerProfiles.neutral_stats = true   # random traits would change the numbers
 	_farmhouse.work = _farm_work   # (the test does not depend on the farmhouse file's work field)
 	_test_definitions()
 	_test_plowing_and_chaining()

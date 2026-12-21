@@ -8,7 +8,9 @@
 [ext_resource type="Resource" path="res://data/traits/glutton.tres" id="6_glutton"]
 [ext_resource type="Resource" path="res://data/traits/cheerful.tres" id="7_cheerful"]
 [ext_resource type="Resource" path="res://data/traits/lazy.tres" id="8_lazy"]
+[ext_resource type="Resource" path="res://data/traits/clumsy.tres" id="9_2451w"]
+[ext_resource type="Resource" path="res://data/traits/frail.tres" id="10_aj3d1"]
 
 [resource]
 script = ExtResource("2_catalog")
-traits = Array[ExtResource("1_def")]([ExtResource("3_strong"), ExtResource("4_early"), ExtResource("5_hard"), ExtResource("6_glutton"), ExtResource("7_cheerful"), ExtResource("8_lazy")])
+traits = Array[ExtResource("1_def")]([ExtResource("3_strong"), ExtResource("8_lazy"), ExtResource("5_hard"), ExtResource("4_early"), ExtResource("6_glutton"), ExtResource("7_cheerful"), ExtResource("9_2451w"), ExtResource("10_aj3d1")])

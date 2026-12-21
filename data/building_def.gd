@@ -77,10 +77,20 @@ enum ModelShape { BOX, LOGS }
 @export var is_pile: bool = false
 
 @export_group("Housing")
-## The unit that moves in when this building is placed (leave empty for none).
-@export var spawns_unit: UnitDef
-## How many of that unit this building supplies.
-@export var spawn_limit: int = 1
+## Beds for adults (age at or above the unit's `adult_age`). A building with any bed is a house.
+@export var adult_beds: int = 0
+## Beds for children. Homeless settlers move in when the house is finished; nobody spawns.
+@export var child_beds: int = 0
+
+
+## True if settlers can live here.
+func is_house() -> bool:
+	return adult_beds + child_beds > 0
+
+
+## All beds, adult and child.
+func beds() -> int:
+	return adult_beds + child_beds
 
 
 ## True if the entrance is a tile directly outside one edge of the (unrotated) footprint.

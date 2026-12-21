@@ -14,6 +14,7 @@ var _berries: ResourceDef = load("res://data/resources/berries.tres")
 
 
 func _initialize() -> void:
+	WorkerProfiles.neutral_stats = true   # random traits would change the numbers
 	await _test_tags()
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
 	quit(1 if _failures > 0 else 0)
@@ -32,17 +33,17 @@ func _test_tags() -> void:
 	tags.setup(summary)
 	_check(tags.tag_number(&"settlers") == "0" and tags.tag_caption(&"settlers") == "settlers", "no settlers yet")
 	_check(tags.tag_caption(&"homes") == "homes", "no one homeless: caption 'homes'")
-	# Two homeless starters, one house.
-	system.spawn_worker_at(_unit, Vector2i(10, 10))
-	system.spawn_worker_at(_unit, Vector2i(12, 10))
+	# Four homeless starters, one house (2 adult beds): two move in, two stay homeless.
+	for x in [10, 12, 14, 16]:
+		system.spawn_worker_at(_unit, Vector2i(x, 10))
 	state.add_building(_house, Vector2i(2, 2))
 	var store := state.add_building(_store, Vector2i(8, 2))
 	store.storage.put_back(_berries, 12)
 	await process_frame
-	var beds := _house.spawn_limit
-	_check(tags.tag_number(&"settlers") == str(2 + beds), "settlers number: %s" % tags.tag_number(&"settlers"))
-	_check(tags.tooltip_of(&"settlers") == "0 working, %d idle\nA new settler arrives when a house is finished" % (2 + beds), "settlers tooltip: %s" % tags.tooltip_of(&"settlers"))
-	_check(tags.tag_number(&"homes") == "%d/%d" % [beds, beds], "homes number: %s" % tags.tag_number(&"homes"))
+	var beds := _house.beds()
+	_check(tags.tag_number(&"settlers") == "4", "settlers number: %s" % tags.tag_number(&"settlers"))
+	_check(tags.tooltip_of(&"settlers") == "4 adults, 0 children, 2 homeless\n0 working, 4 idle", "settlers tooltip: %s" % tags.tooltip_of(&"settlers"))
+	_check(tags.tag_number(&"homes") == "%d/%d" % [_house.adult_beds, beds], "homes number: %s" % tags.tag_number(&"homes"))
 	_check(tags.tag_caption(&"homes") == "2 homeless", "homes caption: %s" % tags.tag_caption(&"homes"))
 	var bed_word := "bed" if beds == 1 else "beds"
 	_check(tags.tooltip_of(&"homes") == "1 house, %d %s each\nBuild a house to give every settler a bed" % [beds, bed_word], "homes tooltip: %s" % tags.tooltip_of(&"homes"))
@@ -58,10 +59,10 @@ func _test_tags() -> void:
 	store.storage.put_back(_berries, 200)
 	await process_frame
 	_check(tags.tag_number(&"meals") == str(int(floor(summary.food_meals()))), "meals refresh after a stock change")
-	# A second house: nobody homeless any more is not guaranteed, but beds grow.
+	# A second house: the other two settlers move in, and beds grow.
 	state.add_building(_house, Vector2i(2, 6))
 	await process_frame
-	_check(tags.tag_number(&"homes") == "%d/%d" % [2 * beds, 2 * beds], "homes number after a second house: %s" % tags.tag_number(&"homes"))
+	_check(tags.tag_number(&"homes") == "4/%d" % (2 * beds), "homes number after a second house: %s" % tags.tag_number(&"homes"))
 	var tag: Control = tags.get_child(0)
 	_check(tag.mouse_filter == Control.MOUSE_FILTER_STOP, "the tag takes the mouse for its tooltip")
 	for child in tag.get_children():

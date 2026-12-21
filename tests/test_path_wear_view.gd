@@ -8,6 +8,7 @@ var _failures: int = 0
 
 
 func _initialize() -> void:
+	WorkerProfiles.neutral_stats = true   # random traits would change the numbers
 	_check(InputMap.has_action("debug_wear"), "debug_wear action exists")
 	var events := InputMap.action_get_events("debug_wear")
 	_check(events.size() == 1 and (events[0] as InputEventKey).physical_keycode == KEY_O, "the debug key is O")
@@ -51,7 +52,8 @@ func _initialize() -> void:
 	wear.tick(1.0e6)
 
 	# Real workers wear a path.
-	state.add_building(load("res://data/buildings/house.tres"), spot)
+	var house := state.add_building(load("res://data/buildings/house.tres"), spot)
+	main.worker_system.spawn_worker(load("res://data/units/worker.tres"), house)
 	var cutter := state.add_building(StateFactory.timed_producer(load("res://data/buildings/woodcutter.tres")), spot + Vector2i(4, 0))
 	state.add_building(load("res://data/buildings/storehouse.tres"), spot + Vector2i(8, 0))
 	var agent: WorkerAgent = (main.get_node("WorkersView") as WorkersView).agents[0]

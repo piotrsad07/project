@@ -15,6 +15,7 @@ var _terrain: TerrainCatalog = load("res://data/terrain_catalog.tres")
 
 
 func _initialize() -> void:
+	WorkerProfiles.neutral_stats = true   # random traits would change the numbers
 	_test_assign_and_unassign()
 	_test_refused_assignments()
 	_test_no_production_without_workers()
@@ -231,8 +232,8 @@ func _test_best_free_worker() -> void:
 ## A stonecutter and a quarry made only from data (as a new .tres would be) work like the woodcutter.
 func _test_new_profession_needs_no_code() -> void:
 	var stonecutter := ProfessionDef.new()
-	stonecutter.id = &"stonecutter"
-	stonecutter.display_name = "Stonecutter"
+	stonecutter.id = &"test_stonecutter"
+	stonecutter.display_name = "Test stonecutter"
 	var stone: ResourceDef = load("res://data/resources/stone.tres")
 	var quarry := BuildingDef.new()
 	quarry.id = &"quarry"
@@ -259,7 +260,7 @@ func _test_new_profession_needs_no_code() -> void:
 	_check(workers[0].profession() == stonecutter, "they are stonecutters")
 	world.system.tick(6.0)
 	_check(site.storage.get_amount(stone) == 9, "3 stonecutters make 3 x 3 stone in 6 s")
-	_check(JobsPanel.profession_counts(world.system.workers, catalog) == "Hauler 0 · Woodcutter 0 · Forester 0 · Forager 0 · Farmer 0 · Builder 0 · Stonecutter 3", "the Jobs tab counts the new profession")
+	_check(JobsPanel.profession_counts(world.system.workers, catalog) == "Hauler 0 · Woodcutter 0 · Forester 0 · Forager 0 · Farmer 0 · Builder 0 · Stonecutter 0 · Test stonecutter 3", "the Jobs tab counts the new profession")
 
 
 func _check(condition: bool, label: String) -> void:

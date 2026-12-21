@@ -1,13 +1,32 @@
 [gd_resource type="Resource" script_class="SkillDef" format=3]
 
-[ext_resource type="Script" path="res://data/skill_def.gd" id="1_skill"]
-[ext_resource type="Resource" path="res://data/professions/forager.tres" id="2_prof"]
+[ext_resource type="Script" path="res://data/skill_bonus.gd" id="1_t7w0g"]
+[ext_resource type="Script" path="res://data/skill_perk.gd" id="2_gu0yr"]
+[ext_resource type="Resource" path="res://data/professions/forager.tres" id="3_56ld4"]
+[ext_resource type="Script" path="res://data/skill_def.gd" id="4_7k0lm"]
+
+[sub_resource type="Curve" id="Curve_ernq8"]
+_limits = [0.0, 2.0, 0.0, 150.0]
+_data = [Vector2(0, 0), 0.0, 0.0060606063, 1, 1, Vector2(99, 0.6), 0.0060606063, 0.29999995, 1, 1, Vector2(100, 0.9), 0.29999995, 0.0060000014, 1, 1, Vector2(150, 1.2), 0.0060000014, 0.0, 1, 1]
+point_count = 4
+
+[sub_resource type="Resource" id="Resource_qw3mq"]
+script = ExtResource("1_t7w0g")
+stat = &"work_speed"
+curve = SubResource("Curve_ernq8")
+
+[sub_resource type="Resource" id="Resource_vi10l"]
+script = ExtResource("2_gu0yr")
+id = &"big_basket"
+level = 125
+description = "Big basket: carries 25% more"
+stat = &"carry_capacity"
+amount = 0.25
 
 [resource]
-script = ExtResource("1_skill")
+script = ExtResource("4_7k0lm")
 id = &"foraging"
 display_name = "Foraging"
-profession = ExtResource("2_prof")
-xp_per_level = 60.0
-max_level = 10
-speed_bonus_per_level = 0.05
+profession = ExtResource("3_56ld4")
+bonuses = Array[ExtResource("1_t7w0g")]([SubResource("Resource_qw3mq")])
+perks = Array[ExtResource("2_gu0yr")]([SubResource("Resource_vi10l")])

@@ -22,6 +22,8 @@ extends Resource
 ## Only on empty-bush tiles: the bush that regrows here. Empty bushes have no `bush`,
 ## so foragers leave them alone.
 @export var regrows_of: BushDef
+## The deposit on this tile, if quarry workers can mine it (stone; leave empty for none).
+@export var deposit: DepositDef
 
 
 ## Seconds this tile needs to turn into something else (sapling -> tree, empty bush ->

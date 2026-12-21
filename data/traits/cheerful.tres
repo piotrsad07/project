@@ -1,9 +1,17 @@
 [gd_resource type="Resource" script_class="TraitDef" format=3]
 
+[ext_resource type="Script" path="res://data/profession_def.gd" id="1_cvolq"]
 [ext_resource type="Script" path="res://data/trait_def.gd" id="1_trait"]
+[ext_resource type="Script" path="res://data/stat_change.gd" id="2_pbfn5"]
+
+[sub_resource type="Resource" id="Resource_cvolq"]
+script = ExtResource("2_pbfn5")
+stat = &"xp_rate"
+amount = 0.1
 
 [resource]
 script = ExtResource("1_trait")
 id = &"cheerful"
 display_name = "Cheerful"
 description = "Keeps everyone's spirits up."
+changes = Array[ExtResource("2_pbfn5")]([SubResource("Resource_cvolq")])

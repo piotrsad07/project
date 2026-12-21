@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="TerrainDef" format=3]
 
 [ext_resource type="Script" path="res://data/terrain_def.gd" id="1_terrain"]
+[ext_resource type="Resource" path="res://data/deposits/stone.tres" id="2_dep"]
 
 [resource]
 script = ExtResource("1_terrain")
@@ -8,3 +9,4 @@ tile = 2
 display_name = "Stone"
 walkable = false
 speed_multiplier = 1.0
+deposit = ExtResource("2_dep")

@@ -38,6 +38,8 @@ extends Resource
 @export var skills: SkillCatalog
 
 @export_group("Profile")
+## From this age on a unit is an adult: it works and takes an adult bed. Younger = child.
+@export_range(1, 100) var adult_age: int = 16
 ## Youngest age a new unit of this kind can have, in years.
 @export_range(1, 100) var min_age: int = 19
 ## Oldest age a new unit of this kind can have, in years.
@@ -57,3 +59,5 @@ extends Resource
 @export var turn_speed: float = 8.0
 ## How far before a corner (in tiles) the unit starts curving round it. 0 = no rounding.
 @export_range(0.0, 1.0) var corner_radius: float = 0.35
+## The passions new units can get (null = none).
+@export var passions: PassionCatalog

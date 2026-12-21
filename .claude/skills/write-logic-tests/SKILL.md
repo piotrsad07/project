@@ -13,17 +13,19 @@ To give a test GameState some goods (costs are paid from warehouses), use `State
 - `var _failures: int = 0`; load defs with `load("res://data/...tres")`.
 - `_initialize()` calls each `_test_*()` function, then prints `ALL TESTS PASSED` or `N TEST(S) FAILED` and calls `quit(1 if _failures > 0 else 0)`.
 - Helper `_check(condition: bool, label: String)` prints `PASS: ` / `FAIL: ` + label and counts failures. The label is a plain-English sentence of the rule, e.g. "no road on a tree".
+- Workers get random traits and passions that change speed, carry and experience. Tests that check exact numbers start `_initialize()` with `WorkerProfiles.neutral_stats = true`, or clear `worker.traits` and `worker.skills.passions` by hand. Never rely on a random worker being average.
 - Build small hand-made maps (`MapData.new(10, 10)` + `set_tile`) instead of the generator, so tests do not depend on a seed.
 - Test the rule through commands and `GameState.execute(...)`, the same way the player does it.
 - One `_test_*` function per rule. Test the blocked cases too, not only the happy path.
 
 ## Running
-From the project folder (PowerShell), console exe in the parent folder:
-`..\..\Godot_v4.8-stable_win64_console.exe --headless --path . -s res://tests/<file>.gd`
+From the project folder, through the lock script (it waits for other Godot runs and returns Godot's exit code):
+`bash .claude/scripts/godot_locked.sh --headless -s res://tests/<file>.gd`
+After adding a `class_name`, run `bash .claude/scripts/godot_locked.sh --headless --import` once.
 - Window tests (`test_debug_*_input`) run without `--headless`.
 - Headless runs hide GDScript warnings; ask me to check the "Błędy" tab in the editor.
 - When a run fails, re-run only the failing file while fixing it. Run all tests at the end of the step.
 
 ## After
 - Add the new test file to the "Current tests" list in `CLAUDE.md` with a few words on what it covers.
-- Report the PASS/FAIL result in plain language. Do not commit.
+- Report the PASS/FAIL result in plain language. The whole suite is run by the `run-all-tests` skill.

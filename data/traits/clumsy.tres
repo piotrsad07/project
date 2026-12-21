@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="TraitDef" format=3]
+
+[ext_resource type="Script" path="res://data/profession_def.gd" id="1_sd7kt"]
+[ext_resource type="Script" path="res://data/stat_change.gd" id="2_jtywk"]
+[ext_resource type="Script" path="res://data/trait_def.gd" id="3_gx4g7"]
+
+[sub_resource type="Resource" id="Resource_sd7kt"]
+script = ExtResource("2_jtywk")
+stat = &"work_speed"
+amount = -0.25
+skill = &"building"
+
+[resource]
+script = ExtResource("3_gx4g7")
+id = &"clumsy"
+display_name = "Clumsy"
+description = "Fumbles with tools: builds slower."
+changes = Array[ExtResource("2_jtywk")]([SubResource("Resource_sd7kt")])

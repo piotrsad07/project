@@ -266,7 +266,7 @@ func free_slots(building: PlacedBuilding) -> int:
 func can_assign_worker(worker: Worker, building: PlacedBuilding) -> bool:
 	if worker == null or building == null or not buildings.has(building):
 		return false
-	return workplace_of(worker) != building and free_slots(building) > 0
+	return workplace_of(worker) != building and free_slots(building) > 0 and worker.can_work_as(building.type.required_profession)
 
 
 ## Gives the worker this workplace, without checks. Use execute(AssignWorkerCommand) instead.

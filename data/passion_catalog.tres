@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="PassionCatalog" format=3]
+
+[ext_resource type="Resource" path="res://data/passions/none.tres" id="1_e16wl"]
+[ext_resource type="Script" path="res://data/passion_def.gd" id="2_kd4r6"]
+[ext_resource type="Resource" path="res://data/passions/interested.tres" id="3_ceuhw"]
+[ext_resource type="Resource" path="res://data/passions/burning.tres" id="4_qdptw"]
+[ext_resource type="Script" path="res://data/passion_catalog.gd" id="5_igc1d"]
+
+[resource]
+script = ExtResource("5_igc1d")
+none = ExtResource("1_e16wl")
+passions = Array[ExtResource("2_kd4r6")]([ExtResource("3_ceuhw"), ExtResource("4_qdptw")])

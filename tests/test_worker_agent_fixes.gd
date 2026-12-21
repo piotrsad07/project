@@ -11,6 +11,7 @@ var _extra_nodes: Array[Node] = []
 
 
 func _initialize() -> void:
+	WorkerProfiles.neutral_stats = true   # random traits would change the numbers
 	await _test_agent_stops_when_job_is_released()
 	await _test_replan_returns_to_tile_centre_first()
 	await _test_snap_off_a_solid_tile()

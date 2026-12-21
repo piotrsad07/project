@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="SkillDef" format=3]
+
+[ext_resource type="Script" path="res://data/skill_bonus.gd" id="1_twsen"]
+[ext_resource type="Script" path="res://data/skill_perk.gd" id="2_4fmcg"]
+[ext_resource type="Script" path="res://data/skill_def.gd" id="3_tbc21"]
+
+[sub_resource type="Curve" id="Curve_meclc"]
+_limits = [0.0, 2.0, 0.0, 150.0]
+_data = [Vector2(0, 0), 0.0, 0.01, 1, 1, Vector2(100, 1), 0.01, 0.01, 1, 1, Vector2(150, 1.5), 0.01, 0.0, 1, 1]
+point_count = 3
+
+[sub_resource type="Resource" id="Resource_0l0hu"]
+script = ExtResource("1_twsen")
+stat = &"carry_capacity"
+curve = SubResource("Curve_meclc")
+
+[sub_resource type="Resource" id="Resource_yr5tn"]
+script = ExtResource("2_4fmcg")
+id = &"pack_mule"
+level = 125
+description = "Pack mule: carries 20% more"
+stat = &"carry_capacity"
+amount = 0.2
+
+[resource]
+script = ExtResource("3_tbc21")
+id = &"strength"
+display_name = "Strength"
+category = 1
+training = 3
+xp_per_level = 30.0
+bonuses = Array[ExtResource("1_twsen")]([SubResource("Resource_0l0hu")])
+perks = Array[ExtResource("2_4fmcg")]([SubResource("Resource_yr5tn")])

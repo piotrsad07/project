@@ -1,9 +1,17 @@
 [gd_resource type="Resource" script_class="TraitDef" format=3]
 
+[ext_resource type="Script" path="res://data/profession_def.gd" id="1_rerob"]
 [ext_resource type="Script" path="res://data/trait_def.gd" id="1_trait"]
+[ext_resource type="Script" path="res://data/stat_change.gd" id="2_upgsm"]
+
+[sub_resource type="Resource" id="Resource_rerob"]
+script = ExtResource("2_upgsm")
+stat = &"carry_capacity"
+amount = 0.25
 
 [resource]
 script = ExtResource("1_trait")
 id = &"strong"
 display_name = "Strong"
 description = "Built for heavy work."
+changes = Array[ExtResource("2_upgsm")]([SubResource("Resource_rerob")])

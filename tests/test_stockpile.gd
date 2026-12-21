@@ -10,6 +10,7 @@ var _wood: ResourceDef = load("res://data/resources/wood.tres")
 var _stone: ResourceDef = load("res://data/resources/stone.tres")
 var _food: ResourceDef = load("res://data/resources/food.tres")
 var _house: BuildingDef = load("res://data/buildings/house.tres")
+var _unit: UnitDef = load("res://data/units/worker.tres")
 var _cutter: BuildingDef = load("res://data/buildings/woodcutter.tres")
 var _store: BuildingDef = load("res://data/buildings/storehouse.tres")
 var _pile: BuildingDef = load("res://data/buildings/pile.tres")
@@ -19,6 +20,7 @@ var _terrain: TerrainCatalog = load("res://data/terrain_catalog.tres")
 
 
 func _initialize() -> void:
+	WorkerProfiles.neutral_stats = true   # random traits would change the numbers
 	_test_data()
 	_test_total_counts_only_warehouses()
 	_test_warehouses_add_up()
@@ -98,7 +100,7 @@ func _test_delivery_increases_the_total() -> void:
 	var system := WorkerSystem.new(state, service)
 	var cutter := state.add_building(_cutter, Vector2i(2, 2))
 	var store := state.add_building(_store, Vector2i(20, 8))
-	state.add_building(_house, Vector2i(8, 8))
+	system.spawn_worker(_unit, state.add_building(_house, Vector2i(8, 8)))
 	cutter.storage.add_produced(_wood, 20)
 	var totals: Array[int] = []
 	state.stockpile.changed.connect(func() -> void: totals.append(state.stockpile.total(_wood)))
@@ -371,7 +373,7 @@ func _test_workers_prefer_pile_jobs() -> void:
 	cutter.storage.add_produced(_wood, 10)
 	var gone := state.add_building(_store, Vector2i(22, 8))
 	gone.storage.add_produced(_stone, 10)
-	state.add_building(_house, Vector2i(5, 11))
+	system.spawn_worker(_unit, state.add_building(_house, Vector2i(5, 11)))
 	var command := DemolishBuildingCommand.new(Vector2i(22, 8))
 	state.execute(command)
 	system.plan_jobs()
@@ -440,7 +442,7 @@ func _test_workers_empty_a_pile_and_it_disappears() -> void:
 	var keep := state.add_building(_store, Vector2i(2, 2))
 	var gone := state.add_building(_store, Vector2i(18, 8))
 	gone.storage.add_produced(_wood, 25)
-	state.add_building(_house, Vector2i(8, 8))
+	system.spawn_worker(_unit, state.add_building(_house, Vector2i(8, 8)))
 	var command := DemolishBuildingCommand.new(Vector2i(18, 8))
 	state.execute(command)
 	var pile := command.pile
@@ -473,7 +475,7 @@ func _test_pile_stays_while_a_job_needs_it() -> void:
 	var keep := state.add_building(_store, Vector2i(2, 2))
 	var gone := state.add_building(_store, Vector2i(18, 8))
 	gone.storage.add_produced(_wood, 10)
-	state.add_building(_house, Vector2i(8, 8))
+	system.spawn_worker(_unit, state.add_building(_house, Vector2i(8, 8)))
 	var command := DemolishBuildingCommand.new(Vector2i(18, 8))
 	state.execute(command)
 	var pile := command.pile

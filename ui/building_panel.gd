@@ -230,8 +230,8 @@ func _rebuild_body(workers: Array[Worker], residents: Array[Worker]) -> void:
 			_add_worker_row(worker, true)
 		if _state.free_slots(_building) > 0:
 			_add_auto_assign()
-	if type.spawns_unit != null:
-		_add_heading("Residents %d of %d" % [residents.size(), type.spawn_limit])
+	if type.is_house():
+		_add_heading("Residents %d of %d" % [residents.size(), type.beds()])
 		for worker in residents:
 			_add_worker_row(worker, false)
 	if not type.storage.is_empty():
@@ -298,7 +298,7 @@ func _storage_line(resource: ResourceDef) -> String:
 ## The workers that live here (only for a house).
 func _residents() -> Array[Worker]:
 	var result: Array[Worker] = []
-	if _building.type.spawns_unit == null:
+	if not _building.type.is_house():
 		return result
 	for worker in _system.workers:
 		if worker.home == _building:

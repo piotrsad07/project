@@ -53,7 +53,7 @@ func _test_header(panel: SettlerPanel, worker: Worker) -> void:
 
 func _test_overview(panel: SettlerPanel, worker: Worker, system: WorkerSystem, house: PlacedBuilding) -> void:
 	var living := system.workers.filter(func(w: Worker) -> bool: return w.home == house).size()
-	var expected := "%s (%d of %d)" % [house.display_name, living, house.type.spawn_limit]
+	var expected := "%s (%d of %d)" % [house.display_name, living, house.type.beds()]
 	_check(panel.value_text("lives_in") == expected, "Lives in: '%s' (%s)" % [expected, panel.value_text("lives_in")])
 	_check(panel.value_text("works_at") == "Nowhere (hauler)", "Works at: nowhere")
 	_check(panel.value_text("doing_now") == worker.state_text(), "Doing now: the worker's state")
@@ -69,6 +69,7 @@ func _test_overview(panel: SettlerPanel, worker: Worker, system: WorkerSystem, h
 
 
 func _test_skills(panel: SettlerPanel, worker: Worker) -> void:
+	worker.skills.passions.clear()   # a passion would change the experience speed
 	var rows := panel.skill_texts()
 	_check(rows.size() == worker.type.skills.skills.size(), "one row per skill (%d)" % rows.size())
 	_check("Building|Level 0" in rows, "a new worker is Building level 0 (%s)" % str(rows))

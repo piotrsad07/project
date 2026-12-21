@@ -9,6 +9,7 @@ var _house: BuildingDef = load("res://data/buildings/house.tres")
 
 
 func _initialize() -> void:
+	WorkerProfiles.neutral_stats = true   # random traits would change the numbers
 	var main: Node = (load("res://scenes/Main.tscn") as PackedScene).instantiate()
 	root.add_child(main)
 	await process_frame
@@ -16,9 +17,14 @@ func _initialize() -> void:
 	var state: GameState = main.get("game_state")
 	var view: BuildingsView = main.get_node("BuildingsView")
 	var system: WorkerSystem = main.get("worker_system")
-	var gap := system.workers[0].tile - system.workers[1].tile if system.workers.size() == 2 else Vector2i.ZERO
-	_check(maxi(absi(gap.x), absi(gap.y)) >= 2,
-			"the 2 starting workers stand at least 2 tiles apart (%s)" % gap)
+	var closest := 99
+	for i in system.workers.size():
+		for j in range(i + 1, system.workers.size()):
+			var gap := system.workers[i].tile - system.workers[j].tile
+			closest = mini(closest, maxi(absi(gap.x), absi(gap.y)))
+	_check(system.workers.size() == 4 and closest >= 2, "the 4 starting workers stand at least 2 tiles apart (closest %d)" % closest)
+	var women := system.workers.filter(func(w: Worker) -> bool: return w.is_female()).size()
+	_check(women == 2 and system.workers.all(func(w: Worker) -> bool: return not w.is_child()), "they are 2 women and 2 men, all adults")
 	var spot: Variant = state.find_building_spot(_house, Vector2i(5, 5))
 	var command := PlaceBuildingCommand.new(_house, spot as Vector2i)
 	_check(state.execute(command), "a house site is placed")

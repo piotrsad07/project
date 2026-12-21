@@ -66,6 +66,8 @@ var fields_view: FieldsView
 var hover_highlight: HoverHighlight
 ## The numbers on the rope tags (settlers, homes, meals), worked out from the game state.
 var settlement_summary: SettlementSummary
+var population: PopulationSystem
+@export var population_def: PopulationDef = load("res://data/population.tres")
 ## The problems and news shown on the Village needs note (rebuilt each game, never saved).
 var village_needs: VillageNeeds
 ## Which resources are pinned to the bottom-right stack (remembered in user://ui_settings.cfg).
@@ -277,15 +279,17 @@ func _place_starting_pile() -> void:
 	_spawn_starting_workers(pile.entrance_cell())
 
 
-## The starting workers (no home) stand at the starting pile, so the first buildings can be
+## The starting workers (adults, no home, men and women alternating) stand at the starting pile, so the first buildings can be
 ## built. They are spread out near the pile's entrance (see STARTING_WORKER_SPACING), so
 ## they don't stand or walk on top of each other.
 func _spawn_starting_workers(cell: Vector2i) -> void:
 	if start_settings.starting_worker_unit == null:
 		return
 	var tiles := _spread_tiles_near(cell, start_settings.starting_workers, STARTING_WORKER_SPACING)
-	for tile in tiles:
-		worker_system.spawn_worker_at(start_settings.starting_worker_unit, tile)
+	for i in tiles.size():
+		# Alternate man, woman, man, woman: every starting house can fill with a couple.
+		var gender := Worker.Gender.MALE if i % 2 == 0 else Worker.Gender.FEMALE
+		worker_system.spawn_worker_at(start_settings.starting_worker_unit, tiles[i], gender)
 
 
 ## Up to `count` walkable tiles that are each at least `spacing` tiles from one another
@@ -379,6 +383,11 @@ func _setup_hud() -> void:
 	_needs_note.line_clicked.connect(_on_need_clicked)
 	hud_tags.position = HUD_TAGS_POSITION
 	hud_tags.setup(settlement_summary)
+	population = PopulationSystem.new(population_def, game_state, worker_system, start_settings.starting_worker_unit,
+			func() -> float: return settlement_summary.food_meals())
+	game_state.clock.day_changed.connect(func(_day: int) -> void: population.on_new_day())
+	population.newcomer_arrived.connect(func(who: Worker) -> void: _message_label.show_message("%s has arrived" % who.display_name))
+	population.child_born.connect(func(who: Worker) -> void: _message_label.show_message("%s was born" % who.display_name))
 	hud_banners.position = HUD_BANNERS_POSITION
 	hud_banners.setup(hud_banner_catalog)
 	hud_banners.banner_pressed.connect(_on_banner_pressed)

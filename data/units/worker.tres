@@ -8,6 +8,7 @@
 [ext_resource type="Resource" path="res://data/skill_catalog.tres" id="6_skills"]
 [ext_resource type="Resource" path="res://data/names/medieval_female_names.tres" id="7_fnames"]
 [ext_resource type="Resource" path="res://data/trait_catalog.tres" id="8_traits"]
+[ext_resource type="Resource" path="res://data/passion_catalog.tres" id="9_passions"]
 
 [resource]
 script = ExtResource("3_3uavh")
@@ -32,3 +33,4 @@ female_chance = 0.5
 traits = ExtResource("8_traits")
 min_traits = 1
 max_traits = 2
+passions = ExtResource("9_passions")

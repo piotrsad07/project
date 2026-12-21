@@ -27,6 +27,7 @@ class World:
 
 
 func _initialize() -> void:
+	WorkerProfiles.neutral_stats = true   # random traits would change the numbers
 	_test_beds_and_homeless()
 	_test_site_not_counted()
 	_test_demolished_house()
@@ -56,12 +57,12 @@ func _test_beds_and_homeless() -> void:
 	_check(world.summary.settlers() == 2 and world.summary.homeless() == 2 and world.summary.beds_used() == 0, "starting workers are homeless")
 	world.state.add_building(_house, Vector2i(2, 2))
 	_check(world.summary.house_count() == 1, "one finished house")
-	_check(world.summary.beds() == _house.spawn_limit, "beds = spawn_limit of the house")
-	_check(world.summary.settlers() == 2 + _house.spawn_limit, "the house spawned its workers")
-	_check(world.summary.beds_used() == _house.spawn_limit and world.summary.homeless() == 2, "house workers have beds, the starters do not")
-	_check(world.summary.beds_per_house() == _house.spawn_limit, "same beds in every house")
+	_check(world.summary.beds() == _house.beds(), "beds = adult + child beds of the house")
+	_check(world.summary.settlers() == 2, "the house spawned nobody")
+	_check(world.summary.beds_used() == 2 and world.summary.homeless() == 0, "both starters moved into the house")
+	_check(world.summary.beds_per_house() == _house.beds(), "same beds in every house")
 	world.state.add_building(_store, Vector2i(8, 2))
-	_check(world.summary.beds() == _house.spawn_limit, "a storehouse has no beds")
+	_check(world.summary.beds() == _house.beds(), "a storehouse has no beds")
 
 
 func _test_site_not_counted() -> void:
@@ -69,13 +70,14 @@ func _test_site_not_counted() -> void:
 	var site := world.state.add_construction_site(_house, Vector2i(2, 2))
 	_check(world.summary.beds() == 0 and world.summary.house_count() == 0, "a construction site has no beds")
 	world.state.finish_construction(site)
-	_check(world.summary.beds() == _house.spawn_limit, "a finished house has beds")
+	_check(world.summary.beds() == _house.beds(), "a finished house has beds")
 
 
 func _test_demolished_house() -> void:
 	var world := _make_world()
+	world.system.spawn_worker_at(_unit, Vector2i(10, 10))
 	var house := world.state.add_building(_house, Vector2i(2, 2))
-	_check(world.summary.homeless() == 0, "nobody homeless with a bed each")
+	_check(world.summary.homeless() == 0 and world.summary.settlers() == 1, "nobody homeless with a bed each")
 	world.state.remove_building(house)
 	_check(world.summary.beds() == 0, "no beds after demolishing")
 	_check(world.summary.homeless() == world.summary.settlers() and world.summary.settlers() > 0, "its settlers are homeless now")

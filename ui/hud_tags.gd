@@ -65,8 +65,9 @@ func _build_tags() -> void:
 
 func _show_settlers() -> void:
 	var tag := _tags[&"settlers"]
-	tag.set_texts(str(_summary.settlers()), "settlers")
-	tag.tooltip_text = "%d working, %d idle\nA new settler arrives when a house is finished" % [_summary.working(), _summary.idle()]
+	var kids := _summary.children()
+	tag.set_texts(str(_summary.settlers()), "%d kids" % kids if kids > 0 else "settlers")
+	tag.tooltip_text = "%d adults, %d children, %d homeless\n%d working, %d idle" % [_summary.adults(), kids, _summary.homeless(), _summary.working(), _summary.idle()]
 
 
 func _show_homes() -> void:

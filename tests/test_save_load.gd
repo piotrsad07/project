@@ -112,8 +112,10 @@ func _fill_session(session: GameSession, ctx: SaveContext) -> void:
 	store.storage.deposit(_wood, 60)
 	store.storage.deposit(_stone, 25)
 	store.storage.deposit(_berries, 7)
-	state.add_building(_house, _spot(state, _house, Vector2i(22, 18)), 90)
-	state.add_building(_house, _spot(state, _house, Vector2i(22, 24)), 0)
+	var worker_unit: UnitDef = load("res://data/units/worker.tres")
+	for house_cell in [Vector2i(22, 18), Vector2i(22, 24)]:
+		var house := state.add_building(_house, _spot(state, _house, house_cell), 90 if house_cell.y == 18 else 0)
+		system.spawn_worker(worker_unit, house)   # a resident, so homes are saved and restored
 	var cutter := state.add_building(_woodcutter, _spot(state, _woodcutter, Vector2i(14, 24)), 180)
 	var site := state.add_construction_site(_storehouse, _spot(state, _storehouse, Vector2i(26, 28)), 270)
 	site.storage.deposit(_wood, 5)

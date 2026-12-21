@@ -1,9 +1,17 @@
 [gd_resource type="Resource" script_class="TraitDef" format=3]
 
+[ext_resource type="Script" path="res://data/profession_def.gd" id="1_d4rfh"]
 [ext_resource type="Script" path="res://data/trait_def.gd" id="1_trait"]
+[ext_resource type="Script" path="res://data/stat_change.gd" id="2_qgxqb"]
+
+[sub_resource type="Resource" id="Resource_d4rfh"]
+script = ExtResource("2_qgxqb")
+stat = &"work_speed"
+amount = 0.05
 
 [resource]
 script = ExtResource("1_trait")
 id = &"early_riser"
 display_name = "Early riser"
 description = "Up before the sun."
+changes = Array[ExtResource("2_qgxqb")]([SubResource("Resource_d4rfh")])

@@ -17,6 +17,7 @@ var _def: HungerDef = load("res://data/hunger.tres")
 
 
 func _initialize() -> void:
+	WorkerProfiles.neutral_stats = true   # random traits would change the numbers
 	_test_definition()
 	_test_hunger_drops_with_game_time()
 	_test_floor_and_nobody_dies()
@@ -56,6 +57,7 @@ func _add_store(world: World, berries: int) -> void:
 func _spawn(world: World, cell: Vector2i, hunger: float) -> Worker:
 	var worker := world.system.spawn_worker_at(_unit, cell)
 	worker.hunger = hunger
+	worker.traits.clear()   # random traits would change speed and hunger rates
 	return worker
 
 

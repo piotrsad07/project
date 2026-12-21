@@ -6,3 +6,4 @@
 [resource]
 script = ExtResource("1_rules")
 pile_type = ExtResource("2_pile")
+homeless_work_multiplier = 0.8

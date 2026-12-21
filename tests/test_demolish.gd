@@ -9,6 +9,7 @@ var _wood: ResourceDef = load("res://data/resources/wood.tres")
 var _stone: ResourceDef = load("res://data/resources/stone.tres")
 var _food: ResourceDef = load("res://data/resources/food.tres")
 var _house: BuildingDef = load("res://data/buildings/house.tres")
+var _unit: UnitDef = load("res://data/units/worker.tres")
 var _cutter: BuildingDef = load("res://data/buildings/woodcutter.tres")
 var _storehouse: BuildingDef = load("res://data/buildings/storehouse.tres")
 var _road: RoadDef = load("res://data/roads/dirt_road.tres")
@@ -27,6 +28,7 @@ class World:
 
 
 func _initialize() -> void:
+	WorkerProfiles.neutral_stats = true   # random traits would change the numbers
 	_test_refund_amounts_and_rounding()
 	_test_rounding_of_floating_point_products()
 	_test_refund_is_paid_into_the_stock()
@@ -56,6 +58,13 @@ func _make_world() -> World:
 	world.cutter.storage.add_produced(_wood, 20)
 	world.state.building_removed.connect(func(building: PlacedBuilding) -> void: world.removed.append(building))
 	return world
+
+
+## A house with one resident already living in it (houses no longer spawn anyone).
+func _add_house(world: World, cell: Vector2i) -> PlacedBuilding:
+	var house := world.state.add_building(_house, cell)
+	world.system.spawn_worker(_unit, house)
+	return house
 
 
 ## A building type with this cost (nothing else matters for refunds).
@@ -178,7 +187,7 @@ func _test_a_blocked_route_opens_up() -> void:
 
 func _test_jobs_of_a_demolished_store_are_cancelled() -> void:
 	var world := _make_world()
-	var house := world.state.add_building(_house, Vector2i(8, 8))
+	var house := _add_house(world, Vector2i(8, 8))
 	world.system.plan_jobs()
 	var worker := world.system.workers[0]
 	_check(world.system.board.open_jobs().size() == 2, "(setup) two jobs of 10 wood are posted")
@@ -204,7 +213,7 @@ func _test_jobs_of_a_demolished_source_are_cancelled() -> void:
 
 
 func _add_house_and_claim(world: World) -> void:
-	world.state.add_building(_house, Vector2i(8, 8))
+	_add_house(world, Vector2i(8, 8))
 	world.system.plan_jobs()
 	world.system.workers[0].try_claim(world.system.board, world.service)
 
@@ -226,8 +235,8 @@ func _test_carried_goods_go_back_when_the_target_is_demolished() -> void:
 
 func _test_other_jobs_are_untouched() -> void:
 	var world := _make_world()
-	var house := world.state.add_building(_house, Vector2i(8, 8))
-	var spare := world.state.add_building(_house, Vector2i(14, 4))
+	var house := _add_house(world, Vector2i(8, 8))
+	var spare := _add_house(world, Vector2i(14, 4))
 	world.system.plan_jobs()
 	var before := world.system.board.open_jobs().size()
 	_demolish(world.state, spare.grid_position)
@@ -238,8 +247,8 @@ func _test_other_jobs_are_untouched() -> void:
 
 func _test_workers_of_a_demolished_house_are_homeless() -> void:
 	var world := _make_world()
-	var house := world.state.add_building(_house, Vector2i(8, 8))
-	var other := world.state.add_building(_house, Vector2i(14, 4))
+	var house := _add_house(world, Vector2i(8, 8))
+	var other := _add_house(world, Vector2i(14, 4))
 	_check(world.system.workers.size() == 2, "(setup) two houses, two workers")
 	var worker := world.system.workers_of(house)[0]
 	_demolish(world.state, house.grid_position)
@@ -262,7 +271,7 @@ func _test_busy_workers_plan_again() -> void:
 	var wall := _type_with_cost({})
 	for y in range(3, 11):   # a wall with gaps only at the top and bottom
 		state.add_building(wall, Vector2i(12, y))
-	state.add_building(_house, Vector2i(6, 6))
+	system.spawn_worker(_unit, state.add_building(_house, Vector2i(6, 6)))
 	system.plan_jobs()
 	var worker := system.workers[0]
 	worker.try_claim(system.board, service)

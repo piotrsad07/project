@@ -18,6 +18,7 @@ const EAST := Rect2i(8, 1, 5, 5)
 
 
 func _initialize() -> void:
+	WorkerProfiles.neutral_stats = true   # random traits would change the numbers
 	_test_default_is_old_circle()
 	_test_area_limits_trees()
 	_test_area_limits_planting()

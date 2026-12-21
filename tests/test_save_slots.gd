@@ -10,6 +10,7 @@ var _failures: int = 0
 
 
 func _initialize() -> void:
+	WorkerProfiles.neutral_stats = true   # random traits would change the numbers
 	_cleanup()
 	_test_names()
 	var ctx := _make_context()

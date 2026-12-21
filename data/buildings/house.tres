@@ -3,7 +3,6 @@
 [ext_resource type="Script" path="res://data/resource_def.gd" id="1_p1jm6"]
 [ext_resource type="Resource" path="res://data/resources/wood.tres" id="2_j1ids"]
 [ext_resource type="Script" path="res://data/building_def.gd" id="3_wvt6a"]
-[ext_resource type="Resource" path="res://data/units/worker.tres" id="4_worker"]
 
 [ext_resource type="Resource" path="res://data/build_categories/housing.tres" id="cat_housing"]
 
@@ -18,7 +17,7 @@ cost = Dictionary[ExtResource("1_p1jm6"), int]({
 ExtResource("2_j1ids"): 30
 })
 build_time_seconds = 10.0
-spawns_unit = ExtResource("4_worker")
-spawn_limit = 1
+adult_beds = 2
+child_beds = 1
 build_category = ExtResource("cat_housing")
-description = "A home for one settler. A new settler arrives when the house is built."
+description = "A home for 2 adults and 1 child. Homeless settlers move in when it is built."

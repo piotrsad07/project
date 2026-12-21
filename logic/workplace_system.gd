@@ -15,6 +15,8 @@ var service: PathfindingService
 var trees: TreeService
 ## The map's berry bushes and who has claimed which (used by GatherBerriesWork and its task).
 var bushes: BushService
+## The map's stone deposits and who has claimed which (used by MineStoneWork and its task).
+var stone: StoneService
 ## Saplings growing into trees, and the planting spots foresters claim (`growth.spots`).
 ## It is also in the context for PlantTreesWork.
 var growth: TileGrowthService
@@ -31,6 +33,7 @@ func _init(game_state: GameState, pathfinding: PathfindingService) -> void:
 	service = pathfinding
 	trees = TreeService.new(state, service)
 	bushes = BushService.new(state, service)
+	stone = StoneService.new(state, service)
 	growth = TileGrowthService.new(state, service)
 
 
@@ -42,6 +45,7 @@ func tick(delta: float, workers: Array[Worker]) -> void:
 	state.fields.release_stale()
 	trees.release_stale()
 	bushes.release_stale()
+	stone.release_stale()
 	_search_timer += delta
 	if _search_timer < SEARCH_INTERVAL:
 		return
@@ -65,6 +69,7 @@ func apply_work_area(building: PlacedBuilding) -> void:
 			worker.begin(GoToWorkTask.new(service))   # starting a new task cancels the old one
 	trees.release_outside_area(building)
 	bushes.release_outside_area(building)
+	stone.release_outside_area(building)
 
 
 ## True if the worker is going to chop a tree or plant a spot that is outside the building's area.
@@ -75,6 +80,9 @@ func _targets_outside(worker: Worker, building: PlacedBuilding) -> bool:
 	var pick := worker.task as PickBerriesTask
 	if pick != null:
 		return not building.is_in_work_area(pick.bush_cell)
+	var mine := worker.task as MineStoneTask
+	if mine != null:
+		return not building.is_in_work_area(mine.rock_cell)
 	var plant := worker.task as PlantTreeTask
 	if plant != null:
 		return not building.is_in_work_area(plant.spot)

@@ -16,7 +16,7 @@ extends RefCounted
 ## TO_WORKPLACE -> AT_WORKPLACE. ChopTreeTask: TO_TREE -> CHOPPING. FetchLogsTask: TO_LOGS -> AT_LOGS.
 ## PlantTreeTask: TO_SPOT -> PLANTING. PickBerriesTask: TO_BUSH -> PICKING.
 enum Gender { MALE, FEMALE }
-enum State { IDLE, TO_PICKUP, TO_TARGET, WORKING, TO_WORKPLACE, AT_WORKPLACE, TO_TREE, CHOPPING, TO_LOGS, AT_LOGS, TO_SPOT, PLANTING, TO_BUSH, PICKING, TO_EAT, EATING, TO_FIELD, PLOWING, SOWING, HARVESTING }
+enum State { IDLE, TO_PICKUP, TO_TARGET, WORKING, TO_WORKPLACE, AT_WORKPLACE, TO_TREE, CHOPPING, TO_LOGS, AT_LOGS, TO_SPOT, PLANTING, TO_BUSH, PICKING, TO_EAT, EATING, TO_FIELD, PLOWING, SOWING, HARVESTING, TO_ROCK, MINING }
 
 ## Sent when there is a new route to walk (after claiming, after pickup, or after re-planning).
 signal route_changed
@@ -54,6 +54,8 @@ var carried_amount: int = 0
 var tree_cell: Vector2i
 ## A forager's bush: the one it walks to or picks (only meaningful in TO_BUSH and PICKING).
 var bush_cell: Vector2i
+## A quarry worker's stone tile: the one it walks to or mines (only meaningful in TO_ROCK and MINING).
+var rock_cell: Vector2i
 ## How full the worker is (max_hunger = just ate). WorkerSystem sets the def and the value.
 var hunger: float = 100.0
 var hunger_def: HungerDef
@@ -63,6 +65,10 @@ var hunger_status: String = ""
 var skills: WorkerSkills = WorkerSkills.new()
 ## Man or woman (chooses the name list and the portrait). WorkerProfiles rolls it.
 var gender: Gender = Gender.MALE
+## Work speed while homeless (GameRulesDef.homeless_work_multiplier, set by WorkerSystem).
+var homeless_work_multiplier: float = 1.0
+## Game days lived since the last birthday (PopulationSystem counts it up).
+var year_days: int = 0
 ## Age in years (WorkerProfiles rolls it from the unit's min_age..max_age).
 var age: int = 20
 ## Personality traits shown in the settler panel (labels only for now).
@@ -97,6 +103,8 @@ func _init(unit_type: UnitDef, home_building: PlacedBuilding, start_tile: Vector
 	walker.position = tile_centre(start_tile)
 	walker.previous_position = walker.position
 	walker.speed = unit_type.move_speed
+	if unit_type.passions != null:
+		skills.base_passion = unit_type.passions.none
 	walker.corner_radius = unit_type.corner_radius
 	route_changed.connect(_follow_route)
 
@@ -120,6 +128,9 @@ func walk(delta: float) -> void:
 	if not walker.is_moving():
 		return
 	var arrived_now := walker.advance(delta)
+	_train_general(SkillDef.Training.WALKING, delta)
+	if carried_amount > 0:
+		_train_general(SkillDef.Training.CARRYING, delta)
 	tile = Vector2i(floori(walker.position.x), floori(walker.position.y))
 	if arrived_now:
 		_arrive()
@@ -171,6 +182,8 @@ func _arrive() -> void:
 		walker.face(Vector2(tree_cell - tile))
 	elif state == State.PICKING:
 		walker.face(Vector2(bush_cell - tile))
+	elif state == State.MINING:
+		walker.face(Vector2(rock_cell - tile))
 	arrived.emit()
 
 
@@ -184,7 +197,9 @@ func state_text() -> String:
 ## Work speed: the profession's work_speed (builders 1.5), times the skill bonus of the current
 ## profession, times hungry_work_multiplier while hungry. Applies to work progress, not walking.
 func work_speed_multiplier() -> float:
-	var speed := skills.speed_multiplier(current_skill())
+	var speed := stat(Stats.WORK_SPEED)
+	if home == null:
+		speed *= homeless_work_multiplier
 	var current := profession()
 	if current != null:
 		speed *= current.work_speed
@@ -197,8 +212,50 @@ func work_speed_multiplier() -> float:
 ## trains the current profession's skill and returns how much progress that work makes.
 func work_progress(delta: float) -> float:
 	var progress := delta * work_speed_multiplier()
-	skills.add_xp(current_skill(), delta)
+	var skill := current_skill()
+	skills.add_xp(skill, delta, stat(Stats.XP_RATE, skill))
+	_train_general(SkillDef.Training.ANY_WORK, delta)
 	return progress
+
+
+## The multiplier for a stat (see Stats): 1.0 plus the bonuses of the skill levels, perks and
+## traits. Job skill bonuses only count while that skill is the one in use (`for_skill`, default:
+## the current profession's skill); general skills always count. Never below 0.1.
+func stat(stat_id: StringName, for_skill: SkillDef = null) -> float:
+	if for_skill == null:
+		for_skill = current_skill()
+	var total := 1.0
+	if type != null and type.skills != null:
+		for skill in type.skills.skills:
+			if skill.category != SkillDef.Category.JOB or skill == for_skill:
+				total += skill.bonus_for(stat_id, skills.level(skill))
+	for item in traits:
+		for change in item.changes:
+			if change.stat == stat_id and (change.skill == &"" or (for_skill != null and change.skill == for_skill.id)):
+				total += change.amount
+	return maxf(total, 0.1)
+
+
+## Sets the walking speed from the unit's move_speed and the stats (call after levels or traits change).
+func refresh_move_speed() -> void:
+	walker.speed = type.move_speed * stat(Stats.MOVE_SPEED)
+
+
+## True unless one of the worker's traits refuses this profession.
+func can_work_as(profession_def: ProfessionDef) -> bool:
+	for item in traits:
+		if profession_def in item.blocked_professions:
+			return false
+	return true
+
+
+## Trains every general skill that grows from this kind of activity.
+func _train_general(training: SkillDef.Training, delta: float) -> void:
+	if type == null or type.skills == null:
+		return
+	for skill in type.skills.skills:
+		if skill.training == training and skill.category == SkillDef.Category.GENERAL:
+			skills.add_xp(skill, delta, stat(Stats.XP_RATE, skill))
 
 
 ## The skill the current profession trains (null if the unit has no skills or none matches).
@@ -212,7 +269,7 @@ func current_skill() -> SkillDef:
 ## carry_multiplier (3x for storehouse haulers with a cart).
 func carry_capacity() -> int:
 	var multiplier := workplace.type.carry_multiplier if workplace != null else 1.0
-	return maxi(1, int(type.carry_capacity * multiplier))
+	return maxi(1, int(type.carry_capacity * multiplier * stat(Stats.CARRY_CAPACITY)))
 
 
 ## The message shown when this worker reaches a new level, e.g. "Aldric is now Woodcutting 3".
@@ -226,7 +283,7 @@ func skill_text() -> String:
 	if skill == null:
 		return ""
 	var level := skills.level(skill)
-	if level >= skill.max_level:
+	if level >= skills.cap(skill):
 		return "%s %d (max)" % [skill.display_name, level]
 	return "%s %d (%d%%)" % [skill.display_name, level, int(skills.level_progress(skill) * 100.0)]
 
@@ -259,6 +316,11 @@ func last_meal_text() -> String:
 	if hours < 1:
 		return "%s, just now" % last_meal.display_name
 	return "%s, %d h ago" % [last_meal.display_name, hours]
+
+
+## True while younger than the unit's adult age: children take a child bed and do no jobs.
+func is_child() -> bool:
+	return age < type.adult_age
 
 
 ## E.g. "Woodcutter, age 21".
@@ -379,8 +441,8 @@ func retry_walk_to_work(_service: PathfindingService) -> bool:
 
 ## If idle, claims the nearest open job and starts walking to its pickup. True if it got one.
 func try_claim(board: JobBoard, service: PathfindingService) -> bool:
-	if state != State.IDLE or workplace != null:
-		return false   # assigned workers never take haul or build jobs
+	if state != State.IDLE or workplace != null or is_child():
+		return false   # assigned workers never take haul or build jobs, and children no jobs at all
 	var claimed := board.claim_nearest(self, tile, service, carry_capacity())
 	if claimed == null:
 		return false

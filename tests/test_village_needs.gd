@@ -17,6 +17,7 @@ var _catalog: ResourceCatalog = load("res://data/resource_catalog.tres")
 
 
 func _initialize() -> void:
+	WorkerProfiles.neutral_stats = true   # random traits would change the numbers
 	_test_definition()
 	_test_no_storehouse()
 	_test_homeless()

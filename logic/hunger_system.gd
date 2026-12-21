@@ -11,6 +11,7 @@ func _init(hunger_def: HungerDef, game_seconds_per_hour: float) -> void:
 	seconds_per_game_hour = game_seconds_per_hour
 
 
+## Also fades skills nobody trained this tick (see WorkerSkills.fade).
 ## game_delta = game seconds (0 while paused). Floors at 0 (nobody dies).
 ## Emits worker.state_changed when int(hunger) changes, so labels refresh.
 func tick(workers: Array[Worker], game_delta: float) -> void:
@@ -22,7 +23,9 @@ func tick(workers: Array[Worker], game_delta: float) -> void:
 		if worker.hours_since_meal >= 0.0:
 			worker.hours_since_meal += hours
 		var before: int = int(worker.hunger)
-		worker.hunger = maxf(0.0, worker.hunger - loss)
+		worker.hunger = maxf(0.0, worker.hunger - loss * worker.stat(Stats.HUNGER_DRAIN))
+		if worker.type.skills != null:
+			worker.skills.fade(worker.type.skills.skills, hours)
 		if int(worker.hunger) != before:
 			worker.state_changed.emit()
 
