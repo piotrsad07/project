@@ -22,6 +22,8 @@ extends Node3D
 @export var game_clock_def: GameClockDef
 ## How hunger works: loss per game hour, when workers eat, how slow hungry workers are.
 @export var hunger_def: HungerDef
+## When settlers work, rest and sleep.
+@export var daily_routine_def: DailyRoutineDef = load("res://data/daily_routine.tres")
 ## What the Village needs note reports: food threshold, how long "done" lines stay, line count.
 @export var village_needs_def: VillageNeedsDef
 ## Every road type (so a save can find roads by id).
@@ -183,6 +185,7 @@ func _create_new_game() -> void:
 	pathfinding = PathfindingService.new(game_state, terrain_catalog)
 	worker_system = WorkerSystem.new(game_state, pathfinding)
 	worker_system.set_hunger_def(hunger_def)
+	worker_system.set_routine_def(daily_routine_def)
 	path_wear = PathWearSystem.new(game_state, pathfinding, path_wear_def)
 	worker_system.wear = path_wear
 	hunger_system = HungerSystem.new(hunger_def, game_clock_def.seconds_per_game_hour)
@@ -209,6 +212,7 @@ func _make_save_context() -> SaveContext:
 	ctx.game_rules = game_rules
 	ctx.clock_def = game_clock_def
 	ctx.hunger_def = hunger_def
+	ctx.daily_routine_def = daily_routine_def
 	return ctx
 
 
@@ -754,8 +758,8 @@ func focus_camera_on_cell(cell: Vector2i) -> void:
 
 ## Glides the camera to a worker, or to its workplace while it is inside (it can't be seen then).
 func focus_camera_on_worker(worker: Worker) -> void:
-	if worker.state == Worker.State.AT_WORKPLACE and worker.workplace != null:
-		focus_camera_on_building(worker.workplace)
+	if worker.indoor_building() != null:
+		focus_camera_on_building(worker.indoor_building())
 	else:
 		_camera_rig.focus_on(_map_view.tile_units_to_world(worker.walker.position))
 

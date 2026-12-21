@@ -109,6 +109,7 @@ static func from_dictionary(data: Dictionary, ctx: SaveContext) -> GameSession:
 	session.pathfinding = PathfindingService.new(state, ctx.terrain_catalog)
 	var system: WorkerSystem = WorkerSystem.new(state, session.pathfinding)
 	system.set_hunger_def(ctx.hunger_def)
+	system.set_routine_def(ctx.daily_routine_def)
 	session.worker_system = system
 	SaveWorldSerializer.apply_roads(data["world"], state, ctx)
 	var workers: Array[Worker] = SaveWorkerSerializer.apply_workers(data["workers"], system, state, buildings, ctx)

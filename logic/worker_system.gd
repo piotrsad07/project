@@ -32,6 +32,8 @@ var names: NamePool = NamePool.new()
 var hunger_def: HungerDef
 ## Finds and claims food for hungry workers.
 var food_finder: FoodFinder
+## Nights, evenings and taverns (null = everyone works around the clock). Set with set_routine_def().
+var routine: DailyRoutine
 
 var _state: GameState
 var _service: PathfindingService
@@ -68,6 +70,20 @@ func set_hunger_def(def: HungerDef) -> void:
 		_apply_hunger_def(worker, false)
 
 
+## Gives every worker, now and later, a daily routine. Needs GameState.clock.
+func set_routine_def(def: DailyRoutineDef) -> void:
+	routine = DailyRoutine.new(def, _state, _service, workers) if def != null and _state.clock != null else null
+	for worker in workers:
+		worker.routine = routine
+
+
+## The settlers sitting in this tavern now.
+func tavern_guests(tavern: PlacedBuilding) -> Array[Worker]:
+	if routine == null:
+		return [] as Array[Worker]
+	return routine.tavern_guests(tavern)
+
+
 ## Adds a worker from a saved game: keeps the saved name instead of drawing a new one.
 func add_restored_worker(unit_type: UnitDef, worker_name: String, tile: Vector2i, home: PlacedBuilding) -> Worker:
 	var worker := Worker.new(unit_type, home, tile)
@@ -96,6 +112,10 @@ func tick(delta: float) -> void:
 		for worker in workers:
 			if worker.is_building() and worker.try_start_meal():
 				continue   # building takes long: a hungry builder leaves the site to eat
+			if routine != null and routine.is_off_duty() and worker.can_stop_work():
+				if not worker.try_start_meal():
+					worker.try_off_duty()
+				continue
 			if worker.workplace != null:
 				worker.retry_walk_to_work(_service)
 			elif worker.state == Worker.State.IDLE and worker.try_start_meal():
@@ -316,6 +336,7 @@ func _register_worker(worker: Worker) -> Worker:
 	worker.refresh_move_speed()
 	worker.homeless_work_multiplier = _state.rules.homeless_work_multiplier if _state.rules != null else 1.0
 	_apply_hunger_def(worker, true)
+	worker.routine = routine
 	workers.append(worker)
 	worker.tile_entered.connect(_on_worker_tile_entered)
 	worker.skills.level_up.connect(func(skill: SkillDef, reached: int) -> void:

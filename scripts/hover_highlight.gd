@@ -102,9 +102,10 @@ func _make_mesh_node(node_name: String) -> MeshInstance3D:
 
 
 func _update_worker() -> void:
-	if _worker.state == Worker.State.AT_WORKPLACE and _worker.workplace != null:
+	var indoors := _worker.indoor_building()
+	if indoors != null:
 		_worker_ring.visible = false
-		_place_box(_worker.workplace)
+		_place_box(indoors)
 		return
 	_building_box.visible = false
 	var ground := _map_view.tile_units_to_world(_worker.walker.position)

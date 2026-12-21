@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3]
+
+[ext_resource type="Script" path="res://data/resource_def.gd" id="1_res"]
+[ext_resource type="Resource" path="res://data/resources/wood.tres" id="r_wood"]
+[ext_resource type="Resource" path="res://data/resources/stone.tres" id="r_stone"]
+[ext_resource type="Script" path="res://data/building_def.gd" id="4_def"]
+[ext_resource type="Resource" path="res://data/build_categories/housing.tres" id="cat_housing"]
+
+[resource]
+script = ExtResource("4_def")
+id = &"tavern"
+display_name = "Tavern"
+footprint = Vector2i(3, 2)
+height = 1.6
+entrance_offset = Vector2i(1, 2)
+color = Color(0.55, 0.3, 0.2, 1)
+cost = Dictionary[ExtResource("1_res"), int]({
+ExtResource("r_wood"): 40,
+ExtResource("r_stone"): 10
+})
+build_time_seconds = 20.0
+seats = 8
+build_category = ExtResource("cat_housing")
+description = "Settlers may spend the evening here before going to bed. Seats 8."

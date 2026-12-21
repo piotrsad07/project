@@ -90,6 +90,10 @@ enum ModelShape { BOX, LOGS }
 ## Beds for children. Homeless settlers move in when the house is finished; nobody spawns.
 @export var child_beds: int = 0
 
+@export_group("Leisure")
+## Seats for settlers spending the evening here. A building with any seat is a tavern.
+@export_range(0, 100) var seats: int = 0
+
 
 ## True if settlers can live here.
 func is_house() -> bool:
