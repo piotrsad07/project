@@ -23,6 +23,8 @@ signal world_cell_merged(cell: Vector2i)
 ## Sent after the player answered a letter. `choice.story` says what happened in one line;
 ## `arrived` are the settlers who joined because of the answer.
 signal letter_answered(letter: LetterDef, choice: LetterChoiceDef, arrived: Array[Worker])
+## Sent after a harvest feast was held, with the settlers who took part.
+signal feast_held(settlers: Array[Worker])
 
 var map: MapData
 ## The player's resources: what their warehouses hold (see StockpileService).
@@ -45,6 +47,8 @@ var underground: UndergroundDeposits = UndergroundDeposits.new()
 var buildings: Array[PlacedBuilding] = []
 ## Temporary village-wide bonuses and penalties (see VillageEffects).
 var effects: VillageEffects = VillageEffects.new()
+## The year of the last harvest feast (0 = never held).
+var last_feast_year: int = 0
 ## Which building stands on each taken tile.
 var _occupied: Dictionary[Vector2i, PlacedBuilding] = {}
 ## Which road lies on each road tile. Roads sit on top of the terrain (always grass).

@@ -305,7 +305,6 @@ func refresh_move_speed() -> void:
 	walker.speed = type.move_speed * stat(Stats.MOVE_SPEED) * village_factor(Stats.MOVE_SPEED) * cold_walk_multiplier
 
 
-
 ## Makes the settler cold or warm again (factors are 1.0 when warm).
 func set_cold(cold: bool, work_factor: float, walk_factor: float) -> void:
 	if cold == is_cold and work_factor == cold_work_multiplier and walk_factor == cold_walk_multiplier:

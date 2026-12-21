@@ -90,6 +90,7 @@ static func to_dictionary(session: GameSession, _ctx: SaveContext, display_name:
 		"effects": session.state.effects.export_list(),
 		"next_settler_id": session.worker_system.next_settler_id,
 		"bonds": session.social.to_array() if session.social != null else [],
+		"feast": {"last_year": session.state.last_feast_year},
 	}
 
 
@@ -111,6 +112,7 @@ static func from_dictionary(data: Dictionary, ctx: SaveContext) -> GameSession:
 	state.letters.catalog = ctx.letter_catalog
 	SaveLetterSerializer.apply(data.get("letters", {}), state.letters)
 	state.effects.import_list(data.get("effects", []))
+	state.last_feast_year = int(data.get("feast", {}).get("last_year", 0))
 	SaveWorldSerializer.apply_world(data["world"], state, session.settings)
 	var buildings: Array[PlacedBuilding] = SaveBuildingSerializer.apply(data["buildings"], state, ctx)
 	session.pathfinding = PathfindingService.new(state, ctx.terrain_catalog)

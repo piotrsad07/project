@@ -124,8 +124,11 @@ func _collect_amber(found: Array[Line]) -> void:
 		found.append(_make_line(Severity.AMBER, "%d idle %s, jobs open" % [idle, "settler" if idle == 1 else "settlers"], "idle"))
 
 
-## Greens that are still fresh stay; old ones are forgotten.
+## Greens that are still fresh stay; old ones are forgotten. The feast's line lasts as long as
+## its bonus does.
 func _collect_green(found: Array[Line], now: float) -> void:
+	if _state.effects.has(FeastService.EFFECT_ID):
+		found.append(_make_line(Severity.GREEN, "Feast cheer: faster work", "feast"))
 	for key in _greens.keys():
 		var line := _greens[key]
 		if now - line.since_hours > _def.green_hold_hours or not _state.buildings.has(line.building):
