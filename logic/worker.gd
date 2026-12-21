@@ -15,8 +15,9 @@ extends RefCounted
 ## HaulTask: TO_PICKUP -> TO_TARGET. BuildTask: TO_PICKUP -> WORKING. GoToWorkTask:
 ## TO_WORKPLACE -> AT_WORKPLACE. ChopTreeTask: TO_TREE -> CHOPPING. FetchLogsTask: TO_LOGS -> AT_LOGS.
 ## PlantTreeTask: TO_SPOT -> PLANTING. PickBerriesTask: TO_BUSH -> PICKING.
+## HomeTask: TO_HOME -> AT_HOME. TavernTask: TO_TAVERN -> AT_TAVERN.
 enum Gender { MALE, FEMALE }
-enum State { IDLE, TO_PICKUP, TO_TARGET, WORKING, TO_WORKPLACE, AT_WORKPLACE, TO_TREE, CHOPPING, TO_LOGS, AT_LOGS, TO_SPOT, PLANTING, TO_BUSH, PICKING, TO_EAT, EATING, TO_FIELD, PLOWING, SOWING, HARVESTING, TO_ROCK, MINING }
+enum State { IDLE, TO_PICKUP, TO_TARGET, WORKING, TO_WORKPLACE, AT_WORKPLACE, TO_TREE, CHOPPING, TO_LOGS, AT_LOGS, TO_SPOT, PLANTING, TO_BUSH, PICKING, TO_EAT, EATING, TO_FIELD, PLOWING, SOWING, HARVESTING, TO_ROCK, MINING, TO_HOME, AT_HOME, TO_TAVERN, AT_TAVERN }
 
 ## Sent when there is a new route to walk (after claiming, after pickup, or after re-planning).
 signal route_changed
@@ -67,6 +68,8 @@ var skills: WorkerSkills = WorkerSkills.new()
 var gender: Gender = Gender.MALE
 ## Work speed while homeless (GameRulesDef.homeless_work_multiplier, set by WorkerSystem).
 var homeless_work_multiplier: float = 1.0
+## Nights, evenings and taverns (null = works around the clock). WorkerSystem sets it.
+var routine: DailyRoutine
 ## Game days lived since the last birthday (PopulationSystem counts it up).
 var year_days: int = 0
 ## Age in years (WorkerProfiles rolls it from the unit's min_age..max_age).
@@ -200,12 +203,49 @@ func work_speed_multiplier() -> float:
 	var speed := stat(Stats.WORK_SPEED)
 	if home == null:
 		speed *= homeless_work_multiplier
+	speed *= day_work_multiplier()
 	var current := profession()
 	if current != null:
 		speed *= current.work_speed
 	if hunger_def != null and hunger < hunger_def.eat_below:
 		speed *= hunger_def.hungry_work_multiplier
 	return speed
+
+
+## The boost that makes up for nights off (1.0 without a daily routine).
+func day_work_multiplier() -> float:
+	return routine.def.day_work_multiplier if routine != null else 1.0
+
+
+## Stops work for the evening or night, if it is that time and the hands are empty (call only
+## between tasks). True if the worker is now off duty.
+func try_off_duty() -> bool:
+	if routine == null or not routine.is_off_duty() or carried_amount > 0:
+		return false
+	return begin(routine.off_duty_task(self))
+
+
+## True if the worker can stop right now: between tasks, at or walking to work, or building.
+## Other work is finished first.
+func can_stop_work() -> bool:
+	return carried_amount == 0 and (task == null or task is GoToWorkTask or is_building())
+
+
+## True at home during the night.
+func is_asleep() -> bool:
+	return state == State.AT_HOME and routine != null and routine.phase() == DailyRoutine.Phase.NIGHT
+
+
+## True while out of sight inside a building (workplace, house or tavern).
+func is_indoors() -> bool:
+	return is_at_work() or (task != null and task.is_indoors())
+
+
+## The building the worker is out of sight in (null while outdoors).
+func indoor_building() -> PlacedBuilding:
+	if is_at_work():
+		return workplace
+	return destination_building() if is_indoors() else null
 
 
 ## Does `delta` seconds of timed work (chopping, planting, picking, field work, building):
@@ -391,7 +431,7 @@ func begin(new_task: WorkerTask) -> bool:
 func finish_task(next: WorkerTask = null) -> void:
 	var service := task.service if task != null else null
 	task = null
-	if next == null and try_start_meal():
+	if next == null and (try_start_meal() or try_off_duty()):
 		return
 	if next == null and workplace != null:
 		next = GoToWorkTask.new(service)
@@ -445,6 +485,8 @@ func retry_walk_to_work(_service: PathfindingService) -> bool:
 func try_claim(board: JobBoard, service: PathfindingService) -> bool:
 	if state != State.IDLE or workplace != null or is_child():
 		return false   # assigned workers never take haul or build jobs, and children no jobs at all
+	if routine != null and routine.is_off_duty():
+		return false
 	var claimed := board.claim_nearest(self, tile, service, carry_capacity())
 	if claimed == null:
 		return false

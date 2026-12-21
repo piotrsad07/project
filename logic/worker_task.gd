@@ -47,3 +47,8 @@ func label() -> String:
 ## The building the worker is walking to or standing at (null if none), so it faces the door.
 func destination() -> PlacedBuilding:
 	return null
+
+
+## True while the worker is out of sight inside a house or tavern.
+func is_indoors() -> bool:
+	return false

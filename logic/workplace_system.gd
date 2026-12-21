@@ -53,8 +53,8 @@ func tick(delta: float, workers: Array[Worker]) -> void:
 	_search_timer = 0.0
 	_tell_unattended_buildings()
 	for worker in workers:
-		if worker.state == Worker.State.AT_WORKPLACE and worker.try_start_meal():
-			continue   # hungry and food exists: eat before the next task
+		if worker.state == Worker.State.AT_WORKPLACE and (worker.try_start_meal() or worker.try_off_duty()):
+			continue   # eat first if hungry, or stop for the day
 		if worker.state == Worker.State.AT_WORKPLACE and behaviour_of(worker) != null:
 			var next := next_task_for(worker)
 			if next != null:
