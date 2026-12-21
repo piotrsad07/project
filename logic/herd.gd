@@ -12,6 +12,8 @@ var care: float = 0.0
 var care_yield: float = 1.0
 ## Part of a product not yet whole, carried over to the next day.
 var pending: float = 0.0
+## Settlers who ride a horse from here (RideHorseCommand). Saved on the worker.
+var riders: Array[Worker] = []
 
 
 func _init(animal: AnimalDef) -> void:
@@ -29,6 +31,38 @@ func read(data: Dictionary) -> void:
 	care = float(data.get("care", 0.0))
 	care_yield = float(data.get("care_yield", 1.0))
 	pending = float(data.get("pending", 0.0))
+
+
+## True for horses.
+func is_mount() -> bool:
+	return type.mount_speed > 0.0
+
+
+## True if a horse is left for one more rider.
+func has_free_mount() -> bool:
+	return is_mount() and riders.size() < count
+
+
+## True if the horses were fed, so they can be ridden today.
+func can_be_ridden() -> bool:
+	return is_mount() and count > 0 and hungry_days == 0
+
+
+func add_rider(worker: Worker, stable: PlacedBuilding) -> void:
+	riders.append(worker)
+	worker.mount = stable
+	worker.refresh_move_speed()
+
+
+func remove_rider(worker: Worker) -> void:
+	riders.erase(worker)
+	worker.mount = null
+	worker.refresh_move_speed()
+
+
+## Where a ridden horse is, in tile units (positions of animals are decided in this file only).
+static func ridden_spot(worker: Worker) -> Vector2:
+	return worker.walker.shown_position()
 
 
 ## Where the animals stand, in tile units. The one place that decides positions.

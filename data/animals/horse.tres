@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="AnimalDef" format=3]
+
+[ext_resource type="Script" path="res://data/animal_def.gd" id="1_def"]
+[ext_resource type="Resource" path="res://data/resources/wheat.tres" id="2_feed"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"horse"
+display_name = "Horses"
+start_count = 2
+max_count = 4
+breed_chance = 0.1
+feed = ExtResource("2_feed")
+feed_per_day = 2
+mount_speed = 1.6
+color = Color(0.4, 0.22, 0.12, 1)
+size = Vector3(0.8, 0.5, 0.45)

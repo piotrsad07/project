@@ -13,6 +13,8 @@ func _init(state: GameState, system: WorkerSystem) -> void:
 	_state = state
 	_system = system
 	rng.randomize()
+	state.building_removed.connect(lose_herd)
+	system.worker_removed.connect(_on_worker_removed)
 
 
 func tick(delta: float) -> void:
@@ -24,12 +26,30 @@ func tick(delta: float) -> void:
 			if progress > 0.0:
 				building.herd.care += progress
 				building.herd.care_yield = maxf(building.herd.care_yield, worker.stat(Stats.YIELD))
+	_update_riders()
 	var day := _state.clock.day()
 	if _last_day == 0:
 		_last_day = day   # a new or loaded game: today isn't over yet
 	while _last_day < day:
 		_last_day += 1
 		new_day()
+
+
+## Riders give up horses that died, and walk while their horse is hungry.
+func _update_riders() -> void:
+	for worker in _system.workers:
+		if worker.mount == null:
+			continue
+		var herd := worker.mount.herd
+		if herd.riders.size() > herd.count:
+			herd.remove_rider(worker)
+		else:
+			worker.refresh_move_speed()
+
+
+func _on_worker_removed(worker: Worker) -> void:
+	if worker.mount != null:
+		worker.mount.herd.remove_rider(worker)
 
 
 ## One day passes for every pen.
@@ -88,9 +108,11 @@ func update_status(building: PlacedBuilding) -> void:
 	building.set_status(text)
 
 
-## The pen's animals are gone (e.g. it burned but still stands).
+## The pen's animals are gone: it was removed, or burned but still stands. Riders walk again.
 static func lose_herd(building: PlacedBuilding) -> void:
 	if building.herd == null:
 		return
 	building.herd.count = 0
+	for worker in building.herd.riders.duplicate():
+		building.herd.remove_rider(worker)
 	building.herd.pending = 0.0

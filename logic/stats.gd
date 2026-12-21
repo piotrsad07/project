@@ -11,6 +11,8 @@ const YIELD := &"yield"
 const CARRY_CAPACITY := &"carry_capacity"
 ## How fast the worker walks.
 const MOVE_SPEED := &"move_speed"
+## How fast the worker rides (on top of the horse).
+const RIDE_SPEED := &"ride_speed"
 ## How fast hunger drains (below 1.0 = slower, i.e. better).
 const HUNGER_DRAIN := &"hunger_drain"
 ## How fast the skill being trained gains experience.

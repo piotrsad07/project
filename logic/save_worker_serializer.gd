@@ -2,7 +2,7 @@ class_name SaveWorkerSerializer
 extends RefCounted
 ## Workers and the game clock <-> Dictionary.
 ## Worker entry: {"id": int, "mother": int, "father": int (settler ids, 0 = none), "unit": id, "name": String, "x": int, "y": int, "home": building index (-1 none),
-## "workplace": building index (-1 none), "carried_resource": id or "", "carried_amount": int,
+## "workplace": building index (-1 none), "mount": stable building index (-1 none), "carried_resource": id or "", "carried_amount": int,
 ## "hunger": float, "skills": {skill id: experience}, "gender": "male"/"female", "age": int,
 ## "traits": [trait id], "last_meal": resource id or "", "hours_since_meal": float}.
 ## Building index = position in GameState.buildings. Profile fields are optional: a save without
@@ -47,6 +47,7 @@ static func _write_worker(worker: Worker, state: GameState) -> Dictionary:
 		"y": worker.tile.y,
 		"home": _index_of(state, worker.home),
 		"workplace": _index_of(state, worker.workplace),
+		"mount": _index_of(state, worker.mount),
 		"carried_resource": carried_id,
 		"carried_amount": worker.carried_amount if carried_id != "" else 0,
 		"hunger": worker.hunger,
@@ -118,6 +119,9 @@ static func _restore_worker(entry: Dictionary, system: WorkerSystem, state: Game
 	var workplace := _building_at(buildings, int(entry.get("workplace", -1)))
 	if workplace != null and not worker.is_child():
 		state.assign_worker(worker, workplace)
+	var stable := _building_at(buildings, int(entry.get("mount", -1)))
+	if stable != null and stable.herd != null and stable.herd.has_free_mount():
+		stable.herd.add_rider(worker, stable)
 	# After the job, so taking it doesn't empty the hands; SaveLoadService puts the goods away.
 	_restore_carried(entry, worker, ctx)
 	return worker

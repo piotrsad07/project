@@ -78,6 +78,8 @@ var homeless_work_multiplier: float = 1.0
 var routine: DailyRoutine
 ## The village-wide temporary bonuses (WorkerSystem sets it; null = none).
 var village_effects: VillageEffects
+## The stable this settler rides a horse from (null = walks). Herd keeps it up to date.
+var mount: PlacedBuilding
 ## Work speed from friends and rivals at the workplace (SocialSystem sets it).
 var social_work_factor: float = 1.0
 ## True while this settler is cold in winter (WarmthSystem sets it and the two factors below).
@@ -149,7 +151,10 @@ func walk(delta: float) -> void:
 	if not walker.is_moving():
 		return
 	var arrived_now := walker.advance(delta)
-	_train_general(SkillDef.Training.WALKING, delta)
+	if is_riding():
+		_train_general(SkillDef.Training.RIDING, delta)
+	else:
+		_train_general(SkillDef.Training.WALKING, delta)
 	if carried_amount > 0:
 		_train_general(SkillDef.Training.CARRYING, delta)
 	tile = Vector2i(floori(walker.position.x), floori(walker.position.y))
@@ -308,7 +313,17 @@ func stat(stat_id: StringName, for_skill: SkillDef = null) -> float:
 
 ## Sets the walking speed from the unit's move_speed and the stats (call after levels or traits change).
 func refresh_move_speed() -> void:
-	walker.speed = type.move_speed * stat(Stats.MOVE_SPEED) * village_factor(Stats.MOVE_SPEED) * cold_walk_multiplier
+	walker.speed = type.move_speed * stat(Stats.MOVE_SPEED) * village_factor(Stats.MOVE_SPEED) * cold_walk_multiplier * ride_factor()
+
+
+## True on a horse that was fed.
+func is_riding() -> bool:
+	return mount != null and mount.herd.can_be_ridden()
+
+
+## How much faster the horse makes this settler (1.0 on foot), better with the Riding skill.
+func ride_factor() -> float:
+	return mount.herd.type.mount_speed * stat(Stats.RIDE_SPEED) if is_riding() else 1.0
 
 
 ## Makes the settler cold or warm again (factors are 1.0 when warm).

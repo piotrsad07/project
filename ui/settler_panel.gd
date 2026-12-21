@@ -18,6 +18,7 @@ enum Tab { OVERVIEW, JOBS, SKILLS, STORY }
 ## Seconds between refreshes of the texts and bars while the panel is open.
 @export var refresh_interval: float = 0.5
 
+const ON_FOOT_TEXT := "On foot"
 const NO_WORKPLACE_TEXT := "No workplace (hauler)"
 const HAPPINESS_TEXT := "Happiness: Coming later"
 const PRIORITIES_TEXT := "Job priorities: Coming later"
@@ -48,6 +49,9 @@ var _workplace_label: Label
 var _job_choice: OptionButton
 ## The building behind each drop-down item (null = no workplace).
 var _job_targets: Array[PlacedBuilding] = []
+var _horse_choice: OptionButton
+## The stable behind each horse drop-down item (null = on foot).
+var _horse_targets: Array[PlacedBuilding] = []
 var _skills_box: VBoxContainer
 var _story_box: VBoxContainer
 
@@ -322,6 +326,11 @@ func _make_jobs() -> Control:
 	_job_choice.name = "JobChoice"
 	_job_choice.item_selected.connect(_on_job_chosen)
 	page.add_child(_job_choice)
+	page.add_child(_label("Horse:", "MutedLabel"))
+	_horse_choice = OptionButton.new()
+	_horse_choice.name = "HorseChoice"
+	_horse_choice.item_selected.connect(_on_horse_chosen)
+	page.add_child(_horse_choice)
 	page.add_child(_label(PRIORITIES_TEXT, "MutedLabel"))
 	return page
 
@@ -426,6 +435,49 @@ func _refresh_jobs() -> void:
 		_job_choice.add_item("%s (%s, %d free)" % [building.display_name, job_name, _state.free_slots(building)])
 		_job_targets.append(building)
 	_job_choice.select(maxi(_job_targets.find(current), 0))
+	_refresh_horses()
+
+
+## "On foot", then every stable with a free horse (and the settler's own, selected).
+func _refresh_horses() -> void:
+	_horse_choice.clear()
+	_horse_targets.clear()
+	_horse_choice.add_item(ON_FOOT_TEXT)
+	_horse_targets.append(null)
+	for building in _state.buildings:
+		if building.herd == null or not building.herd.is_mount() or building.is_under_construction():
+			continue
+		if building != _worker.mount and (_worker.is_child() or not building.herd.has_free_mount()):
+			continue
+		var free := building.herd.count - building.herd.riders.size()
+		_horse_choice.add_item("%s (%d free)" % [building.display_name, free])
+		_horse_targets.append(building)
+	_horse_choice.select(maxi(_horse_targets.find(_worker.mount), 0))
+
+
+func _on_horse_chosen(index: int) -> void:
+	if _worker == null or index < 0 or index >= _horse_targets.size():
+		return
+	var stable := _horse_targets[index]
+	if stable == null:
+		_state.execute(DismountCommand.new(_worker))
+	else:
+		_state.execute(RideHorseCommand.new(_worker, stable))
+	_refresh_horses()
+
+
+## The horse drop-down texts. Used by tests.
+func horse_choice_texts() -> Array[String]:
+	var texts: Array[String] = []
+	for i in _horse_choice.item_count:
+		texts.append(_horse_choice.get_item_text(i))
+	return texts
+
+
+## Picks a horse drop-down item as if the player chose it. Used by tests.
+func choose_horse(index: int) -> void:
+	_horse_choice.select(index)
+	_on_horse_chosen(index)
 
 
 func _on_job_chosen(index: int) -> void:

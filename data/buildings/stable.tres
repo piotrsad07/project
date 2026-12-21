@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3]
+
+[ext_resource type="Script" path="res://data/resource_def.gd" id="res_script"]
+[ext_resource type="Script" path="res://data/building_def.gd" id="def"]
+[ext_resource type="Resource" path="res://data/resources/wood.tres" id="r_wood"]
+[ext_resource type="Resource" path="res://data/resources/wheat.tres" id="r_wheat"]
+[ext_resource type="Resource" path="res://data/build_categories/food.tres" id="cat"]
+[ext_resource type="Resource" path="res://data/animals/horse.tres" id="herd"]
+
+[resource]
+script = ExtResource("def")
+id = &"stable"
+display_name = "Stable"
+footprint = Vector2i(3, 3)
+entrance_offset = Vector2i(1, 3)
+height = 0.3
+color = Color(0.45, 0.32, 0.22, 1)
+cost = Dictionary[ExtResource("res_script"), int]({
+ExtResource("r_wood"): 40
+})
+build_time_seconds = 15.0
+description = "Keeps horses. Feed them wheat and settlers can ride them: pick a rider in the settler panel."
+build_category = ExtResource("cat")
+storage = Dictionary[ExtResource("res_script"), int]({
+ExtResource("r_wheat"): 30
+})
+herd = ExtResource("herd")

@@ -252,7 +252,8 @@ func _request_inputs(building: PlacedBuilding) -> void:
 func _request_feed(pen: PlacedBuilding) -> void:
 	herds.update_status(pen)
 	var feed := pen.herd.type.feed
-	if feed != null and pen.herd.count > 0 and not _state.assigned_workers(pen).is_empty():
+	var looked_after := pen.herd.type.product == null or not _state.assigned_workers(pen).is_empty()
+	if feed != null and pen.herd.count > 0 and looked_after:
 		_request_goods(pen, feed)
 
 

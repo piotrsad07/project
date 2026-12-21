@@ -28,6 +28,9 @@ extends Resource
 ## Seconds of herder work a day for the full product (less work gives less).
 @export_range(0.0, 600.0) var care_seconds: float = 60.0
 
+## How much faster a rider walks (0 = cannot be ridden).
+@export_range(0.0, 4.0) var mount_speed: float = 0.0
+
 @export_group("Looks")
 @export var color: Color = Color(0.9, 0.9, 0.85)
 @export var size: Vector3 = Vector3(0.35, 0.3, 0.25)
