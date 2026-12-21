@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="LetterDef" format=3]
+
+[ext_resource type="Script" path="res://data/letter_def.gd" id="1_letter"]
+[ext_resource type="Script" path="res://data/letter_choice_def.gd" id="2_choice"]
+[ext_resource type="Resource" path="res://data/resources/wood.tres" id="wood"]
+
+[sub_resource type="Resource" id="choice_1"]
+script = ExtResource("2_choice")
+label = "Build them a new fence"
+effect_stat = &"work_speed"
+effect_amount = 0.1
+effect_days = 3
+cost = {ExtResource("wood"): 8}
+story = "A new fence ended the quarrel over the cabbages."
+
+[sub_resource type="Resource" id="choice_2"]
+script = ExtResource("2_choice")
+label = "Let them sort it out"
+effect_stat = &"work_speed"
+effect_amount = -0.1
+effect_days = 3
+story = "The fence quarrel was left to run its course."
+
+[resource]
+script = ExtResource("1_letter")
+id = &"fence_quarrel"
+title = "A quarrel over a fence"
+subtitle = "Two neighbours, one complaint each"
+body = "One says the fence has crept a full pace into the cabbages. The other says it was the cabbages that moved. Both ask you to settle it."
+choices = Array[ExtResource("2_choice")]([SubResource("choice_1"), SubResource("choice_2")])

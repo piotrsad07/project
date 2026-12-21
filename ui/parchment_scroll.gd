@@ -23,6 +23,8 @@ const START_ALPHA := 0.4
 		if is_node_ready():
 			%SubtitleLabel.text = value
 @export var unroll_seconds: float = 0.25
+## False hides the close buttons and ignores Esc: the scroll closes only when its own code says so.
+@export var dismissable: bool = true
 
 var _offset: float = 0.0
 var _tween: Tween
@@ -35,6 +37,9 @@ func _ready() -> void:
 	%SubtitleRule.color = UiPalette.PARCHMENT_RULE
 	%SubtitleDiamond.color = UiPalette.PARCHMENT_RULE
 	%SealButton.pressed.connect(close)
+	%SealButton.visible = dismissable
+	%RollUpButton.visible = dismissable
+	%CloseHint.visible = dismissable
 	%RollUpButton.pressed.connect(close)
 	%Sheet.resized.connect(_clamp_offset)
 	%Sheet.minimum_size_changed.connect(_fit_sheet, CONNECT_DEFERRED)
@@ -114,7 +119,7 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if is_open() and event.is_action_pressed(&"scroll_close"):
+	if dismissable and is_open() and event.is_action_pressed(&"scroll_close"):
 		close()
 		get_viewport().set_input_as_handled()
 

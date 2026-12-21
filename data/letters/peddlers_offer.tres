@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="LetterDef" format=3]
+
+[ext_resource type="Script" path="res://data/letter_def.gd" id="1_letter"]
+[ext_resource type="Script" path="res://data/letter_choice_def.gd" id="2_choice"]
+[ext_resource type="Resource" path="res://data/resources/plank.tres" id="plank"]
+[ext_resource type="Resource" path="res://data/resources/stone.tres" id="stone"]
+[ext_resource type="Resource" path="res://data/resources/wood.tres" id="wood"]
+
+[sub_resource type="Resource" id="choice_1"]
+script = ExtResource("2_choice")
+label = "Trade wood for stone"
+cost = {ExtResource("wood"): 15}
+reward = {ExtResource("stone"): 10}
+story = "The village bought stone from a peddler."
+
+[sub_resource type="Resource" id="choice_2"]
+script = ExtResource("2_choice")
+label = "Trade wood for planks"
+cost = {ExtResource("wood"): 20}
+reward = {ExtResource("plank"): 8}
+story = "The village bought planks from a peddler."
+
+[sub_resource type="Resource" id="choice_3"]
+script = ExtResource("2_choice")
+label = "Not this time"
+story = "A peddler left with a full cart."
+
+[resource]
+script = ExtResource("1_letter")
+id = &"peddlers_offer"
+title = "A peddler's offer"
+subtitle = "Nailed to the storehouse door"
+body = "Good timber, seasoned a full year! I pass this way but once. Cut stone or sound planks, I take payment in plain wood and ask little enough."
+choices = Array[ExtResource("2_choice")]([SubResource("choice_1"), SubResource("choice_2"), SubResource("choice_3")])

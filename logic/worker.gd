@@ -70,6 +70,8 @@ var gender: Gender = Gender.MALE
 var homeless_work_multiplier: float = 1.0
 ## Nights, evenings and taverns (null = works around the clock). WorkerSystem sets it.
 var routine: DailyRoutine
+## The village-wide temporary bonuses (WorkerSystem sets it; null = none).
+var village_effects: VillageEffects
 ## Game days lived since the last birthday (PopulationSystem counts it up).
 var year_days: int = 0
 ## Age in years (WorkerProfiles rolls it from the unit's min_age..max_age).
@@ -201,6 +203,7 @@ func state_text() -> String:
 ## profession, times hungry_work_multiplier while hungry. Applies to work progress, not walking.
 func work_speed_multiplier() -> float:
 	var speed := stat(Stats.WORK_SPEED)
+	speed *= village_factor(Stats.WORK_SPEED)
 	if home == null:
 		speed *= homeless_work_multiplier
 	speed *= day_work_multiplier()
@@ -248,6 +251,13 @@ func indoor_building() -> PlacedBuilding:
 	return destination_building() if is_indoors() else null
 
 
+## The multiplier from village-wide effects for a stat (1.0 = none). Never below 0.1.
+func village_factor(stat_id: StringName) -> float:
+	if village_effects == null:
+		return 1.0
+	return maxf(1.0 + village_effects.bonus(stat_id), 0.1)
+
+
 ## Does `delta` seconds of timed work (chopping, planting, picking, field work, building):
 ## trains the current profession's skill and returns how much progress that work makes.
 func work_progress(delta: float) -> float:
@@ -278,7 +288,7 @@ func stat(stat_id: StringName, for_skill: SkillDef = null) -> float:
 
 ## Sets the walking speed from the unit's move_speed and the stats (call after levels or traits change).
 func refresh_move_speed() -> void:
-	walker.speed = type.move_speed * stat(Stats.MOVE_SPEED)
+	walker.speed = type.move_speed * stat(Stats.MOVE_SPEED) * village_factor(Stats.MOVE_SPEED)
 
 
 ## True unless the worker is a child or one of their traits refuses this profession.

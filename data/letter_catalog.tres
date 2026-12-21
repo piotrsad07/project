@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="LetterCatalog" format=3]
+
+[ext_resource type="Script" path="res://data/letter_catalog.gd" id="1_catalog"]
+[ext_resource type="Script" path="res://data/letter_def.gd" id="2_letter"]
+[ext_resource type="Resource" path="res://data/buildings/pile.tres" id="3_pile"]
+[ext_resource type="Resource" path="res://data/letters/hungry_traveller.tres" id="hungry_traveller"]
+[ext_resource type="Resource" path="res://data/letters/peddlers_offer.tres" id="peddlers_offer"]
+[ext_resource type="Resource" path="res://data/letters/family_asks.tres" id="family_asks"]
+[ext_resource type="Resource" path="res://data/letters/neighbour_firewood.tres" id="neighbour_firewood"]
+[ext_resource type="Resource" path="res://data/letters/fence_quarrel.tres" id="fence_quarrel"]
+[ext_resource type="Resource" path="res://data/letters/old_mason.tres" id="old_mason"]
+
+[resource]
+script = ExtResource("1_catalog")
+letters = Array[ExtResource("2_letter")]([ExtResource("hungry_traveller"), ExtResource("peddlers_offer"), ExtResource("family_asks"), ExtResource("neighbour_firewood"), ExtResource("fence_quarrel"), ExtResource("old_mason")])
+overflow_pile = ExtResource("3_pile")

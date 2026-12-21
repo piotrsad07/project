@@ -86,6 +86,8 @@ static func to_dictionary(session: GameSession, _ctx: SaveContext, display_name:
 		"clock": SaveWorkerSerializer.write_clock(session.state.clock),
 		"workers": SaveWorkerSerializer.write_workers(session.worker_system, session.state),
 		"fields": SaveFieldSerializer.write(session.state),
+		"letters": SaveLetterSerializer.write(session.state.letters),
+		"effects": session.state.effects.export_list(),
 	}
 
 
@@ -104,6 +106,9 @@ static func from_dictionary(data: Dictionary, ctx: SaveContext) -> GameSession:
 	state.clock = GameClock.new(ctx.clock_def)
 	SaveWorkerSerializer.apply_clock(data["clock"], state.clock)
 	session.state = state
+	state.letters.catalog = ctx.letter_catalog
+	SaveLetterSerializer.apply(data.get("letters", {}), state.letters)
+	state.effects.import_list(data.get("effects", []))
 	SaveWorldSerializer.apply_world(data["world"], state, session.settings)
 	var buildings: Array[PlacedBuilding] = SaveBuildingSerializer.apply(data["buildings"], state, ctx)
 	session.pathfinding = PathfindingService.new(state, ctx.terrain_catalog)

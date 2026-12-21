@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="LetterDef" format=3]
+
+[ext_resource type="Script" path="res://data/letter_def.gd" id="1_letter"]
+[ext_resource type="Script" path="res://data/letter_choice_def.gd" id="2_choice"]
+[ext_resource type="Resource" path="res://data/resources/bread.tres" id="bread"]
+
+[sub_resource type="Resource" id="choice_1"]
+script = ExtResource("2_choice")
+label = "Welcome them both"
+newcomers = 2
+story = "A family from the river farms joined the village."
+
+[sub_resource type="Resource" id="choice_2"]
+script = ExtResource("2_choice")
+label = "Give them food for the road"
+cost = {ExtResource("bread"): 6}
+story = "A homeless family left with food for the road."
+
+[sub_resource type="Resource" id="choice_3"]
+script = ExtResource("2_choice")
+label = "We have no room"
+story = "A family was sent on to the next village."
+
+[resource]
+script = ExtResource("1_letter")
+id = &"family_asks"
+title = "A family asks to stay"
+subtitle = "Written in a careful hand"
+body = "Our farm was lost to the river this spring. We are two, both used to hard work, and we would be glad of a roof in your village."
+choices = Array[ExtResource("2_choice")]([SubResource("choice_1"), SubResource("choice_2"), SubResource("choice_3")])

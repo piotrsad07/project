@@ -55,6 +55,7 @@ func _init(state: GameState, service: PathfindingService) -> void:
 	state.construction_finished.connect(_on_construction_finished)
 	state.worker_assignment_changed.connect(_on_worker_assignment_changed)
 	state.tile_changed.connect(_on_tile_changed)
+	state.effects.changed.connect(_on_village_effects_changed)
 	state.world_cell_merged.connect(func(_cell: Vector2i) -> void: _remember_solid_tiles())
 	state.work_area_changed.connect(_on_work_area_changed)
 	state.unit_tile_check = _has_worker_at
@@ -93,6 +94,7 @@ func add_restored_worker(unit_type: UnitDef, worker_name: String, tile: Vector2i
 
 ## Moves time forward: production and building work, then posting jobs, then idle workers claiming.
 func tick(delta: float) -> void:
+	_state.effects.expire(_state.clock.total_hours)
 	_produce(delta)
 	_build(delta)
 	for worker in workers:
@@ -122,6 +124,12 @@ func tick(delta: float) -> void:
 				continue   # hungry and food exists: eat before taking a job
 			else:
 				worker.try_claim(board, _service)
+
+
+## A village effect started or ended: walking speeds are stored, so set them again.
+func _on_village_effects_changed() -> void:
+	for worker in workers:
+		worker.refresh_move_speed()
 
 
 ## Walks every worker along its route for `delta` seconds (arrivals are handled here, in the
@@ -333,6 +341,7 @@ func _add_worker(worker: Worker, gender: int = -1) -> Worker:
 
 func _register_worker(worker: Worker) -> Worker:
 	worker.use_service(_service)
+	worker.village_effects = _state.effects
 	worker.refresh_move_speed()
 	worker.homeless_work_multiplier = _state.rules.homeless_work_multiplier if _state.rules != null else 1.0
 	_apply_hunger_def(worker, true)

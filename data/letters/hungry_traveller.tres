@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="LetterDef" format=3]
+
+[ext_resource type="Script" path="res://data/letter_def.gd" id="1_letter"]
+[ext_resource type="Script" path="res://data/letter_choice_def.gd" id="2_choice"]
+[ext_resource type="Resource" path="res://data/resources/bread.tres" id="bread"]
+
+[sub_resource type="Resource" id="choice_1"]
+script = ExtResource("2_choice")
+label = "Share some bread with him"
+effect_stat = &"move_speed"
+effect_amount = 0.1
+effect_days = 3
+cost = {ExtResource("bread"): 4}
+story = "The village fed a hungry traveller."
+
+[sub_resource type="Resource" id="choice_2"]
+script = ExtResource("2_choice")
+label = "Offer a bed if he stays"
+newcomers = 1
+story = "A traveller was given a bed and stayed."
+
+[sub_resource type="Resource" id="choice_3"]
+script = ExtResource("2_choice")
+label = "Send him on his way"
+story = "A hungry traveller was turned away."
+
+[resource]
+script = ExtResource("1_letter")
+id = &"hungry_traveller"
+title = "A hungry traveller"
+subtitle = "A stranger at the edge of the village"
+body = "A thin man with blistered feet asks whether there is bread to spare. He has walked from beyond the hills and has nothing to trade but news."
+choices = Array[ExtResource("2_choice")]([SubResource("choice_1"), SubResource("choice_2"), SubResource("choice_3")])
