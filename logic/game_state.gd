@@ -44,6 +44,8 @@ var world: WorldMap = WorldMap.new()
 var map_settings: MapSettings
 ## The deep deposits (coal) under the map and which are revealed.
 var underground: UndergroundDeposits = UndergroundDeposits.new()
+## Researched and locked things. Main gives it the catalog (see ResearchService).
+var research: ResearchService
 var buildings: Array[PlacedBuilding] = []
 ## Temporary village-wide bonuses and penalties (see VillageEffects).
 var effects: VillageEffects = VillageEffects.new()
@@ -66,6 +68,7 @@ func _init(game_map: MapData) -> void:
 	map = game_map
 	fields = FieldService.new(self)
 	chronicle = Chronicle.new(self)
+	research = ResearchService.new(self)
 	building_placed.connect(stockpile.on_building_placed)
 	building_removed.connect(stockpile.on_building_removed)
 	construction_finished.connect(stockpile.on_construction_finished)
@@ -88,7 +91,7 @@ func add_village_effect(id: StringName, stat: StringName, amount: float, duratio
 ## building is on the map, grass, free, has no unit standing on it, and is not the entrance
 ## tile of another building (roads may be laid on entrances, buildings may not).
 func can_place(type: BuildingDef, grid_position: Vector2i, rotation_degrees: int = 0) -> bool:
-	if not Footprint.is_valid_rotation(rotation_degrees):
+	if not Footprint.is_valid_rotation(rotation_degrees) or research.lock_for(type) != null:
 		return false
 	for cell in Footprint.cells(type.footprint, grid_position, rotation_degrees):
 		if not is_tile_buildable(cell) or _has_unit_on(cell) or is_entrance_tile(cell):
@@ -180,7 +183,8 @@ func add_construction_site(type: BuildingDef, grid_position: Vector2i, rotation_
 ## True if the building can be upgraded now: finished, has a next tier, no upgrade running.
 func can_upgrade(building: PlacedBuilding) -> bool:
 	return building != null and buildings.has(building) and building.type.upgrade_to != null \
-		and not building.is_under_construction() and building.upgrade_site == null
+		and not building.is_under_construction() and building.upgrade_site == null \
+		and research.lock_for(building.type.upgrade_to) == null
 
 
 ## Adds the construction site of a building's next tier on top of it, without checking. The

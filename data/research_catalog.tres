@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ResearchCatalog" format=3]
+
+[ext_resource type="Script" path="res://data/research_def.gd" id="1_def"]
+[ext_resource type="Script" path="res://data/research_catalog.gd" id="2_cat"]
+[ext_resource type="Resource" path="res://data/research/stonemasonry.tres" id="stonemasonry"]
+[ext_resource type="Resource" path="res://data/research/digging.tres" id="digging"]
+[ext_resource type="Resource" path="res://data/research/milling.tres" id="milling"]
+[ext_resource type="Resource" path="res://data/research/charcoal_burning.tres" id="charcoal_burning"]
+[ext_resource type="Resource" path="res://data/research/baking.tres" id="baking"]
+[ext_resource type="Resource" path="res://data/research/brickmaking.tres" id="brickmaking"]
+[ext_resource type="Resource" path="res://data/research/glassmaking.tres" id="glassmaking"]
+[ext_resource type="Resource" path="res://data/research/prospecting.tres" id="prospecting"]
+[ext_resource type="Resource" path="res://data/research/timber_framing.tres" id="timber_framing"]
+[ext_resource type="Resource" path="res://data/research/brick_building.tres" id="brick_building"]
+[ext_resource type="Resource" path="res://data/research/great_stores.tres" id="great_stores"]
+
+[resource]
+script = ExtResource("2_cat")
+researches = Array[ExtResource("1_def")]([ExtResource("stonemasonry"), ExtResource("digging"), ExtResource("milling"), ExtResource("charcoal_burning"), ExtResource("baking"), ExtResource("brickmaking"), ExtResource("glassmaking"), ExtResource("prospecting"), ExtResource("timber_framing"), ExtResource("brick_building"), ExtResource("great_stores")])

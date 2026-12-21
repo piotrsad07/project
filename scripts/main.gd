@@ -38,6 +38,8 @@ extends Node3D
 @export var hud_banner_catalog: HudBannerCatalog
 ## The Build menu tabs (Housing, Production, ...), in order.
 @export var build_category_catalog: BuildCategoryCatalog
+## Every research (what is locked until it is studied).
+@export var research_catalog: ResearchCatalog = load("res://data/research_catalog.tres")
 
 ## The parchment letters and how often they arrive.
 @export var letter_catalog: LetterCatalog = load("res://data/letter_catalog.tres")
@@ -111,6 +113,7 @@ var _open_scroll: ParchmentScroll = null
 @onready var _entrance_markers: EntranceMarkers = $EntranceMarkers
 @onready var _build_panel: BuildPanel = $UI/BuildPanel
 @onready var _resources_panel: ResourcesPanel = $UI/ResourcesPanel
+@onready var _research_panel: ResearchPanel = $UI/ResearchPanel
 @onready var _world_map_panel: WorldMapPanel = $UI/WorldMapPanel
 @onready var _pinned_resources: PinnedResources = $UI/PinnedResources
 @onready var _message_label: MessageLabel = $UI/MessageLabel
@@ -139,6 +142,8 @@ func _ready() -> void:
 	else:
 		_create_new_game()
 	game_state.map_settings = _map_view.settings
+	game_state.research.catalog = research_catalog
+	game_state.research.completed.connect(_on_research_completed)
 	if loaded == null:
 		game_state.generate_underground()
 	game_state.world_cell_merged.connect(_on_world_cell_merged)
@@ -159,6 +164,8 @@ func _ready() -> void:
 	_build_panel.building_selected.connect(_on_building_selected)
 	_build_panel.road_selected.connect(_on_road_selected)
 	_build_panel.setup(game_state.stockpile, building_catalog, road_catalog, build_category_catalog)
+	_build_panel.set_research(game_state.research)
+	_research_panel.setup(game_state)
 	_jobs_panel.setup(game_state, worker_system, profession_catalog)
 	worker_system.worker_levelled_up.connect(_on_worker_levelled_up)
 	_setup_hud()
@@ -224,6 +231,10 @@ func _on_world_cell_merged(_cell: Vector2i) -> void:
 	_camera_rig.set_map_bounds(_map_view.get_world_bounds())
 
 
+func _on_research_completed(research: ResearchDef) -> void:
+	_message_label.show_message("Research done: %s" % research.display_name)
+
+
 ## A fresh game: a new state on the generated map, with all the rule systems.
 ## A worker got better at its work: say so in the message label.
 func _on_worker_levelled_up(worker: Worker, skill: SkillDef, reached: int) -> void:
@@ -263,6 +274,7 @@ func _make_save_context() -> SaveContext:
 	ctx.road_catalog = road_catalog
 	ctx.unit_catalog = unit_catalog
 	ctx.crop_catalog = crop_catalog
+	ctx.research_catalog = research_catalog
 	ctx.terrain_catalog = terrain_catalog
 	ctx.path_wear_def = path_wear_def
 	ctx.game_rules = game_rules
@@ -504,6 +516,7 @@ func _setup_hud() -> void:
 	_follow_panel(&"jobs", _jobs_panel)
 	_follow_panel(&"stores", _resources_panel)
 	_follow_panel(&"chronicle", _chronicle_panel)
+	_follow_panel(&"research", _research_panel)
 
 
 ## Keeps a banner hanging low while its panel is open, however the panel was opened.
@@ -527,6 +540,8 @@ func _on_banner_pressed(banner_id: StringName) -> void:
 			_resources_panel.toggle()
 		&"chronicle":
 			_chronicle_panel.toggle()
+		&"research":
+			_research_panel.toggle()
 
 
 ## The parchment scrolls (Jobs, Resources): opening one pauses the game, dims the world and
@@ -541,7 +556,7 @@ func _setup_scrolls() -> void:
 	world_dim.gui_input.connect(_on_world_dim_input)
 	$UI.add_child(world_dim)
 	$UI.move_child(world_dim, 0)
-	for scroll: ParchmentScroll in [_jobs_panel, _resources_panel, _world_map_panel, letter_scroll, _chronicle_panel]:
+	for scroll: ParchmentScroll in [_jobs_panel, _resources_panel, _research_panel, _world_map_panel, letter_scroll, _chronicle_panel]:
 		scroll.opened.connect(_on_scroll_opened.bind(scroll))
 		scroll.closed.connect(_on_scroll_closed.bind(scroll))
 

@@ -12,7 +12,8 @@
 [ext_resource type="Resource" path="res://data/skills/agility.tres" id="10_agility"]
 [ext_resource type="Resource" path="res://data/skills/endurance.tres" id="11_endurance"]
 [ext_resource type="Resource" path="res://data/skills/craftsmanship.tres" id="12_craft"]
+[ext_resource type="Resource" path="res://data/skills/scholarship.tres" id="13_scholarship"]
 
 [resource]
 script = ExtResource("2_catalog")
-skills = Array[ExtResource("1_def")]([ExtResource("3_building"), ExtResource("4_woodcutting"), ExtResource("5_forestry"), ExtResource("6_foraging"), ExtResource("7_farming"), ExtResource("8_mining"), ExtResource("9_strength"), ExtResource("10_agility"), ExtResource("11_endurance"), ExtResource("12_craft")])
+skills = Array[ExtResource("1_def")]([ExtResource("3_building"), ExtResource("4_woodcutting"), ExtResource("5_forestry"), ExtResource("6_foraging"), ExtResource("7_farming"), ExtResource("8_mining"), ExtResource("9_strength"), ExtResource("10_agility"), ExtResource("11_endurance"), ExtResource("12_craft"), ExtResource("13_scholarship")])

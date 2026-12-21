@@ -39,6 +39,7 @@ var _selected_id: StringName = &""
 var _note_label: Label
 var _refresh_queued: bool = false
 var _note_below: Control
+var _research: ResearchService
 
 
 func _ready() -> void:
@@ -81,6 +82,19 @@ func setup(stockpile: StockpileService, buildings: BuildingCatalog, roads: RoadC
 	_stockpile.changed.connect(_queue_refresh)
 	if is_node_ready():
 		_build_tabs()
+
+
+## Buildings still locked by research are shown greyed out and can't be picked.
+func set_research(research: ResearchService) -> void:
+	_research = research
+	research.completed.connect(func(_done: ResearchDef) -> void: _queue_refresh())
+
+
+## The research this card waits for, or null.
+func _lock_of(entry: Dictionary) -> ResearchDef:
+	if _research == null or entry["kind"] != &"building":
+		return null
+	return _research.lock_for(entry["def"])
 
 
 ## Opens the tab with this id (clears the chosen card).
@@ -288,7 +302,7 @@ func _queue_refresh() -> void:
 func _refresh() -> void:
 	_refresh_queued = false
 	for entry in _entries:
-		var ok := _stockpile.can_afford(entry["cost"])
+		var ok := _stockpile.can_afford(entry["cost"]) and _lock_of(entry) == null
 		(entry["button"] as Button).theme_type_variation = &"BuildCard" if ok else &"BuildCardUnaffordable"
 		(entry["name"] as Label).theme_type_variation = &"CardNameLabel" if ok else &"CardNameBadLabel"
 		(entry["cost_label"] as Label).theme_type_variation = &"CardCostLabel" if ok else &"CardCostBadLabel"
@@ -302,7 +316,7 @@ func _on_card_pressed(id: StringName) -> void:
 	(entry["button"] as Button).button_pressed = true
 	_selected_id = id
 	_show_details(id)
-	if not _stockpile.can_afford(entry["cost"]):
+	if not _stockpile.can_afford(entry["cost"]) or _lock_of(entry) != null:
 		return
 	match entry["kind"]:
 		&"building":
@@ -348,7 +362,11 @@ func _update_note() -> void:
 	if entry.is_empty():
 		return
 	var cost: Dictionary[ResourceDef, int] = entry["cost"]
-	if _stockpile.can_afford(cost):
+	var lock := _lock_of(entry)
+	if lock != null:
+		_note_label.theme_type_variation = &"DetailNoteBadLabel"
+		_note_label.text = "Research %s first" % lock.display_name
+	elif _stockpile.can_afford(cost):
 		_note_label.theme_type_variation = &"DetailNoteGoodLabel"
 		_note_label.text = _good_note(entry["kind"])
 	else:
