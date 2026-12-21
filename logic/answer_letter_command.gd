@@ -39,8 +39,16 @@ func apply(state: GameState) -> void:
 	state.stockpile.spend(choice.cost)
 	_give(state, choice.reward)
 	_let_in(state, choice.newcomers)
+	_add_effect(state, letter, choice)
 	state.letters.close_waiting(state.clock.day())
 	state.letter_answered.emit(letter, choice, arrived)
+
+
+func _add_effect(state: GameState, letter: LetterDef, choice: LetterChoiceDef) -> void:
+	if choice.effect_stat == &"" or choice.effect_days <= 0:
+		return
+	var hours := float(choice.effect_days * state.clock.def.hours_per_day)
+	state.add_village_effect(StringName("letter_%s" % letter.id), choice.effect_stat, choice.effect_amount, hours)
 
 
 func _choice(state: GameState) -> LetterChoiceDef:

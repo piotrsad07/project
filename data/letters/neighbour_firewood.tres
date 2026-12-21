@@ -8,6 +8,9 @@
 [sub_resource type="Resource" id="choice_1"]
 script = ExtResource("2_choice")
 label = "Send wood as a gift"
+effect_stat = &"work_speed"
+effect_amount = 0.1
+effect_days = 3
 cost = {ExtResource("wood"): 15}
 story = "The village sent firewood to the hamlet over the ridge."
 

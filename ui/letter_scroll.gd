@@ -32,7 +32,16 @@ static func effect_text(choice: LetterChoiceDef) -> String:
 		parts.append("Gives %s." % StockpileService.describe(choice.reward))
 	if choice.newcomers > 0:
 		parts.append("%d new settler%s." % [choice.newcomers, "" if choice.newcomers == 1 else "s"])
+	if choice.effect_stat != &"" and choice.effect_days > 0:
+		parts.append(_village_effect_text(choice))
 	return " ".join(parts)
+
+
+static func _village_effect_text(choice: LetterChoiceDef) -> String:
+	var names: Dictionary[StringName, String] = {
+		Stats.WORK_SPEED: "work speed", Stats.MOVE_SPEED: "walking speed", Stats.HUNGER_DRAIN: "hunger"}
+	return "%+d%% %s for %d days." % [roundi(choice.effect_amount * 100.0),
+			names.get(choice.effect_stat, String(choice.effect_stat)), choice.effect_days]
 
 
 func _add_choice(choice: LetterChoiceDef, index: int, reason: String) -> void:

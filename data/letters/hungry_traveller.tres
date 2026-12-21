@@ -7,6 +7,9 @@
 [sub_resource type="Resource" id="choice_1"]
 script = ExtResource("2_choice")
 label = "Share some bread with him"
+effect_stat = &"move_speed"
+effect_amount = 0.1
+effect_days = 3
 cost = {ExtResource("bread"): 4}
 story = "The village fed a hungry traveller."
 

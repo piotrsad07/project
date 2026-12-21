@@ -7,12 +7,18 @@
 [sub_resource type="Resource" id="choice_1"]
 script = ExtResource("2_choice")
 label = "Build them a new fence"
+effect_stat = &"work_speed"
+effect_amount = 0.1
+effect_days = 3
 cost = {ExtResource("wood"): 8}
 story = "A new fence ended the quarrel over the cabbages."
 
 [sub_resource type="Resource" id="choice_2"]
 script = ExtResource("2_choice")
 label = "Let them sort it out"
+effect_stat = &"work_speed"
+effect_amount = -0.1
+effect_days = 3
 story = "The fence quarrel was left to run its course."
 
 [resource]

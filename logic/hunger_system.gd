@@ -23,7 +23,7 @@ func tick(workers: Array[Worker], game_delta: float) -> void:
 		if worker.hours_since_meal >= 0.0:
 			worker.hours_since_meal += hours
 		var before: int = int(worker.hunger)
-		worker.hunger = maxf(0.0, worker.hunger - loss * worker.stat(Stats.HUNGER_DRAIN))
+		worker.hunger = maxf(0.0, worker.hunger - loss * worker.stat(Stats.HUNGER_DRAIN) * worker.village_factor(Stats.HUNGER_DRAIN))
 		if worker.type.skills != null:
 			worker.skills.fade(worker.type.skills.skills, hours)
 		if int(worker.hunger) != before:

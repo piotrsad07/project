@@ -43,6 +43,8 @@ var map_settings: MapSettings
 ## The deep deposits (coal) under the map and which are revealed.
 var underground: UndergroundDeposits = UndergroundDeposits.new()
 var buildings: Array[PlacedBuilding] = []
+## Temporary village-wide bonuses and penalties (see VillageEffects).
+var effects: VillageEffects = VillageEffects.new()
 ## Which building stands on each taken tile.
 var _occupied: Dictionary[Vector2i, PlacedBuilding] = {}
 ## Which road lies on each road tile. Roads sit on top of the terrain (always grass).
@@ -68,6 +70,11 @@ func execute(command: Command) -> bool:
 		return false
 	command.apply(self)
 	return true
+
+
+## Starts (or restarts) a village-wide effect that lasts `duration_hours` game hours from now.
+func add_village_effect(id: StringName, stat: StringName, amount: float, duration_hours: float) -> bool:
+	return effects.add(id, stat, amount, clock.total_hours + duration_hours)
 
 
 ## True if the rotation is allowed and every tile under the rotated
