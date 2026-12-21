@@ -8,6 +8,7 @@ extends RefCounted
 ## {"settings": {all MapSettings exports}, "cells": [[cell_x, cell_y], ...] (the owned world cells;
 ## older saves have none = just the start cell), "tiles": [[x, y, tile_int], ...]  (only tiles that differ
 ## from MapGenerator.generate_world(settings, cells)), "roads": [[x, y, road_id], ...],
+## "deposits": [[x, y, amount], ...] (what each deep deposit tile holds), "prospected": [material id, ...],
 ## "wear": [[x, y, count], ...], "growth": [[x, y, seconds_left], ...]}
 static func write(state: GameState, settings: MapSettings, wear: PathWearSystem, growth: TileGrowthService) -> Dictionary:
 	var wear_list: Array = []
@@ -23,6 +24,8 @@ static func write(state: GameState, settings: MapSettings, wear: PathWearSystem,
 		"roads": _roads_to_list(state),
 		"wear": wear_list,
 		"growth": growth.export_timers(),
+		"deposits": state.underground.export_amounts(),
+		"prospected": state.underground.revealed_materials.map(func(id: StringName) -> String: return String(id)),
 	}
 
 
@@ -70,6 +73,10 @@ static func apply_world(data: Dictionary, state: GameState, settings: MapSetting
 	for cell in read_cells(data):
 		if not state.world.owns(cell):
 			state.world.merge(cell)
+	state.generate_underground()
+	state.underground.import_amounts(data.get("deposits", []))
+	for id in data.get("prospected", []):
+		state.underground.revealed_materials.append(StringName(id))
 
 
 ## Call after PathfindingService and WorkerSystem exist (road_placed must reach them).

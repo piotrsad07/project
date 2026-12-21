@@ -22,6 +22,7 @@ var _preview: BuildingModel
 var _preview_material: StandardMaterial3D
 ## Remembers if we already told the player they can't afford it, to avoid repeating.
 var _warned_cost: bool = false
+var _warned_deposit: bool = false
 ## Tints the work radius while placing a building that has one (woodcutter).
 var _radius: WorkRadiusView
 
@@ -126,6 +127,10 @@ func _update_preview() -> void:
 		placement_problem.emit(_missing_text())
 	_warned_cost = not affordable
 	var valid := affordable and _state.can_place(_type, _grid_position, _rotation)
+	var lacks := _type.requires_deposit != null and _state.lacks_deposit(_type, _grid_position, _rotation)
+	if lacks and not _warned_deposit:
+		placement_problem.emit(GameState.deposit_message(_type))
+	_warned_deposit = lacks
 	_preview_material.albedo_color = VALID_COLOR if valid else BLOCKED_COLOR
 	_preview.visible = true
 	_radius.show_area(_type, _grid_position, _rotation)

@@ -35,6 +35,8 @@ var world: WorldMap = WorldMap.new()
 ## The settings the map was generated from. Needed to make the tiles of a merged cell; without
 ## them (some tests) a merge only records the cell.
 var map_settings: MapSettings
+## The deep deposits (coal) under the map and which are revealed.
+var underground: UndergroundDeposits = UndergroundDeposits.new()
 var buildings: Array[PlacedBuilding] = []
 ## Which building stands on each taken tile.
 var _occupied: Dictionary[Vector2i, PlacedBuilding] = {}
@@ -72,7 +74,34 @@ func can_place(type: BuildingDef, grid_position: Vector2i, rotation_degrees: int
 	for cell in Footprint.cells(type.footprint, grid_position, rotation_degrees):
 		if not is_tile_buildable(cell) or _has_unit_on(cell) or is_entrance_tile(cell):
 			return false
-	return true
+	return not lacks_deposit(type, grid_position, rotation_degrees)
+
+
+## True if the type needs a revealed deep deposit under it and the spot has none.
+func lacks_deposit(type: BuildingDef, grid_position: Vector2i, rotation_degrees: int = 0) -> bool:
+	if type.requires_deposit == null:
+		return false
+	var cells := Footprint.cells(type.footprint, grid_position, rotation_degrees)
+	return not underground.covers_revealed(cells, type.requires_deposit)
+
+
+## "Needs a prospected coal deposit".
+static func deposit_message(type: BuildingDef) -> String:
+	return "Needs a prospected %s deposit" % type.requires_deposit.yields.display_name.to_lower()
+
+
+## Makes the deep deposits of every owned world cell from the map settings.
+func generate_underground() -> void:
+	if map_settings == null:
+		return
+	for cell in world.owned_cells():
+		_add_cell_deposits(cell)
+
+
+func _add_cell_deposits(cell: Vector2i) -> void:
+	var cell_settings := map_settings.duplicate() as MapSettings
+	cell_settings.world_cell = cell
+	underground.add_area(map_settings, Rect2i(MapGenerator.world_origin(cell_settings), Vector2i(map_settings.width, map_settings.height)))
 
 
 ## True if the tile is on the map, grass, and has no building or road on it.
@@ -286,6 +315,7 @@ func assign_worker(worker: Worker, building: PlacedBuilding) -> void:
 func merge_cell(cell: Vector2i) -> void:
 	if map_settings != null:
 		MapGenerator.add_cell(map, map_settings, cell)
+		_add_cell_deposits(cell)
 	world.merge(cell)
 	world_cell_merged.emit(cell)
 

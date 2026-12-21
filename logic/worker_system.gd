@@ -405,7 +405,11 @@ func _produce(delta: float) -> void:
 		var timer: float = _production_timers.get(building, 0.0) + delta * speed
 		while timer >= production.interval_seconds:
 			timer -= production.interval_seconds
-			building.storage.add_produced(def.output, production.amount)
+			var amount := production.amount
+			if def.requires_deposit != null:
+				amount = _state.underground.draw(building.cells(), def.requires_deposit, mini(amount, building.storage.free_space(def.output)))
+				building.set_status("" if amount > 0 else "Deposit empty")
+			building.storage.add_produced(def.output, amount)
 		# If the store is full, don't save up time for a burst later.
 		if building.storage.free_space(def.output) == 0:
 			timer = minf(timer, production.interval_seconds)

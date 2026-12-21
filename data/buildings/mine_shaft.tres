@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3]
+
+[ext_resource type="Script" path="res://data/resource_def.gd" id="1_res"]
+[ext_resource type="Resource" path="res://data/resources/wood.tres" id="2_wood"]
+[ext_resource type="Resource" path="res://data/resources/stone.tres" id="3_stone"]
+[ext_resource type="Resource" path="res://data/resources/coal.tres" id="4_coal"]
+[ext_resource type="Script" path="res://data/building_def.gd" id="5_def"]
+[ext_resource type="Script" path="res://data/production_def.gd" id="6_prod"]
+[ext_resource type="Resource" path="res://data/professions/miner.tres" id="7_prof"]
+[ext_resource type="Resource" path="res://data/deposits/coal.tres" id="8_dep"]
+[ext_resource type="Resource" path="res://data/build_categories/production.tres" id="cat_production"]
+
+[sub_resource type="Resource" id="Resource_prod"]
+script = ExtResource("6_prod")
+amount = 4
+interval_seconds = 12.0
+
+[resource]
+script = ExtResource("5_def")
+id = &"mine_shaft"
+display_name = "Mine Shaft"
+footprint = Vector2i(2, 2)
+height = 1.8
+entrance_offset = Vector2i(0, 2)
+color = Color(0.3, 0.28, 0.3, 1)
+cost = Dictionary[ExtResource("1_res"), int]({
+ExtResource("2_wood"): 60,
+ExtResource("3_stone"): 20
+})
+build_time_seconds = 30.0
+output = ExtResource("4_coal")
+production = SubResource("Resource_prod")
+requires_deposit = ExtResource("8_dep")
+worker_slots = 2
+required_profession = ExtResource("7_prof")
+storage = Dictionary[ExtResource("1_res"), int]({
+ExtResource("4_coal"): 40
+})
+build_category = ExtResource("cat_production")
+description = "Miners go underground and bring up coal from a deep deposit."

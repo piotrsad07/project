@@ -13,6 +13,7 @@ const STONE_COLOR := Color(0.55, 0.55, 0.55)
 const WATER_COLOR := Color(0.22, 0.45, 0.7)
 const CLAY_COLOR := Color(0.72, 0.45, 0.3)
 const SAND_COLOR := Color(0.88, 0.8, 0.5)
+const DEPOSIT_MARKER_COLOR := Color(0.12, 0.12, 0.15)
 const STUMP_COLOR := Color(0.5, 0.36, 0.22)
 const SAPLING_LEAVES_COLOR := Color(0.3, 0.62, 0.25)
 const BUSH_COLOR := Color(0.22, 0.5, 0.2)
@@ -59,6 +60,9 @@ var _full_bushes: Dictionary[Vector2i, Node3D] = {}
 var _empty_bushes: Dictionary[Vector2i, Node3D] = {}
 ## The clay and sand patches drawn (a flat coloured slab on the grass; removed when dug out).
 var _patches: Dictionary[Vector2i, Node3D] = {}
+## Dark markers on revealed deep deposits (coal), so the player can see where a shaft may stand.
+var _deposit_markers: Dictionary[Vector2i, Node3D] = {}
+var _watched: GameState
 ## Trees that grew from saplings during play (map trees are in the multimeshes instead).
 var _grown_trees: Dictionary[Vector2i, Node3D] = {}
 
@@ -225,6 +229,10 @@ func _tree_leaves_mesh() -> BoxMesh:
 ## planted saplings appear and grow into trees).
 func watch(state: GameState) -> void:
 	state.tile_changed.connect(refresh_tile)
+	_watched = state
+	state.underground.revealed.connect(func(_id: StringName) -> void: refresh_deposit_markers())
+	state.world_cell_merged.connect(func(_cell: Vector2i) -> void: refresh_deposit_markers())
+	refresh_deposit_markers()
 	state.world_cell_merged.connect(_on_world_cell_merged)
 	_set_ground_target(_season_tint(state.clock), false)
 	if state.clock.has_signal("season_changed"):
@@ -340,6 +348,31 @@ func _add_patch(cell: Vector2i, color: Color) -> void:
 	patch.position = _tile_center(cell.x, cell.y) + Vector3(0, 0.02, 0)
 	add_child(patch)
 	_patches[cell] = patch
+
+
+## Draws a dark marker on every revealed deep deposit that still holds something, and removes
+## the others.
+func refresh_deposit_markers() -> void:
+	if _watched == null:
+		return
+	var wanted := _watched.underground.visible_cells()
+	for cell in _deposit_markers.keys():
+		if not cell in wanted:
+			_remove_node(_deposit_markers, cell)
+	for cell in wanted:
+		if _deposit_markers.has(cell):
+			continue
+		var marker := MeshInstance3D.new()
+		marker.name = "Deposit_%d_%d" % [cell.x, cell.y]
+		marker.mesh = _cylinder(settings.tile_size * 0.32, 0.05, DEPOSIT_MARKER_COLOR)
+		marker.position = _tile_center(cell.x, cell.y) + Vector3(0, 0.03, 0)
+		add_child(marker)
+		_deposit_markers[cell] = marker
+
+
+## True if a deposit marker is drawn on this tile (used by tests).
+func shows_deposit_marker(cell: Vector2i) -> bool:
+	return _deposit_markers.has(cell)
 
 
 ## True if a clay or sand patch is drawn on this tile (used by tests).

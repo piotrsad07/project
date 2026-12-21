@@ -9,8 +9,9 @@ extends RefCounted
 ## Raise this whenever a change makes the same settings give a different map (saves store only the
 ## differences from the generated map).
 ## 2: trees, bushes and lakes depend on the world position (world cells), not on drawing order.
-## 3: clay and sand patches on grass (saves made before it are refused).
-const GENERATOR_VERSION: int = 3
+## 3: clay and sand patches on grass.
+## 4: deep deposits (coal) under the map (saves made before it are refused).
+const GENERATOR_VERSION: int = 4
 
 
 ## What the generator needs while it works out tiles: the settings, the two noises and one
@@ -41,6 +42,20 @@ static func generate(settings: MapSettings) -> MapData:
 	_place_ground_deposits(map, ctx, origin)
 	_place_lakes(map, ctx, origin)
 	return map
+
+
+## The tiles of `area` (world tile positions) that hold a deep deposit. Worked out from the seed and
+## the world position only, so the deposits of neighbouring world cells line up.
+static func deposit_cells(settings: MapSettings, area: Rect2i) -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	if settings.deep_deposit == null:
+		return result
+	var noise := _make_noise(settings.map_seed + 6, settings.deposit_frequency)
+	for y in range(area.position.y, area.end.y):
+		for x in range(area.position.x, area.end.x):
+			if noise.get_noise_2d(x, y) > settings.deposit_threshold:
+				result.append(Vector2i(x, y))
+	return result
 
 
 ## Adds the tiles of a world cell to `map` (it grows to hold them, nothing already on it moves).

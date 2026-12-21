@@ -42,6 +42,9 @@ enum ModelShape { BOX, LOGS }
 ## Makes `output` on a timer (leave empty if it doesn't, e.g. the woodcutter, whose workers
 ## chop trees instead).
 @export var production: ProductionDef
+## A deep deposit the building must stand on (mine shaft): it can only be placed on a revealed
+## one and makes its goods from it until it is used up. Empty = no deposit needed.
+@export var requires_deposit: DepositDef
 
 @export_group("Workers")
 ## How many workers can be assigned to work here (0 = nobody works here).

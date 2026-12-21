@@ -39,6 +39,14 @@ extends Resource
 ## Noise must be above this for sand (on grass). Higher = fewer, smaller patches.
 @export_range(-1.0, 1.0) var sand_threshold: float = 0.55
 
+@export_group("Deep deposits")
+## What the deep deposits are (coal). Empty = none are made.
+@export var deep_deposit: DepositDef = preload("res://data/deposits/coal.tres")
+## How big the deposit patches are. Smaller = larger patches.
+@export var deposit_frequency: float = 0.15
+## Noise must be above this for a deposit. Higher = fewer, smaller patches.
+@export_range(-1.0, 1.0) var deposit_threshold: float = 0.55
+
 @export_group("Bushes")
 ## Chance (0 to 1) that a grass tile near a forest starts a bush cluster.
 @export_range(0.0, 1.0) var bush_density: float = 0.01

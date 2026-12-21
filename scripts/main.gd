@@ -120,6 +120,8 @@ func _ready() -> void:
 	else:
 		_create_new_game()
 	game_state.map_settings = _map_view.settings
+	if loaded == null:
+		game_state.generate_underground()
 	game_state.world_cell_merged.connect(_on_world_cell_merged)
 	_clock_panel.setup(game_state)
 	_map_view.watch(game_state)
@@ -374,6 +376,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("quick_load"):
 		quick_load()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("debug_reveal_deposits"):
+		if game_state.execute(RevealDepositsCommand.new(&"coal")):
+			_message_label.show_message("Debug: coal deposits revealed")
+		else:
+			_message_label.show_message("Debug: coal deposits already revealed")
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("debug_add_resources"):
 		var command := AddResourcesCommand.new(_each_resource(DEBUG_RESOURCE_AMOUNT))

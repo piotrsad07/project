@@ -3,7 +3,9 @@
 [ext_resource type="Script" path="res://data/skill_bonus.gd" id="1_brb5o"]
 [ext_resource type="Script" path="res://data/skill_perk.gd" id="2_62bd1"]
 [ext_resource type="Resource" path="res://data/professions/stonecutter.tres" id="3_ejnco"]
+[ext_resource type="Script" path="res://data/profession_def.gd" id="7_pdef"]
 [ext_resource type="Resource" path="res://data/professions/digger.tres" id="5_digger"]
+[ext_resource type="Resource" path="res://data/professions/miner.tres" id="6_miner"]
 [ext_resource type="Script" path="res://data/skill_def.gd" id="4_lv17w"]
 
 [sub_resource type="Curve" id="Curve_mine1"]
@@ -21,6 +23,6 @@ script = ExtResource("4_lv17w")
 id = &"mining"
 display_name = "Mining"
 profession = ExtResource("3_ejnco")
-also_trained_by = Array[ExtResource("5_digger")]([ExtResource("5_digger")])
+also_trained_by = Array[ExtResource("7_pdef")]([ExtResource("5_digger"), ExtResource("6_miner")])
 bonuses = Array[ExtResource("1_brb5o")]([SubResource("Resource_mine2")])
 xp_per_level = 60.0
