@@ -39,8 +39,9 @@ func apply(state: GameState) -> void:
 		state.remove_building(building)
 		goods = state.stockpile.add_near(refund, building.entrance_cell())
 	else:
-		goods = _stored_goods(building)
+		# Removing first: cancelled hauls put their goods back before we count.
 		state.remove_building(building)
+		goods = _stored_goods(building)
 		# The refund goes into the warehouses that are left; what doesn't fit lands on the ground.
 		refund = refund_for(building.type.cost, state.rules.refund_ratio)
 		_merge(goods, state.stockpile.add(refund))

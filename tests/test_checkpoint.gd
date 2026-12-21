@@ -50,6 +50,12 @@ func _initialize() -> void:
 	_report_phase("first half", session)
 	var data := SaveLoadService.to_dictionary(session, _ctx)
 	var before := _snapshot(session)
+	# Loading puts goods held in workers' hands into the warehouse.
+	for worker in session.worker_system.workers:
+		if worker.carried_resource == _wood:
+			before["wood"] += worker.carried_amount
+		elif worker.carried_resource == _berries:
+			before["berries"] += worker.carried_amount
 	var loaded := SaveLoadService.from_dictionary(data, _ctx)
 	_check(loaded != null, "the halfway save loads")
 	if loaded == null:

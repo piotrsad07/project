@@ -161,8 +161,6 @@ func _make_workers(session: GameSession, cutter: PlacedBuilding) -> void:
 	var system := session.worker_system
 	var unit: UnitDef = load("res://data/units/worker.tres")
 	var extra := system.spawn_worker_at(unit, Vector2i(30, 5))
-	extra.carried_resource = _wood
-	extra.carried_amount = 2
 	var assigned := system.spawn_worker_at(unit, cutter.entrance_cell())
 	state.assign_worker(assigned, cutter)
 	assigned.skills.xp[&"woodcutting"] = 150.25

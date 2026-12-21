@@ -241,8 +241,10 @@ func refresh_move_speed() -> void:
 	walker.speed = type.move_speed * stat(Stats.MOVE_SPEED)
 
 
-## True unless one of the worker's traits refuses this profession.
+## True unless the worker is a child or one of their traits refuses this profession.
 func can_work_as(profession_def: ProfessionDef) -> bool:
+	if is_child():
+		return false
 	for item in traits:
 		if profession_def in item.blocked_professions:
 			return false

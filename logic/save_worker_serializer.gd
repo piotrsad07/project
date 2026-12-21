@@ -97,10 +97,11 @@ static func _restore_worker(entry: Dictionary, system: WorkerSystem, state: Game
 	if saved_passions is Dictionary:
 		worker.skills.load_passions(saved_passions, worker.type.passions)
 	worker.refresh_move_speed()
-	_restore_carried(entry, worker, ctx)
 	var workplace := _building_at(buildings, int(entry.get("workplace", -1)))
-	if workplace != null:
+	if workplace != null and not worker.is_child():
 		state.assign_worker(worker, workplace)
+	# After the job, so taking it doesn't empty the hands; SaveLoadService puts the goods away.
+	_restore_carried(entry, worker, ctx)
 	return worker
 
 

@@ -118,6 +118,10 @@ static func from_dictionary(data: Dictionary, ctx: SaveContext) -> GameSession:
 	SaveWorldSerializer.apply_wear(data["world"], session.path_wear)
 	SaveWorldSerializer.apply_growth(data["world"], system.workplaces.growth)
 	SaveFieldSerializer.apply(data.get("fields", []), state, ctx)
+	# Delivery orders aren't saved. Last, so a ground pile can't land on a field or sapling.
+	for worker in system.workers:
+		if worker.carried_amount > 0:
+			system.stash_carried(worker)
 	session.hunger_system = HungerSystem.new(ctx.hunger_def, state.clock.def.seconds_per_game_hour)
 	return session
 

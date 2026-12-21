@@ -572,6 +572,11 @@ func _on_construction_finished(building: PlacedBuilding, _site: ConstructionSite
 ## A worker got a workplace (walks there and stays inside) or lost it (free for jobs again).
 ## Demolishing a building unassigns its workers before `building_removed` (see GameState).
 func _on_worker_assignment_changed(worker: Worker, building: PlacedBuilding) -> void:
+	# A farmer or miner has no log pile: save what is in their hands before the job changes.
+	if worker.job == null and worker.log_pile == null and worker.carried_amount > 0:
+		if worker.workplace != null:
+			worker.workplace.storage.cancel_reserved_space(worker.carried_resource, worker.carried_amount)
+		stash_carried(worker)
 	if building != null:
 		worker.go_to_work(building, board, _service)
 	else:
@@ -653,6 +658,21 @@ func _on_building_removed(building: PlacedBuilding) -> void:
 ## The player chose a new work area: workers heading for a tree or spot outside it turn back.
 func _on_work_area_changed(building: PlacedBuilding) -> void:
 	workplaces.apply_work_area(building)
+
+
+## Goods held with no job to deliver them go to the nearest warehouse, the rest onto a ground pile.
+func stash_carried(worker: Worker) -> void:
+	var resource := worker.carried_resource
+	var left := _state.stockpile.add_near({resource: worker.carried_amount}, worker.tile)
+	var pile_type := _state.rules.pile_type if _state.rules != null else null
+	if not left.is_empty() and pile_type != null:
+		var spot: Variant = _state.find_building_spot(pile_type, worker.tile)
+		if spot != null:
+			_state.add_pile(pile_type, spot, 0, left)
+			left = {}
+	worker.carried_amount = left.get(resource, 0)
+	if worker.carried_amount == 0:
+		worker.carried_resource = null
 
 
 ## Cancels every job that picks up from or delivers to this building. A worker on such a

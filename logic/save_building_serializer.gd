@@ -43,6 +43,8 @@ static func link_owners(data: Array, buildings: Array[PlacedBuilding], workers: 
 		var index := int(data[i].get("owner_worker", -1))
 		if buildings[i] != null and index >= 0 and index < workers.size():
 			buildings[i].owner_worker = workers[index]
+			if workers[index] != null:
+				workers[index].log_pile = buildings[i]
 
 
 static func _write_one(building: PlacedBuilding, worker_system: WorkerSystem) -> Dictionary:
