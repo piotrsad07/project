@@ -131,7 +131,7 @@ func _test_stays_above_note(panel: BuildPanel) -> void:
 	await process_frame
 	await process_frame
 	var bottom := panel.position.y + panel.size.y
-	_check(bottom <= 900.0 - BuildPanel.NOTE_RESERVE + 1.0, "tall build menu ends above the note (bottom %s)" % bottom)
+	_check(bottom <= panel.get_viewport_rect().size.y - BuildPanel.NOTE_RESERVE + 1.0, "tall build menu ends above the note (bottom %s)" % bottom)
 	var scroll: ScrollContainer = panel.get_node("Margin/Content/Scroll")
 	var cards: Control = panel.get_node("Margin/Content/Scroll/Cards")
 	_check(scroll.size.y < cards.size.y, "the card list scrolls when the window is short")
