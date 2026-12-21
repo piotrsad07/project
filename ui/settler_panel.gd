@@ -24,6 +24,8 @@ const PRIORITIES_TEXT := "Job priorities: Coming later"
 var _state: GameState
 var _system: WorkerSystem
 var _worker: Worker
+var _social: SocialSystem
+var _social_label: Label
 var _since_refresh := 0.0
 
 var _portrait: SettlerPortrait
@@ -72,6 +74,12 @@ func setup(state: GameState, system: WorkerSystem) -> void:
 	state.building_placed.connect(func(_b: PlacedBuilding) -> void: _refresh_jobs())
 	state.building_removed.connect(func(_b: PlacedBuilding) -> void: _refresh_jobs())
 	state.construction_finished.connect(func(_b: PlacedBuilding, _s: ConstructionSite) -> void: _refresh_jobs())
+
+
+## Gives the panel the friendships to show (without it the line stays hidden).
+func set_social(social: SocialSystem) -> void:
+	_social = social
+	refresh()
 
 
 ## Shows this settler (null hides the panel).
@@ -123,6 +131,9 @@ func refresh() -> void:
 	_hunger_value.text = "%d / %d" % [int(_worker.hunger), int(max_hunger)]
 	_profession_label.text = "Profession: %s" % _worker.profession_name()
 	_workplace_label.text = "Workplace: %s" % _values["works_at"].text
+	_social_label.visible = _social != null
+	if _social != null:
+		_social_label.text = _social.describe(_worker)
 	_refresh_skill_rows()
 
 
@@ -141,6 +152,11 @@ func home_text(worker: Worker) -> String:
 ## The text of an Overview card: lives_in, works_at, doing_now or last_meal. Used by tests.
 func value_text(key: String) -> String:
 	return _values[key].text
+
+
+## The friends and rivals line. Used by tests.
+func social_text() -> String:
+	return _social_label.text
 
 
 func name_text() -> String:
@@ -256,6 +272,10 @@ func _make_overview() -> Control:
 	page.add_child(hunger_row)
 	_hunger_bar = _bar("HungerBar")
 	page.add_child(_hunger_bar)
+	_social_label = _label("", "")
+	_social_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_social_label.visible = false
+	page.add_child(_social_label)
 	page.add_child(_label(HAPPINESS_TEXT, "MutedLabel"))
 	return page
 

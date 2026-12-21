@@ -29,6 +29,12 @@ signal state_changed
 signal arrived
 
 var type: UnitDef
+## Permanent number of this settler, never reused (the WorkerSystem gives it; 0 = none yet).
+## Saves, the chronicle and relationships point at settlers with it, not with names.
+var settler_id: int = 0
+## settler_id of the parents, for settlers born in the village (0 = came from elsewhere).
+var mother_id: int = 0
+var father_id: int = 0
 ## The worker's name, e.g. "Aldric" (given by the WorkerSystem).
 var display_name: String = ""
 ## The house this worker lives in.
@@ -72,6 +78,8 @@ var homeless_work_multiplier: float = 1.0
 var routine: DailyRoutine
 ## The village-wide temporary bonuses (WorkerSystem sets it; null = none).
 var village_effects: VillageEffects
+## Work speed from friends and rivals at the workplace (SocialSystem sets it).
+var social_work_factor: float = 1.0
 ## Game days lived since the last birthday (PopulationSystem counts it up).
 var year_days: int = 0
 ## Age in years (WorkerProfiles rolls it from the unit's min_age..max_age).
@@ -212,6 +220,7 @@ func work_speed_multiplier() -> float:
 		speed *= current.work_speed
 	if hunger_def != null and hunger < hunger_def.eat_below:
 		speed *= hunger_def.hungry_work_multiplier
+	speed *= social_work_factor
 	return speed
 
 

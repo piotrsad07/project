@@ -33,6 +33,27 @@ func next(list: NameListDef, fallback: String = "Worker") -> String:
 	return picked if times == 1 else "%s %s" % [picked, roman(times)]
 
 
+## Marks a name from a saved game as given out, so it isn't handed to someone else.
+func reserve(full_name: String) -> void:
+	var base := full_name
+	var times := 1
+	var space := full_name.rfind(" ")
+	if space > 0:
+		var number := from_roman(full_name.substr(space + 1))
+		if number > 1:
+			base = full_name.substr(0, space)
+			times = number
+	_times_used[base] = maxi(_times_used.get(base, 0), times)
+
+
+## "XII" -> 12; 0 if the text isn't a Roman numeral as written by roman().
+static func from_roman(text: String) -> int:
+	for number in range(1, 100):
+		if roman(number) == text:
+			return number
+	return 0
+
+
 ## 2 -> "II", 4 -> "IV", 12 -> "XII".
 static func roman(number: int) -> String:
 	var values: Array[int] = [1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1]

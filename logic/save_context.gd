@@ -16,6 +16,7 @@ var game_rules: GameRulesDef
 var clock_def: GameClockDef
 var hunger_def: HungerDef
 var daily_routine_def: DailyRoutineDef
+var social_def: SocialDef
 var crop_catalog: CropCatalog
 var letter_catalog: LetterCatalog
 

@@ -9,3 +9,5 @@ var pathfinding: PathfindingService
 var worker_system: WorkerSystem
 var path_wear: PathWearSystem
 var hunger_system: HungerSystem
+## Friendships and feuds (null without a SocialDef).
+var social: SocialSystem

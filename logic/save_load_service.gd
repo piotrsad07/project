@@ -88,6 +88,8 @@ static func to_dictionary(session: GameSession, _ctx: SaveContext, display_name:
 		"fields": SaveFieldSerializer.write(session.state),
 		"letters": SaveLetterSerializer.write(session.state.letters),
 		"effects": session.state.effects.export_list(),
+		"next_settler_id": session.worker_system.next_settler_id,
+		"bonds": session.social.to_array() if session.social != null else [],
 	}
 
 
@@ -119,6 +121,7 @@ static func from_dictionary(data: Dictionary, ctx: SaveContext) -> GameSession:
 	SaveWorldSerializer.apply_roads(data["world"], state, ctx)
 	var workers: Array[Worker] = SaveWorkerSerializer.apply_workers(data["workers"], system, state, buildings, ctx)
 	SaveBuildingSerializer.link_owners(data["buildings"], buildings, workers)
+	system.next_settler_id = maxi(system.next_settler_id, int(data.get("next_settler_id", 1)))
 	session.path_wear = PathWearSystem.new(state, session.pathfinding, ctx.path_wear_def)
 	system.wear = session.path_wear
 	SaveWorldSerializer.apply_wear(data["world"], session.path_wear)
@@ -129,6 +132,11 @@ static func from_dictionary(data: Dictionary, ctx: SaveContext) -> GameSession:
 		if worker.carried_amount > 0:
 			system.stash_carried(worker)
 	session.hunger_system = HungerSystem.new(ctx.hunger_def, state.clock.def.seconds_per_game_hour)
+	if ctx.social_def != null:
+		session.social = SocialSystem.new(ctx.social_def, state, system)
+		var bonds: Variant = data.get("bonds", [])   # older saves have none
+		if bonds is Array:
+			session.social.load_array(bonds)
 	return session
 
 

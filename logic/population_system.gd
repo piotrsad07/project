@@ -5,7 +5,9 @@ extends RefCounted
 ## house has a free child bed. Both need enough food. Numbers: PopulationDef. No nodes.
 
 signal newcomer_arrived(worker: Worker)
-signal child_born(child: Worker)
+signal child_born(child: Worker, mother: Worker, father: Worker)
+## A child has had the birthday that makes them an adult.
+signal came_of_age(worker: Worker)
 
 var def: PopulationDef
 ## The dice. Set rng.seed in tests.
@@ -43,6 +45,7 @@ func _age_everyone() -> void:
 		worker.age += 1
 		if was_child and not worker.is_child():
 			worker.home = null   # leaves the child bed and looks for an adult bed
+			came_of_age.emit(worker)
 	_system.settle_homeless()
 
 
@@ -89,9 +92,11 @@ func _maybe_births() -> void:
 		var child := _system.spawn_worker(_unit, house)
 		if child == null:
 			continue
+		child.mother_id = mother.settler_id
+		child.father_id = father.settler_id
 		child.age = 0
 		child.year_days = 0
 		var limit: int = _state.rules.passion_limit if _state.rules != null else 3
 		child.skills.passions = WorkerProfiles.inherit_passions(mother, father, limit, rng)
 		child.refresh_move_speed()
-		child_born.emit(child)
+		child_born.emit(child, mother, father)
