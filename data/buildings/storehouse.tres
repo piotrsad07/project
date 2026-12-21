@@ -15,6 +15,7 @@
 [ext_resource type="Resource" path="res://data/build_categories/storage.tres" id="cat_storage"]
 [ext_resource type="Resource" path="res://data/professions/hauler.tres" id="8_hauler"]
 [ext_resource type="Resource" path="res://data/work/haul_jobs.tres" id="9_work"]
+[ext_resource type="Resource" path="res://data/resources/plank.tres" id="23_plank"]
 
 [resource]
 script = ExtResource("4_6vmkg")
@@ -37,7 +38,8 @@ ExtResource("6_berries"): 100,
 ExtResource("7_wheat"): 100,
 ExtResource("20_clay"): 100,
 ExtResource("21_sand"): 100,
-ExtResource("22_coal"): 100
+ExtResource("22_coal"): 100,
+ExtResource("23_plank"): 100
 })
 is_warehouse = true
 worker_slots = 2

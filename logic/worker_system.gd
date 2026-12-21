@@ -135,6 +135,7 @@ func plan_jobs() -> void:
 			_post_pile_hauls(source)
 		elif source.type.output != null:
 			_post_hauls(source, source.type.output)
+			_request_inputs(source)
 
 
 ## A construction site: haul jobs for each missing material (from the warehouses and piles
@@ -147,14 +148,30 @@ func _plan_site(site: PlacedBuilding) -> void:
 			construction.build_job = board.post_build(site)
 		return
 	for resource in construction.cost():
-		for source in _sources_by_walking_cost(site, resource):
-			while true:
-				var amount := mini(job_size, mini(board.unrequested_room(site, resource),
-						board.unrequested_goods(source, resource)))
-				if amount <= 0 or board.post_haul(source, site, resource, amount) == null:
-					break
-			if board.unrequested_room(site, resource) <= 0:
+		_request_goods(site, resource)
+
+
+## A staffed building with recipe inputs (sawmill) asks for them like a site asks for materials.
+## Nobody assigned = nothing is brought, so an empty workshop hoards no goods.
+func _request_inputs(building: PlacedBuilding) -> void:
+	var production := building.type.production
+	if production == null or _state.assigned_workers(building).is_empty():
+		return
+	for resource in production.inputs:
+		_request_goods(building, resource)
+
+
+## Haul jobs bringing `resource` to `target` from the warehouses and piles cheapest to walk from,
+## up to `job_size` per load, until its free room is asked for.
+func _request_goods(target: PlacedBuilding, resource: ResourceDef) -> void:
+	for source in _sources_by_walking_cost(target, resource):
+		while true:
+			var amount := mini(job_size, mini(board.unrequested_room(target, resource),
+					board.unrequested_goods(source, resource)))
+			if amount <= 0 or board.post_haul(source, target, resource, amount) == null:
 				break
+		if board.unrequested_room(target, resource) <= 0:
+			break
 
 
 ## Piles and finished warehouses that have this resource unrequested, cheapest walk to the
@@ -389,31 +406,65 @@ static func _skill_for(worker: Worker, building: PlacedBuilding) -> SkillDef:
 
 
 ## Buildings with a `production` make `amount` of their `output` every `interval_seconds`.
-## A building with worker slots only produces while assigned workers are inside, and N workers
-## make it N times as fast.
+## A building with worker slots only produces while assigned workers are inside; each one adds
+## its own work speed (skill, traits, hunger) and trains its skill. A building with recipe
+## `inputs` (sawmill) only works while all of them are inside and its output has room, and uses
+## them up each cycle; otherwise its status says why and the timer waits.
 func _produce(delta: float) -> void:
 	for building in _state.buildings:
 		var def := building.type
 		var production := def.production
 		if building.is_under_construction() or def.output == null or production == null or production.interval_seconds <= 0.0:
 			continue
-		var speed := 1
+		var has_recipe := not production.inputs.is_empty()
+		if has_recipe:
+			var blocked := recipe_status(building)
+			building.set_status(blocked if not _state.assigned_workers(building).is_empty() else "")
+			if blocked != "":
+				continue   # missing inputs or output full: the timer waits
+		var progress := delta
 		if def.worker_slots > 0:
-			speed = workers_inside(building).size()
-			if speed == 0:
+			progress = 0.0
+			for worker in workers_inside(building):
+				progress += worker.work_progress(delta)
+			if progress <= 0.0:
 				continue   # nobody inside: the timer waits
-		var timer: float = _production_timers.get(building, 0.0) + delta * speed
+		var timer: float = _production_timers.get(building, 0.0) + progress
 		while timer >= production.interval_seconds:
+			if has_recipe and not _use_inputs(building):
+				break
 			timer -= production.interval_seconds
 			var amount := production.amount
 			if def.requires_deposit != null:
 				amount = _state.underground.draw(building.cells(), def.requires_deposit, mini(amount, building.storage.free_space(def.output)))
 				building.set_status("" if amount > 0 else "Deposit empty")
 			building.storage.add_produced(def.output, amount)
-		# If the store is full, don't save up time for a burst later.
-		if building.storage.free_space(def.output) == 0:
+		# If the store is full or the inputs ran out, don't save up time for a burst later.
+		if building.storage.free_space(def.output) == 0 or (has_recipe and recipe_status(building) != ""):
 			timer = minf(timer, production.interval_seconds)
 		_production_timers[building] = timer
+
+
+## Why a building with a recipe can't work right now: "Needs wood" (the first missing input),
+## "Output full", or "" when it can.
+static func recipe_status(building: PlacedBuilding) -> String:
+	var production := building.type.production
+	for resource in production.inputs:
+		if building.storage.available_to_take(resource) < production.inputs[resource]:
+			return "Needs " + resource.display_name.to_lower()
+	if building.storage.free_space(building.type.output) < production.amount:
+		return "Output full"
+	return ""
+
+
+## Uses up one cycle's inputs. False (and nothing used) if the recipe can't run.
+func _use_inputs(building: PlacedBuilding) -> bool:
+	if recipe_status(building) != "":
+		return false
+	var inputs := building.type.production.inputs
+	for resource in inputs:
+		building.storage.remove_available(resource, inputs[resource])
+	return true
 
 
 ## Warehouses that can take `amount` of the resource, cheapest walk from the source first.

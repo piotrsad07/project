@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" path="res://data/skill_bonus.gd" id="1_bonus"]
 [ext_resource type="Script" path="res://data/skill_def.gd" id="2_skill"]
+[ext_resource type="Script" path="res://data/profession_def.gd" id="3_pdef"]
+[ext_resource type="Resource" path="res://data/professions/sawyer.tres" id="4_sawyer"]
 
 [sub_resource type="Curve" id="Curve_craft1"]
 _limits = [0.0, 2.0, 0.0, 150.0]
@@ -17,7 +19,9 @@ curve = SubResource("Curve_craft1")
 script = ExtResource("2_skill")
 id = &"craftsmanship"
 display_name = "Craftsmanship"
-category = 1
+category = 0
 training = 0
+profession = ExtResource("4_sawyer")
+also_trained_by = Array[ExtResource("3_pdef")]([])
 xp_per_level = 60.0
 bonuses = Array[ExtResource("1_bonus")]([SubResource("Resource_craft2")])

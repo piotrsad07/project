@@ -8,3 +8,7 @@ extends Resource
 @export var amount: int = 5
 ## Seconds per cycle (with one worker inside).
 @export var interval_seconds: float = 10.0
+## What one cycle uses up, e.g. wood -> 2 (empty = it needs nothing, like the mine shaft). The
+## building only works while all of these are inside and it has room for `amount` of its output;
+## haulers bring them from the storehouse while it has a worker assigned.
+@export var inputs: Dictionary[ResourceDef, int] = {}

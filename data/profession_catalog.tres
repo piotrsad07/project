@@ -12,7 +12,8 @@
 [ext_resource type="Resource" path="res://data/professions/digger.tres" id="99_digger"]
 [ext_resource type="Resource" path="res://data/professions/miner.tres" id="98_miner"]
 [ext_resource type="Resource" path="res://data/professions/stonecutter.tres" id="9_stonecutter"]
+[ext_resource type="Resource" path="res://data/professions/sawyer.tres" id="97_sawyer"]
 
 [resource]
 script = ExtResource("4_catalog")
-professions = Array[ExtResource("1_def")]([ExtResource("2_hauler"), ExtResource("3_woodcutter"), ExtResource("5_forester"), ExtResource("6_forager"), ExtResource("7_farmer"), ExtResource("8_builder"), ExtResource("9_stonecutter"), ExtResource("99_digger"), ExtResource("98_miner")])
+professions = Array[ExtResource("1_def")]([ExtResource("2_hauler"), ExtResource("3_woodcutter"), ExtResource("5_forester"), ExtResource("6_forager"), ExtResource("7_farmer"), ExtResource("8_builder"), ExtResource("9_stonecutter"), ExtResource("99_digger"), ExtResource("98_miner"), ExtResource("97_sawyer")])
