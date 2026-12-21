@@ -87,6 +87,19 @@ static func generate_world(settings: MapSettings, cells: Array[Vector2i]) -> Map
 	return map
 
 
+## Only the water of generate(settings): lakes, the river and the cleared ridge passes. Used
+## for ground heights, which must be flat beside water. Top-left is 0, 0.
+static func water_map(settings: MapSettings) -> MapData:
+	var ctx := Ctx.new()
+	ctx.settings = settings
+	var map := MapData.new(settings.width, settings.height)
+	var origin := world_origin(settings)
+	_place_lakes(map, ctx, origin)
+	_place_ridge(map, ctx, origin)
+	_place_river(map, ctx, origin)
+	return map
+
+
 ## World position (in tiles) of the top-left tile of the settings' world cell.
 static func world_origin(settings: MapSettings) -> Vector2i:
 	return settings.world_cell * Vector2i(settings.width, settings.height)

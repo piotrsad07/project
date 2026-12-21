@@ -102,7 +102,7 @@ func _update_preview() -> void:
 		_preview.visible = false
 		return
 	_cell = _map_view.world_to_grid(hit as Vector3)
-	_preview.position = _map_view.footprint_center(_cell, Vector2i.ONE) + Vector3(0, PREVIEW_HEIGHT / 2.0, 0)
+	_preview.transform = _map_view.ground_transform(_cell).translated(Vector3(0, PREVIEW_HEIGHT / 2.0, 0))
 	var affordable := _state.stockpile.can_afford(_road.cost)
 	if not affordable and not _warned_cost:
 		placement_problem.emit(_missing_text())

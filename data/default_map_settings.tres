@@ -8,4 +8,5 @@ lake_count = 3
 river_count = 1
 ridge_count = 1
 massif_threshold = 0.45
+hill_height = 2.4
 ruin_density = 0.001

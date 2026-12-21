@@ -33,6 +33,8 @@ var model: Node3D = null
 var turn_speed: float = 8.0
 ## The direction the unit is moving in right now (a unit vector), or zero before it moves.
 var heading: Vector3 = Vector3.ZERO
+## Takes a world position and returns the ground height there (unset = keep the height).
+var ground_height: Callable
 
 var _walker: RouteWalker = RouteWalker.new()
 var _waypoints: Array[Vector3] = []
@@ -93,6 +95,8 @@ func advance(delta: float) -> void:
 	_walker.position = _flat(position)
 	_walker.advance(delta)
 	position = Vector3(_walker.position.x, position.y, _walker.position.y)
+	if ground_height.is_valid():
+		position.y = ground_height.call(position) as float
 	if _walker.heading != Vector2.ZERO:
 		heading = Vector3(_walker.heading.x, 0.0, _walker.heading.y)
 	_turn_model(delta)

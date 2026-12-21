@@ -11,6 +11,9 @@ var _terrain: TerrainCatalog
 var _grid: WeightedGrid = WeightedGrid.new()
 ## Speed multiplier of worn grass tiles (set by PathWearSystem). A tile missing here is plain.
 var _wear_speed: Dictionary[Vector2i, float] = {}
+## Ground heights, so slopes slow walkers (null = flat ground).
+var _heights: TerrainHeight
+var _slope_slowdown: float = 0.0
 
 
 func _init(state: GameState, catalog: TerrainCatalog) -> void:
@@ -65,10 +68,24 @@ func speed_factor(cell: Vector2i) -> float:
 		return 0.0
 	var road := _state.road_at(cell)
 	if road != null:
-		return road.speed_multiplier
+		return road.speed_multiplier / _slope_factor(cell)
 	if _wear_speed.has(cell) and _is_open_grass(cell):
-		return _wear_speed[cell]
-	return _terrain.find(_state.map.get_tile(cell.x, cell.y)).speed_multiplier
+		return _wear_speed[cell] / _slope_factor(cell)
+	return _terrain.find(_state.map.get_tile(cell.x, cell.y)).speed_multiplier / _slope_factor(cell)
+
+
+## Makes slopes slow walkers: speed is divided by 1 + slowdown x the tile's rise in metres.
+func set_slopes(heights: TerrainHeight, slowdown: float) -> void:
+	_heights = heights
+	_slope_slowdown = slowdown
+	_refresh_all()
+
+
+## How many times dearer a tile is because of its slope (1.0 on flat ground).
+func _slope_factor(cell: Vector2i) -> float:
+	if _heights == null or _heights.is_flat():
+		return 1.0
+	return 1.0 + _slope_slowdown * _heights.steepness(cell)
 
 
 ## The free tiles that touch a building's footprint (the places a worker can stand to use it).
@@ -190,7 +207,7 @@ func _refresh_tile(cell: Vector2i) -> void:
 	var road := _state.road_at(cell)
 	if road != null:
 		_grid.set_point_solid(cell, false)
-		_grid.set_point_weight_scale(cell, road.weight())
+		_grid.set_point_weight_scale(cell, road.weight() * _slope_factor(cell))
 		# Keep the search's distance guess from ever being higher than a real step.
 		_grid.min_weight = minf(_grid.min_weight, road.weight())
 		return
@@ -203,7 +220,7 @@ func _refresh_tile(cell: Vector2i) -> void:
 	if _wear_speed.has(cell) and _is_open_grass(cell):
 		weight = 1.0 / _wear_speed[cell]
 		_grid.min_weight = minf(_grid.min_weight, weight)
-	_grid.set_point_weight_scale(cell, weight)
+	_grid.set_point_weight_scale(cell, weight * _slope_factor(cell))
 
 
 ## The lowest weight of any walkable terrain (the starting guess for the search).

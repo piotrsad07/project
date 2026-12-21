@@ -79,6 +79,18 @@ extends Resource
 ## Chance (0 to 1) that a grass tile holds a ruin.
 @export_range(0.0, 0.1) var ruin_density: float = 0.0
 
+@export_group("Hills")
+## Height of the hills and depth of the dips, in metres (about). 0 = flat ground.
+@export_range(0.0, 4.0) var hill_height: float = 0.0
+## How wide hills are. Smaller = wider, gentler hills.
+@export var hill_frequency: float = 0.03
+## Flat ground this many tiles around the middle of the start cell.
+@export_range(0, 64) var hill_flat_radius: int = 14
+## Over how many tiles the flat start rises into hills.
+@export_range(1, 64) var hill_ramp: int = 8
+## How much slopes slow walking: speed is divided by 1 + this x the tile's rise in metres.
+@export_range(0.0, 5.0) var hill_slowdown: float = 0.6
+
 @export_group("Lakes")
 ## How many lakes the map tries to have (0 = none). A lake that finds no room is skipped.
 @export_range(0, 20) var lake_count: int = 0
