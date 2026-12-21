@@ -16,6 +16,7 @@ var game_rules: GameRulesDef
 var clock_def: GameClockDef
 var hunger_def: HungerDef
 var crop_catalog: CropCatalog
+var letter_catalog: LetterCatalog
 
 
 func find_building(id: StringName) -> BuildingDef:

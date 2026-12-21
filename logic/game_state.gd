@@ -20,6 +20,9 @@ signal tile_changed(cell: Vector2i)
 signal work_area_changed(building: PlacedBuilding)
 ## Sent after a world cell was added to the settlement (see merge_cell), once the map has grown.
 signal world_cell_merged(cell: Vector2i)
+## Sent after the player answered a letter. `choice.story` says what happened in one line;
+## `arrived` are the settlers who joined because of the answer.
+signal letter_answered(letter: LetterDef, choice: LetterChoiceDef, arrived: Array[Worker])
 
 var map: MapData
 ## The player's resources: what their warehouses hold (see StockpileService).
@@ -30,6 +33,8 @@ var rules: GameRulesDef = GameRulesDef.new()
 var clock: GameClock = GameClock.new()
 ## Farm fields: which tiles are fields, who owns them, and the crop on each (see FieldService).
 var fields: FieldService
+## The parchment letters (see LetterBox).
+var letters: LetterBox = LetterBox.new()
 ## Which world cells the settlement owns (see MergeCellCommand).
 var world: WorldMap = WorldMap.new()
 ## The settings the map was generated from. Needed to make the tiles of a merged cell; without

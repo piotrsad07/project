@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="LetterDef" format=3]
+
+[ext_resource type="Script" path="res://data/letter_def.gd" id="1_letter"]
+[ext_resource type="Script" path="res://data/letter_choice_def.gd" id="2_choice"]
+[ext_resource type="Resource" path="res://data/resources/stone.tres" id="stone"]
+[ext_resource type="Resource" path="res://data/resources/wood.tres" id="wood"]
+
+[sub_resource type="Resource" id="choice_1"]
+script = ExtResource("2_choice")
+label = "Send wood as a gift"
+cost = {ExtResource("wood"): 15}
+story = "The village sent firewood to the hamlet over the ridge."
+
+[sub_resource type="Resource" id="choice_2"]
+script = ExtResource("2_choice")
+label = "Trade wood for their stone"
+cost = {ExtResource("wood"): 15}
+reward = {ExtResource("stone"): 8}
+story = "Wood was traded for stone with the neighbours."
+
+[sub_resource type="Resource" id="choice_3"]
+script = ExtResource("2_choice")
+label = "We need it ourselves"
+story = "The neighbours' plea for wood went unanswered."
+
+[resource]
+script = ExtResource("1_letter")
+id = &"neighbour_firewood"
+title = "A neighbour in need"
+subtitle = "From the hamlet over the ridge"
+body = "Our woodpile is soaked through and the children cough at night. Could you spare some dry wood? We can pay a little in stone."
+choices = Array[ExtResource("2_choice")]([SubResource("choice_1"), SubResource("choice_2"), SubResource("choice_3")])

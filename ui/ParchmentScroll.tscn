@@ -139,6 +139,7 @@ theme_type_variation = &"ParchmentMutedLabel"
 text = "Mouse wheel moves the whole scroll"
 
 [node name="CloseHint" type="Label" parent="Sheet/Margin/Parchment/Body/HintRow"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"ParchmentMutedLabel"
 text = "Game paused, Esc closes"

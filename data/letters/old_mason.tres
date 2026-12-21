@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="LetterDef" format=3]
+
+[ext_resource type="Script" path="res://data/letter_def.gd" id="1_letter"]
+[ext_resource type="Script" path="res://data/letter_choice_def.gd" id="2_choice"]
+[ext_resource type="Resource" path="res://data/resources/bread.tres" id="bread"]
+[ext_resource type="Resource" path="res://data/resources/stone.tres" id="stone"]
+
+[sub_resource type="Resource" id="choice_1"]
+script = ExtResource("2_choice")
+label = "Lay a table for the mason"
+cost = {ExtResource("bread"): 5}
+reward = {ExtResource("stone"): 20}
+story = "An old mason showed the village where to find loose stone."
+
+[sub_resource type="Resource" id="choice_2"]
+script = ExtResource("2_choice")
+label = "Thank them and decline"
+story = "An old mason passed through the village."
+
+[resource]
+script = ExtResource("1_letter")
+id = &"old_mason"
+title = "The old mason's advice"
+subtitle = "A visitor with chalk on their sleeves"
+body = "I built walls for thirty years. Feed me well and I will show your people where the good stone lies loose, and they may keep what we gather."
+choices = Array[ExtResource("2_choice")]([SubResource("choice_1"), SubResource("choice_2")])

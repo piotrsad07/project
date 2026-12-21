@@ -35,6 +35,9 @@ extends Node3D
 ## The Build menu tabs (Housing, Production, ...), in order.
 @export var build_category_catalog: BuildCategoryCatalog
 
+## The parchment letters and how often they arrive.
+@export var letter_catalog: LetterCatalog = load("res://data/letter_catalog.tres")
+
 ## A loaded game waiting for the next Main (set just before the scene reloads, used once).
 static var pending_session: GameSession
 
@@ -76,6 +79,8 @@ var resource_pins: ResourcePins
 var clock_hold := ClockHold.new()
 ## Dims the world (and blocks clicks on it) while a scroll is open; the HUD stays on top.
 var world_dim: ColorRect
+## The parchment that shows a waiting letter (made in code).
+var letter_scroll: LetterScroll
 
 ## The parchment scroll that is open now (Jobs or Resources), or null. Only one at a time.
 var _open_scroll: ParchmentScroll = null
@@ -145,6 +150,7 @@ func _ready() -> void:
 	_setup_hud()
 	_world_map_panel.setup(game_state, func() -> int: return settlement_summary.settlers())
 	_world_map_panel.merged.connect(_message_label.show_message)
+	_add_letter_scroll()
 	_setup_scrolls()
 	_add_hover_highlight()
 	_placer.placement_problem.connect(_message_label.show_message)
@@ -163,6 +169,40 @@ func _ready() -> void:
 		_message_label.show_message("Loaded")
 	else:
 		_place_starting_pile()
+
+
+## The letter parchment sits under the pause menu, so Esc can open the menu over a letter.
+func _add_letter_scroll() -> void:
+	game_state.letters.catalog = letter_catalog
+	letter_scroll = (load("res://ui/LetterScroll.tscn") as PackedScene).instantiate() as LetterScroll
+	$UI.add_child(letter_scroll)
+	$UI.move_child(letter_scroll, _pause_menu.get_index())
+	letter_scroll.choice_pressed.connect(_on_letter_choice)
+
+
+## Delivers a letter when one is due and unrolls it once no other scroll or menu is open.
+func show_due_letter() -> void:
+	game_state.letters.update(game_state.clock)
+	var letter := game_state.letters.waiting()
+	if letter == null or _open_scroll != null or is_menu_open():
+		return
+	var reasons: Array[String] = []
+	for i in letter.choices.size():
+		reasons.append(_answer_command(i).unavailable_reason(game_state, letter.choices[i]))
+	letter_scroll.show_letter(letter, reasons)
+
+
+func _answer_command(index: int) -> AnswerLetterCommand:
+	return AnswerLetterCommand.new(index, worker_system, pathfinding, start_settings.starting_worker_unit)
+
+
+func _on_letter_choice(index: int) -> void:
+	var choice := game_state.letters.waiting().choices[index]
+	var command := _answer_command(index)
+	if not game_state.execute(command):
+		return
+	letter_scroll.close()
+	_message_label.show_message(choice.story)
 
 
 ## A world cell was merged: the camera may now go as far as the bigger map.
@@ -209,6 +249,7 @@ func _make_save_context() -> SaveContext:
 	ctx.game_rules = game_rules
 	ctx.clock_def = game_clock_def
 	ctx.hunger_def = hunger_def
+	ctx.letter_catalog = letter_catalog
 	return ctx
 
 
@@ -225,7 +266,12 @@ func save_to_slot(slot_name: String, display_name: String) -> bool:
 	session.worker_system = worker_system
 	session.path_wear = path_wear
 	session.hunger_system = hunger_system
+	# A letter holds the clock paused: save the player's own pause and speed, not the hold.
+	var holding := clock_hold.is_holding()
+	clock_hold.release(game_state)
 	var saved := SaveLoadService.save_slot(session, _make_save_context(), slot_name, display_name)
+	if holding:
+		clock_hold.hold(game_state)
 	var text := "Saved" if saved else "Could not save"
 	_message_label.show_message(text)
 	_pause_menu.show_status("%s: %s" % [text, slot_name] if saved else text)
@@ -272,7 +318,7 @@ func open_menu() -> void:
 
 func close_menu() -> void:
 	_pause_menu.close()
-	_camera_rig.set_process(true)
+	_camera_rig.set_process(_open_scroll == null)
 
 
 ## The game starts with a free pile of goods near the middle of the map holding the starting
@@ -431,6 +477,8 @@ func _follow_panel(banner_id: StringName, panel: Control) -> void:
 
 ## What each enabled banner opens. Disabled banners never send banner_pressed.
 func _on_banner_pressed(banner_id: StringName) -> void:
+	if _open_scroll != null and not _open_scroll.dismissable:
+		return
 	match banner_id:
 		&"build":
 			if _open_scroll != null:
@@ -454,7 +502,7 @@ func _setup_scrolls() -> void:
 	world_dim.gui_input.connect(_on_world_dim_input)
 	$UI.add_child(world_dim)
 	$UI.move_child(world_dim, 0)
-	for scroll: ParchmentScroll in [_jobs_panel, _resources_panel, _world_map_panel]:
+	for scroll: ParchmentScroll in [_jobs_panel, _resources_panel, _world_map_panel, letter_scroll]:
 		scroll.opened.connect(_on_scroll_opened.bind(scroll))
 		scroll.closed.connect(_on_scroll_closed.bind(scroll))
 
@@ -469,6 +517,10 @@ func open_scroll() -> ParchmentScroll:
 
 
 func _on_scroll_opened(scroll: ParchmentScroll) -> void:
+	# Nothing may replace an unanswered letter.
+	if _open_scroll == letter_scroll and scroll != letter_scroll:
+		scroll.close()
+		return
 	var previous := _open_scroll
 	_open_scroll = scroll
 	if previous != null and previous != scroll:
@@ -504,7 +556,11 @@ func _press_speed_key(event: InputEvent) -> bool:
 
 ## While a scroll is open only Esc (closes it) and the banner keys (J, I, ...) do anything.
 func _scroll_input(event: InputEvent) -> void:
-	if event.is_action_pressed("scroll_close") or event.is_action_pressed("pause_menu"):
+	if not _open_scroll.dismissable:
+		if event.is_action_pressed("pause_menu"):
+			open_menu()
+			get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("scroll_close") or event.is_action_pressed("pause_menu"):
 		_open_scroll.close()
 		get_viewport().set_input_as_handled()
 	elif _press_banner_key(event):
@@ -653,6 +709,7 @@ func _process(delta: float) -> void:
 	for step in game_state.clock.sim_steps(game_delta):
 		simulate(step)
 	worker_system.set_render_blend(game_state.clock.slice_fraction())
+	show_due_letter()
 
 
 ## One slice of game time for everything that moves or counts down (tests can call it too).
