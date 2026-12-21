@@ -6,13 +6,14 @@ extends PanelContainer
 ## - Jobs: the profession and workplace, and a drop-down to move the settler to a workplace with
 ##   a free slot or take them off work (AssignWorkerCommand / UnassignWorkerCommand).
 ## - Skills: every skill with its level and a bar to the next level.
+## - Story: the settler's life story, every chronicle line about them, oldest first.
 ## Only shows the game; changes go through commands. Texts refresh twice a second while open
 ## and at once when the settler's state changes. Styles come from the theme by name.
 
 ## The close button was pressed.
 signal close_requested
 
-enum Tab { OVERVIEW, JOBS, SKILLS }
+enum Tab { OVERVIEW, JOBS, SKILLS, STORY }
 
 ## Seconds between refreshes of the texts and bars while the panel is open.
 @export var refresh_interval: float = 0.5
@@ -20,6 +21,9 @@ enum Tab { OVERVIEW, JOBS, SKILLS }
 const NO_WORKPLACE_TEXT := "No workplace (hauler)"
 const HAPPINESS_TEXT := "Happiness: Coming later"
 const PRIORITIES_TEXT := "Job priorities: Coming later"
+const NO_STORY_TEXT := "Nothing has been written about them yet."
+## Height of the scrolling Story page.
+const STORY_HEIGHT := 260.0
 
 var _state: GameState
 var _system: WorkerSystem
@@ -45,6 +49,7 @@ var _job_choice: OptionButton
 ## The building behind each drop-down item (null = no workplace).
 var _job_targets: Array[PlacedBuilding] = []
 var _skills_box: VBoxContainer
+var _story_box: VBoxContainer
 
 
 func _init() -> void:
@@ -56,11 +61,11 @@ func _init() -> void:
 	column.add_child(_make_header())
 	_tabs = TabBar.new()
 	_tabs.name = "Tabs"
-	for title in ["Overview", "Jobs", "Skills"]:
+	for title in ["Overview", "Jobs", "Skills", "Story"]:
 		_tabs.add_tab(title)
 	_tabs.tab_changed.connect(_on_tab_changed)
 	column.add_child(_tabs)
-	_pages = [_make_overview(), _make_jobs(), _make_skills()]
+	_pages = [_make_overview(), _make_jobs(), _make_skills(), _make_story()]
 	for page in _pages:
 		column.add_child(page)
 	_on_tab_changed(Tab.OVERVIEW)
@@ -70,6 +75,7 @@ func _init() -> void:
 func setup(state: GameState, system: WorkerSystem) -> void:
 	_state = state
 	_system = system
+	state.chronicle.entry_added.connect(func(_e: ChronicleEntry) -> void: _build_story())
 	state.worker_assignment_changed.connect(func(_w: Worker, _b: PlacedBuilding) -> void: _refresh_jobs())
 	state.building_placed.connect(func(_b: PlacedBuilding) -> void: _refresh_jobs())
 	state.building_removed.connect(func(_b: PlacedBuilding) -> void: _refresh_jobs())
@@ -93,6 +99,7 @@ func show_worker(worker: Worker) -> void:
 	worker.state_changed.connect(refresh)
 	_build_chips()
 	_build_skills()
+	_build_story()
 	_refresh_jobs()
 	refresh()
 
@@ -102,7 +109,7 @@ func shown_worker() -> Worker:
 	return _worker
 
 
-## Switches to a tab (Tab.OVERVIEW, Tab.JOBS or Tab.SKILLS).
+## Switches to a tab (Tab.OVERVIEW, Tab.JOBS, Tab.SKILLS or Tab.STORY).
 func select_tab(tab: Tab) -> void:
 	_tabs.current_tab = tab
 
@@ -184,6 +191,14 @@ func skill_texts() -> Array[String]:
 	var texts: Array[String] = []
 	for row in _skills_box.get_children():
 		texts.append("%s|%s" % [(row.get_child(0).get_child(0) as Label).text, (row.get_child(0).get_child(2) as Label).text])
+	return texts
+
+
+## The lines of the Story tab, oldest first. Used by tests.
+func story_texts() -> Array[String]:
+	var texts: Array[String] = []
+	for label in _story_box.get_children():
+		texts.append((label as Label).text)
 	return texts
 
 
@@ -315,6 +330,35 @@ func _make_skills() -> Control:
 	_skills_box = VBoxContainer.new()
 	_skills_box.add_theme_constant_override("separation", 6)
 	return _skills_box
+
+
+func _make_story() -> Control:
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(0, STORY_HEIGHT)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_story_box = VBoxContainer.new()
+	_story_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_story_box.add_theme_constant_override("separation", 6)
+	scroll.add_child(_story_box)
+	return scroll
+
+
+func _build_story() -> void:
+	if _worker == null or _state == null:
+		return
+	for label in _story_box.get_children():
+		_story_box.remove_child(label)
+		label.queue_free()
+	for entry in _state.chronicle.entries_about(_worker.settler_id):
+		_add_story_line("Day %d: %s" % [entry.day, entry.text], "")
+	if _story_box.get_child_count() == 0:
+		_add_story_line(NO_STORY_TEXT, "MutedLabel")
+
+
+func _add_story_line(text: String, style: StringName) -> void:
+	var line := _label(text, style)
+	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_story_box.add_child(line)
 
 
 func _build_chips() -> void:

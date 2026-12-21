@@ -20,6 +20,8 @@ const GROWTH_VIEW_STEP: float = 0.25
 signal field_changed(building: PlacedBuilding)
 ## A field tile's crop state changed (plowed, planted, ripe, harvested, died, removed).
 signal crop_changed(cell: Vector2i)
+## A ripe tile was harvested, by the farmer who had claimed it (null if nobody had).
+signal crop_harvested(cell: Vector2i, crop: CropDef, farmer: Worker)
 
 var _state_ref: WeakRef
 ## Which farmhouse owns each field tile.
@@ -186,9 +188,12 @@ func plant(cell: Vector2i, crop: CropDef) -> bool:
 func harvest(cell: Vector2i) -> int:
 	if not _owners.has(cell) or crop_state(cell) != CropState.RIPE:
 		return 0
-	var amount := _crops[cell].yield_per_tile
+	var crop := _crops[cell]
+	var farmer: Worker = _claims.get(cell)
+	var amount := crop.yield_per_tile
 	_set_unplowed(cell)
 	crop_changed.emit(cell)
+	crop_harvested.emit(cell, crop, farmer)
 	return amount
 
 

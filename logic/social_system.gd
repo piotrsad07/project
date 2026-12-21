@@ -25,6 +25,13 @@ func _init(social_def: SocialDef, state: GameState, system: WorkerSystem) -> voi
 	rng.randomize()
 	# Connected after WorkerSystem, so the worker's new workplace is already set.
 	state.worker_assignment_changed.connect(func(_w: Worker, _b: PlacedBuilding) -> void: refresh_work_factors())
+	state.feast_held.connect(_on_feast_held)
+
+
+## Evenings at the tavern bring settlers together. Call once with the game's DailyRoutine.
+func connect_routine(routine: DailyRoutine) -> void:
+	if routine != null:
+		routine.tavern_visited.connect(_on_tavern_visited)
 
 
 ## Call when a new game day starts.
@@ -46,6 +53,19 @@ func add_affinity(first: Worker, second: Worker, amount: float) -> void:
 	var bond := _bond_between(first, second)
 	_change_score(bond, first, second, amount)
 	refresh_work_factors()
+
+
+func _on_feast_held(settlers: Array[Worker]) -> void:
+	for i in settlers.size():
+		for j in range(i + 1, settlers.size()):
+			_change_score(_bond_between(settlers[i], settlers[j]), settlers[i], settlers[j], def.feast_affinity)
+	refresh_work_factors()
+
+
+func _on_tavern_visited(visitor: Worker, tavern: PlacedBuilding) -> void:
+	for other in _system.workers:
+		if other != visitor and other.state == Worker.State.AT_TAVERN and other.indoor_building() == tavern:
+			add_affinity(visitor, other, def.tavern_affinity)
 
 
 ## Parents and children, brothers and sisters (also half ones). They never pair up.

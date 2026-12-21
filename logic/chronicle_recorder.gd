@@ -1,0 +1,117 @@
+class_name ChronicleRecorder
+extends RefCounted
+## Listens to the game and writes births, newcomers, coming of age, first harvests, first jobs
+## skill milestones, feasts and answered letters into the chronicle, and (see connect_features)
+## friendships, cold homes and the first tavern evening. Sentences: ChronicleDef. No nodes.
+
+var def: ChronicleDef
+var _state: GameState
+
+
+func _init(chronicle_def: ChronicleDef, state: GameState, system: WorkerSystem, population: PopulationSystem) -> void:
+	def = chronicle_def
+	_state = state
+	population.child_born.connect(_on_child_born)
+	population.newcomer_arrived.connect(_on_newcomer)
+	population.came_of_age.connect(_on_came_of_age)
+	state.fields.crop_harvested.connect(_on_harvest)
+	state.worker_assignment_changed.connect(_on_assignment)
+	system.worker_levelled_up.connect(_on_level_up)
+	state.feast_held.connect(_on_feast)
+	state.letter_answered.connect(_on_letter)
+
+
+## The features a game may run without; any of them may be null.
+func connect_features(social: SocialSystem, warmth: WarmthSystem, routine: DailyRoutine) -> void:
+	if social != null:
+		social.bond_formed.connect(_on_bond)
+	if warmth != null:
+		warmth.homes_went_cold.connect(_on_cold)
+	if routine != null:
+		routine.tavern_visited.connect(_on_tavern)
+
+
+## The one line a new game starts with, about all the first settlers.
+func record_founding(founders: Array[Worker]) -> void:
+	if founders.is_empty():
+		return
+	var names := PackedStringArray()
+	for worker in founders:
+		names.append(worker.display_name)
+	var listed := names[0]
+	if names.size() > 1:
+		listed = "%s and %s" % [", ".join(names.slice(0, -1)), names[-1]]
+	_state.chronicle.add(&"founding", def.founding_text.format({"names": listed}), founders)
+
+
+func _on_child_born(child: Worker, mother: Worker, father: Worker) -> void:
+	var words := {"name": child.display_name, "mother": mother.display_name, "father": father.display_name}
+	_state.chronicle.add(&"birth", def.birth_text.format(words), [child, mother, father])
+
+
+func _on_newcomer(worker: Worker) -> void:
+	_state.chronicle.add(&"newcomer", def.newcomer_text.format({"name": worker.display_name}), [worker])
+
+
+func _on_came_of_age(worker: Worker) -> void:
+	_state.chronicle.add(&"of_age", def.of_age_text.format({"name": worker.display_name}), [worker])
+
+
+func _on_harvest(_cell: Vector2i, crop: CropDef, farmer: Worker) -> void:
+	var year := _state.clock.year()
+	var key := "%s:%d" % [crop.id, year]
+	if farmer == null or _state.chronicle.recorded_harvests.has(key):
+		return
+	_state.chronicle.recorded_harvests[key] = true
+	var words := {"name": farmer.display_name, "crop": crop.display_name.to_lower(), "year": year}
+	_state.chronicle.add(&"first_harvest", def.harvest_text.format(words), [farmer])
+
+
+func _on_assignment(worker: Worker, building: PlacedBuilding) -> void:
+	if building == null or building.type.required_profession == null:
+		return
+	if _state.chronicle.has_entry(&"first_job", worker.settler_id):
+		return
+	var words := {"name": worker.display_name, "job": building.type.required_profession.display_name.to_lower()}
+	_state.chronicle.add(&"first_job", def.first_job_text.format(words), [worker])
+
+
+func _on_level_up(worker: Worker, skill: SkillDef, reached: int) -> void:
+	if not def.story_skill_levels.has(reached):
+		return
+	var words := {"name": worker.display_name, "level": reached, "skill": skill.display_name}
+	_state.chronicle.add(&"skill", def.skill_text.format(words), [worker])
+
+
+func _on_feast(settlers: Array[Worker]) -> void:
+	_state.chronicle.add(&"feast", def.feast_text, settlers)
+
+
+func _on_letter(_letter: LetterDef, choice: LetterChoiceDef, arrived: Array[Worker]) -> void:
+	if not choice.story.is_empty():
+		_state.chronicle.add(&"letter", choice.story, arrived)
+
+
+func _on_bond(first: Worker, second: Worker, kind: SocialSystem.Kind) -> void:
+	var texts := {
+		SocialSystem.Kind.FRIENDS: def.friends_text,
+		SocialSystem.Kind.RIVALS: def.rivals_text,
+		SocialSystem.Kind.COUPLE: def.couple_text,
+	}
+	var text: String = texts[kind]
+	var words := {"first": first.display_name, "second": second.display_name}
+	_state.chronicle.add(&"bond", text.format(words), [first, second])
+
+
+func _on_cold(_count: int) -> void:
+	for entry in _state.chronicle.entries:
+		if entry.kind == &"cold" and _state.clock.day() - entry.day < def.cold_repeat_days:
+			return
+	_state.chronicle.add(&"cold", def.cold_text)
+
+
+func _on_tavern(worker: Worker, _tavern: PlacedBuilding) -> void:
+	for entry in _state.chronicle.entries:
+		if entry.kind == &"tavern":
+			return
+	_state.chronicle.add(&"tavern", def.tavern_text.format({"name": worker.display_name}), [worker])

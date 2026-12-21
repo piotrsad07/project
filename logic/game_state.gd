@@ -49,6 +49,8 @@ var buildings: Array[PlacedBuilding] = []
 var effects: VillageEffects = VillageEffects.new()
 ## The year of the last harvest feast (0 = never held).
 var last_feast_year: int = 0
+## The village's history (see Chronicle).
+var chronicle: Chronicle
 ## Which building stands on each taken tile.
 var _occupied: Dictionary[Vector2i, PlacedBuilding] = {}
 ## Which road lies on each road tile. Roads sit on top of the terrain (always grass).
@@ -63,6 +65,7 @@ var unit_tile_check: Callable = Callable()
 func _init(game_map: MapData) -> void:
 	map = game_map
 	fields = FieldService.new(self)
+	chronicle = Chronicle.new(self)
 	building_placed.connect(stockpile.on_building_placed)
 	building_removed.connect(stockpile.on_building_removed)
 	construction_finished.connect(stockpile.on_construction_finished)

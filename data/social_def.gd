@@ -18,3 +18,7 @@ extends Resource
 @export_range(1.0, 2.0) var friend_work_multiplier: float = 1.1
 ## Work speed of a settler who has a rival at the same workplace (they argue).
 @export_range(0.1, 1.0) var rival_work_multiplier: float = 0.9
+## Closeness gained with everyone already sitting in the tavern you walk into.
+@export_range(0.0, 10.0) var tavern_affinity: float = 1.0
+## Closeness every pair at a harvest feast gains.
+@export_range(0.0, 10.0) var feast_affinity: float = 1.5
