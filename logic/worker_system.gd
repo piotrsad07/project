@@ -158,7 +158,8 @@ func _request_inputs(building: PlacedBuilding) -> void:
 	if production == null or _state.assigned_workers(building).is_empty():
 		return
 	for resource in production.inputs:
-		_request_goods(building, resource)
+		for accepted in [resource] + resource.substitutes:
+			_request_goods(building, accepted)
 
 
 ## Haul jobs bringing `resource` to `target` from the warehouses and piles cheapest to walk from,
@@ -450,7 +451,7 @@ func _produce(delta: float) -> void:
 static func recipe_status(building: PlacedBuilding) -> String:
 	var production := building.type.production
 	for resource in production.inputs:
-		if building.storage.available_to_take(resource) < production.inputs[resource]:
+		if _inputs_inside(building, resource) < production.inputs[resource]:
 			return "Needs " + resource.display_name.to_lower()
 	if building.storage.free_space(building.type.output) < production.amount:
 		return "Output full"
@@ -463,8 +464,18 @@ func _use_inputs(building: PlacedBuilding) -> bool:
 		return false
 	var inputs := building.type.production.inputs
 	for resource in inputs:
-		building.storage.remove_available(resource, inputs[resource])
+		var left := inputs[resource]
+		for accepted in [resource] + resource.substitutes:   # the real input first, then stand-ins
+			left -= building.storage.remove_available(accepted, left)
 	return true
+
+
+## How much of an input is inside, counting its substitutes (coal + charcoal).
+static func _inputs_inside(building: PlacedBuilding, resource: ResourceDef) -> int:
+	var total := building.storage.available_to_take(resource)
+	for accepted in resource.substitutes:
+		total += building.storage.available_to_take(accepted)
+	return total
 
 
 ## Warehouses that can take `amount` of the resource, cheapest walk from the source first.

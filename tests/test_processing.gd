@@ -30,6 +30,7 @@ func _initialize() -> void:
 	_test_skill_speed()
 	_test_save_and_load()
 	_test_two_inputs()
+	_test_charcoal_for_coal()
 	_test_bread_is_eaten()
 	_test_miner_trains_mining()
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
@@ -211,6 +212,31 @@ func _test_two_inputs() -> void:
 	works.storage.deposit(_res("coal"), 1)
 	system.tick(10.0)
 	_check(works.storage.get_amount(_res("brick")) == 1 and works.storage.get_amount(_res("clay")) == 2 and works.storage.get_amount(_res("coal")) == 0, "2 clay + 1 coal make 1 brick")
+
+
+func _test_charcoal_for_coal() -> void:
+	var coal := _res("coal")
+	var charcoal := _res("charcoal")
+	_check(charcoal in coal.substitutes, "charcoal can stand in for coal")
+	var state := GameState.new(MapData.new(30, 20))
+	var system := WorkerSystem.new(state, PathfindingService.new(state, _terrain))
+	var works := state.add_building(_def("glassworks"), Vector2i(10, 2))
+	var worker := system.spawn_worker_at(_unit, works.entrance_cell())
+	state.execute(AssignWorkerCommand.new(worker, works))
+	works.storage.deposit(_res("sand"), 6)
+	works.storage.deposit(charcoal, 1)
+	works.storage.deposit(coal, 1)
+	system.tick(0.6)
+	system.tick(10.0)
+	_check(works.storage.get_amount(_res("glass")) == 1 and works.storage.get_amount(coal) == 0 and works.storage.get_amount(charcoal) == 1, "coal is used before charcoal")
+	system.tick(10.0)
+	_check(works.storage.get_amount(_res("glass")) == 2 and works.storage.get_amount(charcoal) == 0, "with no coal left, charcoal makes glass")
+	system.tick(10.0)
+	_check(works.status == "Needs coal", "with neither it says Needs coal")
+	var store := state.add_building(_storehouse, Vector2i(2, 2))
+	store.storage.deposit(charcoal, 30)
+	system.plan_jobs()
+	_check(_jobs(system, store, works, charcoal) == 20, "haulers are asked to bring charcoal (up to its room, 20)")
 
 
 func _test_bread_is_eaten() -> void:

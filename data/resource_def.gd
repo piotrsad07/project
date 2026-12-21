@@ -15,3 +15,6 @@ extends Resource
 @export var icon: Texture2D
 ## True = pinned to the screen corner until the player changes it.
 @export var pinned_by_default: bool = false
+## Resources a recipe may use instead of this one, 1 for 1, after this one runs out (coal:
+## charcoal). The building needs storage room for them too, or haulers can't bring them.
+@export var substitutes: Array[ResourceDef] = []

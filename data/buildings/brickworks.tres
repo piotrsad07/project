@@ -10,6 +10,7 @@
 [ext_resource type="Script" path="res://data/production_def.gd" id="5_prod"]
 [ext_resource type="Resource" path="res://data/professions/brickmaker.tres" id="6_prof"]
 [ext_resource type="Resource" path="res://data/build_categories/production.tres" id="cat_production"]
+[ext_resource type="Resource" path="res://data/resources/charcoal.tres" id="r_charcoal"]
 
 [sub_resource type="Resource" id="Resource_recipe"]
 script = ExtResource("5_prod")
@@ -40,7 +41,8 @@ required_profession = ExtResource("6_prof")
 storage = Dictionary[ExtResource("1_res"), int]({
 ExtResource("r_clay"): 20,
 ExtResource("r_coal"): 20,
-ExtResource("r_out"): 20
+ExtResource("r_out"): 20,
+ExtResource("r_charcoal"): 20
 })
 build_category = ExtResource("cat_production")
 description = "Brickmakers fire clay with coal into bricks."
