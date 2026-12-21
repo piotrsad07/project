@@ -29,6 +29,8 @@ var _changed_while_batching: bool = false
 ## Called by GameState for every new building. A construction site is not a warehouse (even
 ## if it will become one): its materials are reserved instead (see total()).
 func on_building_placed(building: PlacedBuilding) -> void:
+	if _warehouses.has(building):
+		return   # an upgraded warehouse is already counted
 	if building.is_under_construction():
 		_sites.append(building)
 	elif building.type.is_warehouse:

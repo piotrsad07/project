@@ -7,6 +7,7 @@ extends Command
 ## resource. Goods stored in a demolished warehouse fall on the ground as a pile (the pile
 ## type is `GameRulesDef.pile_type`), together with any refund that no warehouse has room for.
 ## Goods stored in other buildings (such as a woodcutter) are lost.
+## A building with a running upgrade also gives back 100% of the upgrade materials delivered.
 ## A construction site gives back 100% of the materials delivered to it, into the nearest
 ## warehouse first (what doesn't fit becomes a pile), and its jobs are cancelled.
 
@@ -39,11 +40,17 @@ func apply(state: GameState) -> void:
 		state.remove_building(building)
 		goods = state.stockpile.add_near(refund, building.entrance_cell())
 	else:
+		# A running upgrade is dropped first and its delivered materials come back in full.
+		var delivered: Dictionary[ResourceDef, int] = {}
+		if building.upgrade_site != null:
+			delivered = building.upgrade_site.construction.delivered()
+			state.remove_building(building.upgrade_site)
 		# Removing first: cancelled hauls put their goods back before we count.
 		state.remove_building(building)
 		goods = _stored_goods(building)
 		# The refund goes into the warehouses that are left; what doesn't fit lands on the ground.
 		refund = refund_for(building.type.cost, state.rules.refund_ratio)
+		_merge(refund, delivered)
 		_merge(goods, state.stockpile.add(refund))
 	if goods.is_empty() or state.rules.pile_type == null:
 		return

@@ -6,6 +6,8 @@
 
 [ext_resource type="Resource" path="res://data/build_categories/housing.tres" id="cat_housing"]
 
+[ext_resource type="Resource" path="res://data/buildings/timber_house.tres" id="next"]
+
 [resource]
 script = ExtResource("3_wvt6a")
 id = &"house"
@@ -21,3 +23,4 @@ adult_beds = 2
 child_beds = 1
 build_category = ExtResource("cat_housing")
 description = "A home for 2 adults and 1 child. Homeless settlers move in when it is built."
+upgrade_to = ExtResource("next")

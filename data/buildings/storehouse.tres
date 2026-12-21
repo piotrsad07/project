@@ -23,6 +23,8 @@
 [ext_resource type="Resource" path="res://data/resources/cut_stone.tres" id="35_cut_stone"]
 [ext_resource type="Resource" path="res://data/resources/charcoal.tres" id="36_charcoal"]
 
+[ext_resource type="Resource" path="res://data/buildings/large_storehouse.tres" id="next"]
+
 [resource]
 script = ExtResource("4_6vmkg")
 id = &"storehouse"
@@ -60,3 +62,4 @@ work = ExtResource("9_work")
 carry_multiplier = 3.0
 build_category = ExtResource("cat_storage")
 description = "Holds the village goods. Haulers bring goods here. Its 2 haulers only haul, and with a cart they carry 3x as much."
+upgrade_to = ExtResource("next")

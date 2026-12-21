@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3]
+
+[ext_resource type="Script" path="res://data/resource_def.gd" id="1_res"]
+[ext_resource type="Script" path="res://data/building_def.gd" id="2_def"]
+[ext_resource type="Resource" path="res://data/resources/brick.tres" id="r_brick"]
+[ext_resource type="Resource" path="res://data/resources/glass.tres" id="r_glass"]
+
+[resource]
+script = ExtResource("2_def")
+id = &"brick_house"
+display_name = "Brick house"
+height = 1.9
+entrance_offset = Vector2i(0, 1)
+color = Color(0.72, 0.36, 0.28, 1)
+cost = Dictionary[ExtResource("1_res"), int]({
+ExtResource("r_brick"): 20,
+ExtResource("r_glass"): 10
+})
+build_time_seconds = 20.0
+adult_beds = 4
+child_beds = 3
+description = "A home for 4 adults and 3 children."

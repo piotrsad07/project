@@ -158,16 +158,46 @@ func add_construction_site(type: BuildingDef, grid_position: Vector2i, rotation_
 	return _insert(site)
 
 
+## True if the building can be upgraded now: finished, has a next tier, no upgrade running.
+func can_upgrade(building: PlacedBuilding) -> bool:
+	return building != null and buildings.has(building) and building.type.upgrade_to != null \
+		and not building.is_under_construction() and building.upgrade_site == null
+
+
+## Adds the construction site of a building's next tier on top of it, without checking. The
+## building keeps its tiles and keeps working. Use execute(UpgradeBuildingCommand) instead.
+func add_upgrade_site(building: PlacedBuilding) -> PlacedBuilding:
+	var site := PlacedBuilding.new(building.type.upgrade_to, building.grid_position, building.rotation_degrees)
+	site.upgrade_of = building
+	site.construction = ConstructionSite.new(site.type)
+	site.storage = site.construction.materials
+	building.upgrade_site = site
+	return _insert(site)
+
+
 ## Turns a construction site into the real building: the delivered materials are used up,
 ## it gets its real (empty) storage, and `construction_finished` is sent.
 func finish_construction(building: PlacedBuilding) -> void:
 	if building.construction == null:
+		return
+	if building.upgrade_of != null:
+		_finish_upgrade(building)
 		return
 	var site := building.construction
 	building.construction = null
 	building.storage = BuildingStorage.new(building.type.storage)
 	building.display_name = next_name_for(building.type, building)
 	construction_finished.emit(building, site)
+
+
+## The upgrade site goes away and the building under it becomes the next tier.
+func _finish_upgrade(site: PlacedBuilding) -> void:
+	var base := site.upgrade_of
+	remove_building(site)
+	base.type = site.type
+	base.storage.set_capacity(base.type.storage)
+	base.display_name = next_name_for(base.type, base)
+	construction_finished.emit(base, site.construction)
 
 
 ## Changes what a map tile is (e.g. a chopped tree becomes a stump) and sends `tile_changed`,
@@ -224,8 +254,9 @@ func _used_names(type: BuildingDef, except: PlacedBuilding) -> Dictionary:
 
 func _insert(building: PlacedBuilding) -> PlacedBuilding:
 	buildings.append(building)
-	for cell in building.cells():
-		_occupied[cell] = building
+	if building.upgrade_of == null:
+		for cell in building.cells():
+			_occupied[cell] = building
 	if building.construction == null and not building.type.is_pile:
 		building.display_name = next_name_for(building.type, building)
 	building_placed.emit(building)
@@ -262,6 +293,8 @@ func remove_building(building: PlacedBuilding) -> void:
 	for worker in assigned_workers(building):
 		unassign_worker(worker)   # its workers become haulers again
 	buildings.erase(building)
+	if building.upgrade_of != null:
+		building.upgrade_of.upgrade_site = null
 	for cell in building.cells():
 		if _occupied.get(cell) == building:
 			_occupied.erase(cell)

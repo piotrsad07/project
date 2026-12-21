@@ -20,6 +20,12 @@ func _init(capacity: Dictionary[ResourceDef, int] = {}) -> void:
 	_capacity = capacity.duplicate()
 
 
+## New capacities (the building was upgraded). Goods and job promises stay.
+func set_capacity(capacity: Dictionary[ResourceDef, int]) -> void:
+	_capacity = capacity.duplicate()
+	changed.emit()
+
+
 ## True if this building can hold this resource at all.
 func can_hold(resource: ResourceDef) -> bool:
 	return capacity_of(resource) > 0

@@ -4,6 +4,7 @@ extends RefCounted
 ## Entry order = GameState.buildings order. Entry: {"type": id, "x": int, "y": int, "rotation": int,
 ## "site": bool, "progress": float, "storage": {resource_id: amount}, "has_custom_work_area": bool,
 ## "work_area": [x, y, w, h], "owner_worker": int (index in WorkerSystem.workers, -1 none)}.
+## "upgrade": true for an upgrade site (see GameState.add_upgrade_site).
 ## "name": String (display_name, version 2; a missing/empty name in an old save is made fresh with
 ## GameState.next_name_for after all entries are applied).
 ## Piles are restored with GameState.add_pile (capacity = saved goods), sites with
@@ -60,6 +61,7 @@ static func _write_one(building: PlacedBuilding, worker_system: WorkerSystem) ->
 		"work_area": [building.work_area.position.x, building.work_area.position.y, building.work_area.size.x, building.work_area.size.y],
 		"owner_worker": -1,
 		"name": building.display_name,
+		"upgrade": building.upgrade_of != null,
 	}
 	if building.owner_worker != null and worker_system != null:
 		entry["owner_worker"] = worker_system.workers.find(building.owner_worker)
@@ -93,7 +95,14 @@ static func _apply_one(entry: Dictionary, state: GameState, ctx: SaveContext) ->
 	if type.is_pile and not bool(entry.get("site", false)):
 		building = state.add_pile(type, cell, rotation, goods)
 	elif bool(entry.get("site", false)):
-		building = state.add_construction_site(type, cell, rotation)
+		if bool(entry.get("upgrade", false)):
+			# The building under it comes earlier in the list, so it already exists.
+			var base := state.building_at(cell)
+			if not state.can_upgrade(base) or base.type.upgrade_to != type:
+				return null
+			building = state.add_upgrade_site(base)
+		else:
+			building = state.add_construction_site(type, cell, rotation)
 		building.construction.progress = float(entry.get("progress", 0.0))
 		_fill(building.storage, goods)
 	else:

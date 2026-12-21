@@ -43,6 +43,9 @@ func _process(_delta: float) -> void:
 
 
 func _on_building_placed(building: PlacedBuilding) -> void:
+	if building.upgrade_of != null:
+		_add_bar(building)   # the old model stays; only the progress shows
+		return
 	var ghost := building.is_under_construction()
 	var material: StandardMaterial3D = _ghost_material(building.type.color) if ghost else null
 	var model := BuildingModel.create(building.type, _map_view.settings.tile_size, material)

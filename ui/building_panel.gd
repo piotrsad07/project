@@ -65,6 +65,8 @@ func setup(state: GameState, system: WorkerSystem) -> void:
 	_system = system
 	state.worker_assignment_changed.connect(_request_refresh.unbind(2))
 	state.building_removed.connect(_on_building_removed)
+	state.building_placed.connect(_on_building_placed)
+	state.construction_finished.connect(_on_construction_finished)
 
 
 ## Shows this building (null hides the panel, like close).
@@ -97,6 +99,7 @@ func refresh() -> void:
 	_since_refresh = 0.0
 	_title.text = _building.display_name
 	_subtitle.text = _subtitle_text()
+	_update_upgrade_button()
 	var workers := _state.assigned_workers(_building)
 	var residents := _residents()
 	var everyone: Array[Worker] = []
@@ -142,7 +145,7 @@ func unassign_buttons() -> Array[Button]:
 
 
 ## A button of the panel by its node name: Close, AutoAssign, WorkArea, AddField, RemoveField,
-## Demolish (null if there is none). Used by tests.
+## Upgrade, Demolish (null if there is none). Used by tests.
 func button(button_name: String) -> Button:
 	return find_child(button_name, true, false) as Button
 
@@ -183,6 +186,8 @@ func _subtitle_text() -> String:
 		text += ", " + _building.status
 	if _building.type.work_radius > 0:
 		text += ", work area %d tiles" % _building.type.work_radius
+	if _building.upgrade_site != null:
+		text += ", upgrading"
 	return text
 
 
@@ -194,6 +199,7 @@ func _build_buttons() -> void:
 	if type.max_field_distance > 0:
 		_add_button("AddField", "Add field (F)", add_field_requested.emit)
 		_add_button("RemoveField", "Remove field (Shift+F)", remove_field_requested.emit)
+	_add_upgrade_button()
 	_add_button("Demolish", "Demolish", _demolish).theme_type_variation = &"DangerButton"
 
 
@@ -206,6 +212,27 @@ func _add_button(node_name: String, text: String, on_pressed: Callable) -> Butto
 	item.pressed.connect(on_pressed)
 	_buttons.add_child(item)
 	return item
+
+
+## "Upgrade to Timber house: 20 plank, 10 cut stone"; only when there is a next tier and no
+## upgrade is running. Greyed out, with what is missing, while the goods aren't there.
+func _add_upgrade_button() -> void:
+	var next := _building.type.upgrade_to
+	if next == null or _building.upgrade_site != null:
+		return
+	var text := "Upgrade to %s: %s" % [next.display_name, StockpileService.describe(next.cost)]
+	var item := _add_button("Upgrade", text, _upgrade)
+	item.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_update_upgrade_button()
+
+
+func _update_upgrade_button() -> void:
+	var item := _buttons.get_node_or_null("Upgrade") as Button
+	if item == null:
+		return
+	var missing := _state.stockpile.missing(_building.type.upgrade_to.cost)
+	item.disabled = not missing.is_empty()
+	item.tooltip_text = "Needs %s more" % StockpileService.describe(missing) if item.disabled else ""
 
 
 func _signature_of(workers: Array[Worker], residents: Array[Worker]) -> String:
@@ -316,6 +343,27 @@ func _auto_assign() -> void:
 
 func _unassign(worker: Worker) -> void:
 	_state.execute(UnassignWorkerCommand.new(worker))
+
+
+func _upgrade() -> void:
+	_state.execute(UpgradeBuildingCommand.new(_building.grid_position))
+
+
+## An upgrade of the shown building started: the Upgrade button goes away.
+func _on_building_placed(building: PlacedBuilding) -> void:
+	if _building != null and building.upgrade_of == _building:
+		_reshow.call_deferred()
+
+
+## The shown building became its next tier: new type, so new buttons and rows.
+func _on_construction_finished(building: PlacedBuilding, _site: ConstructionSite) -> void:
+	if building == _building:
+		_reshow.call_deferred()
+
+
+func _reshow() -> void:
+	if _building != null:
+		show_building(_building)
 
 
 func _demolish() -> void:

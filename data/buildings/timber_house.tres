@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3]
+
+[ext_resource type="Script" path="res://data/resource_def.gd" id="1_res"]
+[ext_resource type="Script" path="res://data/building_def.gd" id="2_def"]
+[ext_resource type="Resource" path="res://data/resources/plank.tres" id="r_plank"]
+[ext_resource type="Resource" path="res://data/resources/cut_stone.tres" id="r_cut_stone"]
+[ext_resource type="Resource" path="res://data/buildings/brick_house.tres" id="next"]
+
+[resource]
+script = ExtResource("2_def")
+id = &"timber_house"
+display_name = "Timber house"
+height = 1.6
+entrance_offset = Vector2i(0, 1)
+color = Color(0.72, 0.52, 0.3, 1)
+cost = Dictionary[ExtResource("1_res"), int]({
+ExtResource("r_plank"): 20,
+ExtResource("r_cut_stone"): 10
+})
+build_time_seconds = 15.0
+adult_beds = 3
+child_beds = 2
+description = "A home for 3 adults and 2 children."
+upgrade_to = ExtResource("next")

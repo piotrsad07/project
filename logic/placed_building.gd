@@ -19,6 +19,10 @@ var storage: BuildingStorage
 ## Not null while the building is still a construction site (see ConstructionSite). Then
 ## `storage` is the site's materials store; the real storage comes when it is finished.
 var construction: ConstructionSite = null
+## On an upgrade site: the building being upgraded. It keeps the tiles and keeps working.
+var upgrade_of: PlacedBuilding = null
+## On the building being upgraded: its upgrade site (null when none).
+var upgrade_site: PlacedBuilding = null
 ## A log pile's woodcutter: only it takes from the pile while it is set. Haulers, construction
 ## sites and the resource total ignore the pile until the owner lets go (see release_owner).
 var owner_worker: Worker = null

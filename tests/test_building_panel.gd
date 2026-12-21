@@ -29,6 +29,7 @@ func _initialize() -> void:
 	_test_storage(panel, state)
 	_test_field_building(panel, state)
 	_test_demolish_and_removal(panel, state)
+	_test_upgrade(panel, state)
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
 	quit(1 if _failures > 0 else 0)
 
@@ -131,3 +132,21 @@ func _check(condition: bool, label: String) -> void:
 		_failures += 1
 		push_error("FAIL: " + label)
 		print("FAIL: " + label)
+
+
+func _test_upgrade(panel: BuildingPanel, state: GameState) -> void:
+	var house := state.add_building(_house, Vector2i(30, 30))
+	panel.show_building(house)
+	var upgrade := panel.button("Upgrade")
+	_check(upgrade != null and upgrade.disabled and upgrade.tooltip_text.begins_with("Needs "), "a house offers its upgrade, greyed out without goods")
+	for store in state.stockpile.warehouses():
+		for resource in house.type.upgrade_to.cost:
+			store.storage.deposit(resource, house.type.upgrade_to.cost[resource])
+	panel.refresh()
+	_check(not panel.button("Upgrade").disabled, "enabled once the goods are there")
+	panel.button("Upgrade").pressed.emit()
+	_check(house.upgrade_site != null, "pressing it starts the upgrade")
+	panel.show_building(house)
+	_check(panel.button("Upgrade") == null and panel.subtitle_text().ends_with("upgrading"), "no button while upgrading (%s)" % panel.subtitle_text())
+	panel.show_building(null)
+

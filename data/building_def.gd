@@ -28,6 +28,9 @@ enum ModelShape { BOX, LOGS }
 @export var build_category: BuildCategoryDef
 ## Short text shown in the build menu details.
 @export_multiline var description: String = ""
+## The next tier this building can be upgraded to (null = none). The next tier's `cost` is the
+## price; it must have the same footprint and entrance.
+@export var upgrade_to: BuildingDef
 
 @export_group("Cost")
 ## What it costs to build, e.g. wood -> 30.

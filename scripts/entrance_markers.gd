@@ -45,6 +45,8 @@ func marker_of(building: PlacedBuilding) -> MeshInstance3D:
 
 
 func _on_building_placed(building: PlacedBuilding) -> void:
+	if building.upgrade_of != null:
+		return   # same door as the building being upgraded
 	var marker := MeshInstance3D.new()
 	marker.name = "Entrance_%d_%d" % [building.grid_position.x, building.grid_position.y]
 	marker.mesh = _mesh
