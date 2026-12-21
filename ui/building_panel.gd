@@ -18,6 +18,9 @@ signal remove_field_requested
 ## The building was demolished through the panel; `message` says what it refunded.
 signal demolished(message: String)
 
+## Gap kept below the panel.
+const SCREEN_MARGIN := 18.0
+
 ## Seconds between refreshes while the panel is open.
 @export var refresh_interval: float = 0.5
 
@@ -34,6 +37,8 @@ var _watched: Array[Worker] = []
 var _title: Label
 var _subtitle: Label
 var _body: VBoxContainer
+## Holds the rows, so a long list scrolls instead of leaving the screen.
+var _scroll: ScrollContainer
 var _buttons: HFlowContainer
 ## Kept while building the rows, for tests.
 var _headings: Array[String] = []
@@ -52,7 +57,11 @@ func _init() -> void:
 	column.add_child(_make_header())
 	_body = VBoxContainer.new()
 	_body.add_theme_constant_override("separation", 6)
-	column.add_child(_body)
+	_scroll = ScrollContainer.new()
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scroll.add_child(_body)
+	column.add_child(_scroll)
 	_buttons = HFlowContainer.new()
 	_buttons.add_theme_constant_override("h_separation", 8)
 	_buttons.add_theme_constant_override("v_separation", 8)
@@ -107,10 +116,10 @@ func refresh() -> void:
 	everyone.append_array(residents)
 	_watch(everyone)
 	var signature := _signature_of(workers, residents)
-	if signature == _signature:
-		return
-	_signature = signature
-	_rebuild_body(workers, residents)
+	if signature != _signature:
+		_signature = signature
+		_rebuild_body(workers, residents)
+	_fit_height()
 
 
 func name_text() -> String:
@@ -159,6 +168,16 @@ func _process(delta: float) -> void:
 
 
 # ---------- building the panel ----------
+
+## Gives the rows as much height as they need, up to the bottom of the screen; the header and the
+## buttons stay in view. reset_size shrinks the panel again after a shorter building.
+func _fit_height() -> void:
+	if not is_inside_tree():
+		return
+	var rest := get_combined_minimum_size().y - _scroll.custom_minimum_size.y
+	var room := get_viewport_rect().size.y - global_position.y - SCREEN_MARGIN - rest
+	_scroll.custom_minimum_size.y = clampf(_body.get_combined_minimum_size().y, 0.0, maxf(room, 0.0))
+	reset_size()
 
 func _make_header() -> Control:
 	var row := HBoxContainer.new()

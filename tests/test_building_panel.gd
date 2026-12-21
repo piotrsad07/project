@@ -22,6 +22,7 @@ func _initialize() -> void:
 	system.set_hunger_def(load("res://data/hunger.tres"))
 	var panel := BuildingPanel.new()
 	root.add_child(panel)
+	await process_frame
 	panel.setup(state, system)
 	_check(not panel.visible, "the panel starts hidden")
 	_test_workplace(panel, state, system)
@@ -98,6 +99,12 @@ func _test_storage(panel: BuildingPanel, state: GameState) -> void:
 	store.storage.add_produced(_wood, 6)
 	panel.refresh()
 	_check("20 / %d wood" % capacity in panel.storage_texts(), "the storage line follows a refresh (%s)" % str(panel.storage_texts()))
+	panel.position.y = 200.0
+	panel.refresh()
+	var bottom := panel.global_position.y + panel.size.y
+	var screen := panel.get_viewport_rect().size.y
+	_check(bottom <= screen, "a long storage list stays on the screen (%d of %d)" % [int(bottom), int(screen)])
+	panel.position.y = 0.0
 
 
 func _test_field_building(panel: BuildingPanel, state: GameState) -> void:
