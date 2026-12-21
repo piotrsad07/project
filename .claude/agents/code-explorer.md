@@ -2,7 +2,7 @@
 name: code-explorer
 description: Read-only code investigation for this Godot project. Finds files, functions, signals and how systems connect. Use for any "where is / how does X work" question; run several in parallel for independent questions.
 tools: Read, Grep, Glob
-model: sonnet
+model: haiku
 ---
 
 You investigate the Godot 4 / GDScript settlement game. You never edit files.
