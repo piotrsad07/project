@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="FeastDef" format=3]
+
+[ext_resource type="Script" path="res://data/feast_def.gd" id="1_feast"]
+
+[resource]
+script = ExtResource("1_feast")
+season_id = &"autumn"
+meals_per_settler = 2.0
+work_speed_bonus = 0.15
+bonus_days = 3

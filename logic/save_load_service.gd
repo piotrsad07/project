@@ -87,6 +87,7 @@ static func to_dictionary(session: GameSession, _ctx: SaveContext, display_name:
 		"workers": SaveWorkerSerializer.write_workers(session.worker_system, session.state),
 		"fields": SaveFieldSerializer.write(session.state),
 		"effects": session.state.effects.export_list(),
+		"feast": {"last_year": session.state.last_feast_year},
 	}
 
 
@@ -106,6 +107,7 @@ static func from_dictionary(data: Dictionary, ctx: SaveContext) -> GameSession:
 	SaveWorkerSerializer.apply_clock(data["clock"], state.clock)
 	session.state = state
 	state.effects.import_list(data.get("effects", []))
+	state.last_feast_year = int(data.get("feast", {}).get("last_year", 0))
 	SaveWorldSerializer.apply_world(data["world"], state, session.settings)
 	var buildings: Array[PlacedBuilding] = SaveBuildingSerializer.apply(data["buildings"], state, ctx)
 	session.pathfinding = PathfindingService.new(state, ctx.terrain_catalog)

@@ -68,6 +68,8 @@ var hover_highlight: HoverHighlight
 var settlement_summary: SettlementSummary
 var population: PopulationSystem
 @export var population_def: PopulationDef = load("res://data/population.tres")
+## The harvest feast's season, cost and bonus.
+@export var feast_def: FeastDef = load("res://data/feast.tres")
 ## The problems and news shown on the Village needs note (rebuilt each game, never saved).
 var village_needs: VillageNeeds
 ## Which resources are pinned to the bottom-right stack (remembered in user://ui_settings.cfg).
@@ -403,6 +405,10 @@ func _setup_hud() -> void:
 	_needs_note.setup(village_needs)
 	_build_panel.set_note_below(_needs_note)
 	_needs_note.line_clicked.connect(_on_need_clicked)
+	var feast_button := FeastButton.new()
+	feast_button.held.connect(_message_label.show_message)
+	_needs_note.add_footer(feast_button)
+	feast_button.setup(game_state, FeastService.new(feast_def, hunger_def, resource_catalog, worker_system))
 	hud_tags.position = HUD_TAGS_POSITION
 	hud_tags.setup(settlement_summary)
 	population = PopulationSystem.new(population_def, game_state, worker_system, start_settings.starting_worker_unit,

@@ -18,6 +18,8 @@ var _needs: VillageNeeds
 var _lines: Array[VillageNeeds.Line] = []
 var _rows: Array[Control] = []
 var _box: VBoxContainer
+## Controls kept below the lines (see add_footer).
+var _footers: Array[Control] = []
 
 
 func _init() -> void:
@@ -46,6 +48,14 @@ func setup(needs: VillageNeeds) -> void:
 	refresh()
 
 
+## Puts a control (e.g. the feast button) below the lines. The note also shows while it does.
+func add_footer(footer: Control) -> void:
+	_footers.append(footer)
+	_box.add_child(footer)
+	footer.visibility_changed.connect(_update_visible)
+	_update_visible()
+
+
 ## Rebuilds the lines from the needs logic.
 func refresh() -> void:
 	for row in _rows:
@@ -57,7 +67,13 @@ func refresh() -> void:
 		var row := _make_row(line)
 		_box.add_child(row)
 		_rows.append(row)
-	visible = not _lines.is_empty()
+	for footer in _footers:
+		_box.move_child(footer, -1)
+	_update_visible()
+
+
+func _update_visible() -> void:
+	visible = not _lines.is_empty() or _footers.any(func(footer: Control) -> bool: return footer.visible)
 
 
 func line_count() -> int:
