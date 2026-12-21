@@ -87,6 +87,7 @@ static func to_dictionary(session: GameSession, _ctx: SaveContext, display_name:
 		"workers": SaveWorkerSerializer.write_workers(session.worker_system, session.state),
 		"fields": SaveFieldSerializer.write(session.state),
 		"next_settler_id": session.worker_system.next_settler_id,
+		"chronicle": SaveChronicleSerializer.write(session.state.chronicle),
 	}
 
 
@@ -120,6 +121,7 @@ static func from_dictionary(data: Dictionary, ctx: SaveContext) -> GameSession:
 	SaveWorldSerializer.apply_wear(data["world"], session.path_wear)
 	SaveWorldSerializer.apply_growth(data["world"], system.workplaces.growth)
 	SaveFieldSerializer.apply(data.get("fields", []), state, ctx)
+	SaveChronicleSerializer.apply(data.get("chronicle", {}), state.chronicle)
 	# Delivery orders aren't saved. Last, so a ground pile can't land on a field or sapling.
 	for worker in system.workers:
 		if worker.carried_amount > 0:

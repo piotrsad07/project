@@ -300,7 +300,7 @@ func _test_path_wear() -> void:
 ## The banner menu catalog: ids are unique, keys exist in the Input Map, only build has no key.
 func _test_hud_banners() -> void:
 	var catalog: HudBannerCatalog = load("res://data/hud_banner_catalog.tres")
-	_check(catalog != null and catalog.banners.size() == 7, "the banner catalog lists 7 banners")
+	_check(catalog != null and catalog.banners.size() == 8, "the banner catalog lists 8 banners")
 	var ids: Array[StringName] = []
 	for def in catalog.banners:
 		_check(def.id != &"" and not ids.has(def.id), "banner '%s' has a unique id" % def.id)
@@ -313,7 +313,7 @@ func _test_hud_banners() -> void:
 			_check(false, "banner '%s' has no key but only build may" % def.id)
 	_check(catalog.find(&"nothing") == null, "find() of an unknown id is null")
 	for def in catalog.banners:
-		_check(def.enabled == (def.id in [&"build", &"jobs", &"stores"]), "banner '%s' enabled state" % def.id)
+		_check(def.enabled == (def.id in [&"build", &"jobs", &"stores", &"chronicle"]), "banner '%s' enabled state" % def.id)
 
 
 ## Build menu: tabs, building descriptions and categories, road descriptions.

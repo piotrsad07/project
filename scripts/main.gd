@@ -35,6 +35,9 @@ extends Node3D
 ## The Build menu tabs (Housing, Production, ...), in order.
 @export var build_category_catalog: BuildCategoryCatalog
 
+## The sentences the village chronicle is written with.
+@export var chronicle_def: ChronicleDef = load("res://data/chronicle.tres")
+
 ## A loaded game waiting for the next Main (set just before the scene reloads, used once).
 static var pending_session: GameSession
 
@@ -45,7 +48,7 @@ const STARTING_WORKER_SPACING := 2
 ## Top-left corner of the banner menu (the crest), just under the pole (screen pixels at 1440x810).
 const HUD_BANNERS_POSITION := Vector2(22.0, 12.0)
 ## Top-left corner of the first rope tag, to the right of the banners.
-const HUD_TAGS_POSITION := Vector2(700.0, 12.0)
+const HUD_TAGS_POSITION := Vector2(778.0, 12.0)
 
 var game_state: GameState
 var pathfinding: PathfindingService
@@ -67,6 +70,8 @@ var hover_highlight: HoverHighlight
 ## The numbers on the rope tags (settlers, homes, meals), worked out from the game state.
 var settlement_summary: SettlementSummary
 var population: PopulationSystem
+## Writes what happens into the village chronicle.
+var chronicle_recorder: ChronicleRecorder
 @export var population_def: PopulationDef = load("res://data/population.tres")
 ## The problems and news shown on the Village needs note (rebuilt each game, never saved).
 var village_needs: VillageNeeds
@@ -97,6 +102,7 @@ var _open_scroll: ParchmentScroll = null
 @onready var _pinned_resources: PinnedResources = $UI/PinnedResources
 @onready var _message_label: MessageLabel = $UI/MessageLabel
 @onready var _jobs_panel: JobsPanel = $UI/JobsPanel
+@onready var _chronicle_panel: ChroniclePanel = $UI/ChroniclePanel
 @onready var _settler_panel: SettlerPanel = $UI/SettlerPanel
 @onready var _building_panel: BuildingPanel = $UI/BuildingPanel
 @onready var _needs_note: VillageNeedsNote = $UI/VillageNeedsNote
@@ -302,6 +308,7 @@ func _spawn_starting_workers(cell: Vector2i) -> void:
 		# Alternate man, woman, man, woman: every starting house can fill with a couple.
 		var gender := Worker.Gender.MALE if i % 2 == 0 else Worker.Gender.FEMALE
 		worker_system.spawn_worker_at(start_settings.starting_worker_unit, tiles[i], gender)
+	chronicle_recorder.record_founding(worker_system.workers)
 
 
 ## Up to `count` walkable tiles that are each at least `spacing` tiles from one another
@@ -410,6 +417,8 @@ func _setup_hud() -> void:
 	game_state.clock.day_changed.connect(func(_day: int) -> void: population.on_new_day())
 	population.newcomer_arrived.connect(func(who: Worker) -> void: _message_label.show_message("%s has arrived" % who.display_name))
 	population.child_born.connect(func(who: Worker, _mother: Worker, _father: Worker) -> void: _message_label.show_message("%s was born" % who.display_name))
+	chronicle_recorder = ChronicleRecorder.new(chronicle_def, game_state, worker_system, population)
+	_chronicle_panel.setup(game_state.chronicle)
 	hud_banners.position = HUD_BANNERS_POSITION
 	hud_banners.setup(hud_banner_catalog)
 	hud_banners.banner_pressed.connect(_on_banner_pressed)
@@ -421,6 +430,7 @@ func _setup_hud() -> void:
 	_follow_panel(&"build", _build_panel)
 	_follow_panel(&"jobs", _jobs_panel)
 	_follow_panel(&"stores", _resources_panel)
+	_follow_panel(&"chronicle", _chronicle_panel)
 
 
 ## Keeps a banner hanging low while its panel is open, however the panel was opened.
@@ -440,6 +450,8 @@ func _on_banner_pressed(banner_id: StringName) -> void:
 			_jobs_panel.toggle()
 		&"stores":
 			_resources_panel.toggle()
+		&"chronicle":
+			_chronicle_panel.toggle()
 
 
 ## The parchment scrolls (Jobs, Resources): opening one pauses the game, dims the world and
@@ -454,7 +466,7 @@ func _setup_scrolls() -> void:
 	world_dim.gui_input.connect(_on_world_dim_input)
 	$UI.add_child(world_dim)
 	$UI.move_child(world_dim, 0)
-	for scroll: ParchmentScroll in [_jobs_panel, _resources_panel, _world_map_panel]:
+	for scroll: ParchmentScroll in [_jobs_panel, _resources_panel, _world_map_panel, _chronicle_panel]:
 		scroll.opened.connect(_on_scroll_opened.bind(scroll))
 		scroll.closed.connect(_on_scroll_closed.bind(scroll))
 

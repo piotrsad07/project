@@ -4,9 +4,9 @@ extends SceneTree
 ## Run from the project folder:
 ##   Godot_v4.8-stable_win64_console.exe --headless --path . -s res://tests/test_hud_banners.gd
 
-const ORDER: Array[StringName] = [&"build", &"jobs", &"happiness", &"stores", &"trade", &"research", &"military"]
+const ORDER: Array[StringName] = [&"build", &"jobs", &"happiness", &"stores", &"trade", &"research", &"military", &"chronicle"]
 const DISABLED: Array[StringName] = [&"happiness", &"trade", &"research", &"military"]
-const KEYS: Dictionary[StringName, String] = {&"jobs": "J", &"happiness": "H", &"stores": "I", &"trade": "T", &"research": "U", &"military": "N"}
+const KEYS: Dictionary[StringName, String] = {&"jobs": "J", &"happiness": "H", &"stores": "I", &"trade": "T", &"research": "U", &"military": "N", &"chronicle": "C"}
 
 var _failures: int = 0
 var _pressed: Array[StringName] = []
@@ -119,7 +119,7 @@ func _check_catalog_order(catalog: HudBannerCatalog) -> void:
 	var ids: Array[StringName] = []
 	for def in catalog.banners:
 		ids.append(def.id)
-	_check(ids == ORDER, "the catalog lists the 7 banners in order")
+	_check(ids == ORDER, "the catalog lists the 8 banners in order")
 
 
 func _check_key_badges(banners: HudBanners) -> void:

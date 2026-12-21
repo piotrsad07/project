@@ -38,6 +38,8 @@ var map_settings: MapSettings
 ## The deep deposits (coal) under the map and which are revealed.
 var underground: UndergroundDeposits = UndergroundDeposits.new()
 var buildings: Array[PlacedBuilding] = []
+## The village's history (see Chronicle).
+var chronicle: Chronicle
 ## Which building stands on each taken tile.
 var _occupied: Dictionary[Vector2i, PlacedBuilding] = {}
 ## Which road lies on each road tile. Roads sit on top of the terrain (always grass).
@@ -52,6 +54,7 @@ var unit_tile_check: Callable = Callable()
 func _init(game_map: MapData) -> void:
 	map = game_map
 	fields = FieldService.new(self)
+	chronicle = Chronicle.new(self)
 	building_placed.connect(stockpile.on_building_placed)
 	building_removed.connect(stockpile.on_building_removed)
 	construction_finished.connect(stockpile.on_construction_finished)
