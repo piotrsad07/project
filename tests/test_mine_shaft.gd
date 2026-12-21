@@ -12,7 +12,7 @@ var _coal: ResourceDef = load("res://data/resources/coal.tres")
 var _deposit: DepositDef = load("res://data/deposits/coal.tres")
 var _shaft: BuildingDef = load("res://data/buildings/mine_shaft.tres")
 var _quarry: BuildingDef = load("res://data/buildings/quarry.tres")
-var _clay_pit: BuildingDef = load("res://data/buildings/clay_pit.tres")
+var _pit: BuildingDef = load("res://data/buildings/pit.tres")
 var _storehouse: BuildingDef = load("res://data/buildings/storehouse.tres")
 var _unit: UnitDef = load("res://data/units/worker.tres")
 var _terrain: TerrainCatalog = load("res://data/terrain_catalog.tres")
@@ -88,7 +88,7 @@ func _test_placement_needs_revealed_deposit() -> void:
 	_check(state.can_place(_shaft, Vector2i(11, 10)), "a footprint covering only one deposit tile is accepted")
 	_check(not state.can_place(_shaft, Vector2i(2, 2)), "a shaft away from any deposit is still refused")
 	_check(state.underground.visible_cells().size() == 2, "revealed deposits become visible")
-	_check(state.can_place(_quarry, Vector2i(2, 2)) and state.can_place(_clay_pit, Vector2i(5, 5)), "quarries and pits still place anywhere free")
+	_check(state.can_place(_quarry, Vector2i(2, 2)) and state.can_place(_pit, Vector2i(5, 5)), "quarries and pits still place anywhere free")
 	_check(state.execute(PlaceBuildingCommand.new(_quarry, Vector2i(2, 2))) or not state.can_afford(_quarry), "(the quarry command is not blocked by the deposit rule)")
 
 

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="MineDepositWork" format=3]
+
+[ext_resource type="Script" path="res://data/mine_deposit_work.gd" id="1_work"]
+[ext_resource type="Script" path="res://data/resource_def.gd" id="2_res"]
+[ext_resource type="Resource" path="res://data/resources/clay.tres" id="3_clay"]
+[ext_resource type="Resource" path="res://data/resources/sand.tres" id="4_sand"]
+
+[resource]
+script = ExtResource("1_work")
+materials = Array[ExtResource("2_res")]([ExtResource("3_clay"), ExtResource("4_sand")])
+no_deposit_status = "No clay or sand"

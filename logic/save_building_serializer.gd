@@ -67,7 +67,7 @@ static func _write_one(building: PlacedBuilding, worker_system: WorkerSystem) ->
 ## True if the entry had a name and it was applied.
 static func _apply_name(building: PlacedBuilding, entry: Dictionary) -> bool:
 	var saved := String(entry.get("name", ""))
-	if saved.is_empty():
+	if saved.is_empty() or SaveContext.RENAMED_BUILDINGS.has(StringName(str(entry.get("type", "")))):
 		return false
 	building.display_name = saved
 	return true

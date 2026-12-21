@@ -135,6 +135,8 @@ func plan_jobs() -> void:
 			_post_pile_hauls(source)
 		elif source.type.output != null:
 			_post_hauls(source, source.type.output)
+			for extra in source.type.extra_outputs:
+				_post_hauls(source, extra)
 			_request_inputs(source)
 
 

@@ -1,16 +1,14 @@
 extends SceneTree
-## Clay pit and sand pit: the clay / sand resources, deposits, patch tiles (walkable), the Digger
+## The pit (digs clay or sand): the clay / sand resources, deposits, patch tiles (walkable), the Digger
 ## profession training Mining, generated patches (deterministic, trees and stone untouched), one
-## material per pit, digging (the patch becomes grass, goods go home), labels, "No clay" /
-## "No sand", the whole loop to the storehouse, and the map view.
+## pit digging the nearer of both, old saves, digging (the patch becomes grass, goods go home), labels, "No clay or sand", the whole loop to the storehouse, and the map view.
 ## Run from the project folder:
 ##   Godot_v4.8-stable_win64_console.exe --headless --path . -s res://tests/test_digging_pit.gd
 
 var _failures: int = 0
 var _clay: ResourceDef = load("res://data/resources/clay.tres")
 var _sand: ResourceDef = load("res://data/resources/sand.tres")
-var _clay_pit: BuildingDef = load("res://data/buildings/clay_pit.tres")
-var _sand_pit: BuildingDef = load("res://data/buildings/sand_pit.tres")
+var _pit: BuildingDef = load("res://data/buildings/pit.tres")
 var _quarry: BuildingDef = load("res://data/buildings/quarry.tres")
 var _storehouse: BuildingDef = load("res://data/buildings/storehouse.tres")
 var _unit: UnitDef = load("res://data/units/worker.tres")
@@ -24,7 +22,8 @@ func _initialize() -> void:
 	WorkerProfiles.neutral_stats = true   # random traits would change the timings
 	_test_definitions()
 	_test_generation()
-	_test_one_material_per_pit()
+	_test_pit_digs_both()
+	_test_old_save()
 	_test_digging_and_carrying_home()
 	_test_labels_and_status()
 	_test_full_loop_by_walking()
@@ -82,14 +81,13 @@ func _test_definitions() -> void:
 	_check(clay_tile != null and clay_tile.walkable and clay_tile.deposit != null and clay_tile.deposit.yields == _clay, "clay patches are walkable and hold clay")
 	_check(sand_tile != null and sand_tile.walkable and sand_tile.deposit != null and sand_tile.deposit.yields == _sand, "sand patches are walkable and hold sand")
 	_check(clay_tile.deposit.depleted_tile == MapData.Tile.GRASS and clay_tile.deposit.work_label == "Digging", "a dug-out patch becomes grass")
-	_check(_clay_pit in _buildings.buildings and _sand_pit in _buildings.buildings, "both pits are in the building catalog")
-	for pit in [_clay_pit, _sand_pit]:
-		_check(pit.cost.get(load("res://data/resources/wood.tres"), 0) == 30 and pit.footprint == Vector2i(2, 2) and pit.worker_slots == 2 and pit.work_radius == 8, "%s: 30 wood, 2x2, 2 slots, radius 8" % pit.display_name)
-		_check(pit.required_profession != null and pit.required_profession.id == &"digger" and pit.required_profession in _professions.professions, "%s needs diggers (in the catalog)" % pit.display_name)
-	_check(_clay_pit.output == _clay and _sand_pit.output == _sand, "each pit has one output")
+	_check(_pit in _buildings.buildings, "the pit is in the building catalog")
+	_check(_pit.cost.get(load("res://data/resources/wood.tres"), 0) == 30 and _pit.footprint == Vector2i(2, 2) and _pit.worker_slots == 2 and _pit.work_radius == 8, "30 wood, 2x2, 2 slots, radius 8")
+	_check(_pit.required_profession != null and _pit.required_profession.id == &"digger" and _pit.required_profession in _professions.professions, "the pit needs diggers (in the catalog)")
+	_check(_pit.output == _clay and _pit.extra_outputs == [_sand] and _pit.storage.get(_clay, 0) == 20 and _pit.storage.get(_sand, 0) == 20, "the pit gives out and stores clay and sand")
 	_check(_storehouse.storage.get(_clay, 0) > 0 and _storehouse.storage.get(_sand, 0) > 0, "the storehouse stores clay and sand")
 	var mining := _skills.find(&"mining")
-	_check(_skills.for_profession(_clay_pit.required_profession) == mining and _skills.for_profession(_quarry.required_profession) == mining, "diggers and stonecutters both train Mining")
+	_check(_skills.for_profession(_pit.required_profession) == mining and _skills.for_profession(_quarry.required_profession) == mining, "diggers and stonecutters both train Mining")
 	_check(_skills.for_profession(_professions.find(&"hauler")) != mining, "other professions don't")
 
 
@@ -128,23 +126,48 @@ func _test_generation() -> void:
 	_check(MapGenerator.GENERATOR_VERSION >= 3, "the generator version was raised for the new patches")
 
 
-func _test_one_material_per_pit() -> void:
-	var world := _make_world(_clay_pit)
-	world.state.set_tile(Vector2i(6, 6), MapData.Tile.SAND)
+func _test_pit_digs_both() -> void:
+	var world := _make_world(_pit)
 	world.state.set_tile(Vector2i(7, 6), MapData.Tile.STONE)
-	var clay := world.system.workplaces.deposits_for(_clay)
-	var sand := world.system.workplaces.deposits_for(_sand)
-	_check(not clay.is_node(Vector2i(6, 6)) and sand.is_node(Vector2i(6, 6)) and not clay.is_node(Vector2i(7, 6)), "a clay service ignores sand and stone, a sand service finds sand")
 	var worker := _worker_inside(world)
 	world.system.tick(2.0)
-	_check(worker.state == Worker.State.AT_WORKPLACE and world.pit.status == "No clay", "a clay pit with only sand around says No clay")
-	world.state.set_tile(Vector2i(8, 6), MapData.Tile.CLAY)
-	world.system.tick(1.0)
-	_check(worker.state == Worker.State.TO_ROCK, "a clay patch appears: it goes")
+	_check(worker.state == Worker.State.AT_WORKPLACE and world.pit.status == "No clay or sand", "only stone around: No clay or sand")
+	for near: int in [MapData.Tile.CLAY, MapData.Tile.SAND]:
+		var far: int = MapData.Tile.SAND if near == MapData.Tile.CLAY else MapData.Tile.CLAY
+		var both := _make_world(_pit)
+		both.state.set_tile(Vector2i(6, 6), near)
+		both.state.set_tile(Vector2i(9, 6), far)
+		_check(both.system.workplaces.deposits_for(_clay).free_in_range(both.pit).size() + both.system.workplaces.deposits_for(_sand).free_in_range(both.pit).size() == 2, "both patches are inside the work area")
+		var digger := _worker_inside(both)
+		_tick_until(both, digger, Worker.State.TO_ROCK)
+		_check(digger.rock_cell == Vector2i(6, 6), "it picks the nearer patch (tile %d)" % near)
+	var full := _make_world(_pit)
+	full.state.set_tile(Vector2i(6, 6), MapData.Tile.CLAY)
+	full.state.set_tile(Vector2i(9, 6), MapData.Tile.SAND)
+	full.pit.storage.add_produced(_clay, 20)
+	var other := _worker_inside(full)
+	_tick_until(full, other, Worker.State.TO_ROCK)
+	_check(other.rock_cell == Vector2i(9, 6), "clay full: it digs the sand instead")
+
+
+## Saves made before the merge have clay and sand pits: they load as pits, goods kept.
+func _test_old_save() -> void:
+	var ctx := SaveContext.new()
+	ctx.building_catalog = _buildings
+	ctx.resource_catalog = load("res://data/resource_catalog.tres")
+	var state := GameState.new(MapData.new(30, 20))
+	var data := [
+		{"type": "clay_pit", "x": 2, "y": 2, "name": "Clay Pit 1", "storage": {"clay": 8}},
+		{"type": "sand_pit", "x": 8, "y": 2, "name": "Sand Pit 1", "storage": {"sand": 5}},
+	]
+	var loaded := SaveBuildingSerializer.apply(data, state, ctx)
+	_check(loaded[0] != null and loaded[1] != null and loaded[0].type == _pit and loaded[1].type == _pit, "old clay and sand pits load as pits")
+	_check(loaded[0].storage.get_amount(_clay) == 8 and loaded[1].storage.get_amount(_sand) == 5, "their goods are kept")
+	_check(loaded[0].display_name.begins_with("Pit") and loaded[0].display_name != loaded[1].display_name, "they get fresh Pit names")
 
 
 func _test_digging_and_carrying_home() -> void:
-	var world := _make_world(_sand_pit)
+	var world := _make_world(_pit)
 	var patch := Vector2i(6, 6)
 	world.state.set_tile(patch, MapData.Tile.SAND)
 	var worker := _worker_inside(world)
@@ -161,10 +184,10 @@ func _test_digging_and_carrying_home() -> void:
 
 
 func _test_labels_and_status() -> void:
-	var world := _make_world(_clay_pit)
+	var world := _make_world(_pit)
 	var worker := _worker_inside(world)
 	world.system.tick(2.0)
-	_check(world.pit.status == "No clay", "no patch: the pit says No clay")
+	_check(world.pit.status == "No clay or sand", "no patch: the pit says No clay or sand")
 	world.state.set_tile(Vector2i(6, 6), MapData.Tile.CLAY)
 	_tick_until(world, worker, Worker.State.TO_ROCK)
 	_check(worker.state_text() == "Going to clay", "the label says Going to clay")
@@ -173,15 +196,18 @@ func _test_labels_and_status() -> void:
 
 
 func _test_full_loop_by_walking() -> void:
-	var world := _make_world(_clay_pit)
+	var world := _make_world(_pit)
 	world.state.add_building(_storehouse, Vector2i(14, 2))
-	for cell: Vector2i in [Vector2i(6, 6), Vector2i(7, 6), Vector2i(8, 6)]:
-		world.state.set_tile(cell, MapData.Tile.CLAY)
+	world.state.set_tile(Vector2i(6, 6), MapData.Tile.CLAY)
+	for cell: Vector2i in [Vector2i(7, 6), Vector2i(8, 6), Vector2i(9, 6)]:
+		world.state.set_tile(cell, MapData.Tile.SAND)
+	world.state.set_tile(Vector2i(6, 7), MapData.Tile.CLAY)
 	var digger := world.system.spawn_worker_at(_unit, Vector2i(14, 10))
 	world.state.execute(AssignWorkerCommand.new(digger, world.pit))
 	world.system.spawn_worker_at(_unit, Vector2i(15, 10))   # a hauler
-	var seconds := _run(world.system, func() -> bool: return world.state.stockpile.total(_clay) >= 16, 600.0)
-	_check(world.state.stockpile.total(_clay) >= 16, "clay was dug, carried home and hauled to the storehouse (%.0f s)" % seconds)
+	var done := func() -> bool: return world.state.stockpile.total(_clay) >= 8 and world.state.stockpile.total(_sand) >= 8
+	var seconds := _run(world.system, done, 600.0)
+	_check(done.call(), "clay and sand were dug, carried home and hauled to the storehouse (%.0f s)" % seconds)
 
 
 func _test_map_view() -> void:

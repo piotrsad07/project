@@ -39,6 +39,8 @@ enum ModelShape { BOX, LOGS }
 ## The resource this building gives out (leave empty if none): what it has of it is hauled to
 ## warehouses. It may be made on a timer (`production`) or brought in by its workers (trees).
 @export var output: ResourceDef
+## Also gives out these (the pit: clay is `output`, sand is here). Hauled like `output`.
+@export var extra_outputs: Array[ResourceDef] = []
 ## Makes `output` on a timer (leave empty if it doesn't, e.g. the woodcutter, whose workers
 ## chop trees instead).
 @export var production: ProductionDef

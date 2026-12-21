@@ -3,6 +3,9 @@ extends RefCounted
 ## Everything the save/load code needs to turn ids back into definitions.
 ## Main builds one from its exports.
 
+## Building ids that old saves use for what is now another building.
+const RENAMED_BUILDINGS: Dictionary[StringName, StringName] = {&"clay_pit": &"pit", &"sand_pit": &"pit"}
+
 var building_catalog: BuildingCatalog
 var resource_catalog: ResourceCatalog
 var road_catalog: RoadCatalog
@@ -18,7 +21,7 @@ var crop_catalog: CropCatalog
 func find_building(id: StringName) -> BuildingDef:
 	if building_catalog == null:
 		return null
-	return building_catalog.find(id)
+	return building_catalog.find(RENAMED_BUILDINGS.get(id, id))
 
 
 func find_resource(id: StringName) -> ResourceDef:

@@ -1,9 +1,0 @@
-[gd_resource type="Resource" script_class="MineDepositWork" format=3]
-
-[ext_resource type="Script" path="res://data/mine_deposit_work.gd" id="1_work"]
-[ext_resource type="Resource" path="res://data/resources/sand.tres" id="2_mat"]
-
-[resource]
-script = ExtResource("1_work")
-material = ExtResource("2_mat")
-no_deposit_status = "No sand"
