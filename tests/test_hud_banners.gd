@@ -6,7 +6,7 @@ extends SceneTree
 
 const ORDER: Array[StringName] = [&"build", &"jobs", &"happiness", &"stores", &"trade", &"research", &"military"]
 const DISABLED: Array[StringName] = [&"happiness", &"trade", &"research", &"military"]
-const KEYS: Dictionary[StringName, String] = {&"jobs": "J", &"happiness": "H", &"stores": "I", &"trade": "T", &"research": "U", &"military": "M"}
+const KEYS: Dictionary[StringName, String] = {&"jobs": "J", &"happiness": "H", &"stores": "I", &"trade": "T", &"research": "U", &"military": "N"}
 
 var _failures: int = 0
 var _pressed: Array[StringName] = []

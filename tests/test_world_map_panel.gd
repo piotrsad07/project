@@ -60,6 +60,12 @@ func _test_in_main() -> void:
 	_check(main.game_state.clock.paused, "which pauses the game")
 	main._unhandled_input(event)
 	_check(not panel.is_open(), "the key closes it again")
+	# A real M press: an action event would hide another action taking the same key.
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_M
+	key.pressed = true
+	main._unhandled_input(key)
+	_check(panel.is_open(), "pressing M opens the world map")
 	main.queue_free()
 
 
