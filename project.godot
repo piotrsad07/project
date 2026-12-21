@@ -1008,7 +1008,6 @@ field_cancel={
 "script": null
 )]
 }
-
 scroll_close={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,
