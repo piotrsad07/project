@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ResearchDef" format=3]
+
+[ext_resource type="Script" path="res://data/research_def.gd" id="1_def"]
+[ext_resource type="Script" path="res://data/unlock_node_def.gd" id="2_node"]
+[ext_resource type="Script" path="res://data/building_def.gd" id="3_bdef"]
+[ext_resource type="Script" path="res://data/resource_def.gd" id="4_rdef"]
+[ext_resource type="Resource" path="res://data/buildings/glassworks.tres" id="b_glassworks"]
+[ext_resource type="Resource" path="res://data/research/digging.tres" id="n_digging"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"glassmaking"
+display_name = "Glassmaking"
+description = "Melt sand into glass."
+prerequisites = Array[ExtResource("2_node")]([ExtResource("n_digging")])
+unlocks_buildings = Array[ExtResource("3_bdef")]([ExtResource("b_glassworks")])
+points = 240.0

@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3]
+
+[ext_resource type="Script" path="res://data/resource_def.gd" id="1_res"]
+[ext_resource type="Resource" path="res://data/resources/wood.tres" id="r_wood"]
+[ext_resource type="Resource" path="res://data/resources/stone.tres" id="r_stone"]
+[ext_resource type="Script" path="res://data/building_def.gd" id="4_def"]
+[ext_resource type="Resource" path="res://data/professions/scholar.tres" id="6_prof"]
+[ext_resource type="Resource" path="res://data/build_categories/production.tres" id="cat_production"]
+
+[resource]
+script = ExtResource("4_def")
+id = &"scholars_hut"
+display_name = "Scholar's hut"
+footprint = Vector2i(2, 2)
+height = 1.8
+entrance_offset = Vector2i(0, 2)
+color = Color(0.45, 0.35, 0.65, 1)
+cost = Dictionary[ExtResource("1_res"), int]({
+ExtResource("r_wood"): 40,
+ExtResource("r_stone"): 10
+})
+build_time_seconds = 20.0
+worker_slots = 2
+required_profession = ExtResource("6_prof")
+research_per_second = 1.0
+build_category = ExtResource("cat_production")
+description = "Scholars study the research picked in the Research scroll (U)."

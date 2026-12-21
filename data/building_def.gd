@@ -74,6 +74,9 @@ enum ModelShape { BOX, LOGS }
 ## Farms only: the most field tiles this building may own.
 @export_range(0, 400) var max_field_tiles: int = 0
 
+## Research points each worker inside adds per second to the active research (the Scholar's hut).
+@export_range(0.0, 100.0) var research_per_second: float = 0.0
+
 @export_group("Storage")
 ## How much of each resource this building can store.
 @export var storage: Dictionary[ResourceDef, int] = {}

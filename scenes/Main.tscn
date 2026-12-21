@@ -14,6 +14,7 @@
 [ext_resource type="Script" uid="uid://bhltmgx6mofsb" path="res://scripts/buildings_view.gd" id="4_buildings"]
 [ext_resource type="Script" uid="uid://dmatxci1is0k4" path="res://scripts/building_placer.gd" id="5_placer"]
 [ext_resource type="PackedScene" path="res://ui/BuildPanel.tscn" id="6_panel"]
+[ext_resource type="PackedScene" path="res://ui/ResearchPanel.tscn" id="50_research"]
 [ext_resource type="PackedScene" path="res://ui/ResourcesPanel.tscn" id="7_bar"]
 [ext_resource type="PackedScene" path="res://ui/PinnedResources.tscn" id="54_pinned"]
 [ext_resource type="PackedScene" path="res://ui/MessageLabel.tscn" id="8_msg"]
@@ -130,6 +131,8 @@ script = ExtResource("51_pole")
 [node name="JobsPanel" parent="UI" instance=ExtResource("22_jobs")]
 
 [node name="ResourcesPanel" parent="UI" unique_id=1407844225 instance=ExtResource("7_bar")]
+
+[node name="ResearchPanel" parent="UI" instance=ExtResource("50_research")]
 
 [node name="WorldMapPanel" parent="UI" instance=ExtResource("70_worldmap")]
 

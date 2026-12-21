@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ResearchDef" format=3]
+
+[ext_resource type="Script" path="res://data/research_def.gd" id="1_def"]
+[ext_resource type="Script" path="res://data/unlock_node_def.gd" id="2_node"]
+[ext_resource type="Script" path="res://data/building_def.gd" id="3_bdef"]
+[ext_resource type="Script" path="res://data/resource_def.gd" id="4_rdef"]
+[ext_resource type="Resource" path="res://data/buildings/timber_house.tres" id="b_timber_house"]
+[ext_resource type="Resource" path="res://data/research/stonemasonry.tres" id="n_stonemasonry"]
+[ext_resource type="Resource" path="res://data/resources/plank.tres" id="r_plank"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"timber_framing"
+display_name = "Timber framing"
+description = "Upgrade houses into timber houses."
+prerequisites = Array[ExtResource("2_node")]([ExtResource("n_stonemasonry")])
+unlocks_buildings = Array[ExtResource("3_bdef")]([ExtResource("b_timber_house")])
+points = 240.0
+cost = Dictionary[ExtResource("4_rdef"), int]({
+ExtResource("r_plank"): 10
+})

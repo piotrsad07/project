@@ -78,6 +78,7 @@ func add_restored_worker(unit_type: UnitDef, worker_name: String, tile: Vector2i
 ## Moves time forward: production and building work, then posting jobs, then idle workers claiming.
 func tick(delta: float) -> void:
 	_produce(delta)
+	_study(delta)
 	_build(delta)
 	for worker in workers:
 		worker.tick_task(delta)
@@ -449,6 +450,21 @@ func _produce(delta: float) -> void:
 		if building.storage.free_space(def.output) == 0 or (has_recipe and recipe_status(building) != ""):
 			timer = minf(timer, production.interval_seconds)
 		_production_timers[building] = timer
+
+
+## Scholars inside add research points to the active research and train their skill.
+## With nothing picked they just wait.
+func _study(delta: float) -> void:
+	for building in _state.buildings:
+		var rate := building.type.research_per_second
+		if rate <= 0.0 or building.is_under_construction():
+			continue
+		var staffed := not _state.assigned_workers(building).is_empty()
+		building.set_status("No research picked" if staffed and _state.research.active == null else "")
+		for worker in workers_inside(building):
+			if _state.research.active == null:
+				break
+			_state.research.add_points(worker.work_progress(delta) * rate)
 
 
 ## Why a building with a recipe can't work right now: "Needs wood" (the first missing input),

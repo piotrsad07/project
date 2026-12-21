@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ResearchDef" format=3]
+
+[ext_resource type="Script" path="res://data/research_def.gd" id="1_def"]
+[ext_resource type="Script" path="res://data/unlock_node_def.gd" id="2_node"]
+[ext_resource type="Script" path="res://data/building_def.gd" id="3_bdef"]
+[ext_resource type="Script" path="res://data/resource_def.gd" id="4_rdef"]
+[ext_resource type="Resource" path="res://data/buildings/mill.tres" id="b_mill"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"milling"
+display_name = "Milling"
+description = "Grind wheat into flour."
+unlocks_buildings = Array[ExtResource("3_bdef")]([ExtResource("b_mill")])
+points = 120.0

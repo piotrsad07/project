@@ -76,6 +76,7 @@ func setup(state: GameState, system: WorkerSystem) -> void:
 	state.building_removed.connect(_on_building_removed)
 	state.building_placed.connect(_on_building_placed)
 	state.construction_finished.connect(_on_construction_finished)
+	state.research.completed.connect(func(_done: ResearchDef) -> void: _update_upgrade_button())
 
 
 ## Shows this building (null hides the panel, like close).
@@ -246,8 +247,15 @@ func _add_upgrade_button() -> void:
 
 
 func _update_upgrade_button() -> void:
+	if _building == null:
+		return
 	var item := _buttons.get_node_or_null("Upgrade") as Button
 	if item == null:
+		return
+	var lock := _state.research.lock_for(_building.type.upgrade_to)
+	if lock != null:
+		item.disabled = true
+		item.tooltip_text = "Research %s first" % lock.display_name
 		return
 	var missing := _state.stockpile.missing(_building.type.upgrade_to.cost)
 	item.disabled = not missing.is_empty()

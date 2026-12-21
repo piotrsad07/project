@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ResearchDef" format=3]
+
+[ext_resource type="Script" path="res://data/research_def.gd" id="1_def"]
+[ext_resource type="Script" path="res://data/unlock_node_def.gd" id="2_node"]
+[ext_resource type="Script" path="res://data/building_def.gd" id="3_bdef"]
+[ext_resource type="Script" path="res://data/resource_def.gd" id="4_rdef"]
+[ext_resource type="Resource" path="res://data/buildings/large_storehouse.tres" id="b_large_storehouse"]
+[ext_resource type="Resource" path="res://data/research/stonemasonry.tres" id="n_stonemasonry"]
+[ext_resource type="Resource" path="res://data/research/brickmaking.tres" id="n_brickmaking"]
+[ext_resource type="Resource" path="res://data/resources/cut_stone.tres" id="r_cut_stone"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"great_stores"
+display_name = "Great stores"
+description = "Upgrade storehouses into large ones."
+prerequisites = Array[ExtResource("2_node")]([ExtResource("n_stonemasonry"), ExtResource("n_brickmaking")])
+unlocks_buildings = Array[ExtResource("3_bdef")]([ExtResource("b_large_storehouse")])
+points = 360.0
+cost = Dictionary[ExtResource("4_rdef"), int]({
+ExtResource("r_cut_stone"): 10
+})

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="ResearchDef" format=3]
+
+[ext_resource type="Script" path="res://data/research_def.gd" id="1_def"]
+[ext_resource type="Script" path="res://data/unlock_node_def.gd" id="2_node"]
+[ext_resource type="Script" path="res://data/building_def.gd" id="3_bdef"]
+[ext_resource type="Script" path="res://data/resource_def.gd" id="4_rdef"]
+[ext_resource type="Resource" path="res://data/buildings/brick_house.tres" id="b_brick_house"]
+[ext_resource type="Resource" path="res://data/research/timber_framing.tres" id="n_timber_framing"]
+[ext_resource type="Resource" path="res://data/research/brickmaking.tres" id="n_brickmaking"]
+[ext_resource type="Resource" path="res://data/research/glassmaking.tres" id="n_glassmaking"]
+[ext_resource type="Resource" path="res://data/resources/brick.tres" id="r_brick"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"brick_building"
+display_name = "Brick building"
+description = "Upgrade timber houses into brick houses."
+prerequisites = Array[ExtResource("2_node")]([ExtResource("n_timber_framing"), ExtResource("n_brickmaking"), ExtResource("n_glassmaking")])
+unlocks_buildings = Array[ExtResource("3_bdef")]([ExtResource("b_brick_house")])
+points = 400.0
+cost = Dictionary[ExtResource("4_rdef"), int]({
+ExtResource("r_brick"): 10
+})
