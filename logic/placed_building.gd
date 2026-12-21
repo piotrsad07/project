@@ -28,6 +28,8 @@ var upgrade_site: PlacedBuilding = null
 var owner_worker: Worker = null
 ## What is wrong right now, e.g. "No trees" ("" = nothing). Set by the rules, shown by the view.
 var status: String = ""
+## The animals of a pen (null for other buildings).
+var herd: Herd = null
 ## A house that got no fuel today in a heating season (see WarmthSystem).
 var is_cold: bool = false
 ## The rectangle the player chose for its workers to work in (tiles). Only used while
@@ -45,6 +47,8 @@ func _init(building_type: BuildingDef, position_on_grid: Vector2i, rotation: int
 	grid_position = position_on_grid
 	rotation_degrees = rotation
 	storage = BuildingStorage.new(building_type.storage)
+	if building_type.herd != null:
+		herd = Herd.new(building_type.herd)
 
 
 ## True while this is an unfinished construction site.

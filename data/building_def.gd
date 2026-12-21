@@ -114,6 +114,10 @@ enum ModelShape { BOX, LOGS }
 ## 1 charcoal). 0 = never needs fuel.
 @export_range(0, 50) var heat_per_day: int = 0
 
+@export_group("Herd")
+## The animals kept here. Empty = not a pen.
+@export var herd: AnimalDef
+
 @export_group("Leisure")
 ## Seats for settlers spending the evening here. A building with any seat is a tavern.
 @export_range(0, 100) var seats: int = 0

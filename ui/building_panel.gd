@@ -269,6 +269,8 @@ func _signature_of(workers: Array[Worker], residents: Array[Worker]) -> String:
 	for worker in workers + residents:
 		parts.append("%s|%s" % [worker.display_name, worker.state_text()])
 	parts.append_array(_storage_lines())
+	if _building.herd != null:
+		parts.append(_herd_line())
 	return "\n".join(parts)
 
 
@@ -292,6 +294,8 @@ func _rebuild_body(workers: Array[Worker], residents: Array[Worker]) -> void:
 			_add_worker_row(worker, false)
 		if warmth != null and type.heat_per_day > 0:
 			_body.add_child(_label("Winter fuel: %s a day" % warmth.fuel_text(type), "MutedLabel"))
+	if _building.herd != null and not _building.is_under_construction():
+		_add_heading(_herd_line())
 	if not type.storage.is_empty():
 		_add_heading("Storage")
 		_add_storage()
@@ -339,6 +343,12 @@ func _add_storage() -> void:
 		bar.value = _building.storage.get_amount(resource)
 		_storage_bars.append(bar)
 		_body.add_child(bar)
+
+
+## "Chickens 3 of 6".
+func _herd_line() -> String:
+	var herd := _building.herd
+	return "%s %d of %d" % [herd.type.display_name, herd.count, herd.type.max_count]
 
 
 ## "14 / 20 wood" for every resource this building can hold.
