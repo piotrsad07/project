@@ -47,9 +47,24 @@ func _initialize() -> void:
 	_test_unknown_building_keeps_indexes(session, ctx)
 	_test_generator_version(session, ctx)
 	_test_save_leaves_no_tmp_file(session, ctx)
+	_test_bonds(session, ctx)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_PATH))
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
 	quit(1 if _failures > 0 else 0)
+
+
+func _test_bonds(session: GameSession, ctx: SaveContext) -> void:
+	session.social = SocialSystem.new(ctx.social_def, session.state, session.worker_system)
+	var workers := session.worker_system.workers
+	session.social.add_affinity(workers[0], workers[1], 12.0)
+	var data := SaveLoadService.to_dictionary(session, ctx)
+	var loaded := SaveLoadService.from_dictionary(JSON.parse_string(JSON.stringify(data)), ctx)
+	var restored := loaded.worker_system.workers
+	_check(loaded.social.are_friends(restored[0], restored[1]), "friendships survive save and load")
+	data.erase("bonds")
+	var older := SaveLoadService.from_dictionary(JSON.parse_string(JSON.stringify(data)), ctx)
+	_check(older.social.to_array().is_empty(), "a save without bonds loads with none")
+	session.social = null
 
 
 func _check(condition: bool, message: String) -> void:
@@ -70,6 +85,7 @@ func _make_context() -> SaveContext:
 	ctx.game_rules = load("res://data/game_rules.tres")
 	ctx.clock_def = load("res://data/game_clock.tres")
 	ctx.hunger_def = load("res://data/hunger.tres")
+	ctx.social_def = load("res://data/social.tres")
 	ctx.crop_catalog = load("res://data/crop_catalog.tres")
 	return ctx
 

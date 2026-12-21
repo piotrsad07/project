@@ -32,6 +32,7 @@ func _initialize() -> void:
 	_test_skills(panel, worker)
 	_test_jobs(panel, worker, state, system)
 	_test_coming_later(panel)
+	_test_social_line(panel, worker, state, system)
 	_test_tabs_and_close(panel, worker)
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
 	quit(1 if _failures > 0 else 0)
@@ -105,6 +106,16 @@ func _has_label(panel: SettlerPanel, text: String) -> bool:
 		if (node as Label).text == text:
 			return true
 	return false
+
+
+func _test_social_line(panel: SettlerPanel, worker: Worker, state: GameState, system: WorkerSystem) -> void:
+	var social := SocialSystem.new(load("res://data/social.tres"), state, system)
+	panel.set_social(social)
+	_check(panel.social_text() == "No close friends or rivals yet", "no friends yet")
+	var other := system.spawn_worker_at(_unit, Vector2i(10, 10))
+	social.add_affinity(worker, other, 15.0)
+	panel.refresh()
+	_check(panel.social_text() == "Friend: %s." % other.display_name, "the friend line")
 
 
 func _test_tabs_and_close(panel: SettlerPanel, worker: Worker) -> void:

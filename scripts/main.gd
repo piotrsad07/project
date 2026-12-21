@@ -52,6 +52,8 @@ var pathfinding: PathfindingService
 var worker_system: WorkerSystem
 var path_wear: PathWearSystem
 var hunger_system: HungerSystem
+var social: SocialSystem
+@export var social_def: SocialDef = load("res://data/social.tres")
 ## Click-to-select for placed buildings (shows a woodcutter's work radius).
 var building_selector: BuildingSelector
 ## Click a settler in the world to select them and open the settler panel (made in code).
@@ -186,6 +188,7 @@ func _create_new_game() -> void:
 	path_wear = PathWearSystem.new(game_state, pathfinding, path_wear_def)
 	worker_system.wear = path_wear
 	hunger_system = HungerSystem.new(hunger_def, game_clock_def.seconds_per_game_hour)
+	social = SocialSystem.new(social_def, game_state, worker_system)
 
 
 ## A loaded game: the logic objects were built by SaveLoadService, Main only picks them up.
@@ -195,6 +198,7 @@ func _use_session(session: GameSession) -> void:
 	worker_system = session.worker_system
 	path_wear = session.path_wear
 	hunger_system = session.hunger_system
+	social = session.social
 
 
 func _make_save_context() -> SaveContext:
@@ -209,6 +213,7 @@ func _make_save_context() -> SaveContext:
 	ctx.game_rules = game_rules
 	ctx.clock_def = game_clock_def
 	ctx.hunger_def = hunger_def
+	ctx.social_def = social_def
 	return ctx
 
 
@@ -225,6 +230,7 @@ func save_to_slot(slot_name: String, display_name: String) -> bool:
 	session.worker_system = worker_system
 	session.path_wear = path_wear
 	session.hunger_system = hunger_system
+	session.social = social
 	var saved := SaveLoadService.save_slot(session, _make_save_context(), slot_name, display_name)
 	var text := "Saved" if saved else "Could not save"
 	_message_label.show_message(text)
@@ -408,6 +414,8 @@ func _setup_hud() -> void:
 	population = PopulationSystem.new(population_def, game_state, worker_system, start_settings.starting_worker_unit,
 			func() -> float: return settlement_summary.food_meals())
 	game_state.clock.day_changed.connect(func(_day: int) -> void: population.on_new_day())
+	# After the population, so newcomers and newly grown adults are counted the same day.
+	game_state.clock.day_changed.connect(func(_day: int) -> void: social.on_new_day())
 	population.newcomer_arrived.connect(func(who: Worker) -> void: _message_label.show_message("%s has arrived" % who.display_name))
 	population.child_born.connect(func(who: Worker, _mother: Worker, _father: Worker) -> void: _message_label.show_message("%s was born" % who.display_name))
 	hud_banners.position = HUD_BANNERS_POSITION
@@ -708,6 +716,7 @@ func _add_worker_selector() -> void:
 	add_child(worker_selector)
 	worker_selector.setup(game_state, worker_system, _map_view, _camera_rig, _is_mouse_tool_active)
 	_settler_panel.setup(game_state, worker_system)
+	_settler_panel.set_social(social)
 	_settler_panel.close_requested.connect(worker_selector.deselect)
 	worker_selector.selection_changed.connect(_on_worker_selection_changed)
 	building_selector.selection_changed.connect(func(building: PlacedBuilding) -> void:

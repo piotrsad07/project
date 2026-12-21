@@ -87,6 +87,7 @@ static func to_dictionary(session: GameSession, _ctx: SaveContext, display_name:
 		"workers": SaveWorkerSerializer.write_workers(session.worker_system, session.state),
 		"fields": SaveFieldSerializer.write(session.state),
 		"next_settler_id": session.worker_system.next_settler_id,
+		"bonds": session.social.to_array() if session.social != null else [],
 	}
 
 
@@ -125,6 +126,11 @@ static func from_dictionary(data: Dictionary, ctx: SaveContext) -> GameSession:
 		if worker.carried_amount > 0:
 			system.stash_carried(worker)
 	session.hunger_system = HungerSystem.new(ctx.hunger_def, state.clock.def.seconds_per_game_hour)
+	if ctx.social_def != null:
+		session.social = SocialSystem.new(ctx.social_def, state, system)
+		var bonds: Variant = data.get("bonds", [])   # older saves have none
+		if bonds is Array:
+			session.social.load_array(bonds)
 	return session
 
 
