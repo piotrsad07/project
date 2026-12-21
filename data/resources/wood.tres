@@ -7,6 +7,7 @@
 script = ExtResource("1_a7h3l")
 id = &"wood"
 display_name = "Wood"
+heat_value = 1
 color = Color(0.55, 0.38, 0.2, 1)
 icon = ExtResource("2_icon")
 pinned_by_default = true

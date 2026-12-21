@@ -5,6 +5,7 @@ extends RefCounted
 ## "site": bool, "progress": float, "storage": {resource_id: amount}, "has_custom_work_area": bool,
 ## "work_area": [x, y, w, h], "owner_worker": int (index in WorkerSystem.workers, -1 none)}.
 ## "upgrade": true for an upgrade site (see GameState.add_upgrade_site).
+## "cold": true for a house that got no fuel today (missing in old saves = warm).
 ## "name": String (display_name, version 2; a missing/empty name in an old save is made fresh with
 ## GameState.next_name_for after all entries are applied).
 ## Piles are restored with GameState.add_pile (capacity = saved goods), sites with
@@ -62,6 +63,7 @@ static func _write_one(building: PlacedBuilding, worker_system: WorkerSystem) ->
 		"owner_worker": -1,
 		"name": building.display_name,
 		"upgrade": building.upgrade_of != null,
+		"cold": building.is_cold,
 	}
 	if building.owner_worker != null and worker_system != null:
 		entry["owner_worker"] = worker_system.workers.find(building.owner_worker)
@@ -108,6 +110,7 @@ static func _apply_one(entry: Dictionary, state: GameState, ctx: SaveContext) ->
 	else:
 		building = state.add_building(type, cell, rotation)
 		_fill(building.storage, goods)
+	building.is_cold = bool(entry.get("cold", false))
 	_apply_work_area(building, entry)
 	return building
 

@@ -11,3 +11,4 @@ var path_wear: PathWearSystem
 var hunger_system: HungerSystem
 ## Friendships and feuds (null without a SocialDef).
 var social: SocialSystem
+var warmth_system: WarmthSystem

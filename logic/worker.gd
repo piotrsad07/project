@@ -80,6 +80,10 @@ var routine: DailyRoutine
 var village_effects: VillageEffects
 ## Work speed from friends and rivals at the workplace (SocialSystem sets it).
 var social_work_factor: float = 1.0
+## True while this settler is cold in winter (WarmthSystem sets it and the two factors below).
+var is_cold: bool = false
+var cold_work_multiplier: float = 1.0
+var cold_walk_multiplier: float = 1.0
 ## Game days lived since the last birthday (PopulationSystem counts it up).
 var year_days: int = 0
 ## Age in years (WorkerProfiles rolls it from the unit's min_age..max_age).
@@ -215,6 +219,7 @@ func work_speed_multiplier() -> float:
 	if home == null:
 		speed *= homeless_work_multiplier
 	speed *= day_work_multiplier()
+	speed *= cold_work_multiplier
 	var current := profession()
 	if current != null:
 		speed *= current.work_speed
@@ -297,7 +302,19 @@ func stat(stat_id: StringName, for_skill: SkillDef = null) -> float:
 
 ## Sets the walking speed from the unit's move_speed and the stats (call after levels or traits change).
 func refresh_move_speed() -> void:
-	walker.speed = type.move_speed * stat(Stats.MOVE_SPEED) * village_factor(Stats.MOVE_SPEED)
+	walker.speed = type.move_speed * stat(Stats.MOVE_SPEED) * village_factor(Stats.MOVE_SPEED) * cold_walk_multiplier
+
+
+
+## Makes the settler cold or warm again (factors are 1.0 when warm).
+func set_cold(cold: bool, work_factor: float, walk_factor: float) -> void:
+	if cold == is_cold and work_factor == cold_work_multiplier and walk_factor == cold_walk_multiplier:
+		return
+	is_cold = cold
+	cold_work_multiplier = work_factor
+	cold_walk_multiplier = walk_factor
+	refresh_move_speed()
+	state_changed.emit()
 
 
 ## True unless the worker is a child or one of their traits refuses this profession.

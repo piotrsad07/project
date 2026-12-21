@@ -27,6 +27,7 @@ var _system: WorkerSystem
 var _def: VillageNeedsDef
 var _hunger: HungerDef
 var _foods: Array[ResourceDef] = []
+var _warmth: WarmthSystem
 ## key -> game hours when the problem was first seen.
 var _since: Dictionary[String, float] = {}
 ## key -> Line of a green "finished" note, kept for green_hold_hours.
@@ -45,6 +46,12 @@ func setup(state: GameState, system: WorkerSystem, def: VillageNeedsDef, hunger_
 		if resource.food_value > 0.0:
 			_foods.append(resource)
 	state.construction_finished.connect(_on_construction_finished)
+	_recompute()
+
+
+## Turns on the warning to store fuel before winter.
+func set_warmth(warmth: WarmthSystem) -> void:
+	_warmth = warmth
 	_recompute()
 
 
@@ -94,6 +101,10 @@ func _collect_red(found: Array[Line]) -> void:
 	var homeless := _system.workers.filter(func(worker: Worker) -> bool: return worker.home == null).size()
 	if homeless > 0:
 		found.append(_make_line(Severity.RED, "%d %s no home" % [homeless, "settler has" if homeless == 1 else "settlers have"], "homeless"))
+	var cold := _state.buildings.filter(func(building: PlacedBuilding) -> bool: return building.is_cold)
+	if not cold.is_empty():
+		var text := "%d %s no firewood" % [cold.size(), "home has" if cold.size() == 1 else "homes have"]
+		found.append(_make_line(Severity.RED, text, "cold", cold[0]))
 	if settlers > 0 and _state.stockpile.warehouses().is_empty():
 		found.append(_make_line(Severity.RED, "No storehouse", "nostorehouse"))
 
@@ -105,6 +116,9 @@ func _collect_amber(found: Array[Line]) -> void:
 			found.append(_make_line(Severity.AMBER, text, "status:%d" % building.get_instance_id(), building))
 	if _system.workers.size() > 0 and not _state.stockpile.warehouses().is_empty() and _food_meals() < _def.low_food_meals:
 		found.append(_make_line(Severity.AMBER, "Food is running low", "low_food"))
+	var short := _warmth.shortfall_for_next_season() if _warmth != null else 0
+	if short > 0:
+		found.append(_make_line(Severity.AMBER, "Winter is near: %d more wood needed" % short, "winter_fuel"))
 	var idle := _idle_free_workers()
 	if idle > 0 and _has_free_job_slot():
 		found.append(_make_line(Severity.AMBER, "%d idle %s, jobs open" % [idle, "settler" if idle == 1 else "settlers"], "idle"))

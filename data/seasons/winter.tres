@@ -8,4 +8,5 @@ id = &"winter"
 display_name = "Winter"
 length_days = 3
 growth_multiplier = 0.0
+needs_heating = true
 ground_tint = Color(0.82, 0.86, 0.88, 1)

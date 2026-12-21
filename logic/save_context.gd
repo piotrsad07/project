@@ -17,6 +17,7 @@ var clock_def: GameClockDef
 var hunger_def: HungerDef
 var daily_routine_def: DailyRoutineDef
 var social_def: SocialDef
+var warmth_def: WarmthDef
 var crop_catalog: CropCatalog
 var letter_catalog: LetterCatalog
 

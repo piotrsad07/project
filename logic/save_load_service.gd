@@ -137,6 +137,8 @@ static func from_dictionary(data: Dictionary, ctx: SaveContext) -> GameSession:
 		var bonds: Variant = data.get("bonds", [])   # older saves have none
 		if bonds is Array:
 			session.social.load_array(bonds)
+	session.warmth_system = WarmthSystem.new(ctx.warmth_def, state, system, ctx.resource_catalog)
+	session.warmth_system.apply()
 	return session
 
 

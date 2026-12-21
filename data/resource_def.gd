@@ -11,6 +11,8 @@ extends Resource
 @export var color: Color = Color.WHITE
 ## Hunger restored by one unit when eaten. 0 = not food (wood, stone).
 @export_range(0.0, 100.0) var food_value: float = 0.0
+## Warmth one unit gives when a house burns it. 0 = not a fuel.
+@export_range(0, 20) var heat_value: int = 0
 ## Small picture shown in the Resources panel and the pinned stack.
 @export var icon: Texture2D
 ## True = pinned to the screen corner until the player changes it.
