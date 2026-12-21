@@ -86,6 +86,10 @@ var cold_work_multiplier: float = 1.0
 var cold_walk_multiplier: float = 1.0
 ## Work speed from night, weather and floods (WorkerSystem sets it). 0 = resting.
 var environment_multiplier: float = 1.0
+## The tool rules (null = no tools). WorkerSystem sets it.
+var tool_def: ToolDef
+## Days of work left in the settler's tool (0 = worn out).
+var tool_left: int = 0
 ## Learning speed for an apprentice beside a teacher (VillageLife sets it).
 var xp_multiplier: float = 1.0
 ## Game days lived since the last birthday (PopulationSystem counts it up).
@@ -230,7 +234,38 @@ func work_speed_multiplier() -> float:
 	if hunger_def != null and hunger < hunger_def.eat_below:
 		speed *= hunger_def.hungry_work_multiplier
 	speed *= social_work_factor
+	speed *= tool_work_multiplier()
 	return speed
+
+
+## True if the current profession works with a tool.
+func uses_tool() -> bool:
+	var current := profession()
+	return tool_def != null and current != null and not current.needs_no_tool
+
+
+## True if the settler needs a tool and theirs is worn out.
+func has_worn_tool() -> bool:
+	return uses_tool() and tool_left <= 0
+
+
+## Slower work with a worn-out tool (1.0 otherwise).
+func tool_work_multiplier() -> float:
+	return tool_def.worn_work_multiplier if has_worn_tool() else 1.0
+
+
+func take_new_tool() -> void:
+	tool_left = tool_def.work_days
+	state_changed.emit()
+
+
+## "2 days left", "Worn out" or "Not needed".
+func tool_text() -> String:
+	if not uses_tool():
+		return "Not needed"
+	if has_worn_tool():
+		return "Worn out"
+	return "%d %s left" % [tool_left, "day" if tool_left == 1 else "days"]
 
 
 ## The boost that makes up for nights off (1.0 without a daily routine).

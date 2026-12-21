@@ -26,6 +26,7 @@
 [ext_resource type="Resource" path="res://data/buildings/large_storehouse.tres" id="next"]
 [ext_resource type="Resource" path="res://data/resources/fish.tres" id="r_fish"]
 [ext_resource type="Resource" path="res://data/resources/meat.tres" id="r_meat"]
+[ext_resource type="Resource" path="res://data/resources/tools.tres" id="r_tools"]
 
 [resource]
 script = ExtResource("4_6vmkg")
@@ -57,6 +58,7 @@ ExtResource("34_glass"): 100,
 ExtResource("35_cut_stone"): 100,
 ExtResource("36_charcoal"): 100,
 ExtResource("r_fish"): 100,
+ExtResource("r_tools"): 10,
 ExtResource("r_meat"): 100
 })
 is_warehouse = true

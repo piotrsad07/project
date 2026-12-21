@@ -137,6 +137,10 @@ func _collect_amber(found: Array[Line]) -> void:
 			found.append(_make_line(Severity.AMBER, text, "status:%d" % building.get_instance_id(), building))
 	if _system.workers.size() > 0 and not _state.stockpile.warehouses().is_empty() and _food_meals() < _def.low_food_meals:
 		found.append(_make_line(Severity.AMBER, "Food is running low", "low_food"))
+	var worn := _system.workers.filter(func(worker: Worker) -> bool: return worker.has_worn_tool()).size()
+	if worn > 0:
+		var tool_text := "%d %s a worn-out tool" % [worn, "settler has" if worn == 1 else "settlers have"]
+		found.append(_make_line(Severity.AMBER, tool_text, "worn_tools"))
 	var short := _warmth.shortfall_for_next_season() if _warmth != null else 0
 	if short > 0:
 		found.append(_make_line(Severity.AMBER, "Winter is near: %d more wood needed" % short, "winter_fuel"))

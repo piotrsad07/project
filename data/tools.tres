@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="ToolDef" format=3]
+
+[ext_resource type="Script" path="res://data/tool_def.gd" id="1_tool"]
+[ext_resource type="Resource" path="res://data/resources/tools.tres" id="2_res"]
+
+[resource]
+script = ExtResource("1_tool")
+resource = ExtResource("2_res")
+work_days = 4
+worn_work_multiplier = 0.6

@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3]
+
+[ext_resource type="Script" path="res://data/resource_def.gd" id="1_res"]
+[ext_resource type="Resource" path="res://data/resources/wood.tres" id="2_wood"]
+[ext_resource type="Resource" path="res://data/resources/stone.tres" id="3_stone"]
+[ext_resource type="Script" path="res://data/building_def.gd" id="4_def"]
+[ext_resource type="Script" path="res://data/production_def.gd" id="5_prod"]
+[ext_resource type="Resource" path="res://data/professions/blacksmith.tres" id="6_prof"]
+[ext_resource type="Resource" path="res://data/build_categories/production.tres" id="cat_production"]
+[ext_resource type="Resource" path="res://data/resources/tools.tres" id="7_tools"]
+
+[sub_resource type="Resource" id="Resource_recipe"]
+script = ExtResource("5_prod")
+amount = 1
+interval_seconds = 30.0
+inputs = Dictionary[ExtResource("1_res"), int]({
+ExtResource("2_wood"): 1,
+ExtResource("3_stone"): 1
+})
+
+[resource]
+script = ExtResource("4_def")
+id = &"smithy"
+display_name = "Blacksmith"
+footprint = Vector2i(2, 2)
+height = 1.5
+entrance_offset = Vector2i(0, 2)
+color = Color(0.35, 0.35, 0.4, 1)
+cost = Dictionary[ExtResource("1_res"), int]({
+ExtResource("2_wood"): 30,
+ExtResource("3_stone"): 20
+})
+build_time_seconds = 25.0
+output = ExtResource("7_tools")
+production = SubResource("Resource_recipe")
+worker_slots = 1
+haul_load = 2
+required_profession = ExtResource("6_prof")
+storage = Dictionary[ExtResource("1_res"), int]({
+ExtResource("2_wood"): 10,
+ExtResource("3_stone"): 10,
+ExtResource("7_tools"): 10
+})
+build_category = ExtResource("cat_production")
+description = "Makes tools from wood and stone. Settlers with a worn-out tool work slower until they get a new one."

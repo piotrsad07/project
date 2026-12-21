@@ -39,7 +39,7 @@ var _subtitle: Label
 var _chips: HBoxContainer
 var _tabs: TabBar
 var _pages: Array[Control] = []
-## Value labels of the Overview cards, by key: lives_in, works_at, doing_now, last_meal.
+## Value labels of the Overview cards, by key: lives_in, works_at, doing_now, last_meal, tool.
 var _values: Dictionary[String, Label] = {}
 var _hunger_value: Label
 var _hunger_bar: ProgressBar
@@ -132,6 +132,7 @@ func refresh() -> void:
 	_values["works_at"].text = _worker.workplace.display_name if _worker.workplace != null else "Nowhere (hauler)"
 	_values["doing_now"].text = _worker.state_text()
 	_values["last_meal"].text = _worker.last_meal_text()
+	_values["tool"].text = _worker.tool_text()
 	var max_hunger := _worker.hunger_def.max_hunger if _worker.hunger_def != null else 100.0
 	_hunger_bar.max_value = max_hunger
 	_hunger_bar.value = _worker.hunger
@@ -156,7 +157,7 @@ func home_text(worker: Worker) -> String:
 	return "%s (%d of %d)" % [worker.home.display_name, living, worker.home.type.beds()]
 
 
-## The text of an Overview card: lives_in, works_at, doing_now or last_meal. Used by tests.
+## The text of an Overview card: lives_in, works_at, doing_now, last_meal or tool. Used by tests.
 func value_text(key: String) -> String:
 	return _values[key].text
 
@@ -277,6 +278,7 @@ func _make_overview() -> Control:
 	grid.add_child(_make_card("works_at", "Works at", "CardNameLabel"))
 	grid.add_child(_make_card("doing_now", "Doing now", "DetailNoteGoodLabel"))
 	grid.add_child(_make_card("last_meal", "Last meal", "CardNameLabel"))
+	grid.add_child(_make_card("tool", "Tool", "CardNameLabel"))
 	page.add_child(grid)
 	var hunger_row := HBoxContainer.new()
 	var caption := _label("Hunger", "MutedLabel")
