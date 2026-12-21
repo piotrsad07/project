@@ -17,7 +17,7 @@ extends RefCounted
 ## PlantTreeTask: TO_SPOT -> PLANTING. PickBerriesTask: TO_BUSH -> PICKING.
 ## HomeTask: TO_HOME -> AT_HOME. TavernTask: TO_TAVERN -> AT_TAVERN.
 enum Gender { MALE, FEMALE }
-enum State { IDLE, TO_PICKUP, TO_TARGET, WORKING, TO_WORKPLACE, AT_WORKPLACE, TO_TREE, CHOPPING, TO_LOGS, AT_LOGS, TO_SPOT, PLANTING, TO_BUSH, PICKING, TO_EAT, EATING, TO_FIELD, PLOWING, SOWING, HARVESTING, TO_ROCK, MINING, TO_HOME, AT_HOME, TO_TAVERN, AT_TAVERN }
+enum State { IDLE, TO_PICKUP, TO_TARGET, WORKING, TO_WORKPLACE, AT_WORKPLACE, TO_TREE, CHOPPING, TO_LOGS, AT_LOGS, TO_SPOT, PLANTING, TO_BUSH, PICKING, TO_EAT, EATING, TO_FIELD, PLOWING, SOWING, HARVESTING, TO_ROCK, MINING, TO_HOME, AT_HOME, TO_TAVERN, AT_TAVERN, TO_WATER, FILLING_BUCKET, TO_FIRE, DOUSING }
 
 ## Sent when there is a new route to walk (after claiming, after pickup, or after re-planning).
 signal route_changed
@@ -583,6 +583,16 @@ func plan_route_to(building: PlacedBuilding, service: PathfindingService) -> boo
 ## Works out the smoothed route from the worker's tile to a tile beside `cell`.
 func plan_route_next_to(cell: Vector2i, service: PathfindingService) -> bool:
 	var path := service.find_path_next_to(tile, cell)
+	if path.is_empty():
+		return false
+	route = PathSmoother.smooth(path, service)
+	route_changed.emit()
+	return true
+
+
+## Works out the smoothed route from the worker's tile to `cell` itself.
+func plan_route_to_tile(cell: Vector2i, service: PathfindingService) -> bool:
+	var path := service.find_path(tile, cell)
 	if path.is_empty():
 		return false
 	route = PathSmoother.smooth(path, service)

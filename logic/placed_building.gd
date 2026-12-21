@@ -30,6 +30,10 @@ var owner_worker: Worker = null
 var status: String = ""
 ## A house that got no fuel today in a heating season (see WarmthSystem).
 var is_cold: bool = false
+## Size of the fire, 0..1 (0 = not burning). See FireSystem.
+var flames: float = 0.0
+## How much of the building the fire has eaten, 0..1 (1 = destroyed).
+var fire_damage: float = 0.0
 ## The rectangle the player chose for its workers to work in (tiles). Only used while
 ## `has_custom_work_area` is true; otherwise the default circle (`type.work_radius`) applies.
 var work_area: Rect2i = Rect2i()
@@ -55,6 +59,10 @@ func is_under_construction() -> bool:
 ## True for a finished warehouse (a site never counts as a warehouse).
 func is_warehouse() -> bool:
 	return type.is_warehouse and construction == null
+
+
+func is_burning() -> bool:
+	return flames > 0.0
 
 
 ## Every grid tile this building covers.

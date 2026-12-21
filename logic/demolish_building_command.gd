@@ -54,7 +54,7 @@ func apply(state: GameState) -> void:
 		_merge(goods, state.stockpile.add(refund))
 	if goods.is_empty() or state.rules.pile_type == null:
 		return
-	pile = state.add_pile(state.rules.pile_type, _pile_tile(building), _pile_rotation(building, state.rules.pile_type), goods)
+	pile = state.add_pile(state.rules.pile_type, pile_tile(building), pile_rotation(building, state.rules.pile_type), goods)
 
 
 ## What the refund would be at this ratio: floor(amount x ratio) of each resource.
@@ -84,12 +84,12 @@ func _merge(into: Dictionary[ResourceDef, int], more: Dictionary[ResourceDef, in
 
 
 ## The pile goes on the tile of the old door, so its entrance is the old entrance tile.
-func _pile_tile(building: PlacedBuilding) -> Vector2i:
+static func pile_tile(building: PlacedBuilding) -> Vector2i:
 	return building.entrance_cell() - building.door_direction()
 
 
 ## The turn that makes the pile's door face the way the old door did.
-func _pile_rotation(building: PlacedBuilding, pile_type: BuildingDef) -> int:
+static func pile_rotation(building: PlacedBuilding, pile_type: BuildingDef) -> int:
 	for rotation in Footprint.VALID_ROTATIONS:
 		if Footprint.rotate_direction(pile_type.door_direction(), rotation) == building.door_direction():
 			return rotation

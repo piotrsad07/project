@@ -41,3 +41,5 @@ ExtResource("r_out"): 20
 })
 build_category = ExtResource("cat_production")
 description = "Bakers bake flour into bread, which settlers eat."
+burns = true
+has_open_fire = true

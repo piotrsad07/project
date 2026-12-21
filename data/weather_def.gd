@@ -10,6 +10,8 @@ extends Resource
 @export_range(0, 100) var weight: int = 1
 ## Work speed outdoors on such a day.
 @export_range(0.0, 1.0) var outdoor_work_multiplier: float = 1.0
+## How likely fires are on such a day (1.0 = normal).
+@export_range(0.0, 5.0) var fire_multiplier: float = 1.0
 ## True = watchtowers warn about it a day ahead.
 @export var is_severe: bool = false
 ## True = in spring it makes the river flood that day and the next.

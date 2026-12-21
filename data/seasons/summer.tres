@@ -9,3 +9,4 @@ display_name = "Summer"
 length_days = 3
 growth_multiplier = 1.2
 ground_tint = Color(0.42, 0.62, 0.24, 1)
+fire_multiplier = 1.8

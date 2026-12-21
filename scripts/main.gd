@@ -157,6 +157,15 @@ func _ready() -> void:
 	add_child(life_view)
 	life_view.setup(game_state, _map_view)
 	worker_system.life.news.connect(_message_label.show_message)
+	var fire_view := FireView.new()
+	add_child(fire_view)
+	fire_view.setup(worker_system, _map_view)
+	worker_system.fire.fire_started.connect(func(where: PlacedBuilding, spread: bool) -> void:
+		_message_label.show_message("The fire spreads to %s!" % where.display_name if spread else "Fire at %s!" % where.display_name))
+	worker_system.fire.fire_put_out.connect(func(where: PlacedBuilding) -> void:
+		_message_label.show_message("The fire at %s is out" % where.display_name))
+	worker_system.fire.building_burned.connect(func(where: PlacedBuilding) -> void:
+		_message_label.show_message("%s burned down" % where.display_name))
 	var sky := SkyView.new()
 	add_child(sky)
 	sky.setup(game_state, $DirectionalLight3D, _camera_rig)
@@ -478,6 +487,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		else:
 			_message_label.show_message("Debug: coal deposits already revealed")
 		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("debug_start_fire"):
+		_start_debug_fire()
+		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("debug_add_resources"):
 		var command := AddResourcesCommand.new(_each_resource(DEBUG_RESOURCE_AMOUNT))
 		if game_state.execute(command):
@@ -485,6 +497,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		else:
 			_message_label.show_message("Debug: no room in the warehouses")
 		get_viewport().set_input_as_handled()
+
+
+## Debug: sets a random building that can burn on fire.
+func _start_debug_fire() -> void:
+	var targets := game_state.buildings.filter(worker_system.fire.can_catch_fire)
+	if targets.is_empty() or not game_state.execute(StartFireCommand.new(worker_system.fire, targets.pick_random())):
+		_message_label.show_message("Debug: nothing that can burn")
 
 
 ## The top HUD: rope tag numbers, the banner menu and which panel each banner opens.

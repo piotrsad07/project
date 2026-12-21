@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3]
+
+[ext_resource type="Script" path="res://data/resource_def.gd" id="1_res"]
+[ext_resource type="Resource" path="res://data/resources/wood.tres" id="2_wood"]
+[ext_resource type="Resource" path="res://data/resources/stone.tres" id="3_stone"]
+[ext_resource type="Script" path="res://data/building_def.gd" id="4_def"]
+[ext_resource type="Resource" path="res://data/build_categories/housing.tres" id="cat_housing"]
+
+[resource]
+script = ExtResource("4_def")
+id = &"well"
+display_name = "Well"
+height = 0.6
+entrance_offset = Vector2i(0, 1)
+color = Color(0.55, 0.58, 0.62, 1)
+model_shape = 2
+cost = Dictionary[ExtResource("1_res"), int]({
+ExtResource("2_wood"): 10,
+ExtResource("3_stone"): 10
+})
+build_time_seconds = 8.0
+build_category = ExtResource("cat_housing")
+description = "Water for firefighting. Put one close to your buildings."
+gives_water = true

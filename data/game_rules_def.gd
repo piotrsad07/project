@@ -33,6 +33,9 @@ extends Resource
 ## Food rot, animals, people and the charter (empty = none of it happens).
 @export var life: LifeDef
 
+## Fire and wells (empty = nothing ever burns).
+@export var fire: FireDef
+
 @export_group("World cells")
 ## Settlers needed for each merge of a neighbouring world cell: the first number unlocks the
 ## first merge, the second the second merge, and so on. Later merges need the last number.

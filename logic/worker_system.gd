@@ -29,6 +29,8 @@ var job_size: int = 10
 var board: JobBoard = JobBoard.new()
 ## Animals, food rot, wishes and the rest of village life.
 var life: VillageLife
+## Fires and the bucket carriers.
+var fire: FireSystem
 var workers: Array[Worker] = []
 ## The number the next new settler gets (see Worker.settler_id).
 var next_settler_id: int = 1
@@ -69,6 +71,7 @@ func _init(state: GameState, service: PathfindingService) -> void:
 	workplaces = WorkplaceSystem.new(state, service)
 	workplaces.board = board
 	life = VillageLife.new(state, self)
+	fire = FireSystem.new(state, self, service)
 
 
 ## Sets the hunger rules for every worker now and for workers added later (new ones start full).
@@ -119,6 +122,7 @@ func tick(delta: float) -> void:
 	for worker in workers:
 		worker.tick_task(delta)
 	workplaces.tick(delta, workers)
+	fire.tick(delta)
 	_plan_timer += delta
 	if _plan_timer >= PLAN_INTERVAL:
 		_plan_timer = 0.0

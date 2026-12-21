@@ -22,3 +22,4 @@ build_category = ExtResource("cat")
 worker_slots = 1
 required_profession = ExtResource("prof")
 has_bard = true
+burns = true

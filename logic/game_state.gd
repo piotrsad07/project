@@ -53,6 +53,8 @@ var buildings: Array[PlacedBuilding] = []
 var effects: VillageEffects = VillageEffects.new()
 ## The year of the last harvest feast (0 = never held).
 var last_feast_year: int = 0
+## The day the last fire broke out (see FireSystem).
+var last_fire_day: int = 0
 ## The village's history (see Chronicle).
 var chronicle: Chronicle
 ## Which building stands on each taken tile.

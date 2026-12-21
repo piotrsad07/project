@@ -31,3 +31,4 @@ ExtResource("2_whhrf"): 20
 })
 build_category = ExtResource("cat_production")
 description = "Workers chop trees in its work area and carry the logs home."
+burns = true

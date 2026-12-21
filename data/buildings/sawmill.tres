@@ -38,3 +38,4 @@ ExtResource("3_out"): 20
 })
 build_category = ExtResource("cat_production")
 description = "Sawyers saw wood into planks. Haulers bring the wood and take the planks away."
+burns = true

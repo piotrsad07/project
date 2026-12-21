@@ -35,3 +35,4 @@ ExtResource("r_fish"): 30
 })
 needs_water_within = 3
 production = SubResource("recipe")
+burns = true

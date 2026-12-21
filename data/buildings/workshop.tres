@@ -27,3 +27,4 @@ worker_slots = 2
 required_profession = ExtResource("5_builder")
 work = ExtResource("6_work")
 description = "Home of the builders. Builders go out to construction sites that have all their materials and build 1.5x as fast; several can work on one site."
+burns = true

@@ -27,3 +27,4 @@ max_work_distance = 20
 work = ExtResource("5_work")
 build_category = ExtResource("cat_production")
 description = "Workers plant saplings in its work area. The saplings grow into trees."
+burns = true

@@ -23,3 +23,5 @@ child_beds = 2
 heat_per_day = 3
 description = "A home for 3 adults and 2 children."
 upgrade_to = ExtResource("next")
+burns = true
+has_open_fire = true

@@ -4,7 +4,7 @@ extends Resource
 ## Costs, produced and stored amounts are lists of "resource -> amount".
 
 ## Which placeholder model BuildingModel draws.
-enum ModelShape { BOX, LOGS }
+enum ModelShape { BOX, LOGS, WELL }
 
 ## Short unique name used in code and saves, e.g. "house".
 @export var id: StringName = &""
@@ -49,6 +49,14 @@ enum ModelShape { BOX, LOGS }
 @export var is_graveyard: bool = false
 ## True for the Great Banner Hall: finishing it wins the game.
 @export var is_great_hall: bool = false
+
+@export_group("Fire")
+## Wooden enough to catch fire (stone and brick don't).
+@export var burns: bool = false
+## Has a hearth, oven or kiln that can start a fire (houses only in winter, workplaces only staffed).
+@export var has_open_fire: bool = false
+## A well: buckets are filled here.
+@export var gives_water: bool = false
 
 @export_group("Cost")
 ## What it costs to build, e.g. wood -> 30.

@@ -41,3 +41,4 @@ ExtResource("r_out"): 20
 })
 build_category = ExtResource("cat_production")
 description = "Millers grind wheat into flour."
+burns = true

@@ -32,3 +32,4 @@ ExtResource("3_wheat"): 20
 })
 build_category = ExtResource("cat_food")
 description = "Farmers plow, sow and harvest wheat on the fields you mark."
+burns = true

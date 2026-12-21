@@ -91,6 +91,7 @@ static func to_dictionary(session: GameSession, _ctx: SaveContext, display_name:
 		"next_settler_id": session.worker_system.next_settler_id,
 		"bonds": session.social.to_array() if session.social != null else [],
 		"feast": {"last_year": session.state.last_feast_year},
+		"fire": {"last_day": session.state.last_fire_day},
 		"chronicle": SaveChronicleSerializer.write(session.state.chronicle),
 		"research": session.state.research.write(),
 		"life": session.state.life.to_dictionary(),
@@ -116,6 +117,7 @@ static func from_dictionary(data: Dictionary, ctx: SaveContext) -> GameSession:
 	SaveLetterSerializer.apply(data.get("letters", {}), state.letters)
 	state.effects.import_list(data.get("effects", []))
 	state.last_feast_year = int(data.get("feast", {}).get("last_year", 0))
+	state.last_fire_day = int(data.get("fire", {}).get("last_day", 0))
 	state.research.catalog = ctx.research_catalog
 	state.research.read(data.get("research", {}))
 	SaveWorldSerializer.apply_world(data["world"], state, session.settings)

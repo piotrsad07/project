@@ -17,6 +17,9 @@ static func create(type: BuildingDef, tile_size: float, body_material: StandardM
 	if type.model_shape == BuildingDef.ModelShape.LOGS:
 		_add_logs(model, size, material)
 		return model
+	if type.model_shape == BuildingDef.ModelShape.WELL:
+		_add_well(model, size, material)
+		return model
 	model.add_child(_box(size, Vector3(0, size.y / 2.0, 0), material))
 	var front_color := FRONT_COLOR
 	if body_material != null:
@@ -66,6 +69,20 @@ static func _add_logs(model: BuildingModel, size: Vector3, material: StandardMat
 		log_instance.position = places[i]
 		log_instance.rotation = Vector3(0, 0, PI / 2.0)   # lying down
 		model.add_child(log_instance)
+
+
+## A well: a low stone ring with dark water inside.
+static func _add_well(model: BuildingModel, size: Vector3, material: StandardMaterial3D) -> void:
+	for ring: Array in [[size.x * 0.45, size.y, material], [size.x * 0.32, size.y + 0.02, _solid(Color(0.1, 0.25, 0.5))]]:
+		var mesh := CylinderMesh.new()
+		mesh.top_radius = ring[0]
+		mesh.bottom_radius = ring[0]
+		mesh.height = ring[1]
+		mesh.material = ring[2]
+		var instance := MeshInstance3D.new()
+		instance.mesh = mesh
+		instance.position = Vector3(0, ring[1] / 2.0, 0)
+		model.add_child(instance)
 
 
 static func _box(size: Vector3, local_position: Vector3, material: StandardMaterial3D) -> MeshInstance3D:

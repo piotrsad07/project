@@ -39,3 +39,5 @@ ExtResource("r_out"): 20
 })
 build_category = ExtResource("cat_production")
 description = "Charcoal burners char wood into charcoal."
+burns = true
+has_open_fire = true

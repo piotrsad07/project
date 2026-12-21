@@ -25,3 +25,5 @@ heat_per_day = 3
 build_category = ExtResource("cat_housing")
 description = "A home for 2 adults and 1 child. Homeless settlers move in when it is built."
 upgrade_to = ExtResource("next")
+burns = true
+has_open_fire = true

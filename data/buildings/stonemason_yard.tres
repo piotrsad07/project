@@ -40,3 +40,4 @@ ExtResource("r_out"): 20
 })
 build_category = ExtResource("cat_production")
 description = "Stonemasons cut stone into building blocks."
+burns = true

@@ -21,3 +21,4 @@ ExtResource("r_stone"): 20
 description = "Warns of storms and floods a day ahead."
 build_category = ExtResource("cat")
 warns_weather = true
+burns = true

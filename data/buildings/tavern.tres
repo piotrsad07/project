@@ -22,3 +22,5 @@ build_time_seconds = 20.0
 seats = 8
 build_category = ExtResource("cat_housing")
 description = "Settlers may spend the evening here before going to bed. Seats 8."
+burns = true
+has_open_fire = true

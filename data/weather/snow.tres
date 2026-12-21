@@ -13,3 +13,4 @@ is_severe = false
 light_color = Color(0.9, 0.93, 1, 1)
 light_energy = 0.8
 particle_color = Color(1, 1, 1, 0.9)
+fire_multiplier = 0.5

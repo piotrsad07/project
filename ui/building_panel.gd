@@ -292,9 +292,18 @@ func _rebuild_body(workers: Array[Worker], residents: Array[Worker]) -> void:
 			_add_worker_row(worker, false)
 		if warmth != null and type.heat_per_day > 0:
 			_body.add_child(_label("Winter fuel: %s a day" % warmth.fuel_text(type), "MutedLabel"))
+	if type.burns and _system.fire.def() != null and not _building.is_under_construction():
+		_body.add_child(_label(_fire_text(), "MutedLabel"))
 	if not type.storage.is_empty():
 		_add_heading("Storage")
 		_add_storage()
+
+
+func _fire_text() -> String:
+	var distance := _system.fire.water_distance(_building)
+	if distance < 0.0:
+		return "Can burn. No water nearby!"
+	return "Can burn. Water %d tiles away" % roundi(distance)
 
 
 func _add_heading(text: String) -> void:

@@ -126,6 +126,11 @@ func _collect_red(found: Array[Line]) -> void:
 	if not cold.is_empty():
 		var text := "%d %s no firewood" % [cold.size(), "home has" if cold.size() == 1 else "homes have"]
 		found.append(_make_line(Severity.RED, text, "cold", cold[0]))
+	for building in _system.fire.burning():
+		var alarm := "%s is on fire!" % building.display_name
+		if _system.fire.water_spot(building) == null:
+			alarm = "%s burns: no water!" % building.display_name
+		found.append(_make_line(Severity.RED, alarm, "fire:%d" % building.get_instance_id(), building))
 	if settlers > 0 and _state.stockpile.warehouses().is_empty():
 		found.append(_make_line(Severity.RED, "No storehouse", "nostorehouse"))
 
@@ -140,9 +145,27 @@ func _collect_amber(found: Array[Line]) -> void:
 	var short := _warmth.shortfall_for_next_season() if _warmth != null else 0
 	if short > 0:
 		found.append(_make_line(Severity.AMBER, "Winter is near: %d more wood needed" % short, "winter_fuel"))
+	_collect_dry(found)
 	var idle := _idle_free_workers()
 	if idle > 0 and _has_free_job_slot():
 		found.append(_make_line(Severity.AMBER, "%d idle %s, jobs open" % [idle, "settler" if idle == 1 else "settlers"], "idle"))
+
+
+## Buildings that burn and have no well or lake close by (from shortly before fires can start).
+func _collect_dry(found: Array[Line]) -> void:
+	var fire := _system.fire.def()
+	if fire == null or _state.clock.day() < fire.grace_days - 1:
+		return
+	var dry: Array[PlacedBuilding] = []
+	for building in _state.buildings:
+		if _system.fire.can_catch_fire(building):
+			var distance := _system.fire.water_distance(building)
+			if distance < 0.0 or distance > fire.water_warning_distance:
+				dry.append(building)
+	if dry.is_empty():
+		return
+	var text := "%d %s far from water: add a well" % [dry.size(), "building" if dry.size() == 1 else "buildings"]
+	found.append(_make_line(Severity.AMBER, text, "dry", dry[0]))
 
 
 ## Greens that are still fresh stay; old ones are forgotten. The feast's line lasts as long as

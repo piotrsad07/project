@@ -46,3 +46,5 @@ ExtResource("r_charcoal"): 20
 })
 build_category = ExtResource("cat_production")
 description = "Brickmakers fire clay with coal into bricks."
+burns = true
+has_open_fire = true

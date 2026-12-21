@@ -37,3 +37,4 @@ hunts = true
 work_radius = 12
 max_work_distance = 20
 production = SubResource("recipe")
+burns = true

@@ -20,6 +20,9 @@ func _init(chronicle_def: ChronicleDef, state: GameState, system: WorkerSystem, 
 	system.life.died.connect(_on_death)
 	state.feast_held.connect(_on_feast)
 	state.letter_answered.connect(_on_letter)
+	system.fire.fire_started.connect(_on_fire)
+	system.fire.fire_put_out.connect(_on_fire_out)
+	system.fire.building_burned.connect(_on_burned)
 
 
 ## The features a game may run without; any of them may be null.
@@ -120,3 +123,17 @@ func _on_tavern(worker: Worker, _tavern: PlacedBuilding) -> void:
 		if entry.kind == &"tavern":
 			return
 	_state.chronicle.add(&"tavern", def.tavern_text.format({"name": worker.display_name}), [worker])
+
+
+## Only the first building of a blaze; the ones it spreads to are told if they burn down.
+func _on_fire(building: PlacedBuilding, spread: bool) -> void:
+	if not spread:
+		_state.chronicle.add(&"fire", def.fire_text.format({"building": building.display_name}))
+
+
+func _on_fire_out(building: PlacedBuilding) -> void:
+	_state.chronicle.add(&"fire_out", def.fire_out_text.format({"building": building.display_name}))
+
+
+func _on_burned(building: PlacedBuilding) -> void:
+	_state.chronicle.add(&"burned", def.burned_text.format({"building": building.display_name}))

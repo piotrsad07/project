@@ -20,5 +20,8 @@ extends Resource
 @export var cold_repeat_days: int = 4
 ## Written once, the first time anyone spends an evening at a tavern.
 @export var tavern_text: String = "{name} spent the village's first evening at the tavern."
+@export var fire_text: String = "A fire broke out at {building}."
+@export var fire_out_text: String = "The village put out the fire at {building}."
+@export var burned_text: String = "{building} burned to the ground."
 ## Skill levels that are worth a line in the chronicle.
 @export var story_skill_levels: Array[int] = [25, 50, 75, 100]

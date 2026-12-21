@@ -33,3 +33,4 @@ ExtResource("3_berries"): 20
 })
 build_category = ExtResource("cat_food")
 description = "Workers pick berries from the bushes in its work area."
+burns = true
