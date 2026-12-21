@@ -29,6 +29,8 @@ func _initialize() -> void:
 	_test_hauling_round_trip()
 	_test_skill_speed()
 	_test_save_and_load()
+	_test_two_inputs()
+	_test_bread_is_eaten()
 	_test_miner_trains_mining()
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
 	quit(1 if _failures > 0 else 0)
@@ -55,7 +57,22 @@ func _make_world(assign: bool = true) -> World:
 
 func _test_definitions() -> void:
 	_check_processing_def(_sawmill, &"sawyer", {_wood: 2}, _plank, 40, 0)
+	_check_processing_def(_def("mill"), &"miller", {_res("wheat"): 2}, _res("flour"), 40, 20)
+	_check_processing_def(_def("bakery"), &"baker", {_res("flour"): 2}, _res("bread"), 40, 20)
+	_check_processing_def(_def("brickworks"), &"brickmaker", {_res("clay"): 2, _res("coal"): 1}, _res("brick"), 40, 20)
+	_check_processing_def(_def("glassworks"), &"glassmaker", {_res("sand"): 2, _res("coal"): 1}, _res("glass"), 40, 20)
+	_check_processing_def(_def("stonemason_yard"), &"stonemason", {_res("stone"): 2}, _res("cut_stone"), 40, 20)
+	_check_processing_def(_def("charcoal_kiln"), &"charcoal_burner", {_wood: 2}, _res("charcoal"), 40, 0)
+	_check(_res("bread").food_value > 0.0, "bread is food")
 	_check(_skills.find(&"craftsmanship").category == SkillDef.Category.JOB, "Craftsmanship is a job skill")
+
+
+func _def(building_id: String) -> BuildingDef:
+	return load("res://data/buildings/%s.tres" % building_id)
+
+
+func _res(resource_id: String) -> ResourceDef:
+	return load("res://data/resources/%s.tres" % resource_id)
 
 
 ## The shared checks for one processing building: catalogs, cost, size, slots, recipe, storage,
@@ -179,6 +196,30 @@ func _test_save_and_load() -> void:
 	system.tick(0.6)
 	system.tick(10.0)
 	_check(mill.storage.get_amount(_plank) == 4 and mill.storage.get_amount(_wood) == 4, "and it goes on working after loading")
+
+
+func _test_two_inputs() -> void:
+	var state := GameState.new(MapData.new(30, 20))
+	var system := WorkerSystem.new(state, PathfindingService.new(state, _terrain))
+	var works := state.add_building(_def("brickworks"), Vector2i(10, 2))
+	var worker := system.spawn_worker_at(_unit, works.entrance_cell())
+	state.execute(AssignWorkerCommand.new(worker, works))
+	works.storage.deposit(_res("clay"), 4)
+	system.tick(0.6)
+	system.tick(10.0)
+	_check(works.storage.get_amount(_res("brick")) == 0 and works.status == "Needs coal", "clay without coal: no bricks, Needs coal")
+	works.storage.deposit(_res("coal"), 1)
+	system.tick(10.0)
+	_check(works.storage.get_amount(_res("brick")) == 1 and works.storage.get_amount(_res("clay")) == 2 and works.storage.get_amount(_res("coal")) == 0, "2 clay + 1 coal make 1 brick")
+
+
+func _test_bread_is_eaten() -> void:
+	var state := GameState.new(MapData.new(30, 20))
+	var store := state.add_building(_storehouse, Vector2i(2, 2))
+	store.storage.deposit(_res("bread"), 5)
+	var finder := FoodFinder.new(state, PathfindingService.new(state, _terrain))
+	var found := finder.find_nearest(Vector2i(10, 10))
+	_check(finder.has_food() and not found.is_empty() and found["resource"] == _res("bread"), "hungry settlers find bread in the storehouse")
 
 
 func _test_miner_trains_mining() -> void:

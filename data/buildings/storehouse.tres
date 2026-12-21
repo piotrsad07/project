@@ -16,6 +16,12 @@
 [ext_resource type="Resource" path="res://data/professions/hauler.tres" id="8_hauler"]
 [ext_resource type="Resource" path="res://data/work/haul_jobs.tres" id="9_work"]
 [ext_resource type="Resource" path="res://data/resources/plank.tres" id="23_plank"]
+[ext_resource type="Resource" path="res://data/resources/flour.tres" id="31_flour"]
+[ext_resource type="Resource" path="res://data/resources/bread.tres" id="32_bread"]
+[ext_resource type="Resource" path="res://data/resources/brick.tres" id="33_brick"]
+[ext_resource type="Resource" path="res://data/resources/glass.tres" id="34_glass"]
+[ext_resource type="Resource" path="res://data/resources/cut_stone.tres" id="35_cut_stone"]
+[ext_resource type="Resource" path="res://data/resources/charcoal.tres" id="36_charcoal"]
 
 [resource]
 script = ExtResource("4_6vmkg")
@@ -39,7 +45,13 @@ ExtResource("7_wheat"): 100,
 ExtResource("20_clay"): 100,
 ExtResource("21_sand"): 100,
 ExtResource("22_coal"): 100,
-ExtResource("23_plank"): 100
+ExtResource("23_plank"): 100,
+ExtResource("31_flour"): 100,
+ExtResource("32_bread"): 100,
+ExtResource("33_brick"): 100,
+ExtResource("34_glass"): 100,
+ExtResource("35_cut_stone"): 100,
+ExtResource("36_charcoal"): 100
 })
 is_warehouse = true
 worker_slots = 2

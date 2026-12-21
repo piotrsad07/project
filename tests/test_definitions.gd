@@ -136,9 +136,9 @@ func _test_professions(professions: Array[Resource]) -> void:
 	var hut := building_catalog.find(&"forager_hut")
 	var farm := building_catalog.find(&"farmhouse")
 	var workshop := building_catalog.find(&"workshop")
-	var expected := [cutter, forester, hut, farm, workshop, building_catalog.find(&"storehouse"), building_catalog.find(&"quarry"), building_catalog.find(&"clay_pit"), building_catalog.find(&"sand_pit"), building_catalog.find(&"mine_shaft"), building_catalog.find(&"sawmill")]
+	var expected := [cutter, forester, hut, farm, workshop, building_catalog.find(&"storehouse"), building_catalog.find(&"quarry"), building_catalog.find(&"clay_pit"), building_catalog.find(&"sand_pit"), building_catalog.find(&"mine_shaft"), building_catalog.find(&"sawmill"), building_catalog.find(&"mill"), building_catalog.find(&"bakery"), building_catalog.find(&"brickworks"), building_catalog.find(&"glassworks"), building_catalog.find(&"stonemason_yard"), building_catalog.find(&"charcoal_kiln")]
 	var found := building_catalog.workplaces()
-	_check(not expected.has(null) and found.size() == expected.size() and expected.all(func(b: BuildingDef) -> bool: return found.has(b)), "the woodcutter, forester, forager hut, farmhouse, builder's workshop, storehouse, quarry and the clay and sand pits, the mine shaft and the sawmill are the workplaces")
+	_check(not expected.has(null) and found.size() == expected.size() and expected.all(func(b: BuildingDef) -> bool: return found.has(b)), "the woodcutter, forester, forager hut, farmhouse, builder's workshop, storehouse, quarry and the clay and sand pits, the mine shaft and the seven workshops are the workplaces")
 	_check(building_catalog.workplaces_for(catalog.find(&"farmer")) == [farm], "farmers work at the farmhouse")
 	_check(building_catalog.workplaces_for(catalog.find(&"forager")) == [hut], "foragers work at the forager hut")
 	_check(building_catalog.workplaces_for(catalog.find(&"forester")) == [forester], "foresters work at the forester")

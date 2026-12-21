@@ -13,7 +13,13 @@
 [ext_resource type="Resource" path="res://data/professions/miner.tres" id="98_miner"]
 [ext_resource type="Resource" path="res://data/professions/stonecutter.tres" id="9_stonecutter"]
 [ext_resource type="Resource" path="res://data/professions/sawyer.tres" id="97_sawyer"]
+[ext_resource type="Resource" path="res://data/professions/miller.tres" id="37_miller"]
+[ext_resource type="Resource" path="res://data/professions/baker.tres" id="38_baker"]
+[ext_resource type="Resource" path="res://data/professions/brickmaker.tres" id="39_brickmaker"]
+[ext_resource type="Resource" path="res://data/professions/glassmaker.tres" id="40_glassmaker"]
+[ext_resource type="Resource" path="res://data/professions/stonemason.tres" id="41_stonemason"]
+[ext_resource type="Resource" path="res://data/professions/charcoal_burner.tres" id="42_charcoal_burner"]
 
 [resource]
 script = ExtResource("4_catalog")
-professions = Array[ExtResource("1_def")]([ExtResource("2_hauler"), ExtResource("3_woodcutter"), ExtResource("5_forester"), ExtResource("6_forager"), ExtResource("7_farmer"), ExtResource("8_builder"), ExtResource("9_stonecutter"), ExtResource("99_digger"), ExtResource("98_miner"), ExtResource("97_sawyer")])
+professions = Array[ExtResource("1_def")]([ExtResource("2_hauler"), ExtResource("3_woodcutter"), ExtResource("5_forester"), ExtResource("6_forager"), ExtResource("7_farmer"), ExtResource("8_builder"), ExtResource("9_stonecutter"), ExtResource("99_digger"), ExtResource("98_miner"), ExtResource("97_sawyer"), ExtResource("37_miller"), ExtResource("38_baker"), ExtResource("39_brickmaker"), ExtResource("40_glassmaker"), ExtResource("41_stonemason"), ExtResource("42_charcoal_burner")])
