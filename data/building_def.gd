@@ -89,6 +89,9 @@ enum ModelShape { BOX, LOGS }
 @export var adult_beds: int = 0
 ## Beds for children. Homeless settlers move in when the house is finished; nobody spawns.
 @export var child_beds: int = 0
+## Warmth this house needs per day in a heating season (ResourceDef.heat_value; 3 = 3 wood or
+## 1 charcoal). 0 = never needs fuel.
+@export_range(0, 50) var heat_per_day: int = 0
 
 
 ## True if settlers can live here.

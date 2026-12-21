@@ -28,6 +28,8 @@ var upgrade_site: PlacedBuilding = null
 var owner_worker: Worker = null
 ## What is wrong right now, e.g. "No trees" ("" = nothing). Set by the rules, shown by the view.
 var status: String = ""
+## A house that got no fuel today in a heating season (see WarmthSystem).
+var is_cold: bool = false
 ## The rectangle the player chose for its workers to work in (tiles). Only used while
 ## `has_custom_work_area` is true; otherwise the default circle (`type.work_radius`) applies.
 var work_area: Rect2i = Rect2i()

@@ -15,6 +15,7 @@ var path_wear_def: PathWearDef
 var game_rules: GameRulesDef
 var clock_def: GameClockDef
 var hunger_def: HungerDef
+var warmth_def: WarmthDef
 var crop_catalog: CropCatalog
 
 

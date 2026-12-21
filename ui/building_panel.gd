@@ -39,6 +39,8 @@ var _subtitle: Label
 var _body: VBoxContainer
 ## Holds the rows, so a long list scrolls instead of leaving the screen.
 var _scroll: ScrollContainer
+## Set by Main; with it a house shows what fuel it burns in winter.
+var warmth: WarmthSystem
 var _buttons: HFlowContainer
 ## Kept while building the rows, for tests.
 var _headings: Array[String] = []
@@ -280,6 +282,8 @@ func _rebuild_body(workers: Array[Worker], residents: Array[Worker]) -> void:
 		_add_heading("Residents %d of %d" % [residents.size(), type.beds()])
 		for worker in residents:
 			_add_worker_row(worker, false)
+		if warmth != null and type.heat_per_day > 0:
+			_body.add_child(_label("Winter fuel: %s a day" % warmth.fuel_text(type), "MutedLabel"))
 	if not type.storage.is_empty():
 		_add_heading("Storage")
 		_add_storage()

@@ -19,4 +19,5 @@ ExtResource("r_glass"): 10
 build_time_seconds = 20.0
 adult_beds = 4
 child_beds = 3
+heat_per_day = 2
 description = "A home for 4 adults and 3 children."

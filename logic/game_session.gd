@@ -9,3 +9,4 @@ var pathfinding: PathfindingService
 var worker_system: WorkerSystem
 var path_wear: PathWearSystem
 var hunger_system: HungerSystem
+var warmth_system: WarmthSystem

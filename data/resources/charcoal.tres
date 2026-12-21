@@ -7,5 +7,6 @@
 script = ExtResource("1_res")
 id = &"charcoal"
 display_name = "Charcoal"
+heat_value = 3
 color = Color(0.15, 0.13, 0.12, 1)
 icon = ExtResource("2_icon")

@@ -123,6 +123,8 @@ static func from_dictionary(data: Dictionary, ctx: SaveContext) -> GameSession:
 		if worker.carried_amount > 0:
 			system.stash_carried(worker)
 	session.hunger_system = HungerSystem.new(ctx.hunger_def, state.clock.def.seconds_per_game_hour)
+	session.warmth_system = WarmthSystem.new(ctx.warmth_def, state, system, ctx.resource_catalog)
+	session.warmth_system.apply()
 	return session
 
 

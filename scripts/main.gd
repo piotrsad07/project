@@ -22,6 +22,8 @@ extends Node3D
 @export var game_clock_def: GameClockDef
 ## How hunger works: loss per game hour, when workers eat, how slow hungry workers are.
 @export var hunger_def: HungerDef
+## Winter warmth numbers.
+@export var warmth_def: WarmthDef = preload("res://data/warmth.tres")
 ## What the Village needs note reports: food threshold, how long "done" lines stay, line count.
 @export var village_needs_def: VillageNeedsDef
 ## Every road type (so a save can find roads by id).
@@ -52,6 +54,7 @@ var pathfinding: PathfindingService
 var worker_system: WorkerSystem
 var path_wear: PathWearSystem
 var hunger_system: HungerSystem
+var warmth_system: WarmthSystem
 ## Click-to-select for placed buildings (shows a woodcutter's work radius).
 var building_selector: BuildingSelector
 ## Click a settler in the world to select them and open the settler panel (made in code).
@@ -186,6 +189,7 @@ func _create_new_game() -> void:
 	path_wear = PathWearSystem.new(game_state, pathfinding, path_wear_def)
 	worker_system.wear = path_wear
 	hunger_system = HungerSystem.new(hunger_def, game_clock_def.seconds_per_game_hour)
+	warmth_system = WarmthSystem.new(warmth_def, game_state, worker_system, resource_catalog)
 
 
 ## A loaded game: the logic objects were built by SaveLoadService, Main only picks them up.
@@ -195,6 +199,7 @@ func _use_session(session: GameSession) -> void:
 	worker_system = session.worker_system
 	path_wear = session.path_wear
 	hunger_system = session.hunger_system
+	warmth_system = session.warmth_system
 
 
 func _make_save_context() -> SaveContext:
@@ -209,6 +214,7 @@ func _make_save_context() -> SaveContext:
 	ctx.game_rules = game_rules
 	ctx.clock_def = game_clock_def
 	ctx.hunger_def = hunger_def
+	ctx.warmth_def = warmth_def
 	return ctx
 
 
@@ -225,6 +231,7 @@ func save_to_slot(slot_name: String, display_name: String) -> bool:
 	session.worker_system = worker_system
 	session.path_wear = path_wear
 	session.hunger_system = hunger_system
+	session.warmth_system = warmth_system
 	var saved := SaveLoadService.save_slot(session, _make_save_context(), slot_name, display_name)
 	var text := "Saved" if saved else "Could not save"
 	_message_label.show_message(text)
@@ -400,6 +407,7 @@ func _setup_hud() -> void:
 			game_clock_def.hours_per_day)
 	village_needs = VillageNeeds.new()
 	village_needs.setup(game_state, worker_system, village_needs_def, hunger_def, resource_catalog)
+	village_needs.set_warmth(warmth_system)
 	_needs_note.setup(village_needs)
 	_build_panel.set_note_below(_needs_note)
 	_needs_note.line_clicked.connect(_on_need_clicked)
@@ -726,6 +734,7 @@ func _on_worker_selection_changed(worker: Worker) -> void:
 ## is open at a time (the two selectors drop each other, see _add_worker_selector).
 func _add_building_panel() -> void:
 	_building_panel.setup(game_state, worker_system)
+	_building_panel.warmth = warmth_system
 	building_selector.selection_changed.connect(_building_panel.show_building)
 	_building_panel.close_requested.connect(building_selector.deselect)
 	_building_panel.work_area_requested.connect(_on_work_area_selected)
