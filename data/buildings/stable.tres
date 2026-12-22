@@ -25,3 +25,4 @@ storage = Dictionary[ExtResource("res_script"), int]({
 ExtResource("r_wheat"): 30
 })
 herd = ExtResource("herd")
+burns = true

@@ -31,3 +31,4 @@ ExtResource("r_wheat"): 30,
 ExtResource("r_out"): 30
 })
 herd = ExtResource("herd")
+burns = true

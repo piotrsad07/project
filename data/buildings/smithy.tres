@@ -43,3 +43,5 @@ ExtResource("7_tools"): 10
 })
 build_category = ExtResource("cat_production")
 description = "Makes tools from wood and stone. Settlers with a worn-out tool work slower until they get a new one."
+burns = true
+has_open_fire = true

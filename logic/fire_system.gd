@@ -116,7 +116,7 @@ func daily_chance() -> float:
 
 ## THE one place that decides who may carry water to a fire.
 func can_fight(worker: Worker) -> bool:
-	if worker.is_child() or worker.task is BucketTask:
+	if worker.is_child() or worker.is_gravely_ill() or worker.task is BucketTask:
 		return false
 	# Hands must be free; a hauler's load goes back to where it came from.
 	return worker.carried_amount == 0 or (worker.job != null and worker.state == Worker.State.TO_TARGET)

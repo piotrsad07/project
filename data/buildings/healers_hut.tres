@@ -31,3 +31,4 @@ ExtResource("3_herbs"): 20
 })
 build_category = ExtResource("cat_housing")
 description = "A healer gathers herbs near trees and cares for the ill."
+burns = true
