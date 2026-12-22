@@ -1,7 +1,8 @@
 class_name WorkerAgent
 extends Node3D
 ## The visible worker: a capsule drawn where its Worker (in /logic) is, turning toward the way
-## it walks, with a small label above it showing its name and state (for debugging).
+## it walks. Above it: icons for what it needs (hungry, cold, sleepy), and its name when the
+## mouse is over it, it is selected, or "Show all names" is on.
 ## It moves nothing itself: the Worker walks in the rules (WorkerSystem.move_workers), and this
 ## node copies its position every frame.
 
@@ -10,6 +11,19 @@ signal finished
 
 const LABEL_HEIGHT_FACTOR := 1.3
 const LOG_COLOR := Color(0.45, 0.28, 0.14)
+const NEED_ICONS: Dictionary[OverheadNeeds.Need, Texture2D] = {
+	OverheadNeeds.Need.HUNGRY: preload("res://ui/icons/need_hungry.svg"),
+	OverheadNeeds.Need.COLD: preload("res://ui/icons/need_cold.svg"),
+	OverheadNeeds.Need.SLEEPY: preload("res://ui/icons/need_sleepy.svg"),
+}
+const ICON_PIXEL_SIZE := 0.007
+## Space between two icons, in icon pixels.
+const ICON_GAP := 6.0
+## How far above the label's middle the icons sit (world units): without a label, above a
+## name, and above a name with its activity line.
+const ICON_LIFT := 0.1
+const ICON_LIFT_NAME := 0.45
+const ICON_LIFT_TWO_LINES := 0.65
 
 var worker: Worker
 ## The capsule model (turns toward the heading; the soft body pushes it, see set_body_offset).
@@ -26,6 +40,11 @@ var heading: Vector3:
 var _service: PathfindingService
 var _map_view: MapView
 var _label: Label3D
+var _icons: Dictionary[OverheadNeeds.Need, Sprite3D] = {}
+## True while the mouse is over this settler or it is selected: name and activity show.
+var _focused := false
+## The "Show all names" setting: the name shows all the time.
+var _show_name := false
 ## The log on the shoulder, shown while a woodcutter carries logs home.
 var _carried_log: MeshInstance3D
 
@@ -38,6 +57,7 @@ func setup(worker_logic: Worker, _system: WorkerSystem, service: PathfindingServ
 	_add_body()
 	_add_carried_log()
 	_add_label()
+	_add_icons()
 	_sync_position()
 	worker.state_changed.connect(_update_label)
 	worker.arrived.connect(func() -> void: finished.emit())
@@ -46,6 +66,25 @@ func setup(worker_logic: Worker, _system: WorkerSystem, service: PathfindingServ
 func _process(delta: float) -> void:
 	_sync_position()
 	_turn_model(delta)
+	_refresh_overhead()
+
+
+## Which name text shows: `focused` adds the activity line, `show_all` shows the bare name.
+func set_overhead(focused: bool, show_all: bool) -> void:
+	if focused != _focused or show_all != _show_name:
+		_focused = focused
+		_show_name = show_all
+		_update_label()
+	_refresh_overhead()
+
+
+## The need icons showing now.
+func shown_needs() -> Array[OverheadNeeds.Need]:
+	var result: Array[OverheadNeeds.Need] = []
+	for need in _icons:
+		if _icons[need].visible:
+			result.append(need)
+	return result
 
 
 ## Walks the worker for `delta` seconds and draws it there. In the game WorkerSystem.move_workers
@@ -79,7 +118,13 @@ func upcoming_waypoints() -> Array[Vector3]:
 func set_body_offset(offset: Vector3) -> void:
 	body_offset = Vector3(offset.x, 0.0, offset.z)
 	model.position = body_offset
-	_label.position = Vector3(body_offset.x, _map_view.settings.tile_size * LABEL_HEIGHT_FACTOR, body_offset.z)
+	_label.position = _overhead_position()
+	for icon: Sprite3D in _icons.values():
+		icon.position = _overhead_position()
+
+
+func _overhead_position() -> Vector3:
+	return Vector3(body_offset.x, _map_view.settings.tile_size * LABEL_HEIGHT_FACTOR, body_offset.z)
 
 
 ## Where the worker is drawn: its real position plus the soft-body offset.
@@ -121,16 +166,52 @@ func _add_label() -> void:
 	_label.pixel_size = 0.008
 	_label.font_size = 36
 	_label.outline_size = 10
-	_label.position = Vector3(0, _map_view.settings.tile_size * LABEL_HEIGHT_FACTOR, 0)
+	_label.position = _overhead_position()
+	_label.visible = false
 	add_child(_label)
 	_update_label()
 
 
-## Shows the name and state above the worker, and hides it while it is inside a building.
+## The name shown over the head (the one place to change which name that is).
+func _overhead_name() -> String:
+	return worker.display_name
+
+
+func _add_icons() -> void:
+	for need in NEED_ICONS:
+		var icon := Sprite3D.new()
+		icon.texture = NEED_ICONS[need]
+		icon.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		icon.no_depth_test = true
+		icon.pixel_size = ICON_PIXEL_SIZE
+		icon.position = _overhead_position()
+		icon.visible = false
+		add_child(icon)
+		_icons[need] = icon
+
+
+## Shows or hides the name and the need icons, side by side above the head.
+func _refresh_overhead() -> void:
+	_label.visible = _focused or _show_name
+	var needs := OverheadNeeds.of(worker)
+	var lift := ICON_LIFT
+	if _label.visible:
+		lift = ICON_LIFT_TWO_LINES if _focused else ICON_LIFT_NAME
+	var slot := 0
+	for need in _icons:
+		var icon := _icons[need]
+		icon.visible = need in needs
+		if icon.visible:
+			var across := (slot - (needs.size() - 1) / 2.0) * (icon.texture.get_width() + ICON_GAP)
+			icon.offset = Vector2(across, lift / ICON_PIXEL_SIZE)
+			slot += 1
+
+
+## Keeps the label text up to date, and hides the worker while it is inside a building.
 func _update_label() -> void:
-	_label.text = "%s\n%s" % [worker.display_name, worker.state_text()]
-	if worker.get("hunger_def") != null:
-		_label.text += "\nHunger %d" % int(round(worker.hunger))
+	_label.text = _overhead_name()
+	if _focused:
+		_label.text += "\n" + worker.state_text()
 	visible = not worker.is_indoors()
 	_carried_log.visible = is_carrying_logs()
 	if _carried_log.visible and worker.carried_resource != null:

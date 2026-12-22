@@ -10,6 +10,8 @@ signal save_requested(slot_name: String, display_name: String)
 signal load_requested(slot_name: String)
 signal quit_requested
 signal new_game_requested(seed_value: int)
+## The "Show all names" box was ticked or unticked.
+signal show_all_names_toggled(on: bool)
 
 enum Mode { MAIN, SAVE, LOAD, NEW_GAME }
 
@@ -26,6 +28,7 @@ var _confirm: ConfirmationDialog
 var _new_box: VBoxContainer
 var _seed_edit: LineEdit
 var _seed_label: Label
+var _names_box: CheckBox
 
 
 func _ready() -> void:
@@ -100,6 +103,11 @@ func show_new_game() -> void:
 	_new_box.visible = true
 	_seed_edit.text = ""
 	_status.text = ""
+
+
+## Ticks the "Show all names" box without sending the signal.
+func set_show_all_names(on: bool) -> void:
+	_names_box.set_pressed_no_signal(on)
 
 
 ## Start a new village from what is in the seed box. It asks first (`confirmed` skips that).
@@ -244,6 +252,11 @@ func _build_main_box(parent: Control) -> void:
 	_add_button(_main_box, "Save game", show_slots.bind(Mode.SAVE))
 	_add_button(_main_box, "Load game", show_slots.bind(Mode.LOAD))
 	_add_button(_main_box, "New game", show_new_game)
+	_names_box = CheckBox.new()
+	_names_box.text = "Show all names"
+	_names_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_names_box.toggled.connect(func(on: bool) -> void: show_all_names_toggled.emit(on))
+	_main_box.add_child(_names_box)
 	_add_button(_main_box, "Quit to desktop", func() -> void: quit_requested.emit())
 	_seed_label = Label.new()
 	_seed_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
