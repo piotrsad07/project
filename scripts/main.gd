@@ -100,10 +100,10 @@ var chronicle_recorder: ChronicleRecorder
 var village_needs: VillageNeeds
 ## Which resources are pinned to the bottom-right stack (remembered in user://ui_settings.cfg).
 var resource_pins: ResourcePins
-## Pauses the game while a parchment scroll is open and gives the player's pause and speed back.
-var clock_hold := ClockHold.new()
 ## Dims the world (and blocks clicks on it) while a scroll is open; the HUD stays on top.
-var world_dim: ColorRect
+var world_dim: ColorRect:
+	get:
+		return _scrolls.dim
 ## The parchment that shows a waiting letter (made in code).
 var letter_scroll: LetterScroll
 ## Opened by the settlers tag.
@@ -117,8 +117,12 @@ var stranger_view: StrangerView
 var market: Market
 var market_panel: MarketPanel
 
-## The parchment scroll that is open now (Jobs or Resources), or null. Only one at a time.
-var _open_scroll: ParchmentScroll = null
+## Which parchment scroll is open, and what opening one does to the game.
+var _scrolls: ScrollStack
+## The mouse tools and the two selectors.
+var _tools: MapTools
+## Camera glides, following a settler and clickable news.
+var _jumps: CameraJumps
 
 @onready var _map_view: MapView = $MapView
 @onready var _camera_rig: CameraController = $CameraRig
@@ -178,6 +182,7 @@ func _ready() -> void:
 		game_state.generate_underground()
 	game_state.world_cell_merged.connect(_on_world_cell_merged)
 	_clock_panel.setup(game_state)
+	_make_helpers()
 	var map_actions := MapActions.new()
 	add_child(map_actions)
 	map_actions.setup(game_state, _map_view, _camera_rig)
@@ -185,16 +190,16 @@ func _ready() -> void:
 	var life_view := LifeView.new()
 	add_child(life_view)
 	life_view.setup(game_state, _map_view)
-	worker_system.life.news.connect(_show_settler_news)
+	worker_system.life.news.connect(_jumps.settler_news)
 	var fire_view := FireView.new()
 	add_child(fire_view)
 	fire_view.setup(worker_system, _map_view)
 	worker_system.fire.fire_started.connect(func(where: PlacedBuilding, spread: bool) -> void:
-		_show_building_news("The fire spreads to %s!" % where.display_name if spread else "Fire at %s!" % where.display_name, where))
+		_jumps.building_news("The fire spreads to %s!" % where.display_name if spread else "Fire at %s!" % where.display_name, where))
 	worker_system.fire.fire_put_out.connect(func(where: PlacedBuilding) -> void:
-		_show_building_news("The fire at %s is out" % where.display_name, where))
+		_jumps.building_news("The fire at %s is out" % where.display_name, where))
 	worker_system.fire.building_burned.connect(func(where: PlacedBuilding) -> void:
-		_show_building_news("%s burned down" % where.display_name, where))
+		_jumps.building_news("%s burned down" % where.display_name, where))
 	var sky := SkyView.new()
 	add_child(sky)
 	sky.setup(game_state, $DirectionalLight3D, _camera_rig)
@@ -210,16 +215,16 @@ func _ready() -> void:
 	_road_placer.setup(game_state, _map_view, _camera_rig)
 	_demolish_tool.setup(game_state, _map_view, _camera_rig)
 	_demolish_tool.demolished.connect(_message_label.show_message)
-	_build_panel.demolish_selected.connect(_on_demolish_selected)
-	_build_panel.clear_selected.connect(_on_clear_selected)
-	_build_panel.building_selected.connect(_on_building_selected)
-	_build_panel.road_selected.connect(_on_road_selected)
+	_build_panel.demolish_selected.connect(_tools.toggle_demolish)
+	_build_panel.clear_selected.connect(_tools.toggle_clearing)
+	_build_panel.building_selected.connect(_tools.place)
+	_build_panel.road_selected.connect(_tools.lay_road)
 	_build_panel.setup(game_state.stockpile, building_catalog, road_catalog, build_category_catalog)
 	_build_panel.set_research(game_state.research)
 	_build_panel.set_ranks(game_state.ranks)
 	_build_panel.watch_plans(game_state)
-	_build_panel.planning_toggled.connect(_on_planning_toggled)
-	_build_panel.start_all_requested.connect(_on_start_all_requested)
+	_build_panel.planning_toggled.connect(_tools.set_planning)
+	_build_panel.start_all_requested.connect(_tools.start_all_planned)
 	_research_panel.setup(game_state)
 	_jobs_panel.setup(game_state, worker_system, profession_catalog)
 	worker_system.worker_levelled_up.connect(_on_worker_levelled_up)
@@ -230,20 +235,16 @@ func _ready() -> void:
 	_add_settler_list()
 	_add_stranger_scroll()
 	_add_market()
-	_setup_scrolls()
+	_scrolls.setup([_jobs_panel, _resources_panel, _research_panel, _world_map_panel, letter_scroll,
+			_chronicle_panel, _village_panel, settler_list, stranger_scroll, market_panel], letter_scroll)
 	_add_hover_highlight()
 	_placer.placement_problem.connect(_message_label.show_message)
-	_placer.type_picked.connect(_on_building_selected)
+	_placer.type_picked.connect(_tools.place)
 	_road_placer.placement_problem.connect(_message_label.show_message)
-	_add_work_area_tool()
-	_add_field_tool()
-	_add_clearing_tool()
-	_add_building_selector()
-	_add_worker_selector()
+	_add_tools()
 	_add_stranger_view()
 	_add_worker_names()
 	_add_building_panel()
-	building_selector.selection_changed.connect(_on_selection_changed)
 	_pause_menu.resume_requested.connect(close_menu)
 	_pause_menu.save_requested.connect(save_to_slot)
 	_pause_menu.load_requested.connect(load_from_slot)
@@ -256,6 +257,57 @@ func _ready() -> void:
 		_message_label.show_message("Loaded")
 	else:
 		_place_start()
+
+
+## The parts of Main that live in their own scripts.
+func _make_helpers() -> void:
+	_scrolls = ScrollStack.new(game_state, $UI, _clock_panel, _camera_rig)
+	_tools = MapTools.new(self, game_state, _map_view, _camera_rig, _message_label)
+	_tools.setup(_placer, _road_placer, _demolish_tool, _debug_path)
+	_scrolls.opening.connect(func() -> void:
+		_tools.stop_all()
+		_build_panel.visible = false)
+	_jumps = CameraJumps.new(_camera_rig, _map_view, _message_label, worker_system, _scrolls)
+
+
+## The work area, field and clearing tools, then the two selectors. Added in this order, so a
+## later one gets a click first.
+func _add_tools() -> void:
+	_tools.add_tools(worker_system)
+	work_area_tool = _tools.work_area_tool
+	field_tool = _tools.field_tool
+	fields_view = _tools.fields_view
+	clearing_tool = _tools.clearing_tool
+	_tools.add_selectors(worker_system)
+	building_selector = _tools.building_selector
+	worker_selector = _tools.worker_selector
+	_jumps.selector = worker_selector
+	_settler_panel.setup(game_state, worker_system)
+	_settler_panel.notice.connect(_message_label.show_message)
+	_settler_panel.set_social(social)
+	_settler_panel.close_requested.connect(worker_selector.deselect)
+	_settler_panel.settler_clicked.connect(jump_to_worker)
+	worker_selector.selection_changed.connect(_on_worker_selection_changed)
+
+
+func _on_worker_selection_changed(worker: Worker) -> void:
+	_settler_panel.show_worker(worker)
+	_jumps.on_selection_changed(worker)
+
+
+## The building panel shows the selected building; its buttons start the same tools as the G, F
+## and Shift+F keys.
+func _add_building_panel() -> void:
+	_building_panel.setup(game_state, worker_system)
+	_building_panel.notice.connect(_message_label.show_message)
+	_building_panel.warmth = warmth_system
+	building_selector.selection_changed.connect(_building_panel.show_building)
+	_building_panel.close_requested.connect(building_selector.deselect)
+	_building_panel.work_area_requested.connect(_tools.start_work_area)
+	_building_panel.move_requested.connect(_tools.start_move)
+	_building_panel.add_field_requested.connect(_tools.start_fields.bind(FieldTool.Mode.ADD))
+	_building_panel.remove_field_requested.connect(_tools.start_fields.bind(FieldTool.Mode.REMOVE))
+	_building_panel.demolished.connect(_message_label.show_message)
 
 
 ## The market scroll, and the Trade banner that stays greyed out until there is a market.
@@ -297,7 +349,7 @@ func _add_stranger_view() -> void:
 
 ## Unrolls the parchment about the waiting stranger, if there is one.
 func show_stranger() -> void:
-	if game_state.stranger == null or _open_scroll != null or is_menu_open():
+	if game_state.stranger == null or _scrolls.is_open() or is_menu_open():
 		return
 	stranger_scroll.show_stranger(game_state.stranger, WelcomeStrangerCommand.new(worker_system).is_valid(game_state))
 
@@ -319,7 +371,7 @@ func _add_settler_list() -> void:
 
 
 func _on_tag_pressed(tag_id: StringName) -> void:
-	if tag_id == &"settlers" and (_open_scroll == null or _open_scroll.dismissable):
+	if tag_id == &"settlers" and _scrolls.can_replace():
 		settler_list.toggle()
 
 
@@ -341,7 +393,7 @@ func _add_letter_scroll() -> void:
 func show_due_letter() -> void:
 	game_state.letters.update(game_state.clock)
 	var letter := game_state.letters.waiting()
-	if letter == null or _open_scroll != null or is_menu_open():
+	if letter == null or _scrolls.is_open() or is_menu_open():
 		return
 	var reasons: Array[String] = []
 	for i in letter.choices.size():
@@ -382,7 +434,7 @@ func _on_promoted(rank: RankDef) -> void:
 ## A fresh game: a new state on the generated map, with all the rule systems.
 ## A worker got better at its work: say so in the message label.
 func _on_worker_levelled_up(worker: Worker, skill: SkillDef, reached: int) -> void:
-	_show_settler_news(worker.level_up_message(skill, reached), worker)
+	_jumps.settler_news(worker.level_up_message(skill, reached), worker)
 
 
 func _create_new_game() -> void:
@@ -469,13 +521,13 @@ func _save_paused_free(write: Callable) -> bool:
 	session.path_wear = path_wear
 	session.hunger_system = hunger_system
 	# A letter holds the clock paused: save the player's own pause and speed, not the hold.
-	var holding := clock_hold.is_holding()
-	clock_hold.release(game_state)
+	var holding := _scrolls.clock_hold.is_holding()
+	_scrolls.clock_hold.release(game_state)
 	session.social = social
 	session.warmth_system = warmth_system
 	var saved: bool = write.call(session)
 	if holding:
-		clock_hold.hold(game_state)
+		_scrolls.clock_hold.hold(game_state)
 	return saved
 
 
@@ -524,7 +576,7 @@ func is_menu_open() -> bool:
 func _esc_is_free() -> bool:
 	return not _is_mouse_tool_active() and building_selector.selected() == null \
 		and worker_selector.selected() == null \
-		and _open_scroll == null
+		and not _scrolls.is_open()
 
 
 func open_menu() -> void:
@@ -534,7 +586,7 @@ func open_menu() -> void:
 
 func close_menu() -> void:
 	_pause_menu.close()
-	_camera_rig.set_process(_open_scroll == null)
+	_camera_rig.set_process(not _scrolls.is_open())
 
 
 ## Puts the chosen start on the fresh map and writes the chronicle's first line.
@@ -554,7 +606,7 @@ func _input(event: InputEvent) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if _pause_menu.is_open():
 		return
-	if _open_scroll != null:
+	if _scrolls.is_open():
 		_scroll_input(event)
 		return
 	if event.is_action_pressed("pause_menu"):
@@ -570,16 +622,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		toggle_follow()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("move_building"):
-		_on_move_selected()
+		_tools.start_move()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("set_work_area"):
-		_on_work_area_selected()
+		_tools.start_work_area()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("remove_field", false, true):
-		_on_field_tool_selected(FieldTool.Mode.REMOVE)
+		_tools.start_fields(FieldTool.Mode.REMOVE)
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("add_field", false, true):
-		_on_field_tool_selected(FieldTool.Mode.ADD)
+		_tools.start_fields(FieldTool.Mode.ADD)
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("game_pause"):
 		game_state.execute(TogglePauseCommand.new())
@@ -646,14 +698,14 @@ func _setup_hud() -> void:
 	game_state.clock.day_changed.connect(func(_day: int) -> void: population.on_new_day())
 	illness = IllnessSystem.new(illness_def, game_state, worker_system)
 	game_state.clock.day_changed.connect(func(_day: int) -> void: illness.on_new_day())
-	illness.fell_ill.connect(func(who: Worker, _first: bool) -> void: _show_settler_news(illness_def.fell_ill_text.format({"name": who.display_name}), who))
-	illness.died.connect(func(who: Worker, line: String) -> void: _show_settler_news(line, who))
+	illness.fell_ill.connect(func(who: Worker, _first: bool) -> void: _jumps.settler_news(illness_def.fell_ill_text.format({"name": who.display_name}), who))
+	illness.died.connect(func(who: Worker, line: String) -> void: _jumps.settler_news(line, who))
 	village_needs.set_illness(illness)
 	# After the population, so newcomers and newly grown adults are counted the same day.
 	game_state.clock.day_changed.connect(func(_day: int) -> void: social.on_new_day())
 	population.stranger_arrived.connect(func(who: Worker) -> void: _message_label.show_message("%s waits at the gate" % who.display_name))
-	population.newcomer_arrived.connect(func(who: Worker) -> void: _show_settler_news("%s has arrived" % who.display_name, who))
-	population.child_born.connect(func(who: Worker, _mother: Worker, _father: Worker) -> void: _show_settler_news("%s was born" % who.display_name, who))
+	population.newcomer_arrived.connect(func(who: Worker) -> void: _jumps.settler_news("%s has arrived" % who.display_name, who))
+	population.child_born.connect(func(who: Worker, _mother: Worker, _father: Worker) -> void: _jumps.settler_news("%s was born" % who.display_name, who))
 	chronicle_recorder = ChronicleRecorder.new(chronicle_def, game_state, worker_system, population)
 	worker_system.earned.name_earned.connect(func(who: Worker, old_name: String) -> void:
 		_message_label.show_message(chronicle_def.earned_name_text.format({"old": old_name, "name": who.display_name})))
@@ -690,12 +742,11 @@ func _follow_panel(banner_id: StringName, panel: Control) -> void:
 
 ## What each enabled banner opens. Disabled banners never send banner_pressed.
 func _on_banner_pressed(banner_id: StringName) -> void:
-	if _open_scroll != null and not _open_scroll.dismissable:
+	if not _scrolls.can_replace():
 		return
 	match banner_id:
 		&"build":
-			if _open_scroll != null:
-				_open_scroll.close()
+			_scrolls.close()
 			_build_panel.visible = not _build_panel.visible
 		&"jobs":
 			_jobs_panel.toggle()
@@ -711,59 +762,6 @@ func _on_banner_pressed(banner_id: StringName) -> void:
 			market_panel.toggle()
 
 
-## The parchment scrolls (Jobs, Resources): opening one pauses the game, dims the world and
-## locks the sundial; closing it gives back the player's own pause and speed.
-func _setup_scrolls() -> void:
-	world_dim = ColorRect.new()
-	world_dim.name = "WorldDim"
-	world_dim.color = UiPalette.WORLD_DIM
-	world_dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	world_dim.mouse_filter = Control.MOUSE_FILTER_STOP
-	world_dim.visible = false
-	world_dim.gui_input.connect(_on_world_dim_input)
-	$UI.add_child(world_dim)
-	$UI.move_child(world_dim, 0)
-	for scroll: ParchmentScroll in [_jobs_panel, _resources_panel, _research_panel, _world_map_panel, letter_scroll, _chronicle_panel, _village_panel, settler_list, stranger_scroll, market_panel]:
-		scroll.opened.connect(_on_scroll_opened.bind(scroll))
-		scroll.closed.connect(_on_scroll_closed.bind(scroll))
-
-
-func is_scroll_open() -> bool:
-	return _open_scroll != null
-
-
-## The scroll that is open now, or null.
-func open_scroll() -> ParchmentScroll:
-	return _open_scroll
-
-
-func _on_scroll_opened(scroll: ParchmentScroll) -> void:
-	# Nothing may replace an unanswered letter.
-	if _open_scroll == letter_scroll and scroll != letter_scroll:
-		scroll.close()
-		return
-	var previous := _open_scroll
-	_open_scroll = scroll
-	if previous != null and previous != scroll:
-		previous.close()
-	_stop_tools()
-	_build_panel.visible = false
-	clock_hold.hold(game_state)
-	world_dim.visible = true
-	_camera_rig.set_process(false)
-	_clock_panel.set_locked(true)
-
-
-func _on_scroll_closed(scroll: ParchmentScroll) -> void:
-	if scroll != _open_scroll:
-		return
-	_open_scroll = null
-	world_dim.visible = false
-	_clock_panel.set_locked(false)
-	_camera_rig.set_process(true)
-	clock_hold.release(game_state)
-
-
 ## Keys 1 to 5 (`game_speed_1` ... `game_speed_5`) jump straight to that speed step.
 ## Returns true if one of them was pressed.
 func _press_speed_key(event: InputEvent) -> bool:
@@ -777,40 +775,18 @@ func _press_speed_key(event: InputEvent) -> bool:
 
 ## While a scroll is open only Esc (closes it) and the banner keys (J, I, ...) do anything.
 func _scroll_input(event: InputEvent) -> void:
-	if not _open_scroll.dismissable:
+	if not _scrolls.current.dismissable:
 		if event.is_action_pressed("pause_menu"):
 			open_menu()
 			get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("scroll_close") or event.is_action_pressed("pause_menu"):
-		_open_scroll.close()
+		_scrolls.close()
 		get_viewport().set_input_as_handled()
 	elif _press_banner_key(event):
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("toggle_world_map"):
 		_world_map_panel.toggle()
 		get_viewport().set_input_as_handled()
-
-
-## The mouse wheel over the dimmed world still moves the open scroll.
-func _on_world_dim_input(event: InputEvent) -> void:
-	if _open_scroll == null:
-		return
-	if event.is_action_pressed("scroll_sheet_down"):
-		_open_scroll.scroll_by(ParchmentScroll.WHEEL_STEP)
-	elif event.is_action_pressed("scroll_sheet_up"):
-		_open_scroll.scroll_by(-ParchmentScroll.WHEEL_STEP)
-
-
-## Ends every mouse tool and the selection (used when a scroll opens).
-func _stop_tools() -> void:
-	_placer.cancel()
-	_road_placer.cancel()
-	_demolish_tool.cancel()
-	work_area_tool.cancel()
-	clearing_tool.cancel()
-	field_tool.cancel()
-	building_selector.deselect()
-	worker_selector.deselect()
 
 
 ## A banner's key (J, H, I, ...) works like clicking the banner. True if the key belonged
@@ -830,151 +806,6 @@ func _each_resource(amount: int) -> Dictionary[ResourceDef, int]:
 	for resource in resource_catalog.resources:
 		amounts[resource] = amount
 	return amounts
-
-
-## Only one mode at a time: choosing a building stops road laying and demolishing, and so on.
-func _on_building_selected(type: BuildingDef) -> void:
-	_road_placer.cancel()
-	_demolish_tool.cancel()
-	work_area_tool.cancel()
-	clearing_tool.cancel()
-	field_tool.cancel()
-	building_selector.deselect()
-	worker_selector.deselect()
-	_placer.start_placing(type)
-
-
-func _on_road_selected(road: RoadDef) -> void:
-	_placer.cancel()
-	_demolish_tool.cancel()
-	work_area_tool.cancel()
-	clearing_tool.cancel()
-	field_tool.cancel()
-	building_selector.deselect()
-	worker_selector.deselect()
-	_road_placer.start_placing(road)
-
-
-## The Demolish tab or card toggles demolish mode.
-func _on_demolish_selected() -> void:
-	if _demolish_tool.is_active():
-		_demolish_tool.cancel()
-		return
-	_placer.cancel()
-	_road_placer.cancel()
-	work_area_tool.cancel()
-	clearing_tool.cancel()
-	field_tool.cancel()
-	building_selector.deselect()
-	worker_selector.deselect()
-	_demolish_tool.start()
-
-
-func _on_planning_toggled(on: bool) -> void:
-	_placer.planning = on
-	_message_label.show_message("Planning mode on: buildings wait until you start them" if on else "Planning mode off")
-
-
-func _on_start_all_requested() -> void:
-	var command := StartAllPlannedCommand.new()
-	game_state.execute(command)
-	_message_label.show_message(command.summary(game_state))
-
-
-## "Move" (button or X): picks a new spot for the selected building.
-func _on_move_selected() -> void:
-	var building := building_selector.selected()
-	if building == null or building.type.is_pile:
-		return
-	var problem := game_state.move_problem(building)
-	if problem != "":
-		_message_label.show_message("Can't move %s: %s" % [building.display_name, problem.to_lower()])
-		return
-	_stop_tools()
-	building_selector.deselect()
-	worker_selector.deselect()
-	_placer.start_moving(building)
-	_message_label.show_message("Click the new spot for %s. Right-click or Esc to cancel" % building.display_name)
-
-
-## The Clear land tab or card toggles clearing mode.
-func _on_clear_selected() -> void:
-	if clearing_tool.is_active():
-		clearing_tool.cancel()
-		return
-	_stop_tools()
-	clearing_tool.start()
-	_message_label.show_message("Drag over trees and stumps. Right-click or Esc to cancel")
-
-
-## "Set work area" (button or G): works on the selected building, if it has a work radius.
-func _on_work_area_selected() -> void:
-	var building := building_selector.selected()
-	if building == null or building.type.work_radius <= 0:
-		return
-	_placer.cancel()
-	_road_placer.cancel()
-	_demolish_tool.cancel()
-	clearing_tool.cancel()
-	field_tool.cancel()
-	if work_area_tool.start(building):
-		_message_label.show_message("Drag a rectangle on the map. Right-click or Esc to cancel")
-
-
-## "Add field" (F) or "Remove field" (Shift+F): works on the selected farmhouse.
-func _on_field_tool_selected(mode: FieldTool.Mode) -> void:
-	var building := building_selector.selected()
-	if building == null or building.type.max_field_distance <= 0:
-		return
-	_placer.cancel()
-	_road_placer.cancel()
-	_demolish_tool.cancel()
-	clearing_tool.cancel()
-	work_area_tool.cancel()
-	if field_tool.start(building, mode):
-		_message_label.show_message("Drag a rectangle on the map. Right-click or Esc to cancel")
-
-
-## A different selection ends the work area and field tools.
-func _on_selection_changed(_building: PlacedBuilding) -> void:
-	if work_area_tool.is_active():
-		work_area_tool.cancel()
-	if field_tool.is_active():
-		field_tool.cancel()
-
-
-func _add_work_area_tool() -> void:
-	work_area_tool = WorkAreaTool.new()
-	work_area_tool.name = "WorkAreaTool"
-	add_child(work_area_tool)
-	work_area_tool.setup(game_state, _map_view, _camera_rig)
-	work_area_tool.workplaces = worker_system.workplaces
-	_placer.workplaces = worker_system.workplaces
-	work_area_tool.message.connect(_message_label.show_message)
-
-
-func _add_clearing_tool() -> void:
-	var marks_view := ClearingMarksView.new()
-	marks_view.name = "ClearingMarksView"
-	add_child(marks_view)
-	marks_view.setup(game_state, _map_view)
-	clearing_tool = ClearingTool.new()
-	clearing_tool.name = "ClearingTool"
-	add_child(clearing_tool)
-	clearing_tool.setup(game_state, _map_view, _camera_rig)
-	clearing_tool.message.connect(_message_label.show_message)
-
-
-func _add_field_tool() -> void:
-	fields_view = FieldsView.new()
-	fields_view.name = "FieldsView"
-	add_child(fields_view)
-	fields_view.setup(game_state, _map_view)
-	field_tool = FieldTool.new()
-	field_tool.name = "FieldTool"
-	add_child(field_tool)
-	field_tool.setup(game_state, _map_view, _camera_rig)
-	field_tool.message.connect(_message_label.show_message)
 
 
 ## The simulation runs on game time: the clock turns real time into game time (0 while paused,
@@ -1003,15 +834,6 @@ func simulate(step: float) -> void:
 	village_needs.tick(step)
 
 
-## Made here rather than in the scene: added last, it gets clicks first, so it steps aside
-## while another tool uses the mouse (see _is_mouse_tool_active).
-func _add_building_selector() -> void:
-	building_selector = BuildingSelector.new()
-	building_selector.name = "BuildingSelector"
-	add_child(building_selector)
-	building_selector.setup(game_state, _map_view, _camera_rig, _is_mouse_tool_active)
-
-
 ## Hovering a name in the Jobs tab highlights that building or worker in the world; clicking
 ## the name glides the camera to it.
 func _add_hover_highlight() -> void:
@@ -1033,54 +855,6 @@ func _on_jobs_building_clicked(building: PlacedBuilding) -> void:
 
 func _on_jobs_worker_clicked(worker: Worker) -> void:
 	jump_to_worker(worker)
-
-
-## Made here rather than in the scene, after the BuildingSelector: added later, it gets clicks
-## first, so a settler standing in front of a building is picked before the building.
-## Selecting a settler drops the selected building and the other way round; the settler panel
-## shows the selected settler.
-func _add_worker_selector() -> void:
-	worker_selector = WorkerSelector.new()
-	worker_selector.name = "WorkerSelector"
-	add_child(worker_selector)
-	worker_selector.setup(game_state, worker_system, _map_view, _camera_rig, _is_mouse_tool_active)
-	_settler_panel.setup(game_state, worker_system)
-	_settler_panel.notice.connect(_message_label.show_message)
-	_settler_panel.set_social(social)
-	_settler_panel.close_requested.connect(worker_selector.deselect)
-	_settler_panel.settler_clicked.connect(jump_to_worker)
-	worker_selector.selection_changed.connect(_on_worker_selection_changed)
-	building_selector.selection_changed.connect(func(building: PlacedBuilding) -> void:
-		if building != null:
-			worker_selector.deselect())
-
-
-func _on_worker_selection_changed(worker: Worker) -> void:
-	_settler_panel.show_worker(worker)
-	# Following moves over to the newly picked settler, and ends with no selection.
-	if worker == null:
-		if _camera_rig.is_following():
-			_camera_rig.cancel_focus()
-		return
-	building_selector.deselect()
-	if _camera_rig.is_following():
-		_follow_worker(worker)
-
-
-## The building panel shows the selected building; its buttons start the tools through the
-## same handlers as the G, F and Shift+F keys. Only one of the settler and building panels
-## is open at a time (the two selectors drop each other, see _add_worker_selector).
-func _add_building_panel() -> void:
-	_building_panel.setup(game_state, worker_system)
-	_building_panel.notice.connect(_message_label.show_message)
-	_building_panel.warmth = warmth_system
-	building_selector.selection_changed.connect(_building_panel.show_building)
-	_building_panel.close_requested.connect(building_selector.deselect)
-	_building_panel.work_area_requested.connect(_on_work_area_selected)
-	_building_panel.move_requested.connect(_on_move_selected)
-	_building_panel.add_field_requested.connect(_on_field_tool_selected.bind(FieldTool.Mode.ADD))
-	_building_panel.remove_field_requested.connect(_on_field_tool_selected.bind(FieldTool.Mode.REMOVE))
-	_building_panel.demolished.connect(_message_label.show_message)
 
 
 ## Names over settlers: on hover and on the selected one, or all of them (Esc menu setting).
@@ -1123,29 +897,28 @@ func _on_need_clicked(line: VillageNeeds.Line) -> void:
 		focus_camera_on_cell(line.cell)
 
 
+func is_scroll_open() -> bool:
+	return _scrolls.is_open()
+
+
+## The scroll that is open now, or null.
+func open_scroll() -> ParchmentScroll:
+	return _scrolls.current
+
+
 ## Glides the camera to the middle of a building.
 func focus_camera_on_building(building: PlacedBuilding) -> void:
-	_camera_rig.focus_on(_map_view.footprint_center(building.grid_position, building.size()))
+	_jumps.to_building(building)
 
 
 ## Glides the camera to the middle of one tile.
 func focus_camera_on_cell(cell: Vector2i) -> void:
-	_camera_rig.focus_on(_map_view.footprint_center(cell, Vector2i(1, 1)))
+	_jumps.to_cell(cell)
 
 
-## The one "jump to this settler" call: rolls up an open scroll, selects them (their panel
-## opens) and glides there. False if they are no longer in the village, or a letter is waiting.
+## The one "jump to this settler" call (see CameraJumps.jump_to).
 func jump_to_worker(worker: Worker) -> bool:
-	if worker == null or not worker_system.workers.has(worker):
-		return false
-	if _open_scroll != null:
-		if not _open_scroll.dismissable:
-			return false
-		_open_scroll.close()
-	worker_selector.select(worker)
-	if not _camera_rig.is_following():
-		focus_camera_on_worker(worker)
-	return true
+	return _jumps.jump_to(worker)
 
 
 ## jump_to_worker by settler id (chronicle lines, saved references).
@@ -1155,51 +928,18 @@ func jump_to_settler(settler_id: int) -> bool:
 
 ## The ` key: stay on the selected settler, or let go.
 func toggle_follow() -> void:
-	if _camera_rig.is_following():
-		_camera_rig.cancel_focus()
-		_message_label.show_message("Stopped following")
-	elif worker_selector.selected() == null:
-		_message_label.show_message("Click a settler first, then press ` to follow them")
-	else:
-		_follow_worker(worker_selector.selected())
-		_message_label.show_message("Following %s" % worker_selector.selected().display_name)
-
-
-func _follow_worker(worker: Worker) -> void:
-	_camera_rig.follow(_worker_world_position.bind(worker))
-
-
-## Where the camera looks for a settler: their feet, or the building they are inside.
-func _worker_world_position(worker: Worker) -> Vector3:
-	var inside := worker.indoor_building()
-	if inside != null:
-		return _map_view.footprint_center(inside.grid_position, inside.size())
-	return _map_view.tile_units_to_world(worker.walker.position)
-
-
-## News about a settler: clicking it jumps to them, or to the spot if they are gone.
-## With no settler it is a plain message.
-func _show_settler_news(text: String, who: Worker = null) -> void:
-	if who == null:
-		_message_label.show_message(text)
-		return
-	_message_label.show_message(text, func() -> void:
-		if not jump_to_worker(who):
-			focus_camera_on_worker(who))
-
-
-## News about a building: clicking it glides there.
-func _show_building_news(text: String, where: PlacedBuilding) -> void:
-	_message_label.show_message(text, focus_camera_on_building.bind(where))
+	_jumps.toggle_follow()
 
 
 ## Glides the camera to a worker, or to its workplace while it is inside (it can't be seen then).
 func focus_camera_on_worker(worker: Worker) -> void:
-	_camera_rig.focus_on(_worker_world_position(worker))
+	_jumps.to_worker(worker)
 
 
-## True while placing a building or road, demolishing, or using the debug path tool.
+## True while placing a building or road, demolishing, or using another mouse tool.
 func _is_mouse_tool_active() -> bool:
-	return _placer.is_placing() or _road_placer.is_placing() or _demolish_tool.is_active() \
-		or _debug_path.is_active() or work_area_tool.is_active() \
-		or field_tool.is_active() or clearing_tool.is_active()
+	return _tools.is_active()
+
+
+func _on_field_tool_selected(mode: FieldTool.Mode) -> void:
+	_tools.start_fields(mode)

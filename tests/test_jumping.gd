@@ -88,7 +88,7 @@ func _settle(rig: CameraController) -> void:
 
 
 func _at(rig: CameraController, main: Node, worker: Worker) -> bool:
-	var want: Vector3 = main._worker_world_position(worker)
+	var want: Vector3 = main._jumps.world_position(worker)
 	return Vector2(rig.position.x - want.x, rig.position.z - want.z).length() < 0.2
 
 

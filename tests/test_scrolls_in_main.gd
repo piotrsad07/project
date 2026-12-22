@@ -156,7 +156,7 @@ func _test_wheel_over_dim() -> void:
 	var event := InputEventMouseButton.new()
 	event.button_index = MOUSE_BUTTON_WHEEL_DOWN
 	event.pressed = true
-	_main._on_world_dim_input(event)
+	_main._scrolls._on_dim_input(event)
 	_check(jobs.max_scroll() <= 0.0 or jobs.scroll_offset() > 0.0, "the wheel over the dimmed world moves the open scroll")
 	jobs.close()
 	jobs.refresh()
