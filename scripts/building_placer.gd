@@ -2,6 +2,7 @@ class_name BuildingPlacer
 extends Node3D
 ## Shows a see-through preview of the chosen building under the mouse.
 ## Left-click asks the game state to place it; right-click or Escape cancels;
+## holding Shift (build_repeat) while clicking keeps the building chosen, to place another;
 ## R / Shift+R rotate it (Input Map actions build_rotate_cw / build_rotate_ccw).
 
 ## Sent with a short explanation when the building can't be afforded.
@@ -99,10 +100,19 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Sends a PlaceBuildingCommand to the game state. Stays in placement mode if blocked.
 func _try_place() -> void:
 	_update_preview()
-	var command := PlaceBuildingCommand.new(_type, _grid_position, _rotation)
+	place_at(_grid_position)
+
+
+## Places the chosen building with its corner on this tile (a click does this for the tile
+## under the mouse).
+func place_at(grid_position: Vector2i) -> void:
+	var command := PlaceBuildingCommand.new(_type, grid_position, _rotation)
 	if _state.execute(command):
 		_last_rotation[_type.id] = _rotation
-		cancel()
+		if Input.is_action_pressed("build_repeat"):
+			_update_preview()
+		else:
+			cancel()
 	elif not _state.can_afford(_type):
 		placement_problem.emit(_missing_text())
 

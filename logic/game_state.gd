@@ -7,6 +7,8 @@ extends RefCounted
 signal building_placed(building: PlacedBuilding)
 ## Sent after a road tile has been added.
 signal road_placed(cell: Vector2i, road: RoadDef)
+## Sent after a road tile (or bridge tile) has been removed.
+signal road_removed(cell: Vector2i, road: RoadDef)
 ## Sent after a building has been removed (demolished), so visuals and workers can react.
 signal building_removed(building: PlacedBuilding)
 ## Sent after a construction site has turned into the real building (it now works normally).
@@ -166,6 +168,22 @@ func can_place_road(cell: Vector2i, road: RoadDef = null) -> bool:
 func add_road(road: RoadDef, cell: Vector2i) -> void:
 	_roads[cell] = road
 	road_placed.emit(cell, road)
+
+
+## True if there is a road on this tile that can be removed. A bridge stays while a unit
+## stands on it, or they would be left in the water.
+func can_remove_road(cell: Vector2i) -> bool:
+	var road := road_at(cell)
+	return road != null and not (road.on_water and _has_unit_on(cell))
+
+
+## Removes a road tile without checks or refunds. Use execute(RemoveRoadCommand) instead.
+func remove_road(cell: Vector2i) -> void:
+	var road := road_at(cell)
+	if road == null:
+		return
+	_roads.erase(cell)
+	road_removed.emit(cell, road)
 
 
 ## True if the player has enough resources for this building.

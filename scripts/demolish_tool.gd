@@ -1,22 +1,29 @@
 class_name DemolishTool
 extends Node3D
-## Demolish mode. Pick Demolish in the build panel, then click a building to demolish it.
-## The building under the mouse gets a red highlight. Right-click or Escape
-## (demolish_cancel) leaves the mode. Each click is a DemolishBuildingCommand.
-## Roads and empty tiles are not affected.
+## Demolish mode. Pick Demolish in the build panel, then click a building to demolish it, or
+## click a road or bridge tile to remove it (hold the button and drag to remove a line).
+## What is under the mouse gets a red highlight. Right-click or Escape (demolish_cancel)
+## leaves the mode. Each click is a DemolishBuildingCommand or a RemoveRoadCommand.
+## Dragging never demolishes buildings. Empty tiles are not affected.
 
-## Sent with a short sentence about what was demolished (shown as a message).
+## Sent with a short sentence about what was demolished, or why not (shown as a message).
 signal demolished(message: String)
 
 const HIGHLIGHT_COLOR := Color(1.0, 0.15, 0.15, 0.45)
 ## The highlight is a little bigger than the building so the two don't flicker against each other.
 const HIGHLIGHT_MARGIN := 1.04
+const ROAD_HIGHLIGHT_HEIGHT := 0.12
 
 var _state: GameState
 var _map_view: MapView
 var _camera_rig: CameraController
 var _active: bool = false
 var _hovered: PlacedBuilding
+## The hovered road tile (only when _road_hovered; a building wins over a road).
+var _road_cell: Vector2i
+var _road_hovered: bool = false
+## True while the button is held to remove a line of road.
+var _is_dragging: bool = false
 var _highlight: MeshInstance3D
 var _highlight_material: StandardMaterial3D
 
@@ -43,6 +50,7 @@ func start() -> void:
 ## Leaves demolish mode and hides the highlight.
 func cancel() -> void:
 	_active = false
+	_is_dragging = false
 	_set_hovered(null)
 
 
@@ -63,12 +71,24 @@ func _process(_delta: float) -> void:
 		_set_hovered(null)
 		return
 	hover_cell(_map_view.world_to_grid(hit as Vector3))
+	if _is_dragging:
+		if Input.is_action_pressed("demolish_confirm"):
+			drag_over_hovered()
+		else:
+			_is_dragging = false
 
 
-## Highlights the building on this tile, if any. (The mouse does this every frame.)
+## Highlights the building or road on this tile, if any. (The mouse does this every frame.)
 func hover_cell(cell: Vector2i) -> void:
 	var under_mouse := _state.building_at(cell)
 	_set_hovered(null if under_mouse != null and under_mouse.type.is_pile else under_mouse)
+	if under_mouse == null and _state.road_at(cell) != null:
+		_set_hovered_road(cell)
+
+
+## True if the mouse is over a road that a click would try to remove.
+func is_road_hovered() -> bool:
+	return _road_hovered
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -77,14 +97,25 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("demolish_cancel"):
 		cancel()
 	elif event.is_action_pressed("demolish_confirm"):
+		_is_dragging = _hovered == null
 		demolish_hovered()
 	else:
 		return
 	get_viewport().set_input_as_handled()
 
 
-## Demolishes the highlighted building, if there is one. Stays in demolish mode.
+## Removes the road under the mouse, if there is one and it may go (used while dragging,
+## so it stays quiet about a bridge that can't be removed).
+func drag_over_hovered() -> void:
+	if _road_hovered and _state.can_remove_road(_road_cell):
+		demolish_hovered()
+
+
+## Demolishes the highlighted building or road, if there is one. Stays in demolish mode.
 func demolish_hovered() -> void:
+	if _road_hovered:
+		_remove_hovered_road()
+		return
 	if _hovered == null:
 		return
 	var building := _hovered
@@ -93,6 +124,22 @@ func demolish_hovered() -> void:
 	if _state.execute(command):
 		_set_hovered(null)
 		demolished.emit(demolish_message(building, was_site, command))
+
+
+func _remove_hovered_road() -> void:
+	var road := _state.road_at(_road_cell)
+	var command := RemoveRoadCommand.new(_road_cell)
+	if _state.execute(command):
+		_set_hovered(null)
+		demolished.emit(remove_road_message(road, command))
+	elif road != null:
+		demolished.emit("Can't remove the %s while someone is on it" % road.display_name.to_lower())
+
+
+## "Removed Bridge, refunded 2 Wood". Call it after the command ran.
+static func remove_road_message(road: RoadDef, command: RemoveRoadCommand) -> String:
+	var refund_text := "refunded %s" % StockpileService.describe(command.refund) if not command.refund.is_empty() else "no refund"
+	return "Removed %s, %s" % [road.display_name, refund_text]
 
 
 ## The sentence shown after a demolish: "Demolished Woodcutter, refunded 5 Wood". Call it after
@@ -107,6 +154,7 @@ static func demolish_message(building: PlacedBuilding, was_site: bool, command: 
 
 func _set_hovered(building: PlacedBuilding) -> void:
 	_hovered = building
+	_road_hovered = false
 	if building == null:
 		_highlight.visible = false
 		return
@@ -116,6 +164,19 @@ func _set_hovered(building: PlacedBuilding) -> void:
 	mesh.size = Vector3(size.x * t, building.type.height, size.y * t) * HIGHLIGHT_MARGIN
 	mesh.material = _highlight_material
 	_highlight.mesh = mesh
+	_highlight.basis = Basis.IDENTITY
 	_highlight.position = _map_view.footprint_center(building.grid_position, size) \
 		+ Vector3(0, building.type.height / 2.0, 0)
+	_highlight.visible = true
+
+
+func _set_hovered_road(cell: Vector2i) -> void:
+	_road_cell = cell
+	_road_hovered = true
+	var t := _map_view.settings.tile_size
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(t, ROAD_HIGHLIGHT_HEIGHT, t)
+	mesh.material = _highlight_material
+	_highlight.mesh = mesh
+	_highlight.transform = _map_view.ground_transform(cell).translated(Vector3(0, ROAD_HIGHLIGHT_HEIGHT / 2.0, 0))
 	_highlight.visible = true

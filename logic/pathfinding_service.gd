@@ -31,6 +31,7 @@ func _init(state: GameState, catalog: TerrainCatalog) -> void:
 	state.world_cell_merged.connect(_on_world_cell_merged)
 	state.building_placed.connect(_on_building_placed)
 	state.road_placed.connect(_on_road_placed)
+	state.road_removed.connect(_on_road_removed)
 	state.building_removed.connect(_on_building_removed)
 	state.tile_changed.connect(_refresh_tile)
 
@@ -195,6 +196,10 @@ func _on_building_removed(building: PlacedBuilding) -> void:
 
 
 func _on_road_placed(cell: Vector2i, _road: RoadDef) -> void:
+	_refresh_tile(cell)
+
+
+func _on_road_removed(cell: Vector2i, _road: RoadDef) -> void:
 	_refresh_tile(cell)
 
 
