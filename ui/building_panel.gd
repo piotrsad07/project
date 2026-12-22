@@ -24,6 +24,8 @@ signal demolished(message: String)
 
 ## Gap kept below the panel.
 const SCREEN_MARGIN := 18.0
+## The upgrade button gets a row of its own, this wide.
+const UPGRADE_BUTTON_WIDTH := 390.0
 
 ## Seconds between refreshes while the panel is open.
 @export var refresh_interval: float = 0.5
@@ -331,6 +333,7 @@ func _add_upgrade_button() -> void:
 	var text := "Upgrade to %s: %s" % [next.display_name, StockpileService.describe(next.cost)]
 	var item := _add_button("Upgrade", text, _upgrade)
 	item.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	item.custom_minimum_size.x = UPGRADE_BUTTON_WIDTH   # or it wraps letter by letter
 	_update_upgrade_button()
 
 

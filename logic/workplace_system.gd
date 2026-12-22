@@ -115,8 +115,8 @@ func next_task_for(worker: Worker) -> WorkerTask:
 	return behaviour.next_task(worker, self) if behaviour != null else null
 
 
-## A stopped workplace (paused or at its limit): finish off goods already made, else carry a
-## haul job, else wait inside.
+## A stopped workplace (paused or at its limit): finish off goods already made, else help out
+## by the settler's priorities (build, haul, clear), else wait inside.
 func _task_while_stopped(worker: Worker, behaviour: WorkBehaviour) -> WorkerTask:
 	if behaviour != null:
 		var wrap_up := behaviour.next_task_while_stopped(worker, self)
@@ -124,8 +124,8 @@ func _task_while_stopped(worker: Worker, behaviour: WorkBehaviour) -> WorkerTask
 			return wrap_up
 		if not behaviour.helps_carry_when_stopped():
 			return null
-	var job := board.claim_nearest(worker, worker.tile, service, worker.carry_capacity(), false)
-	return HaulTask.new(job, board, service) if job != null else null
+	worker.try_help(board, service, clearing)   # begins the task itself
+	return null
 
 
 ## A building with a behaviour and nobody assigned clears its warnings (e.g. "No trees").

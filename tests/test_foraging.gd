@@ -274,6 +274,12 @@ func _test_waits_when_hut_is_full() -> void:
 	world.hut.storage.remove_available(_berries, 10)
 	world.system.tick(1.0)
 	_check(worker.state == Worker.State.TO_BUSH, "once there is room it goes")
+	# Room disappears while it picks: it goes back inside instead of standing at the bush.
+	_walk(worker, world)
+	world.hut.storage.add_produced(_berries, world.hut.storage.free_space(_berries))
+	world.system.tick(20.0)
+	_check(worker.task is GoToWorkTask and _tile(world, bush) == MapData.Tile.BERRY_BUSH, "full hut: it goes home and the bush keeps its berries")
+	_check(world.bushes.reserved_by(bush) != worker, "the bush is free again")
 
 
 func _test_regrowth_by_game_time() -> void:

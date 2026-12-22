@@ -53,7 +53,9 @@ func tick(delta: float) -> void:
 	var amount := mini(bush.berries_per_harvest, worker.carry_capacity())
 	var home := worker.workplace
 	if home == null or home.storage.free_space(bush.yields) < amount:
-		return   # the hut is full: wait with the berries on the bush until haulers make room
+		_bushes.release(bush_cell)
+		worker.finish_task()   # full: leave the bush and wait inside, where it can eat
+		return
 	_bushes.pick(bush_cell)
 	home.storage.reserve_space(bush.yields, amount)
 	worker.carried_resource = bush.yields

@@ -103,7 +103,7 @@ func tick(delta: float) -> void:
 	if _progress < work_time():
 		return
 	if not can_complete():
-		worker.try_start_meal()   # e.g. the farmhouse is full: wait on the tile, but not hungry
+		_give_up()   # e.g. the farmhouse is full: take the load home, eat or sleep, come back
 		return
 	complete()
 	_fields.release(cell)

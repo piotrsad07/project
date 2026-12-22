@@ -34,6 +34,8 @@ func _initialize() -> void:
 	_test_limit_stops_and_resumes()
 	_test_pause_stops_production_and_deliveries()
 	_test_stopped_workers_carry()
+	_test_stopped_workers_build()
+	_test_large_farmhouse_keeps_orders()
 	_test_woodcutter_brings_in_cut_logs()
 	_test_builders_stop()
 	_test_farm_at_its_limit_only_harvests()
@@ -136,6 +138,34 @@ func _test_stopped_workers_carry() -> void:
 	_run(world, 40.0)
 	_check(world.store.storage.get_amount(_plank) == 10, "a paused workshop's worker carries goods")
 	_check(world.state.workplace_of(worker) == mill, "and keeps the job")
+
+
+func _test_stopped_workers_build() -> void:
+	var world := _make_world()
+	var mill := world.state.add_building(_sawmill, Vector2i(12, 5))
+	var worker := _worker_at(world, mill)
+	_run(world, 10.0)
+	world.state.execute(PauseWorkplaceCommand.new(mill.grid_position, true))
+	_check(not worker.has_own_work() and world.state.workplace_of(worker) == mill, "paused: free to help, job kept")
+	world.store.storage.deposit(_wood, 100)
+	var cell := Vector2i(20, 12)
+	_check(world.state.execute(PlaceBuildingCommand.new(_house, cell, 0)), "a house site is placed")
+	var skill := worker.current_skill()
+	var level := worker.skills.level(skill)
+	var xp := worker.skills.xp_of(skill)
+	_run(world, 120.0)
+	_check(not world.state.building_at(cell).is_under_construction(), "the paused workshop's worker builds it")
+	_check(worker.skills.level(skill) == level and worker.skills.xp_of(skill) == xp, "helping trains no job skill")
+	world.state.execute(PauseWorkplaceCommand.new(mill.grid_position, false))
+	_run(world, 40.0)
+	_check(worker.has_own_work() and worker.is_at_work(), "resumed: back at its own work")
+
+
+func _test_large_farmhouse_keeps_orders() -> void:
+	var large: BuildingDef = _farm.upgrade_to
+	_check(large.extra_outputs == _farm.extra_outputs, "the large farmhouse grows the same crops")
+	for resource in _farm.storage:
+		_check(large.storage.get(resource, 0) == 2 * _farm.storage[resource], "and holds twice as much %s" % resource.id)
 
 
 func _test_woodcutter_brings_in_cut_logs() -> void:

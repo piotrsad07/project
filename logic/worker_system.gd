@@ -175,7 +175,7 @@ func tick(delta: float) -> void:
 				if not worker.try_start_meal():
 					worker.try_off_duty()
 				continue
-			if worker.has_own_work():
+			if worker.workplace != null:
 				worker.retry_walk_to_work(_service)
 			elif worker.state == Worker.State.IDLE and worker.try_start_meal():
 				continue   # hungry and food exists: eat before taking a job
@@ -275,7 +275,7 @@ func _update_stop_reasons() -> void:
 ## their site.
 func _on_work_orders_changed() -> void:
 	for worker in workers:
-		if worker.workplace != null and worker.is_building() and _state.orders.is_stopped(worker.workplace):
+		if worker.task is SiteBuildTask and _state.orders.is_stopped(worker.workplace):
 			worker.finish_building(board)
 	plan_jobs()
 

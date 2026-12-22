@@ -27,7 +27,8 @@ func season_allows() -> bool:
 	return true
 
 
-## The farmhouse must have room for this harvest, or the farmer waits on the tile.
+## The farmhouse must have room for this harvest, or the farmer leaves the tile and goes home.
+## (Waiting there with a load would starve it: nobody eats while carrying.)
 func can_complete() -> bool:
 	var home := worker.workplace
 	var crop := _fields.crop_of(cell)

@@ -1,7 +1,7 @@
 extends SceneTree
 ## Farm work: the FarmWork behaviour (harvest, then plant, then plow; statuses), PlowFieldTask,
 ## PlantCropTask and HarvestCropTask (labels, chaining to the next tile, giving up when the
-## field goes away, waiting while the farmhouse is full), seasons deciding what the farmer does,
+## field goes away, going home when the farmhouse is full), seasons deciding what the farmer does,
 ## demolishing the farmhouse, and the whole loop with real walking.
 ## Run from the project folder:
 ##   Godot_v4.8-stable_win64_console.exe --headless --path . -s res://tests/test_farming.gd
@@ -30,6 +30,7 @@ func _initialize() -> void:
 	_test_harvesting_and_carrying_home()
 	_test_priority()
 	_test_waits_when_farmhouse_is_full()
+	_test_full_farmhouse_with_a_load()
 	_test_statuses()
 	_test_autumn_plows_but_does_not_plant()
 	_test_winter()
@@ -234,14 +235,34 @@ func _test_waits_when_farmhouse_is_full() -> void:
 	world.farm.storage.remove_available(_wheat, 5)
 	world.system.tick(1.0)
 	_check(worker.task is HarvestCropTask, "with room it goes")
-	# Room disappears while it works: it waits on the tile.
+	# Room disappears while it works: it goes back inside instead of standing on the tile.
 	_walk(worker, world)
 	world.farm.storage.add_produced(_wheat, world.farm.storage.free_space(_wheat))
 	world.system.tick(_crop.harvest_time_seconds + 1.0)
-	_check(worker.state == Worker.State.HARVESTING and _state_of(world, 0) == FieldService.CropState.RIPE, "full farmhouse: it waits on the tile with the crop untouched")
+	_check(worker.task is GoToWorkTask and _state_of(world, 0) == FieldService.CropState.RIPE, "full farmhouse: it goes home and the crop stays ripe")
+	_check(world.state.fields.reserved_by(_cell(0)) != worker, "the tile is free again")
+	_walk(worker, world)
 	world.farm.storage.remove_available(_wheat, 5)
-	world.system.tick(0.1)
-	_check(_state_of(world, 0) == FieldService.CropState.UNPLOWED, "once there is room the harvest is done")
+	world.system.tick(1.0)
+	_check(worker.task is HarvestCropTask, "once there is room it sets off again")
+
+
+## A farmer already carrying wheat must not stand on a tile for good: it cannot eat while it
+## carries, so it would starve there.
+func _test_full_farmhouse_with_a_load() -> void:
+	var world := _make_world(3)
+	_plant_all(world)
+	_ripen(world)
+	var worker := _farmer(world)
+	_tick_until(world, worker, Worker.State.TO_FIELD)
+	_walk(worker, world)
+	world.system.tick(_crop.harvest_time_seconds + 0.1)
+	_walk(worker, world)   # on the second tile, carrying the first harvest
+	world.farm.storage.add_produced(_wheat, world.farm.storage.free_space(_wheat))
+	world.system.tick(_crop.harvest_time_seconds + 1.0)
+	_check(worker.state == Worker.State.TO_WORKPLACE, "with a load and no room it takes the load home")
+	_walk(worker, world)
+	_check(worker.carried_amount == 0, "the load is in the farmhouse, so it can eat again")
 
 
 func _test_statuses() -> void:

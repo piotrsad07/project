@@ -341,10 +341,16 @@ func work_progress(delta: float) -> float:
 	if environment_multiplier <= 0.0:
 		return 0.0   # resting: no work and no experience
 	var progress := delta * work_speed_multiplier()
-	var skill := current_skill()
-	skills.add_xp(skill, delta * xp_multiplier, stat(Stats.XP_RATE, skill))
+	if not _is_helping_out():
+		var skill := current_skill()
+		skills.add_xp(skill, delta * xp_multiplier, stat(Stats.XP_RATE, skill))
 	_train_general(SkillDef.Training.ANY_WORK, delta)
 	return progress
+
+
+## A worker with a job who is building or clearing is lending a hand: no job experience.
+func _is_helping_out() -> bool:
+	return workplace != null and (task is BuildTask or task is ClearTileTask)
 
 
 ## The multiplier for a stat (see Stats): 1.0 plus the bonuses of the skill levels, perks and
@@ -570,7 +576,7 @@ func finish_task(next: WorkerTask = null) -> void:
 	task = null
 	if next == null and (try_start_meal() or try_off_duty()):
 		return
-	if next == null and has_own_work():
+	if next == null and workplace != null:
 		next = GoToWorkTask.new(service)
 	if next != null:
 		begin(next)
@@ -621,9 +627,9 @@ func retry_walk_to_work(_service: PathfindingService) -> bool:
 
 
 ## True while the settler has a job of their own to do. Everyone else helps out by their
-## priorities. A workplace that is paused or stopped plugs in here: return false for it.
+## priorities, also those whose workplace is paused or at its limit.
 func has_own_work() -> bool:
-	return workplace != null
+	return workplace != null and workplace.stop_reason == ""
 
 
 ## True if the settler can take on helping work right now: a grown-up with no work of their own
