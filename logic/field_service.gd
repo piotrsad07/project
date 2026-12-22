@@ -254,11 +254,15 @@ func release_stale() -> void:
 
 ## The cheapest-to-walk free (unclaimed) tile of the building's fields in `wanted` state:
 ## {"cell": Vector2i, "path": Array[Vector2i]} (the path ends ON the tile), or {} if none.
-func find_nearest(building: PlacedBuilding, from: Vector2i, wanted: CropState, service: PathfindingService) -> Dictionary:
+## `accepts`, if given, is a Callable(Vector2i) -> bool that can turn tiles down.
+func find_nearest(building: PlacedBuilding, from: Vector2i, wanted: CropState,
+		service: PathfindingService, accepts := Callable()) -> Dictionary:
 	var best: Dictionary = {}
 	var best_cost := INF
 	for cell in cells_of(building):
 		if crop_state(cell) != wanted or _claims.has(cell):
+			continue
+		if accepts.is_valid() and not accepts.call(cell):
 			continue
 		var path := service.find_path(from, cell)
 		if path.is_empty():

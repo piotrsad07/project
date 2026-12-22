@@ -3,7 +3,8 @@
 [ext_resource type="Script" path="res://data/crop_catalog.gd" id="1_cat"]
 [ext_resource type="Script" path="res://data/crop_def.gd" id="2_def"]
 [ext_resource type="Resource" path="res://data/crops/wheat.tres" id="3_wheat"]
+[ext_resource type="Resource" path="res://data/crops/turnip.tres" id="4_turnip"]
 
 [resource]
 script = ExtResource("1_cat")
-crops = Array[ExtResource("2_def")]([ExtResource("3_wheat")])
+crops = Array[ExtResource("2_def")]([ExtResource("3_wheat"), ExtResource("4_turnip")])

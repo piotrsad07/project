@@ -43,6 +43,8 @@ var _status: String = ""
 var stop_reason: String = ""
 ## The player paused this workplace (see PauseWorkplaceCommand).
 var work_paused: bool = false
+## Farms only: the crop the player picked (null = the farm's default, see FarmWork.crop_for).
+var crop: CropDef
 ## The animals of a pen (null for other buildings).
 var herd: Herd = null
 ## A house that got no fuel today in a heating season (see WarmthSystem).
