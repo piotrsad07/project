@@ -11,6 +11,9 @@ extends Resource
 @export var color: Color = Color.WHITE
 ## Hunger restored by one unit when eaten. 0 = not food (wood, stone).
 @export_range(0.0, 100.0) var food_value: float = 0.0
+## Where this food starts in the eating order: the lowest is eaten first. Only used for food.
+## The player can reorder it in the Stores scroll.
+@export var eat_order: int = 80
 ## Warmth one unit gives when a house burns it. 0 = not a fuel.
 @export_range(0, 20) var heat_value: int = 0
 ## Small picture shown in the Resources panel and the pinned stack.

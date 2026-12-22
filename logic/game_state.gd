@@ -37,6 +37,10 @@ var map: MapData
 var life: VillageLifeState = VillageLifeState.new()
 ## The player's resources: what their warehouses hold (see StockpileService).
 var stockpile: StockpileService = StockpileService.new()
+## Which food settlers eat first (the player sets it in the Stores scroll).
+var food_order: FoodOrder = FoodOrder.new()
+## How much of each resource was made and used per day (see DailyLedger).
+var ledger: DailyLedger
 ## Trees and stumps the player marked to be cleared.
 var clearing: ClearingMarks = ClearingMarks.new()
 ## The rules of this game (refund ratio and so on). Main gives it the chosen set.
@@ -86,6 +90,7 @@ func _init(game_map: MapData) -> void:
 	map = game_map
 	fields = FieldService.new(self)
 	chronicle = Chronicle.new(self)
+	ledger = DailyLedger.new(self)
 	research = ResearchService.new(self)
 	building_placed.connect(stockpile.on_building_placed)
 	building_removed.connect(stockpile.on_building_removed)

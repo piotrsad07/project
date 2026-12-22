@@ -50,6 +50,12 @@ const SHAPE: Dictionary = {
 		"entries": [{"day": "num", "kind": "str", "text": "str", "people": ["num"]}],
 		"harvests": ["str"],
 	},
+	"food_order": ["str"],
+	"day_tally": {
+		"day": "num", "first_day": "num",
+		"today": {"made": {"*": "num"}, "used": {"*": "num"}, "rotted": {"*": "num"}},
+		"yesterday": {"made": {"*": "num"}, "used": {"*": "num"}, "rotted": {"*": "num"}},
+	},
 	"research": {"done": ["str"], "progress": {"*": "num"}, "active": "str"},
 	"life": {
 		"animals": [CELL], "cats": "num", "dogs": "num",

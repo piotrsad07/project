@@ -9,4 +9,5 @@ id = &"food"
 display_name = "Travel rations"
 color = Color(0.85, 0.3, 0.25, 1)
 food_value = 1.0
+eat_order = 70
 icon = ExtResource("2_icon")

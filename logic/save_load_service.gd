@@ -95,6 +95,8 @@ static func to_dictionary(session: GameSession, _ctx: SaveContext, display_name:
 		"chronicle": SaveChronicleSerializer.write(session.state.chronicle),
 		"research": session.state.research.write(),
 		"life": session.state.life.to_dictionary(),
+		"food_order": session.state.food_order.to_array(),
+		"day_tally": session.state.ledger.to_dictionary(),
 	}
 
 
@@ -138,6 +140,8 @@ static func from_dictionary(data: Dictionary, ctx: SaveContext) -> GameSession:
 	SaveFieldSerializer.apply(data.get("fields", []), state, ctx)
 	SaveChronicleSerializer.apply(data.get("chronicle", {}), state.chronicle)
 	state.life.read(data.get("life", {}))
+	state.food_order.read(data.get("food_order", []))
+	state.ledger.read(data.get("day_tally", {}))
 	# Delivery orders aren't saved. Last, so a ground pile can't land on a field or sapling.
 	for worker in system.workers:
 		if worker.carried_amount > 0:

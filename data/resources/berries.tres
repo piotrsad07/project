@@ -9,5 +9,6 @@ id = &"berries"
 display_name = "Berries"
 color = Color(0.75, 0.15, 0.3, 1)
 food_value = 1.0
+eat_order = 10
 icon = ExtResource("2_icon")
 pinned_by_default = true

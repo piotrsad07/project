@@ -22,21 +22,38 @@ func has_food() -> bool:
 	return false
 
 
-## Cheapest-to-walk source of food from `from`. Skips owned piles, sites, unreachable.
+## The food highest in the player's eating order that can be reached, taken from the source
+## that is cheapest to walk to. Skips owned piles, sites, unreachable.
 func find_nearest(from: Vector2i) -> Dictionary:
+	var sources := _sources()
+	var foods: Array[ResourceDef] = []
+	for source in sources:
+		for resource in _food_in(source):
+			if not foods.has(resource):
+				foods.append(resource)
+	var paths: Dictionary = {}   # source -> path, so each is planned once
+	for resource in _state.food_order.ordered(foods):
+		var choice := _nearest_with(resource, sources, from, paths)
+		if not choice.is_empty():
+			return choice
+	return {}
+
+
+func _nearest_with(resource: ResourceDef, sources: Array[PlacedBuilding], from: Vector2i, paths: Dictionary) -> Dictionary:
 	var best: Dictionary = {}
 	var best_cost := INF
-	for source in _sources():
-		var food := _food_in(source)
-		if food.is_empty():
+	for source in sources:
+		if source.storage.available_to_take(resource) <= 0:
 			continue
-		var path := _service.find_path_to_building(from, source)
+		if not paths.has(source):
+			paths[source] = _service.find_path_to_building(from, source)
+		var path: Array[Vector2i] = paths[source]
 		if path.is_empty():
 			continue
 		var cost := _service.path_cost(path)
 		if cost < best_cost:
 			best_cost = cost
-			best = {"building": source, "resource": food[0], "path": path}
+			best = {"building": source, "resource": resource, "path": path}
 	return best
 
 

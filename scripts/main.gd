@@ -601,7 +601,7 @@ func _setup_hud() -> void:
 	_build_panel.visible = false
 	resource_pins = ResourcePins.new(resource_catalog)
 	resource_pins.load_or_default()
-	_resources_panel.setup(game_state.stockpile, resource_catalog, resource_pins)
+	_resources_panel.setup(game_state.stockpile, resource_catalog, resource_pins, game_state)
 	_pinned_resources.setup(game_state.stockpile, resource_pins)
 	_follow_panel(&"build", _build_panel)
 	_follow_panel(&"jobs", _jobs_panel)
