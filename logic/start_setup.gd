@@ -31,6 +31,7 @@ static func place(state: GameState, system: WorkerSystem, pathfinding: Pathfindi
 	var pile := state.add_pile(start.starting_pile, spot as Vector2i, 0, start.starting_amounts)
 	_place_houses(state, start, middle)
 	_place_ruins(state, start, middle, pile.entrance_cell())
+	_place_grove(state, pathfinding, middle, pile.entrance_cell())
 	_spawn_workers(system, pathfinding, start, pile.entrance_cell())
 	system.settle_homeless()
 
@@ -73,6 +74,58 @@ static func _place_ruins(state: GameState, start: StartSettings, middle: Vector2
 		var index := rng.randi_range(0, spots.size() - 1)
 		state.set_tile(spots[index], MapData.Tile.RUIN)
 		spots.remove_at(index)
+
+
+## A small grove of trees in a clearing some way from the start, on ground settlers can walk
+## to. The same map seed gives the same place. None if the map has no room for it.
+static func _place_grove(state: GameState, pathfinding: PathfindingService, middle: Vector2i,
+		door: Vector2i) -> void:
+	var grove := state.grove.def()
+	if grove == null:
+		return
+	var spots: Array[Vector2i] = []
+	for dy in range(-grove.distance_max, grove.distance_max + 1):
+		for dx in range(-grove.distance_max, grove.distance_max + 1):
+			var centre := middle + Vector2i(dx, dy)
+			var distance := Vector2(dx, dy).length()
+			if distance >= grove.distance_min and distance <= grove.distance_max \
+					and _fits_grove(state, centre):
+				spots.append(centre)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = state.map_settings.map_seed if state.map_settings != null else state.map.width
+	while not spots.is_empty():
+		var index := rng.randi_range(0, spots.size() - 1)
+		var centre := spots[index]
+		spots.remove_at(index)
+		# The tile beside the middle tree is open in the finished grove.
+		var inside := centre + Vector2i.UP
+		if pathfinding.is_walkable(inside) and not pathfinding.find_path(door, inside).is_empty():
+			_grow_grove(state, centre)
+			return
+
+
+static func _fits_grove(state: GameState, centre: Vector2i) -> bool:
+	for dy in range(-SacredGrove.HALF_SIZE, SacredGrove.HALF_SIZE + 1):
+		for dx in range(-SacredGrove.HALF_SIZE, SacredGrove.HALF_SIZE + 1):
+			var cell := centre + Vector2i(dx, dy)
+			if not state.is_on_map(cell) or state.building_at(cell) != null:
+				return false
+			var tile := state.map.get_tile(cell.x, cell.y)
+			if tile != MapData.Tile.GRASS and tile != MapData.Tile.TREE:
+				return false
+	return true
+
+
+static func _grow_grove(state: GameState, centre: Vector2i) -> void:
+	for dy in range(-SacredGrove.HALF_SIZE, SacredGrove.HALF_SIZE + 1):
+		for dx in range(-SacredGrove.HALF_SIZE, SacredGrove.HALF_SIZE + 1):
+			var offset := Vector2i(dx, dy)
+			var tile := MapData.Tile.TREE if SacredGrove.SHAPE.has(offset) else MapData.Tile.GRASS
+			state.set_tile(centre + offset, tile)
+	var trees: Array[Vector2i] = []
+	for offset in SacredGrove.SHAPE:
+		trees.append(centre + offset)
+	state.grove.plant(trees)
 
 
 ## Adults with no home, men and women alternating so every house can fill with a couple,

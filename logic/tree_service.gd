@@ -18,7 +18,9 @@ func tree_at(cell: Vector2i) -> TreeDef:
 
 
 func is_node(cell: Vector2i) -> bool:
-	return tree_at(cell) != null and not (taken_elsewhere.is_valid() and taken_elsewhere.call(cell))
+	if tree_at(cell) == null or _state.grove.has(cell):
+		return false   # woodcutters never take the sacred grove
+	return not (taken_elsewhere.is_valid() and taken_elsewhere.call(cell))
 
 
 ## A woodcutter is busy with a tree while walking to it or chopping it.

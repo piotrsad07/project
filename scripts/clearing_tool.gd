@@ -83,7 +83,12 @@ func finish_drag() -> void:
 		message.emit("No trees or stumps there")
 		return
 	var word := "Unmarked" if command.unmarked else "Marked"
-	message.emit("%s %d %s" % [word, command.count, "tile" if command.count == 1 else "tiles"])
+	var text := "%s %d %s" % [word, command.count, "tile" if command.count == 1 else "tiles"]
+	if command.grove_marked > 0:
+		text = "Sacred grove marked for felling. Drag again to take the mark off"
+	elif command.grove_skipped > 0:
+		text += ". The sacred grove was left alone"
+	message.emit(text)
 
 
 func _process(_delta: float) -> void:

@@ -101,6 +101,8 @@ func _progress_illnesses() -> void:
 				_bury(worker)
 				continue
 			worker.ill_days = maxi(worker.ill_days - 1, 0)
+		if _state.grove.heals_extra_today():
+			worker.ill_days = maxi(worker.ill_days - 1, 0)
 		if worker.ill_days == 0:
 			worker.untreated_days = 0
 			recovered.emit(worker)

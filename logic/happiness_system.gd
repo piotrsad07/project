@@ -100,6 +100,9 @@ func _refresh_worker(worker: Worker, happiness: HappinessDef, beauty: int, bard:
 		reasons.append(HappinessReason.new("Gardens and statues", beauty))
 	if bard:
 		reasons.append(HappinessReason.new("The bard is playing", happiness.bard_points))
+	var grove := _state.grove.happiness_reason()
+	if grove != null:
+		reasons.append(grove)
 	_add_moments(reasons, worker)
 	var score := happiness.base_score
 	for reason in reasons:

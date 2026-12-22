@@ -52,6 +52,7 @@ const SHAPE: Dictionary = {
 	"next_settler_id": "num",
 	"bonds": [{"a": "num", "b": "num", "chemistry": "num", "score": "num"}],
 	"feast": {"last_year": "num"},
+	"grove": {"cells": [CELL], "days_at_peace": "num", "felled_day": "num"},
 	"fire": {"last_day": "num"},
 	"chronicle": {
 		"entries": [{"day": "num", "kind": "str", "text": "str", "people": ["num"]}],

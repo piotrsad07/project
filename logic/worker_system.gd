@@ -99,6 +99,7 @@ func _init(state: GameState, service: PathfindingService) -> void:
 	workplaces.board = board
 	state.clock.day_changed.connect(func(_day: int) -> void: ToolSystem.wear_day(workers))
 	state.clock.day_changed.connect(func(_day: int) -> void: ClothingSystem.wear_day(workers))
+	state.clock.day_changed.connect(func(_day: int) -> void: state.grove.on_new_day())
 	life = VillageLife.new(state, self)
 	happiness = HappinessSystem.new(state, self)
 	state.wish_granted.connect(_on_wish_granted)

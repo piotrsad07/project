@@ -14,6 +14,8 @@ extends Resource
 ## Written the first time a settler takes up a job.
 @export var first_job_text: String = "{name} took up work as a {job}."
 @export var skill_text: String = "{name} reached level {level} in {skill}."
+@export var grove_felled_text: String = "The sacred grove was felled."
+@export var grove_matured_text: String = "The sacred grove has stood a year in peace. The sick mend faster."
 @export var feast_text: String = "The village held a harvest feast."
 @export var friends_text: String = "{first} and {second} became friends."
 @export var rivals_text: String = "{first} and {second} became rivals."
