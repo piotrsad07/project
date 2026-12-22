@@ -25,6 +25,12 @@ func passion_of(skill: SkillDef) -> PassionDef:
 	return passions.get(skill.id, base_passion) if skill != null else null
 
 
+## The passion for this skill if one was rolled, null for a skill without a passion.
+func special_passion(skill: SkillDef) -> PassionDef:
+	var passion := passion_of(skill)
+	return passion if passion != base_passion else null
+
+
 ## The highest level reachable in this skill.
 func cap(skill: SkillDef) -> int:
 	var passion := passion_of(skill)

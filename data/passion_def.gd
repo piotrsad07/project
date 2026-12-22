@@ -14,3 +14,5 @@ extends Resource
 @export_range(0.1, 10.0) var xp_multiplier: float = 1.0
 ## How likely it is among the passions rolled for a new worker (higher = more common).
 @export_range(0.0, 100.0) var roll_weight: float = 1.0
+## The flame shown next to a skill with this passion (empty = nothing shown).
+@export var icon: Texture2D

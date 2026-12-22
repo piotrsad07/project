@@ -77,7 +77,21 @@ func _add_row(grid: GridContainer, worker: Worker) -> void:
 		var label := Label.new()
 		label.theme_type_variation = &"ParchmentLabel"
 		label.text = SettlerList.cell(worker, column as SettlerList.Column)
-		grid.add_child(label)
+		if column == SettlerList.Column.SKILL:
+			grid.add_child(_with_flame(label, worker))
+		else:
+			grid.add_child(label)
+
+
+## The best skill's cell with the flame of its passion after it.
+func _with_flame(label: Label, worker: Worker) -> Control:
+	var box := HBoxContainer.new()
+	box.add_child(label)
+	var skill := SettlerList.best_skill(worker)
+	var passion := worker.skills.special_passion(skill) if skill != null else null
+	if passion != null and passion.icon != null:
+		box.add_child(PassionIcon.new(passion))
+	return box
 
 
 func _button(text: String, on_pressed: Callable) -> Button:

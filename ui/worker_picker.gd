@@ -28,21 +28,29 @@ func fill() -> void:
 	clear()
 	add_item(PROMPT)
 	for worker in WorkerRanking.candidates(_state, _system.workers, _building):
-		add_item(line(_state, worker, _building))
+		_add_worker(worker)
 		set_item_metadata(item_count - 1, worker)
 	disabled = item_count == 1
 
 
-## E.g. "Aldric · Woodcutting 3 (Burning) · Hauler".
+## One line, with the flame of their passion for this work at its left.
+func _add_worker(worker: Worker) -> void:
+	var text := line(_state, worker, _building)
+	var skill := WorkerRanking.skill_for(worker, _building)
+	var passion := worker.skills.special_passion(skill) if skill != null else null
+	if passion == null or passion.icon == null:
+		add_item(text)
+		return
+	add_icon_item(passion.icon, text)
+	set_item_tooltip(item_count - 1, "%s: %s" % [skill.display_name, PassionIcon.describe(passion)])
+
+
+## E.g. "Aldric · Woodcutting 3 · Hauler".
 static func line(state: GameState, worker: Worker, building: PlacedBuilding) -> String:
 	var parts: PackedStringArray = [worker.display_name]
 	var skill := WorkerRanking.skill_for(worker, building)
 	if skill != null:
-		var text := "%s %d" % [skill.display_name, worker.skills.level(skill)]
-		var passion := worker.skills.passion_of(skill)
-		if passion != null and passion != worker.skills.base_passion:
-			text += " (%s)" % passion.display_name
-		parts.append(text)
+		parts.append("%s %d" % [skill.display_name, worker.skills.level(skill)])
 	parts.append("free" if state.workplace_of(worker) == null else worker.profession_name())
 	return " · ".join(parts)
 

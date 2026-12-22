@@ -555,13 +555,19 @@ func _build_skills() -> void:
 		var row := VBoxContainer.new()
 		var line := HBoxContainer.new()
 		line.add_child(_label(skill.display_name, "CardNameLabel"))
+		var passion := _worker.skills.special_passion(skill)
+		if passion != null and passion.icon != null:
+			line.add_child(PassionIcon.new(passion))
 		var note := _label("", "MutedLabel")
 		note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		line.add_child(note)
-		line.add_child(_label("", "MutedLabel"))
+		var level := _label("", "MutedLabel")
+		line.add_child(level)
 		row.add_child(line)
 		row.add_child(_bar("SkillBar"))
 		row.set_meta("skill", skill)
+		row.set_meta("note", note)
+		row.set_meta("level", level)
 		_skills_box.add_child(row)
 
 
@@ -571,9 +577,8 @@ func _refresh_skill_rows() -> void:
 		if not row.has_meta("skill"):
 			continue
 		var skill: SkillDef = row.get_meta("skill")
-		var line := row.get_child(0)
-		(line.get_child(1) as Label).text = "  (current job)" if skill == current else ""
-		(line.get_child(2) as Label).text = "Level %d" % _worker.skills.level(skill)
+		(row.get_meta("note") as Label).text = "  (current job)" if skill == current else ""
+		(row.get_meta("level") as Label).text = "Level %d" % _worker.skills.level(skill)
 		(row.get_child(1) as ProgressBar).value = _worker.skills.level_progress(skill)
 
 

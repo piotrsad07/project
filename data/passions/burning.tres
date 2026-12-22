@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="PassionDef" format=3]
 
 [ext_resource type="Script" path="res://data/passion_def.gd" id="1_h2lf2"]
+[ext_resource type="Texture2D" path="res://ui/icons/passion_burning.svg" id="2_icon"]
 
 [resource]
 script = ExtResource("1_h2lf2")
@@ -8,3 +9,4 @@ id = &"burning"
 display_name = "Burning"
 level_cap = 150
 xp_multiplier = 2.0
+icon = ExtResource("2_icon")

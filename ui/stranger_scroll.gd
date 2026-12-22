@@ -25,10 +25,10 @@ func show_stranger(stranger: Stranger, can_welcome: bool) -> void:
 	if person.traits.is_empty():
 		_add_text("None", &"ParchmentLabel")
 	_add_text("Passions", &"ParchmentMutedLabel")
-	var lines := passion_lines(person)
-	for line in lines:
-		_add_text(line, &"ParchmentLabel")
-	if lines.is_empty():
+	var skills := passion_skills(person)
+	for skill in skills:
+		_add_passion(skill, person.skills.passion_of(skill))
+	if skills.is_empty():
 		_add_text("None", &"ParchmentLabel")
 	_welcome = _add_button("Welcome them", welcome_pressed)
 	_welcome.disabled = not can_welcome
@@ -46,18 +46,29 @@ func turn_away_button() -> Button:
 	return _turn_away
 
 
-## E.g. "Woodcutting: Burning (learns 2x as fast, up to level 150)".
-static func passion_lines(person: Worker) -> PackedStringArray:
-	var result: PackedStringArray = []
+## The skills this person has a passion for.
+static func passion_skills(person: Worker) -> Array[SkillDef]:
+	var result: Array[SkillDef] = []
 	if person.type.skills == null:
 		return result
 	for skill in person.type.skills.skills:
-		var passion := person.skills.passion_of(skill)
-		if passion == null or passion == person.skills.base_passion:
-			continue
-		result.append("%s: %s (learns %sx as fast, up to level %d)" % [skill.display_name,
-				passion.display_name, String.num(passion.xp_multiplier), passion.level_cap])
+		if person.skills.special_passion(skill) != null:
+			result.append(skill)
 	return result
+
+
+## The skill's name with its flame, and what the passion does underneath.
+func _add_passion(skill: SkillDef, passion: PassionDef) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	var label := Label.new()
+	label.text = skill.display_name
+	label.theme_type_variation = &"ParchmentLabel"
+	row.add_child(label)
+	if passion.icon != null:
+		row.add_child(PassionIcon.new(passion))
+	content().add_child(row)
+	_add_text(PassionIcon.effect(passion), &"ParchmentMutedLabel")
 
 
 func _add_text(text: String, style: StringName) -> void:

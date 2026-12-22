@@ -50,7 +50,7 @@ func _test_waiting_and_welcome() -> void:
 	var person := stranger.person
 	_check(person.display_name != "" and person.home == world.house and stranger.days_left == 2, "they have a name, a door and 2 days")
 	_check(not person.skills.passions.is_empty(), "they have passions to show")
-	_check(StrangerScroll.passion_lines(person).size() == person.skills.passions.size(), "one line per passion")
+	_check(StrangerScroll.passion_skills(person).size() == person.skills.passions.size(), "one row per passion")
 	_check(world.system.workers_of(world.house).is_empty(), "they take no bed yet")
 	_check(world.state.execute(WelcomeStrangerCommand.new(world.system)), "welcome works")
 	_check(world.state.stranger == null and world.system.workers == [person] and world.joined == 1, "they join and count as arrived")
@@ -131,7 +131,7 @@ func _test_in_game() -> void:
 	if waiting != null:
 		var copy := waiting.person
 		_check(copy.display_name == person.display_name and copy.age == person.age and copy.gender == person.gender, "same name, age and gender")
-		_check(StrangerScroll.passion_lines(copy) == StrangerScroll.passion_lines(person) and copy.traits == person.traits, "same traits and passions")
+		_check(StrangerScroll.passion_skills(copy) == StrangerScroll.passion_skills(person) and copy.traits == person.traits, "same traits and passions")
 		_check(loaded.worker_system.workers.size() == system.workers.size(), "still not a settler after loading")
 	data.erase("stranger")
 	var older := SaveLoadService.from_dictionary(data, ctx)

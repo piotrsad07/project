@@ -35,6 +35,13 @@ func _initialize() -> void:
 			"a free settler's line (%s)" % WorkerPicker.line(state, expert, cutter))
 	_check(WorkerPicker.line(state, employed, cutter).ends_with("· Woodcutter"), "an employed settler shows their job")
 
+	var burning: PassionDef = load("res://data/passions/burning.tres")
+	var interested: PassionDef = load("res://data/passions/interested.tres")
+	_check(burning.icon != null and interested.icon != null and burning.icon != interested.icon,
+			"each passion has its own flame")
+	_check(expert.skills.special_passion(skill) == null, "no passion, no flame")
+	expert.skills.passions[skill.id] = burning
+
 	var panel := BuildingPanel.new()
 	root.add_child(panel)
 	await process_frame
@@ -42,6 +49,16 @@ func _initialize() -> void:
 	panel.show_building(cutter)
 	var picker := panel.picker()
 	_check(picker != null and picker.item_count == 4, "the building panel offers the three")
+	_check(picker.get_item_icon(1) == burning.icon and picker.get_item_icon(2) == null, "the flame is on the passionate one")
+	_check(picker.get_item_tooltip(1).contains("Burning"), "hovering names the passion")
+	var settler_panel := SettlerPanel.new()
+	root.add_child(settler_panel)
+	settler_panel.setup(state, system)
+	settler_panel.show_worker(expert)
+	var flames := settler_panel.find_children("*", "TextureRect", true, false).filter(
+			func(node: Node) -> bool: return node is PassionIcon)
+	_check(flames.size() == 1 and (flames[0] as PassionIcon).texture == burning.icon, "one flame on the Skills tab")
+	settler_panel.queue_free()
 	picker.item_selected.emit(2)
 	await process_frame
 	_check(state.workplace_of(employed) == cutter, "picking someone with a job moves them")
