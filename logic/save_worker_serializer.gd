@@ -7,6 +7,7 @@ extends RefCounted
 ## "traits": [trait id], "last_meal": resource id or "", "hours_since_meal": float}.
 ## Building index = position in GameState.buildings. Profile fields are optional: a save without
 ## them guesses the gender from the name and rolls a fresh age and traits.
+## "priorities" ({"build", "haul", "clear"}: int) is optional (missing = the defaults).
 ## "ill_days" and "untreated_days" are optional (missing = healthy).
 ## Clock entry: {"total_hours": float, "speed": int, "paused": bool}.
 ## Jobs and tasks are NOT saved: restored workers are IDLE (assigned ones walk to work on their own).
@@ -63,6 +64,7 @@ static func _write_worker(worker: Worker, state: GameState) -> Dictionary:
 		"last_meal": String(worker.last_meal.id) if worker.last_meal != null else "",
 		"hours_since_meal": worker.hours_since_meal,
 		"tool_left": worker.tool_left,
+		"priorities": worker.priorities.to_dictionary(),
 	}
 
 
@@ -121,6 +123,9 @@ static func _restore_worker(entry: Dictionary, system: WorkerSystem, state: Game
 		worker.skills.load_dictionary(saved_skills)
 	_restore_profile(entry, worker, ctx)
 	worker.tool_left = int(entry.get("tool_left", worker.tool_left))   # older saves: a new tool
+	var saved_priorities: Variant = entry.get("priorities", {})   # older saves: the defaults
+	if saved_priorities is Dictionary:
+		worker.priorities.load_dictionary(saved_priorities)
 	var saved_passions: Variant = entry.get("passions", {})
 	if saved_passions is Dictionary:
 		worker.skills.load_passions(saved_passions, worker.type.passions)

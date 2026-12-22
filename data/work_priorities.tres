@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="WorkPrioritiesDef" format=3]
+
+[ext_resource type="Script" path="res://data/work_priorities_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+levels = 3
+build = 2
+haul = 2
+clear = 3

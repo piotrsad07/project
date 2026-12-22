@@ -74,7 +74,7 @@ func _initialize() -> void:
 	# Picking the other worker by name.
 	var other := system.workers[0] if system.workers[0] != nearest else system.workers[1]
 	var pickers := _pickers(panel)
-	_check(pickers.size() == 1 and pickers[0].item_count == 2 and pickers[0].get_item_text(1) == other.display_name, "the drop-down lists the one free worker by name")
+	_check(pickers.size() == 1 and pickers[0].item_count == 2 and pickers[0].get_item_text(1) == WorkerPicker.line(state, other, cutter), "the drop-down lists the one other worker (%s)" % pickers[0].get_item_text(1))
 	pickers[0].select(1)
 	pickers[0].item_selected.emit(1)
 	await process_frame

@@ -3,7 +3,7 @@ extends RefCounted
 ## One worker. What it is doing right now is its `task` (a WorkerTask: HaulTask, BuildTask,
 ## GoToWorkTask, ChopTreeTask, FetchLogsTask); this class passes events to the task and holds
 ## what the tasks share (route, carried goods, state). A new kind of work is a new task file.
-## An idle hauler claims HAUL and BUILD jobs (try_claim). An assigned worker (see
+## An idle hauler helps out by their priorities (try_help). An assigned worker (see
 ## AssignWorkerCommand) never claims jobs: its base task is GoToWorkTask (walk to the door,
 ## then work inside); a woodcutter's building also gives it ChopTreeTask and FetchLogsTask
 ## (see WorkplaceSystem and ChopTreesWork).
@@ -29,6 +29,8 @@ signal state_changed
 signal arrived
 
 var type: UnitDef
+## What this settler does first when helping out (see try_help).
+var priorities: WorkPriorities = WorkPriorities.new()
 ## Permanent number of this settler, never reused (the WorkerSystem gives it; 0 = none yet).
 ## Saves, the chronicle and relationships point at settlers with it, not with names.
 var settler_id: int = 0
@@ -566,7 +568,7 @@ func finish_task(next: WorkerTask = null) -> void:
 	task = null
 	if next == null and (try_start_meal() or try_off_duty()):
 		return
-	if next == null and workplace != null:
+	if next == null and has_own_work():
 		next = GoToWorkTask.new(service)
 	if next != null:
 		begin(next)
@@ -611,21 +613,57 @@ func leave_work() -> void:
 func retry_walk_to_work(_service: PathfindingService) -> bool:
 	if task is GoToWorkTask:
 		return (task as GoToWorkTask).retry()
+	if task == null and workplace != null:
+		return begin(GoToWorkTask.new(_service))   # back from helping out
 	return workplace != null and task != null
 
 
-## If idle, claims the nearest open job and starts walking to its pickup. True if it got one.
-func try_claim(board: JobBoard, service: PathfindingService) -> bool:
-	if state != State.IDLE or workplace != null or is_child():
-		return false   # assigned workers never take haul or build jobs, and children no jobs at all
+## True while the settler has a job of their own to do. Everyone else helps out by their
+## priorities. A workplace that is paused or stopped plugs in here: return false for it.
+func has_own_work() -> bool:
+	return workplace != null
+
+
+## True if the settler can take on helping work right now: a grown-up with no work of their own
+## who is idle (or only waiting at a workplace that has nothing for them).
+func can_help() -> bool:
+	if is_child() or has_own_work():
+		return false
+	return state == State.IDLE or task is GoToWorkTask
+
+
+## Looks for helping work in the order of the priorities. Among equal priorities a job from the
+## board (hauling, building) comes before clearing. True if the settler got something to do.
+func try_help(board: JobBoard, service: PathfindingService, clearing: ClearingService) -> bool:
+	for group in priorities.groups():
+		if try_claim(board, service, group):
+			return true
+		if group.has(WorkPriorities.Kind.CLEAR) and clearing.try_give(self):
+			return true
+	return false
+
+
+## If free to help, claims the nearest open job of these kinds (WorkPriorities.Kind) and starts
+## walking to its pickup. True if it got one.
+func try_claim(board: JobBoard, service: PathfindingService,
+		kinds: Array = [WorkPriorities.Kind.BUILD, WorkPriorities.Kind.HAUL]) -> bool:
+	var build := kinds.has(WorkPriorities.Kind.BUILD)
+	var haul := kinds.has(WorkPriorities.Kind.HAUL)
+	if not (build or haul) or not can_help():
+		return false
 	if routine != null and routine.is_off_duty():
 		return false
-	var claimed := board.claim_nearest(self, tile, service, carry_capacity())
+	var claimed := board.claim_nearest(self, tile, service, carry_capacity(), build, haul)
 	if claimed == null:
 		return false
 	if claimed.type == Job.Type.BUILD:
 		return begin(BuildTask.new(claimed, board, service))
 	return begin(HaulTask.new(claimed, board, service))
+
+
+func set_priority(kind: WorkPriorities.Kind, level: int) -> void:
+	priorities.set_level(kind, level)
+	state_changed.emit()
 
 
 ## Call when the worker has walked its whole route.

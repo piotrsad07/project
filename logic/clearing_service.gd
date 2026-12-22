@@ -55,9 +55,9 @@ func take(worker: Worker) -> ClearTileTask:
 	return ClearTileTask.new(best_cell, best_path, self, _service)
 
 
-## Sends an idle, unassigned grown-up to clear something. False if there is nothing to do.
+## Sends a grown-up who is free to help to clear something. False if there is nothing to do.
 func try_give(worker: Worker) -> bool:
-	if worker.state != Worker.State.IDLE or worker.workplace != null or worker.is_child():
+	if not worker.can_help():
 		return false
 	if worker.carried_amount > 0 or (worker.routine != null and worker.routine.is_off_duty()):
 		return false
