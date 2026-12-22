@@ -7,6 +7,8 @@ extends Node3D
 ## Pointing at a building and pressing Q (build_pick) chooses its type, turned the same way.
 ## The preview marks its door tile and shows the walk to the nearest storehouse.
 ## In planning mode (`planning`) a click places a plan, which costs nothing until started.
+## The same preview picks the new spot of a finished building (`start_moving`); a move always
+## starts at once, planning mode or not.
 
 ## Sent with a short explanation when the building can't be afforded.
 signal placement_problem(message: String)
@@ -24,6 +26,8 @@ const RECHECK_MSEC := 250
 var planning: bool = false
 
 var _state: GameState
+## The building being moved (null when placing a new one).
+var _moving: PlacedBuilding
 var _map_view: MapView
 var _camera_rig: CameraController
 var _type: BuildingDef
@@ -81,9 +85,25 @@ func pick_at(cell: Vector2i) -> bool:
 
 ## Starts placement mode for a building type (called by the build panel).
 func start_placing(type: BuildingDef) -> void:
+	_moving = null
+	_start_preview(type, _last_rotation.get(type.id, 0))
+
+
+## Starts choosing a new spot for a finished building, turned as it stands now.
+func start_moving(building: PlacedBuilding) -> void:
+	_moving = building
+	_start_preview(building.type, building.rotation_degrees)
+
+
+## The building being moved, or null.
+func moving() -> PlacedBuilding:
+	return _moving
+
+
+func _start_preview(type: BuildingDef, start_rotation: int) -> void:
 	_remove_preview()
 	_type = type
-	_rotation = _last_rotation.get(type.id, 0)
+	_rotation = start_rotation
 	_warned_cost = false
 	_checked_key = []
 	_preview = BuildingModel.create(type, _map_view.settings.tile_size, _preview_material)
@@ -94,6 +114,7 @@ func start_placing(type: BuildingDef) -> void:
 
 func cancel() -> void:
 	_type = null
+	_moving = null
 	_remove_preview()
 
 
@@ -109,6 +130,8 @@ func rotate_preview(steps: int) -> void:
 
 
 func _process(_delta: float) -> void:
+	if _moving != null and _state.move_problem(_moving) != "":
+		cancel()   # it burned down or was demolished meanwhile
 	if is_placing():
 		_update_preview()
 
@@ -150,6 +173,9 @@ func _try_place() -> void:
 ## Places the chosen building with its corner on this tile (a click does this for the tile
 ## under the mouse).
 func place_at(grid_position: Vector2i) -> void:
+	if _moving != null:
+		_move_to(grid_position)
+		return
 	var command := PlaceBuildingCommand.new(_type, grid_position, _rotation, planning)
 	if _state.execute(command):
 		_last_rotation[_type.id] = _rotation
@@ -159,6 +185,18 @@ func place_at(grid_position: Vector2i) -> void:
 			cancel()
 	elif not planning and not _state.can_afford(_type):
 		placement_problem.emit(_missing_text())
+
+
+func _move_to(grid_position: Vector2i) -> void:
+	if _state.execute(MoveBuildingCommand.new(_moving.grid_position, grid_position, _rotation)):
+		cancel()
+	elif not _state.stockpile.can_afford(_cost()):
+		placement_problem.emit(_missing_text())
+
+
+## What the thing in the preview costs: the building, or the share a move takes.
+func _cost() -> Dictionary[ResourceDef, int]:
+	return _state.move_cost(_moving) if _moving != null else _type.cost
 
 
 ## Moves the preview to the tile under the mouse.
@@ -184,7 +222,8 @@ func preview_at(grid_position: Vector2i) -> void:
 	var size := Footprint.rotated_size(_type.footprint, _rotation)
 	_preview.position = _map_view.footprint_center(_grid_position, size)
 	_preview.set_rotation_degrees_cw(_rotation)
-	var affordable := planning or _state.can_afford(_type)
+	var planned := planning and _moving == null
+	var affordable := planned or _state.stockpile.can_afford(_cost())
 	if not affordable and not _warned_cost:
 		placement_problem.emit(_missing_text())
 	_warned_cost = not affordable
@@ -201,7 +240,7 @@ func preview_at(grid_position: Vector2i) -> void:
 	_warned_deposit = lacks
 	if recheck:
 		_check_doors()
-	var good := PLAN_COLOR if planning else VALID_COLOR
+	var good := PLAN_COLOR if planned else VALID_COLOR
 	_preview_material.albedo_color = good if valid else BLOCKED_COLOR
 	_preview.visible = true
 	_radius.show_area(_type, _grid_position, _rotation)
@@ -225,7 +264,7 @@ func _check_doors() -> void:
 func _walk_text() -> String:
 	if _state.stockpile.warehouses().is_empty():
 		return "No storehouse yet"
-	var walk := _state.nearest_storehouse_walk(_type, _grid_position, _rotation)
+	var walk := _state.nearest_storehouse_walk(_type, _grid_position, _rotation, _moving)
 	if walk.is_empty():
 		return "No way to a storehouse"
 	var tiles := roundi(walk["tiles"])
@@ -235,7 +274,7 @@ func _walk_text() -> String:
 
 ## E.g. "Not enough resources: need 30 more wood, 10 more stone".
 func _missing_text() -> String:
-	var missing := _state.stockpile.missing(_type.cost)
+	var missing := _state.stockpile.missing(_cost())
 	var parts: PackedStringArray = []
 	for resource in missing:
 		parts.append("%d more %s" % [missing[resource], resource.display_name.to_lower()])

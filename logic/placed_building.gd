@@ -23,6 +23,11 @@ var construction: ConstructionSite = null
 var upgrade_of: PlacedBuilding = null
 ## On the building being upgraded: its upgrade site (null when none).
 var upgrade_site: PlacedBuilding = null
+## On a move site: the building that will come here once the site is built. Until then it
+## stays where it is and keeps working.
+var move_of: PlacedBuilding = null
+## On the building being moved: the site at its new spot (null when none).
+var move_site: PlacedBuilding = null
 ## A log pile's woodcutter: only it takes from the pile while it is set. Haulers, construction
 ## sites and the resource total ignore the pile until the owner lets go (see release_owner).
 var owner_worker: Worker = null
@@ -62,6 +67,8 @@ func is_under_construction() -> bool:
 
 ## True for a construction site where goods may be brought and builders may work right now.
 func can_be_worked_on() -> bool:
+	if move_of != null and move_of.is_burning():
+		return false   # a burning building isn't moved until the fire is out
 	return construction != null and not construction.paused and not construction.planned
 
 

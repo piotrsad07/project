@@ -34,6 +34,7 @@ func _init(state: GameState, catalog: TerrainCatalog) -> void:
 	state.road_placed.connect(_on_road_placed)
 	state.road_removed.connect(_on_road_removed)
 	state.building_removed.connect(_on_building_removed)
+	state.building_moved.connect(_on_building_moved)
 	state.tile_changed.connect(_refresh_tile)
 
 
@@ -193,6 +194,11 @@ func _on_building_placed(building: PlacedBuilding) -> void:
 
 func _on_building_removed(building: PlacedBuilding) -> void:
 	for cell in building.cells():
+		_refresh_tile(cell)
+
+
+func _on_building_moved(building: PlacedBuilding, old_cells: Array[Vector2i]) -> void:
+	for cell in old_cells + building.cells():
 		_refresh_tile(cell)
 
 

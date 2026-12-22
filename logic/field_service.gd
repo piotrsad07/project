@@ -39,6 +39,7 @@ var _claims: Dictionary[Vector2i, Worker] = {}
 func _init(game_state: GameState) -> void:
 	_state_ref = weakref(game_state)
 	game_state.building_removed.connect(_on_building_removed)
+	game_state.building_moved.connect(_on_building_moved)
 
 
 func _state() -> GameState:
@@ -318,6 +319,14 @@ func _restore_crop(cell: Vector2i, state_int: int, crop_id: String, grown: float
 
 
 # --- events ---------------------------------------------------------------
+
+## A moved farm keeps the fields it can still reach; the others are removed, crops and all.
+func _on_building_moved(building: PlacedBuilding, _old_cells: Array[Vector2i]) -> void:
+	var too_far := cells_of(building).filter(
+			func(cell: Vector2i) -> bool: return not _is_cell_in_reach(building, cell))
+	if not too_far.is_empty():
+		remove_cells(too_far)
+
 
 func _on_building_removed(building: PlacedBuilding) -> void:
 	var cells := cells_of(building)

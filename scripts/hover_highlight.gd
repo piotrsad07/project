@@ -43,6 +43,12 @@ func setup(state: GameState, map_view: MapView) -> void:
 	ring.material = _material
 	_worker_ring.mesh = ring
 	state.building_removed.connect(_on_building_removed)
+	state.building_moved.connect(func(building: PlacedBuilding, _old_cells: Array[Vector2i]) -> void:
+		if building != _boxed:
+			return
+		_boxed = null   # so the box is rebuilt at the new spot
+		if building == _building:
+			_place_box(building))
 
 
 ## Highlights a building with a box. Null clears everything.

@@ -27,6 +27,8 @@ func setup(state: GameState, map_view: MapView, camera_rig: CameraController, bu
 	_radius.setup(map_view)
 	state.building_removed.connect(_on_building_removed)
 	state.work_area_changed.connect(_on_work_area_changed)
+	state.building_moved.connect(func(building: PlacedBuilding, _old_cells: Array[Vector2i]) -> void:
+		_on_work_area_changed(building))
 
 
 ## The selected building, or null.

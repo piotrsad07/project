@@ -25,10 +25,23 @@ var planned: bool = false
 var _cost: Dictionary[ResourceDef, int]
 
 
-func _init(type: BuildingDef) -> void:
-	_cost = type.cost.duplicate()
+## `cost_ratio` and `time_ratio` take a share of the type's cost and build time (a move is
+## cheaper than a new building). Amounts are rounded up.
+func _init(type: BuildingDef, cost_ratio: float = 1.0, time_ratio: float = 1.0) -> void:
+	_cost = share_of(type.cost, cost_ratio)
 	materials = BuildingStorage.new(_cost)
-	build_time = maxf(type.build_time_seconds, 0.0)
+	build_time = maxf(type.build_time_seconds * time_ratio, 0.0)
+
+
+## ceil(amount x ratio) of each resource; resources that come to 0 are left out.
+static func share_of(cost: Dictionary[ResourceDef, int], ratio: float) -> Dictionary[ResourceDef, int]:
+	var result: Dictionary[ResourceDef, int] = {}
+	for resource in cost:
+		# The small subtraction allows for floating point error (10 x 0.3 = 3.0000000001).
+		var amount := ceili(cost[resource] * ratio - 0.000001)
+		if amount > 0:
+			result[resource] = amount
+	return result
 
 
 ## How much of each material is still needed and not delivered (claimed deliveries included).

@@ -27,6 +27,7 @@ func setup(state: GameState, map_view: MapView) -> void:
 	state.building_removed.connect(_on_building_demolished)
 	state.construction_finished.connect(_on_construction_finished)
 	state.site_orders_changed.connect(_on_site_orders_changed)
+	state.building_moved.connect(_on_building_moved)
 	for building in state.buildings:
 		_on_building_placed(building)
 
@@ -104,6 +105,11 @@ func _add_bar(building: PlacedBuilding) -> void:
 
 
 func _on_construction_finished(building: PlacedBuilding, _site: ConstructionSite) -> void:
+	_on_building_removed(building)
+	_on_building_placed(building)
+
+
+func _on_building_moved(building: PlacedBuilding, _old_cells: Array[Vector2i]) -> void:
 	_on_building_removed(building)
 	_on_building_placed(building)
 

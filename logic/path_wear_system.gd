@@ -23,6 +23,8 @@ func _init(state: GameState, service: PathfindingService, wear_def: PathWearDef)
 	_service = service
 	_def = wear_def
 	state.building_placed.connect(_on_building_placed)
+	state.building_moved.connect(func(building: PlacedBuilding, _old_cells: Array[Vector2i]) -> void:
+		_on_building_placed(building))
 	state.road_placed.connect(_on_road_placed)
 
 

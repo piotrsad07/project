@@ -63,6 +63,7 @@ func _init(state: GameState, service: PathfindingService) -> void:
 	state.road_placed.connect(_on_road_placed)
 	state.road_removed.connect(_on_road_removed)
 	state.building_removed.connect(_on_building_removed)
+	state.building_moved.connect(_on_building_moved)
 	state.construction_finished.connect(_on_construction_finished)
 	state.site_orders_changed.connect(_on_site_orders_changed)
 	state.worker_assignment_changed.connect(_on_worker_assignment_changed)
@@ -897,6 +898,24 @@ func _on_building_removed(building: PlacedBuilding) -> void:
 	for worker in workers_of(building):
 		worker.home = null
 	_revalidate_all()
+
+
+## A building arrived at its new spot: hauls to and from it are dropped (they are planned
+## again), and whoever is inside or walking to the old door sets off for the new one.
+func _on_building_moved(building: PlacedBuilding, _old_cells: Array[Vector2i]) -> void:
+	_cancel_jobs_of(building)
+	for worker in workers:
+		if worker.task is GoToWorkTask and worker.workplace == building:
+			worker.begin(GoToWorkTask.new(_service))
+		elif worker.task is HomeTask and worker.destination_building() == building:
+			worker.begin(HomeTask.new(routine, _service))
+		elif worker.task is TavernTask and worker.destination_building() == building:
+			worker.begin(TavernTask.new(building, routine, _service))
+	workplaces.apply_work_area(building)
+	_revalidate_all()
+	settle_homeless()
+	if building.is_warehouse():
+		plan_pile_jobs()
 
 
 ## The player chose a new work area: workers heading for a tree or spot outside it turn back.

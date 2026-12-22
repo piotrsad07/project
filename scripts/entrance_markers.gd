@@ -25,6 +25,9 @@ func setup(state: GameState, map_view: MapView) -> void:
 	_mesh.material = material
 	state.building_placed.connect(_on_building_placed)
 	state.building_removed.connect(_on_building_removed)
+	state.building_moved.connect(func(building: PlacedBuilding, _old_cells: Array[Vector2i]) -> void:
+		_on_building_removed(building)
+		_on_building_placed(building))
 	for building in state.buildings:
 		_on_building_placed(building)
 
