@@ -18,8 +18,43 @@ func _initialize() -> void:
 	_test_road_blocked_off_map()
 	_test_road_needs_resources()
 	_test_building_blocked_by_road()
+	_test_remove_road()
+	_test_remove_nothing()
+	_test_remove_bridge()
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
 	quit(1 if _failures > 0 else 0)
+
+
+func _test_remove_road() -> void:
+	var state := _make_state(10)
+	var service := PathfindingService.new(state, load("res://data/terrain_catalog.tres"))
+	var cell := Vector2i(1, 1)
+	var grass_cost := service.get_cost(cell)
+	state.execute(PlaceRoadCommand.new(_road, cell))
+	var command := RemoveRoadCommand.new(cell)
+	_check(state.execute(command) and state.road_at(cell) == null, "a road can be removed")
+	_check(command.refund.is_empty() and state.stockpile.total(_wood) == 9, "half of 1 wood rounds down to nothing")
+	_check(is_equal_approx(service.get_cost(cell), grass_cost), "the tile walks like grass again")
+	_check(state.is_tile_buildable(cell), "and can be built on again")
+
+
+func _test_remove_nothing() -> void:
+	var state := _make_state()
+	_check(not state.execute(RemoveRoadCommand.new(Vector2i(0, 0))), "nothing to remove on bare grass")
+
+
+func _test_remove_bridge() -> void:
+	var bridge: RoadDef = load("res://data/roads/bridge.tres")
+	var state := _make_state(10)
+	var service := PathfindingService.new(state, load("res://data/terrain_catalog.tres"))
+	var water := Vector2i(7, 7)
+	state.execute(PlaceRoadCommand.new(bridge, water))
+	state.unit_tile_check = func(cell: Vector2i) -> bool: return cell == water
+	_check(not state.execute(RemoveRoadCommand.new(water)), "a bridge stays while someone stands on it")
+	state.unit_tile_check = Callable()
+	_check(state.execute(RemoveRoadCommand.new(water)), "an empty bridge can be removed")
+	_check(not service.is_walkable(water), "the water can't be walked on again")
+	_check(state.stockpile.total(_wood) == 8, "half of the 4 wood comes back")
 
 
 ## A small all-grass map, with a tree at (2,2), stone at (5,5) and water at (7,7).

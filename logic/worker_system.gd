@@ -61,6 +61,7 @@ func _init(state: GameState, service: PathfindingService) -> void:
 	_service = service
 	state.building_placed.connect(_on_building_placed)
 	state.road_placed.connect(_on_road_placed)
+	state.road_removed.connect(_on_road_removed)
 	state.building_removed.connect(_on_building_removed)
 	state.construction_finished.connect(_on_construction_finished)
 	state.worker_assignment_changed.connect(_on_worker_assignment_changed)
@@ -729,6 +730,13 @@ func _on_worker_assignment_changed(worker: Worker, building: PlacedBuilding) -> 
 
 
 func _on_road_placed(_cell: Vector2i, _road: RoadDef) -> void:
+	_revalidate_all()
+
+
+## A removed bridge leaves water behind, so routes over it re-plan. (PathfindingService was
+## created first, so it already knows.)
+func _on_road_removed(cell: Vector2i, _road: RoadDef) -> void:
+	_was_solid[cell] = not _service.is_walkable(cell)
 	_revalidate_all()
 
 
