@@ -26,6 +26,8 @@ const ICON_LIFT_NAME := 0.45
 const ICON_LIFT_TWO_LINES := 0.65
 
 var worker: Worker
+## Screen areas the HUD covers along the top (see WorkersView): icons slide down below them.
+var hud_rects: Array[Rect2] = []
 ## The capsule model (turns toward the heading; the soft body pushes it, see set_body_offset).
 var model: Node3D
 ## How eagerly the model turns, in 1/seconds (see Facing). Taken from UnitDef.turn_speed.
@@ -174,7 +176,7 @@ func _add_label() -> void:
 
 ## The name shown over the head (the one place to change which name that is).
 func _overhead_name() -> String:
-	return worker.display_name
+	return worker.first_name
 
 
 func _add_icons() -> void:
@@ -197,14 +199,40 @@ func _refresh_overhead() -> void:
 	var lift := ICON_LIFT
 	if _label.visible:
 		lift = ICON_LIFT_TWO_LINES if _focused else ICON_LIFT_NAME
+	var down := _push_below_hud(needs.size(), lift)
+	_label.offset = Vector2(0.0, -down / _label.pixel_size)
 	var slot := 0
 	for need in _icons:
 		var icon := _icons[need]
 		icon.visible = need in needs
 		if icon.visible:
 			var across := (slot - (needs.size() - 1) / 2.0) * (icon.texture.get_width() + ICON_GAP)
-			icon.offset = Vector2(across, lift / ICON_PIXEL_SIZE)
+			icon.offset = Vector2(across, (lift - down) / ICON_PIXEL_SIZE)
 			slot += 1
+
+
+## How far down (world units) the icons must slide so the HUD along the top doesn't cover
+## them: the HUD is always drawn over the world. 0 when nothing is in the way.
+func _push_below_hud(count: int, lift: float) -> float:
+	var camera := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if count == 0 or camera == null or hud_rects.is_empty():
+		return 0.0
+	var anchor := global_position + _overhead_position()
+	if camera.is_position_behind(anchor):
+		return 0.0
+	var base := camera.unproject_position(anchor)
+	var per_unit := base.distance_to(camera.unproject_position(anchor + camera.global_basis.y))
+	var texture: Texture2D = NEED_ICONS.values()[0]
+	var size := Vector2(count * texture.get_width() + (count - 1) * ICON_GAP, texture.get_height()) \
+			* ICON_PIXEL_SIZE * per_unit
+	var area := Rect2(base - Vector2(0.0, lift * per_unit) - size / 2.0, size)
+	var top := area.position.y
+	# Twice: sliding out from under one thing can put the icons under a taller neighbour.
+	for attempt in 2:
+		for rect in hud_rects:
+			if rect.intersects(area):
+				area.position.y = rect.end.y
+	return (area.position.y - top) / per_unit
 
 
 ## Keeps the label text up to date, and hides the worker while it is inside a building.

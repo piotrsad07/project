@@ -23,6 +23,7 @@ func _initialize() -> void:
 	before.load_or_default()
 	_test_needs(main)
 	_test_labels(main)
+	_test_under_hud(main)
 	before.save()
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
 	quit(1 if _failures > 0 else 0)
@@ -84,14 +85,35 @@ func _test_labels(main: Node) -> void:
 	_check(first.shown_needs() == OverheadNeeds.of(first.worker), "the icons match the needs, also without a name")
 	view.set_focus(first.worker, null)
 	_check(label.visible and not other.visible, "hovering shows that settler's name only")
-	_check(label.text == first.worker.display_name + "\n" + first.worker.state_text(), "with what they are doing")
+	_check(label.text == first.worker.first_name + "\n" + first.worker.state_text(), "with what they are doing")
 	view.set_focus(null, second.worker)
 	_check(not label.visible and other.visible, "the selected settler keeps the name")
 	view.set_focus(null, null)
 	menu.show_all_names_toggled.emit(true)
-	_check(label.visible and other.visible and label.text == first.worker.display_name, "the menu box shows every name, without the activity")
+	_check(label.visible and other.visible and label.text == first.worker.first_name, "the menu box shows every name, without the activity")
 	menu.show_all_names_toggled.emit(false)
 	_check(not label.visible and not other.visible, "and hides them again")
+
+
+## Icons behind the banners slide down to just below them.
+func _test_under_hud(main: Node) -> void:
+	var view: WorkersView = main.get_node("WorkersView")
+	_check(not view.hud_cover.call().is_empty(), "main tells the view where the HUD is")
+	var agent := view.agents[0]
+	agent.worker.hunger = 0.0
+	agent.worker.finish_task()
+	agent.hud_rects = []
+	agent.set_overhead(false, false)
+	var icon: Sprite3D = agent.find_children("*", "Sprite3D", false, false)[0]
+	var free_y := icon.offset.y
+	var camera := root.get_camera_3d()
+	var feet := camera.unproject_position(agent.global_position)
+	agent.hud_rects = [Rect2(feet.x - 500.0, feet.y - 1000.0, 1000.0, 1000.0)]
+	agent.set_overhead(false, false)
+	_check(icon.offset.y < free_y, "an icon under a banner slides down")
+	agent.hud_rects = [Rect2(feet.x + 5000.0, 0.0, 10.0, 10.0)]
+	agent.set_overhead(false, false)
+	_check(is_equal_approx(icon.offset.y, free_y), "and stays put when nothing covers it")
 
 
 func _check(condition: bool, label: String) -> void:

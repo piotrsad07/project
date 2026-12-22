@@ -11,6 +11,8 @@ const SEPARATION_EASE := 10.0
 var agents: Array[WorkerAgent] = []
 ## The "Show all names" setting (Main sets it).
 var show_all_names := false
+## Gives the screen areas the HUD covers along the top, as Array[Rect2] (Main sets it).
+var hud_cover := Callable()
 var _hovered: Worker
 var _selected: Worker
 var _service: PathfindingService
@@ -38,6 +40,10 @@ func setup(system: WorkerSystem, service: PathfindingService, map_view: MapView)
 
 func _process(delta: float) -> void:
 	separate(delta)
+	if hud_cover.is_valid():
+		var rects: Array[Rect2] = hud_cover.call()
+		for agent in agents:
+			agent.hud_rects = rects
 
 
 ## Labels the settler under the mouse and the selected one (null = none).

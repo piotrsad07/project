@@ -4,8 +4,8 @@ extends RefCounted
 ## masterworks, the bard and beauty. WorkerSystem owns it and ticks it. Numbers: LifeDef
 ## (GameRulesDef.life); without one nothing happens.
 
-## A line for the player, e.g. "Odette wishes for 8 bread".
-signal news(text: String)
+## A line for the player, e.g. "Odette wishes for 8 bread", and who it is about (or null).
+signal news(text: String, who: Worker)
 ## Sent when a settler dies of old age (the chronicle writes it down).
 signal died(worker: Worker, line: String)
 
@@ -100,11 +100,11 @@ func _maybe_pets(life: LifeDef) -> void:
 	var has_food := _system.food_finder.has_food()
 	if has_food and _state.life.cats < life.pet_cap and rng.randf() < life.pet_chance:
 		_state.life.cats += 1
-		news.emit("A stray cat has moved in")
+		news.emit("A stray cat has moved in", null)
 	var has_lodge := _state.buildings.any(func(b: PlacedBuilding) -> bool: return b.type.hunts and not b.is_under_construction())
 	if has_lodge and _state.life.dogs < life.pet_cap and rng.randf() < life.pet_chance:
 		_state.life.dogs += 1
-		news.emit("A stray dog has joined the hunters")
+		news.emit("A stray dog has joined the hunters", null)
 
 
 ## A young settler near someone much better at the same skill learns faster.
@@ -128,7 +128,7 @@ func _retire_elders() -> void:
 		if worker.workplace == null or not worker.is_elder() or job == null or not job.heavy_work:
 			continue
 		_state.unassign_worker(worker)
-		news.emit("%s is now an elder and leaves heavy work" % worker.display_name)
+		news.emit("%s is now an elder and leaves heavy work" % worker.display_name, worker)
 
 
 ## Grown-ups near an elder who is up and about work faster. Elders don't add up.
@@ -153,7 +153,7 @@ func _maybe_wish(life: LifeDef, day: int) -> void:
 	var goods: Array = life.wish_goods.keys()
 	var resource: ResourceDef = goods[rng.randi() % goods.size()]
 	_state.life.wishes.append({"who": worker.display_name, "resource": String(resource.id), "amount": life.wish_goods[resource]})
-	news.emit("%s wishes for %d %s" % [worker.display_name, life.wish_goods[resource], resource.display_name.to_lower()])
+	news.emit("%s wishes for %d %s" % [worker.display_name, life.wish_goods[resource], resource.display_name.to_lower()], worker)
 
 
 func _maybe_deaths(life: LifeDef, day: int) -> void:
@@ -167,7 +167,7 @@ func _maybe_deaths(life: LifeDef, day: int) -> void:
 		_state.life.memorials.append(line)
 		_state.life.wishes = _state.life.wishes.filter(func(wish: Dictionary) -> bool: return wish["who"] != worker.display_name)
 		_system.remove_worker(worker)
-		news.emit(line)
+		news.emit(line, worker)
 		died.emit(worker, line)
 
 
@@ -178,10 +178,10 @@ func _maybe_masterworks(life: LifeDef) -> void:
 			continue
 		var line := "%s's masterwork of %s" % [worker.display_name, skill.display_name.to_lower()]
 		_state.life.masterworks.append(line)
-		news.emit(line)
+		news.emit(line, worker)
 
 
 func _on_construction_finished(building: PlacedBuilding, _site: ConstructionSite) -> void:
 	if building.type.is_great_hall and not _state.life.won:
 		_state.life.won = true
-		news.emit("The Great Banner Hall stands. Your village has triumphed!")
+		news.emit("The Great Banner Hall stands. Your village has triumphed!", null)
