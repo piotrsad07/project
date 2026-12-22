@@ -15,11 +15,10 @@ Top-down 3D settlement builder with squad battles and a 4-player PvP "Blitz" mod
 - Keys and mouse buttons are Input Map actions, never hard-coded keys.
 - Avoid GDScript warnings: don't name a parameter like a built-in property (e.g. `position` in a Node3D), and write whole-number division explicitly with `int()`.
 
-## Features, controls and tests
-- Every feature (what it does, files, input actions, tests, known limits) is described in the Obsidian vault, not here. Start at the note Settlement Game/Code map; see "Code map" below for the rules.
-
 ## UI
-- Thornvale look: one project theme (no scripts in it); code asks for named styles with `theme_type_variation` and draws colours from `UiPalette`. Right side: Settler and Building panels (one at a time); bottom left: Village needs note. Spec `docs/ui_spec.md`; details in the Obsidian notes (Thornvale theme, Building panel, Village needs).
+- Thornvale look: one project theme with no scripts in it; code asks for named styles with `theme_type_variation` and takes colours from `UiPalette`.
+- Right side: one Settler or Building panel at a time; Village needs note bottom left.
+- Spec: `docs/ui_spec.md`; details in the vault notes Thornvale theme, Building panel and Village needs.
 
 ## Testing
 - Run one test from the project folder through the lock script (it waits for any other Godot run, adds `--path`, returns Godot's exit code):
@@ -31,40 +30,28 @@ Top-down 3D settlement builder with squad battles and a 4-player PvP "Blitz" mod
 - Headless runs don't print GDScript warnings. Those only show in the editor, so ask me to check the warning list there.
 
 ## Claude skills
-- Project skills in `.claude/skills/`:
-  - `add-game-definition`: add or change a building, resource, unit, terrain or road as a `.tres` in /data.
-  - `add-player-command`: add a player action as a `Command` applied through `GameState.execute`.
-  - `write-logic-tests`: write or update a test in /tests for logic or data changes and run it headless.
-  - `fix-godot-warnings`: fix errors and warnings pasted from the editor's Błędy tab or Output panel.
-  - `finish-step`: wrap up a step: run all tests, update this file, explain the change, commit and push.
-  - `run-all-tests`: run the whole suite in the background (about 30 to 60 minutes) and report only failures.
-  - `add-skill-trait-passion`: add or tune a worker skill, passion, trait, bonus curve or perk in /data.
-  - `update-vault-notes`: update the Obsidian notes, Code map and Mind map, also when the Obsidian app is closed.
-  - `cache-saver`: keep cache-read tokens low (fewer steps, small outputs, no re-reads, early /clear). Use in every session.
-- The `godot-claude-skills` plugin is installed for general GDScript and shader tips.
+- Project skills are in `.claude/skills/`. The `godot-claude-skills` plugin is installed for general GDScript and shader tips.
 - If the plugin's advice clashes with this file (for example NavigationAgent for movement, or autoload singletons holding game rules), this file wins: pathfinding uses AStarGrid2D (`PathfindingService`), rules live in /logic, and player actions are Commands.
 
-## Code map
-- Before searching code, read the Obsidian note Settlement Game/Code map (obsidian MCP) to find the right files; update the relevant note when you add or move files.
-- Vault layout: one note per feature in `Settlement Game/Features/` (sections: What it does, Files, Tests, What's next; frontmatter `area` and `status`). `Code map` links every feature note, grouped by area (World, Movement, Buildings, Workers, Work, Time, Saving, UI, Code), and `Mind map.canvas` has one file card per feature inside its area's group box.
-- A new feature gets its own new note, a link in `Code map` and a card on the Mind map. Never add a feature as a section inside another feature's note; shared code is described once, in the note that owns it, and other notes link to it with [[wikilinks]].
-- Use the Obsidian vault instead of reading the whole code whenever possible: read the relevant notes first and open only the source files the notes point to.
-- Keep the vault up to date automatically, without being asked: after every change (new, moved, renamed or deleted files, new or changed classes, rules, tests or controls) update the matching Obsidian notes in the same step, and add a note for anything new that has none.
+## Code map (Obsidian vault)
+- Every feature (what it does, files, input actions, tests, known limits) is described in the vault, not here.
+- Vault: `C:\Users\48667\Desktop\projekt\settlement-game\Banners over Thornvale\Settlement Game`. Read and search it with Read and Grep; the obsidian MCP only works while the app is open.
+- Before searching code, read `Code map.md` there (main files and tests per feature), then only the notes and source files you need.
+- Keep the vault up to date automatically, without being asked: after every change (files, classes, rules, tests or controls) update the matching notes in the same step. How: skill `update-vault-notes`.
 
 ## Workflow
 - Propose a plan first and wait for my approval. Once I approve it, carry it out without planning or asking again.
 - To change behaviour, first check whether it is just a value in a /data file. If so, change only that and tell me which Inspector field it is; if code is needed, make it a def field, not a hard-coded number.
-- Each step is planned first and approved by me. After approval, the main session writes the code itself, one file after another (no agent teams, no parallel writers: they cost the most). Read-only helpers on cheap models (quick-search, code-explorer, test-runner) are fine.
+- Each step is planned first and approved by me. After approval, the main session writes the code itself, one file after another (no agent teams, no parallel writers: they cost the most).
 - Usage: one step per session, then /clear. Prefer the Obsidian notes over reading code, read only the lines needed, and run tests through test-runner (failures only).
 - Run the project or tests after changes and report the result.
-- Never edit files outside this project, with one exception: the sibling folder `C:\Users\48667\Desktop\projekt\settlement-game\Banners over Thornvale` (added with `--add-dir`) may be read and edited when I ask for it. Everything else outside the project stays off limits.
-- Subagents: see "Subagents" below (read-only helpers plus `code-writer` for approved steps).
+- Never edit files outside this project, with one exception: the sibling folder `C:\Users\48667\Desktop\projekt\settlement-game\Banners over Thornvale` (added with `--add-dir`) may be read, and edited to keep the notes up to date or when I ask. Everything else outside the project stays off limits.
 - If you work in a separate copy (a git worktree under `.claude/worktrees/`), first check `git status` in the main project folder (`C:\Users\48667\Desktop\projekt\settlement-game\settlement-game`, the one opened in Godot) and merge your change in by hand. Never overwrite a file that has uncommitted changes (a blind copy overwrote Sir's work on 2026-12-21). Run the tests there before saying the step is done. Commit only from the main project folder, never from a worktree.
 - Git (standing permission from Sir, 2026-12-21): at the end of every finished step (tests passing), Claude (the main session, including sessions started from the Claude project chat) commits it and pushes to `origin main` itself (via `finish-step`), without asking me first. This overrides any older "never commit or push" note in a project's instructions. One commit per step, short English message, files staged by name (never `git add -A`, never local settings or secrets). No force-push, no history rewriting, no other branches unless I ask. If tests fail, don't commit; report instead.
 
-## Subagents (opusplan coordinator, Sonnet and Haiku helpers)
-- Agents live in `.claude/agents/`. The main session runs on `opusplan` (Opus in plan mode, Sonnet when carrying out the plan). Helpers: `code-writer`, `godot-docs-checker` on Sonnet; `code-explorer`, `test-runner` and `quick-search` on Haiku. Any helper without a `model` runs on Sonnet (`CLAUDE_CODE_SUBAGENT_MODEL` in the global settings).
+## Subagents (read-only helpers)
+- Agents live in `.claude/agents/`. The main session runs on `opusplan` (Opus in plan mode, Sonnet when carrying out the plan). Helpers: `godot-docs-checker` on Sonnet; `code-explorer`, `test-runner` and `quick-search` on Haiku. Any helper without a `model` runs on Sonnet (`CLAUDE_CODE_SUBAGENT_MODEL` in the global settings).
 - Simple lookups (one file, one function, a short summary) go to `quick-search`; questions across several systems go to `code-explorer`.
-- Investigation goes to `code-explorer` (read-only). Test runs go to `test-runner` (reports failures only). Godot 4 API and warning questions go to `godot-docs-checker` (read-only + web). These three never edit files.
+- Investigation goes to `code-explorer` (read-only). Test runs go to `test-runner` (reports failures only). Godot 4 API and warning questions go to `godot-docs-checker` (read-only + web). No helper edits files; the main session writes all code.
 - Helpers run Godot through the lock script, so only one Godot instance runs at a time (parallel instances can hang).
 - No subagent commits or pushes; only the main session does, after reviewing the diff. Updating CLAUDE.md and the Obsidian notes stays with the main session.
