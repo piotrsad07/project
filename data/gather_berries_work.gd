@@ -22,3 +22,17 @@ func next_task(worker: Worker, context: WorkplaceSystem) -> WorkerTask:
 		return null   # full: wait until haulers have taken some berries away
 	context.bushes.reserve(found["cell"], worker)
 	return PickBerriesTask.new(found["cell"], found["path"], context.bushes, context.service)
+
+
+## "5 ripe bushes, 2 empty" (empty ones grow berries again).
+func count_left(cells: Array[Vector2i], context: WorkplaceSystem) -> String:
+	var empty_tiles: Array[MapData.Tile] = []
+	for terrain in context.service.terrain_catalog().terrains:
+		if terrain.bush != null:
+			empty_tiles.append(terrain.bush.empty_tile)
+	var empty := 0
+	for cell in cells:
+		if context.state.is_on_map(cell) and context.state.map.get_tile(cell.x, cell.y) in empty_tiles:
+			empty += 1
+	var ripe := counted(nodes_in(cells, context.bushes), "ripe bush", "ripe bushes")
+	return "%s, %d empty" % [ripe, empty]

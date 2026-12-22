@@ -48,6 +48,8 @@ var _checked_at: int = 0
 var _spot_ok: bool = false
 ## Tints the work radius while placing a building that has one (woodcutter).
 var _radius: WorkRadiusView
+## Set by Main; with it the preview says what is left to harvest around the spot.
+var workplaces: WorkplaceSystem
 
 
 func setup(state: GameState, map_view: MapView, camera_rig: CameraController) -> void:
@@ -257,7 +259,23 @@ func _check_doors() -> void:
 		placement_problem.emit("This would wall in the door of %s" % walled_in[0].display_name)
 	_warned_cut_off = not walled_in.is_empty()
 	var entrance := PlacedBuilding.new(_type, _grid_position, _rotation).entrance_cell()
-	_marker.show_at(entrance, not no_way, _walk_text())
+	var lines: PackedStringArray = [_walk_text()]
+	var left := _left_text()
+	if left != "":
+		lines.append(left)
+	_marker.show_at(entrance, not no_way, "\n".join(lines))
+
+
+## "In the work area: 34 trees" for the spot under the preview ("" if nothing to tell).
+func _left_text() -> String:
+	if workplaces == null:
+		return ""
+	var footprint := Footprint.cells(_type.footprint, _grid_position, _rotation)
+	var cells := footprint
+	if _type.requires_deposit == null:
+		cells = TreeService.work_area(_type, _grid_position, _rotation).filter(
+				func(cell: Vector2i) -> bool: return not footprint.has(cell))
+	return WorkAreaCount.line(_type, cells, workplaces)
 
 
 ## "14 tiles to Storehouse 1", "No storehouse yet" or "No way to a storehouse".

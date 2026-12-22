@@ -18,3 +18,22 @@ func next_task(_worker: Worker, _context: WorkplaceSystem) -> WorkerTask:
 ## Called when nobody is assigned to the building, so it can clear any warning it showed.
 func on_unattended(building: PlacedBuilding) -> void:
 	building.set_status("")
+
+
+## What is left for this work on these tiles, e.g. "34 trees" ("" if there is nothing to count).
+func count_left(_cells: Array[Vector2i], _context: WorkplaceSystem) -> String:
+	return ""
+
+
+## How many of these tiles the service would let a worker harvest (claimed ones included).
+static func nodes_in(cells: Array[Vector2i], nodes: HarvestNodeService) -> int:
+	var amount := 0
+	for cell in cells:
+		if nodes.is_node(cell):
+			amount += 1
+	return amount
+
+
+## "1 tree" or "34 trees".
+static func counted(amount: int, one: String, many: String) -> String:
+	return "%d %s" % [amount, one if amount == 1 else many]

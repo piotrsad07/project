@@ -50,3 +50,7 @@ func _room_for_pile(worker: Worker) -> int:
 	if resources.is_empty():
 		return 0
 	return worker.workplace.storage.free_space(resources[0])
+
+
+func count_left(cells: Array[Vector2i], context: WorkplaceSystem) -> String:
+	return counted(nodes_in(cells, context.trees), "tree", "trees")

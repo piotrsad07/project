@@ -11,6 +11,8 @@ signal message(text: String)
 
 const VALID_COLOR := Color(0.2, 1.0, 0.3, 0.35)
 const BLOCKED_COLOR := Color(1.0, 0.2, 0.2, 0.35)
+## Height of the text above the middle of the rectangle.
+const TEXT_HEIGHT := 3.0
 
 var _state: GameState
 var _map_view: MapView
@@ -21,6 +23,10 @@ var _dragging: bool = false
 var _drag_start: Vector2i
 var _drag_end: Vector2i
 var _preview: WorkRadiusView
+## Says what is left to harvest in the dragged rectangle.
+var _count: FloatingLabel
+## Set by Main; without it no count is shown.
+var workplaces: WorkplaceSystem
 
 
 func setup(state: GameState, map_view: MapView, camera_rig: CameraController) -> void:
@@ -31,6 +37,9 @@ func setup(state: GameState, map_view: MapView, camera_rig: CameraController) ->
 	_preview.name = "WorkAreaPreview"
 	add_child(_preview)
 	_preview.setup(map_view)
+	_count = FloatingLabel.new()
+	_count.visible = false
+	add_child(_count)
 
 
 ## Starts choosing the work area of this building (a finished one with a work radius).
@@ -49,7 +58,7 @@ func cancel() -> void:
 	_active = false
 	_dragging = false
 	_building = null
-	_preview.hide_area()
+	_hide_preview()
 
 
 func is_active() -> bool:
@@ -109,7 +118,12 @@ func finish_drag() -> void:
 		cancel()
 		return
 	message.emit("Too far from the building (at most %d tiles)" % _building.type.max_work_distance)
-	_preview.hide_area()
+	_hide_preview()
+
+
+## The count shown above the dragged rectangle ("" when hidden). Used by tests.
+func count_text() -> String:
+	return _count.text if _count.visible else ""
 
 
 func _process(_delta: float) -> void:
@@ -139,3 +153,24 @@ func _unhandled_input(event: InputEvent) -> void:
 func _update_preview() -> void:
 	var color := VALID_COLOR if preview_is_valid() else BLOCKED_COLOR
 	_preview.show_rect(drag_rect(), color)
+	_show_count()
+
+
+func _show_count() -> void:
+	_count.visible = false
+	if workplaces == null:
+		return
+	var rect := drag_rect()
+	var cells: Array[Vector2i] = []
+	for y in range(rect.position.y, rect.end.y):
+		for x in range(rect.position.x, rect.end.x):
+			cells.append(Vector2i(x, y))
+	_count.text = WorkAreaCount.line(_building.type, cells, workplaces)
+	var middle := rect.position + rect.size / 2
+	_count.position = _map_view.ground_transform(middle).origin + Vector3(0, TEXT_HEIGHT, 0)
+	_count.visible = _count.text != ""
+
+
+func _hide_preview() -> void:
+	_preview.hide_area()
+	_count.visible = false

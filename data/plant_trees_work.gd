@@ -26,3 +26,11 @@ func next_task(worker: Worker, context: WorkplaceSystem) -> WorkerTask:
 	var path: Array[Vector2i] = found["path"]
 	spots.reserve(cell, worker)
 	return PlantTreeTask.new(cell, path, tree, plant_time_seconds, spots, context.service)
+
+
+func count_left(cells: Array[Vector2i], context: WorkplaceSystem) -> String:
+	var free := 0
+	for cell in cells:
+		if context.growth.spots.is_plantable(cell):
+			free += 1
+	return counted(free, "free spot to plant", "free spots to plant")

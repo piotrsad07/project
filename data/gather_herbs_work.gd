@@ -31,3 +31,7 @@ func _wait(worker: Worker, status: String) -> WorkerTask:
 	worker.workplace.set_status(status)
 	worker.state_changed.emit()
 	return null
+
+
+func count_left(cells: Array[Vector2i], context: WorkplaceSystem) -> String:
+	return counted(nodes_in(cells, context.trees), "tree", "trees")
