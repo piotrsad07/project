@@ -66,6 +66,7 @@ func _init(state: GameState, service: PathfindingService) -> void:
 	state.building_moved.connect(_on_building_moved)
 	state.construction_finished.connect(_on_construction_finished)
 	state.site_orders_changed.connect(_on_site_orders_changed)
+	state.storage_filter_changed.connect(_on_storage_filter_changed)
 	state.worker_assignment_changed.connect(_on_worker_assignment_changed)
 	state.tile_changed.connect(_on_tile_changed)
 	state.effects.changed.connect(_on_village_effects_changed)
@@ -255,6 +256,8 @@ func plan_jobs() -> void:
 			for extra in source.type.extra_outputs:
 				_post_hauls(source, extra)
 			_request_inputs(source)
+		elif source.is_warehouse():
+			_post_move_outs(source)
 
 
 ## All buildings, with the site the player wants first moved to the front, so it asks for
@@ -283,6 +286,28 @@ func _on_site_orders_changed(site: PlacedBuilding) -> void:
 		_drop_deliveries(func(job: Job) -> bool: return job.target != site \
 				and job.target.is_under_construction() and site.construction.still_needed(job.resource) > 0)
 	plan_jobs()
+
+
+## Trips on the way to bring a switched-off good are dropped, and so are trips moving a good
+## out that is accepted again. Carriers already holding goods finish their trip.
+func _on_storage_filter_changed(building: PlacedBuilding, resources: Array[ResourceDef], accepted: bool) -> void:
+	_drop_deliveries(func(job: Job) -> bool: return resources.has(job.resource) \
+			and (job.moves_out and job.source == building if accepted else job.target == building))
+	plan_jobs()
+
+
+## Trips that take switched-off goods from this storehouse to others that accept them,
+## cheapest walk first.
+func _post_move_outs(source: PlacedBuilding) -> void:
+	for resource in source.storage.refused():
+		if board.goods_to_move_out(source, resource) <= 0:
+			continue
+		for store in _stores_by_walking_cost(source, resource, 1):
+			while true:
+				var amount := mini(job_size, mini(board.goods_to_move_out(source, resource),
+						board.room_to_move_into(store, resource)))
+				if amount <= 0 or board.post_move_out(source, store, resource, amount) == null:
+					break
 
 
 ## Cancels the matching haul jobs, unless the goods are already being carried.

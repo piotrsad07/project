@@ -1100,6 +1100,12 @@ bg_color = Color(0.8509804, 0.7058824, 0.41568628, 1)
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_storage_fill"]
 bg_color = Color(0.6901961, 0.47843137, 0.25882354, 1)
 
+[sub_resource type="DPITexture" id="DPITexture_tick_off"]
+_source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\"><rect x=\"1.5\" y=\"1.5\" width=\"13\" height=\"13\" rx=\"2\" fill=\"#2a2219\" stroke=\"#d9b46a\" stroke-width=\"1.5\"/></svg>"
+
+[sub_resource type="DPITexture" id="DPITexture_tick_on"]
+_source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\"><rect x=\"1.5\" y=\"1.5\" width=\"13\" height=\"13\" rx=\"2\" fill=\"#2a2219\" stroke=\"#d9b46a\" stroke-width=\"1.5\"/><path d=\"M4 8.5l3 3 5-6.5\" fill=\"none\" stroke=\"#f2d68c\" stroke-width=\"2.2\"/></svg>"
+
 [resource]
 default_font = ExtResource("7_whd0l")
 default_font_size = 16
@@ -1326,6 +1332,20 @@ SpeedButton/styles/hover = SubResource("StyleBoxFlat_5aio8")
 SpeedButton/styles/hover_pressed = SubResource("StyleBoxFlat_qbeho")
 SpeedButton/styles/normal = SubResource("StyleBoxFlat_fpn44")
 SpeedButton/styles/pressed = SubResource("StyleBoxFlat_qbeho")
+StorageCheck/base_type = &"CheckBox"
+StorageCheck/colors/font_color = Color(0.92156863, 0.8901961, 0.8156863, 1)
+StorageCheck/colors/font_hover_color = Color(0.9490196, 0.8392157, 0.54901963, 1)
+StorageCheck/colors/font_hover_pressed_color = Color(0.9490196, 0.8392157, 0.54901963, 1)
+StorageCheck/colors/font_pressed_color = Color(0.92156863, 0.8901961, 0.8156863, 1)
+StorageCheck/font_sizes/font_size = 15
+StorageCheck/fonts/font = ExtResource("1_7ofss")
+StorageCheck/icons/checked = SubResource("DPITexture_tick_on")
+StorageCheck/icons/unchecked = SubResource("DPITexture_tick_off")
+StorageCheck/styles/disabled = SubResource("StyleBoxEmpty_vip1b")
+StorageCheck/styles/hover = SubResource("StyleBoxEmpty_vip1b")
+StorageCheck/styles/hover_pressed = SubResource("StyleBoxEmpty_vip1b")
+StorageCheck/styles/normal = SubResource("StyleBoxEmpty_vip1b")
+StorageCheck/styles/pressed = SubResource("StyleBoxEmpty_vip1b")
 TabBar/colors/font_disabled_color = Color(0.65882355, 0.62352943, 0.5411765, 1)
 TabBar/colors/font_hovered_color = Color(0.9490196, 0.8392157, 0.54901963, 1)
 TabBar/colors/font_selected_color = Color(0.9490196, 0.8392157, 0.54901963, 1)

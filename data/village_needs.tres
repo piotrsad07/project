@@ -8,4 +8,5 @@ low_food_meals = 4.0
 green_hold_hours = 6.0
 max_lines = 3
 recompute_seconds = 0.5
+no_store_text = "No storehouse takes %s"
 ignored_statuses = PackedStringArray("Waiting for spring", "No firewood")

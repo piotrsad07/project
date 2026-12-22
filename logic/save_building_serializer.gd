@@ -8,6 +8,7 @@ extends RefCounted
 ## "move_of": index of the building this move site is for, -1 none (missing in old saves).
 ## "flames", "fire_damage": a burning building (missing in old saves = not burning).
 ## "herd": the animals of a pen (see Herd.to_dictionary; missing = a new herd).
+## "refused": [resource_id] switched off for a storehouse (missing = accepts everything).
 ## "cold": true for a house that got no fuel today (missing in old saves = warm).
 ## "name": String (display_name, version 2; a missing/empty name in an old save is made fresh with
 ## GameState.next_name_for after all entries are applied).
@@ -75,6 +76,8 @@ static func _write_one(building: PlacedBuilding, state: GameState,
 		"flames": building.flames,
 		"fire_damage": building.fire_damage,
 	}
+	if not building.storage.refused().is_empty():
+		entry["refused"] = building.storage.refused().map(func(resource: ResourceDef) -> String: return String(resource.id))
 	if building.herd != null:
 		entry["herd"] = building.herd.to_dictionary()
 	if building.owner_worker != null and worker_system != null:
@@ -133,6 +136,7 @@ static func _apply_one(entry: Dictionary, state: GameState, ctx: SaveContext,
 	else:
 		building = state.add_building(type, cell, rotation)
 		_fill(building.storage, goods)
+	_apply_refused(building, entry, ctx)
 	building.is_cold = bool(entry.get("cold", false))
 	building.flames = clampf(float(entry.get("flames", 0.0)), 0.0, 1.0)
 	building.fire_damage = clampf(float(entry.get("fire_damage", 0.0)), 0.0, 1.0)
@@ -152,6 +156,16 @@ static func _read_goods(raw: Variant, ctx: SaveContext) -> Dictionary[ResourceDe
 		if resource != null and amount > 0:
 			goods[resource] = amount
 	return goods
+
+
+static func _apply_refused(building: PlacedBuilding, entry: Dictionary, ctx: SaveContext) -> void:
+	var raw: Variant = entry.get("refused", [])
+	if not raw is Array:
+		return
+	for id in raw:
+		var resource := ctx.find_resource(StringName(str(id)))
+		if resource != null:
+			building.storage.set_accepted(resource, false)
 
 
 static func _fill(storage: BuildingStorage, goods: Dictionary[ResourceDef, int]) -> void:

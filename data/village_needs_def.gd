@@ -10,5 +10,7 @@ extends Resource
 @export var max_lines: int = 3
 ## Real seconds between two checks of the settlement.
 @export var recompute_seconds: float = 0.5
+## Shown for goods waiting somewhere that every storehouse has switched off (%s = the good).
+@export var no_store_text: String = "No storehouse takes %s"
 ## Building statuses that are normal and never listed.
 @export var ignored_statuses: PackedStringArray = ["Waiting for spring"]

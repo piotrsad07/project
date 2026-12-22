@@ -27,6 +27,7 @@ var _system: WorkerSystem
 var _def: VillageNeedsDef
 var _hunger: HungerDef
 var _foods: Array[ResourceDef] = []
+var _resources: Array[ResourceDef] = []
 var _warmth: WarmthSystem
 var _illness: IllnessSystem
 ## key -> game hours when the problem was first seen.
@@ -43,6 +44,7 @@ func setup(state: GameState, system: WorkerSystem, def: VillageNeedsDef, hunger_
 	_system = system
 	_def = def
 	_hunger = hunger_def
+	_resources = catalog.resources
 	for resource in catalog.resources:
 		if resource.food_value > 0.0:
 			_foods.append(resource)
@@ -171,9 +173,41 @@ func _collect_amber(found: Array[Line]) -> void:
 	if short > 0:
 		found.append(_make_line(Severity.AMBER, "Winter is near: %d more wood needed" % short, "winter_fuel"))
 	_collect_dry(found)
+	_collect_refused(found)
 	var idle := _idle_free_workers()
 	if idle > 0 and _has_free_job_slot():
 		found.append(_make_line(Severity.AMBER, "%d idle %s, jobs open" % [idle, "settler" if idle == 1 else "settlers"], "idle"))
+
+
+## Goods waiting in a pile or a workshop that no storehouse accepts any more.
+func _collect_refused(found: Array[Line]) -> void:
+	for resource in _resources:
+		if not _refused_everywhere(resource):
+			continue
+		for building in _state.buildings:
+			if _waits_in(building, resource):
+				var text := _def.no_store_text % resource.display_name.to_lower()
+				found.append(_make_line(Severity.AMBER, text, "nostore:%s" % resource.id, building))
+				break
+
+
+## True if a storehouse has switched the good off and none accepts it.
+func _refused_everywhere(resource: ResourceDef) -> bool:
+	var switched_off := false
+	for warehouse in _state.stockpile.warehouses():
+		if warehouse.storage.can_hold(resource):
+			if warehouse.storage.accepts(resource):
+				return false
+			switched_off = true
+	return switched_off
+
+
+## True if this pile, or this workshop as its product, holds the good for hauling.
+func _waits_in(building: PlacedBuilding, resource: ResourceDef) -> bool:
+	if building.is_under_construction() or building.is_warehouse() or building.is_owned_pile():
+		return false
+	var hauled := building.type.is_pile or building.type.output == resource or building.type.extra_outputs.has(resource)
+	return hauled and building.storage.get_amount(resource) > 0
 
 
 ## Buildings that burn and have no well or lake close by (from shortly before fires can start).

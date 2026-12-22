@@ -28,6 +28,28 @@ func post_haul(source: PlacedBuilding, target: PlacedBuilding, resource: Resourc
 	return job
 
 
+## Posts a trip that takes a switched-off good from one storehouse to another. Unlike
+## post_haul it also leaves alone goods and room that other moving-out trips asked for.
+## Returns null if there isn't that much.
+func post_move_out(source: PlacedBuilding, target: PlacedBuilding, resource: ResourceDef, amount: int) -> Job:
+	if amount > goods_to_move_out(source, resource) or amount > room_to_move_into(target, resource):
+		return null
+	var job := post_haul(source, target, resource, amount)
+	if job != null:
+		job.moves_out = true
+	return job
+
+
+## Goods at a storehouse that no job of any kind has asked for.
+func goods_to_move_out(source: PlacedBuilding, resource: ResourceDef) -> int:
+	return source.storage.available_to_take(resource) - _asked(source, resource, true, true)
+
+
+## Room at a storehouse that no job of any kind has asked for.
+func room_to_move_into(target: PlacedBuilding, resource: ResourceDef) -> int:
+	return target.storage.free_space(resource) - _asked(target, resource, false, true)
+
+
 ## Posts a BUILD job for a construction site whose materials are all in. Returns null if
 ## the building is not a site.
 func post_build(site: PlacedBuilding) -> Job:
@@ -42,21 +64,25 @@ func post_build(site: PlacedBuilding) -> Job:
 
 
 ## Goods at the source that are free (not promised) and not yet asked for by an open job.
+## Moving-out trips don't count, so they never keep goods away from a site or a workshop.
 func unrequested_goods(source: PlacedBuilding, resource: ResourceDef) -> int:
-	var asked := 0
-	for job in open_jobs():
-		if job.source == source and job.resource == resource:
-			asked += job.amount
-	return source.storage.available_to_take(resource) - asked
+	return source.storage.available_to_take(resource) - _asked(source, resource, true, false)
 
 
-## Room at the target that is free (not promised) and not yet asked for by an open job.
+## Room at the target that is free (not promised) and not yet asked for by an open job
+## (moving-out trips don't count).
 func unrequested_room(target: PlacedBuilding, resource: ResourceDef) -> int:
+	return target.storage.free_space(resource) - _asked(target, resource, false, false)
+
+
+## How much open jobs ask to take from (or bring to) this building.
+func _asked(building: PlacedBuilding, resource: ResourceDef, as_source: bool, with_move_outs: bool) -> int:
 	var asked := 0
 	for job in open_jobs():
-		if job.target == target and job.resource == resource:
+		if job.resource == resource and (job.source if as_source else job.target) == building \
+				and (with_move_outs or not job.moves_out):
 			asked += job.amount
-	return target.storage.free_space(resource) - asked
+	return asked
 
 
 ## Throws away open requests that can't be done any more because the goods were used up
@@ -81,7 +107,8 @@ func claimed_jobs() -> Array[Job]:
 ## Gives the claimer the open job whose pickup is cheapest to walk to from `from_tile`.
 ## Jobs for the site the player wants first beat everything else. After those,
 ## jobs that pick up from a pile of goods come first: any reachable pile job beats every
-## other job, however close (piles are only temporary storage). Cheapest walk decides among equals.
+## other job, however close (piles are only temporary storage). Trips that move a
+## switched-off good out of a storehouse come last. Cheapest walk decides among equals.
 ## Skips jobs bigger than `max_amount`, jobs whose pickup can't be reached, and
 ## jobs whose target can't be reached from the pickup (and BUILD jobs if `include_build` is
 ## false). A claimer that can carry more tops the job up from matching jobs (see _top_up).
@@ -131,6 +158,8 @@ func claim_nearest(claimer: RefCounted, from_tile: Vector2i, service: Pathfindin
 static func _rank(job: Job) -> int:
 	if job.target.is_first_in_line():
 		return 2
+	if job.moves_out:
+		return -1
 	return 1 if job.source.type.is_pile else 0
 
 
