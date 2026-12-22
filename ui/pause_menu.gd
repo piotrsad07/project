@@ -1,6 +1,6 @@
 class_name PauseMenu
 extends Control
-## The Esc menu: Resume, Save game, Load game, Quit. It only draws and asks: Main does the
+## The Esc menu: Resume, Save game, Load game, New game, Quit. It only draws and asks: Main does the
 ## saving and loading (signals below). The game stands still while it is open (Main stops the
 ## simulation). The layout is built in code (_build).
 
@@ -9,8 +9,9 @@ signal resume_requested
 signal save_requested(slot_name: String, display_name: String)
 signal load_requested(slot_name: String)
 signal quit_requested
+signal new_game_requested(seed_value: int)
 
-enum Mode { MAIN, SAVE, LOAD }
+enum Mode { MAIN, SAVE, LOAD, NEW_GAME }
 
 var _mode: Mode = Mode.MAIN
 var _pending_action: Callable
@@ -22,6 +23,9 @@ var _name_edit: LineEdit
 var _list: VBoxContainer
 var _status: Label
 var _confirm: ConfirmationDialog
+var _new_box: VBoxContainer
+var _seed_edit: LineEdit
+var _seed_label: Label
 
 
 func _ready() -> void:
@@ -71,6 +75,7 @@ func _show_main() -> void:
 	_mode = Mode.MAIN
 	_main_box.visible = true
 	_slots_box.visible = false
+	_new_box.visible = false
 	_status.text = ""
 
 
@@ -82,6 +87,27 @@ func show_slots(new_mode: Mode) -> void:
 	_name_row.visible = new_mode == Mode.SAVE
 	_status.text = ""
 	refresh_list()
+
+
+## The seed of the running map, shown in the menu so it can be used again.
+func set_map_seed(seed_value: int) -> void:
+	_seed_label.text = "Map seed: %d" % seed_value
+
+
+func show_new_game() -> void:
+	_mode = Mode.NEW_GAME
+	_main_box.visible = false
+	_new_box.visible = true
+	_seed_edit.text = ""
+	_status.text = ""
+
+
+## Start a new village from what is in the seed box. It asks first (`confirmed` skips that).
+func request_new_game(seed_text: String, confirmed: bool = false) -> void:
+	if not confirmed:
+		_ask("Start a new village? Anything not saved is lost.", request_new_game.bind(seed_text, true))
+		return
+	new_game_requested.emit(MapSeed.from_text(seed_text))
 
 
 ## Rebuilds the list of save files (newest first).
@@ -197,6 +223,7 @@ func _build() -> void:
 	margin.add_child(column)
 	_build_main_box(column)
 	_build_slots_box(column)
+	_build_new_box(column)
 	_status = Label.new()
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(_status)
@@ -216,7 +243,11 @@ func _build_main_box(parent: Control) -> void:
 	_add_button(_main_box, "Resume", func() -> void: resume_requested.emit())
 	_add_button(_main_box, "Save game", show_slots.bind(Mode.SAVE))
 	_add_button(_main_box, "Load game", show_slots.bind(Mode.LOAD))
+	_add_button(_main_box, "New game", show_new_game)
 	_add_button(_main_box, "Quit to desktop", func() -> void: quit_requested.emit())
+	_seed_label = Label.new()
+	_seed_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_main_box.add_child(_seed_label)
 
 
 func _build_slots_box(parent: Control) -> void:
@@ -242,6 +273,28 @@ func _build_slots_box(parent: Control) -> void:
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_list)
 	_add_button(_slots_box, "Back", _show_main)
+
+
+func _build_new_box(parent: Control) -> void:
+	_new_box = VBoxContainer.new()
+	_new_box.add_theme_constant_override("separation", 8)
+	_new_box.visible = false
+	parent.add_child(_new_box)
+	var title := Label.new()
+	title.text = "New game"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_new_box.add_child(title)
+	var row := HBoxContainer.new()
+	_new_box.add_child(row)
+	_seed_edit = LineEdit.new()
+	_seed_edit.placeholder_text = "Map seed (empty = random)"
+	_seed_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_seed_edit.max_length = SaveSlots.MAX_NAME_LENGTH
+	_seed_edit.text_submitted.connect(func(text: String) -> void: request_new_game(text))
+	row.add_child(_seed_edit)
+	_add_button(row, "Random", func() -> void: _seed_edit.text = str(MapSeed.random()))
+	_add_button(_new_box, "Start", func() -> void: request_new_game(_seed_edit.text))
+	_add_button(_new_box, "Back", _show_main)
 
 
 func _add_button(parent: Control, text: String, action: Callable) -> void:

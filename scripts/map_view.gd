@@ -85,6 +85,8 @@ var _grown_trees: Dictionary[Vector2i, Node3D] = {}
 ## it was made from. Used once by the next MapView, then cleared.
 static var pending_map: MapData
 static var pending_settings: MapSettings
+## Set by Main before it reloads the scene for a new game with a chosen seed (-1 = none).
+static var pending_seed: int = -1
 
 
 func _ready() -> void:
@@ -95,6 +97,10 @@ func _ready() -> void:
 		pending_map = null
 		pending_settings = null
 	else:
+		if pending_seed >= 0:
+			settings = settings.duplicate() as MapSettings
+			settings.map_seed = pending_seed
+			pending_seed = -1
 		map = MapGenerator.generate(settings)
 	heights = TerrainHeight.new(settings)
 	_draw_region(map.rect(), "")

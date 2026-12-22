@@ -46,6 +46,9 @@ extends Node3D
 ## The sentences the village chronicle is written with.
 @export var chronicle_def: ChronicleDef = load("res://data/chronicle.tres")
 
+## When the game saves by itself.
+@export var autosave_def: AutosaveDef = load("res://data/autosave.tres")
+
 ## A loaded game waiting for the next Main (set just before the scene reloads, used once).
 static var pending_session: GameSession
 
@@ -133,6 +136,11 @@ var _open_scroll: ParchmentScroll = null
 ## The rope tags on the top pole.
 @onready var hud_tags: HudTags = $UI/HudTags
 
+## Only the running game autosaves, not a Main that a test adds by hand (that would push out
+## the player's own autosaves).
+var autosave_enabled := false
+## The morning has come: save once this frame's simulation is done.
+var _autosave_due := false
 ## Was Esc free (no tool, no selection) when it was pressed? Set in _input.
 var _esc_was_free := false
 
@@ -212,6 +220,10 @@ func _ready() -> void:
 	_pause_menu.save_requested.connect(save_to_slot)
 	_pause_menu.load_requested.connect(load_from_slot)
 	_pause_menu.quit_requested.connect(get_tree().quit)
+	_pause_menu.new_game_requested.connect(start_new_game)
+	_pause_menu.set_map_seed(_map_view.settings.map_seed)
+	autosave_enabled = get_tree().current_scene == self
+	game_state.clock.hour_changed.connect(_on_hour_changed)
 	if loaded != null:
 		_message_label.show_message("Loaded")
 	else:
@@ -319,6 +331,23 @@ func quick_save() -> void:
 
 ## Saves the running game into a slot (a file in user://saves). Returns true if it worked.
 func save_to_slot(slot_name: String, display_name: String) -> bool:
+	var saved := _save_paused_free(func(session: GameSession) -> bool:
+		return SaveLoadService.save_slot(session, _make_save_context(), slot_name, display_name))
+	var text := "Saved" if saved else "Could not save"
+	_message_label.show_message(text)
+	_pause_menu.show_status("%s: %s" % [text, slot_name] if saved else text)
+	return saved
+
+
+## The morning save: keeps the last few (see Autosave).
+func autosave() -> void:
+	var saved := _save_paused_free(func(session: GameSession) -> bool:
+		return Autosave.save(session, _make_save_context(), autosave_def))
+	_message_label.show_message("Autosaved" if saved else "Could not autosave")
+
+
+## Hands the running game to `write` for saving and returns its answer.
+func _save_paused_free(write: Callable) -> bool:
 	var session := GameSession.new()
 	session.settings = _map_view.settings
 	session.state = game_state
@@ -331,13 +360,22 @@ func save_to_slot(slot_name: String, display_name: String) -> bool:
 	clock_hold.release(game_state)
 	session.social = social
 	session.warmth_system = warmth_system
-	var saved := SaveLoadService.save_slot(session, _make_save_context(), slot_name, display_name)
+	var saved: bool = write.call(session)
 	if holding:
 		clock_hold.hold(game_state)
-	var text := "Saved" if saved else "Could not save"
-	_message_label.show_message(text)
-	_pause_menu.show_status("%s: %s" % [text, slot_name] if saved else text)
 	return saved
+
+
+func _on_hour_changed(hour: int) -> void:
+	if autosave_enabled and autosave_def.keep > 0 and hour == autosave_def.hour:
+		_autosave_due = true
+
+
+## Throws the running village away and starts a new one on the map of `seed_value`.
+func start_new_game(seed_value: int) -> void:
+	pending_session = null
+	MapView.pending_seed = seed_value
+	get_tree().reload_current_scene()
 
 
 func quick_load() -> void:
@@ -809,6 +847,9 @@ func _process(delta: float) -> void:
 	for step in game_state.clock.sim_steps(game_delta):
 		simulate(step)
 	worker_system.set_render_blend(game_state.clock.slice_fraction())
+	if _autosave_due:
+		_autosave_due = false
+		autosave()
 	show_due_letter()
 
 
