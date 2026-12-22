@@ -32,7 +32,19 @@ var move_site: PlacedBuilding = null
 ## sites and the resource total ignore the pile until the owner lets go (see release_owner).
 var owner_worker: Worker = null
 ## What is wrong right now, e.g. "No trees" ("" = nothing). Set by the rules, shown by the view.
-var status: String = ""
+## While the workplace is stopped it reads as `stop_reason`.
+var status: String:
+	get:
+		return stop_reason if stop_reason != "" else _status
+	set(value):
+		_status = value
+var _status: String = ""
+## "Paused" or "Limit reached" (see WorkOrders), "" while it works.
+var stop_reason: String = ""
+## The player paused this workplace (see PauseWorkplaceCommand).
+var work_paused: bool = false
+## Farms only: the crop the player picked (null = the farm's default, see FarmWork.crop_for).
+var crop: CropDef
 ## The animals of a pen (null for other buildings).
 var herd: Herd = null
 ## A house that got no fuel today in a heating season (see WarmthSystem).
@@ -158,9 +170,17 @@ func set_work_area(rect: Rect2i) -> void:
 
 ## Short text about what is wrong, shown above the building (e.g. "No trees"); "" when all is well.
 func set_status(text: String) -> void:
-	if text == status:
+	if text == _status:
 		return
-	status = text
+	_status = text
+	if stop_reason == "":
+		status_changed.emit()
+
+
+func set_stop_reason(text: String) -> void:
+	if text == stop_reason:
+		return
+	stop_reason = text
 	status_changed.emit()
 
 

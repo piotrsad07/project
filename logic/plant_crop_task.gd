@@ -1,6 +1,6 @@
 class_name PlantCropTask
 extends FieldWorkTask
-## A farmer sows the farm's crop on a plowed tile it has claimed: TO_FIELD -> SOWING for the
+## A farmer sows the farmhouse's chosen crop on a plowed tile it has claimed: TO_FIELD -> SOWING for the
 ## crop's plant_time_seconds -> the crop is growing. Then it goes on to the next plowed tile
 ## (while the crop may be planted in the season) or home.
 
@@ -14,11 +14,11 @@ func wanted_state() -> FieldService.CropState:
 
 
 func work_time() -> float:
-	return _farm.crop.plant_time_seconds
+	return _crop().plant_time_seconds
 
 
 func season_allows() -> bool:
-	return _farm.crop.can_plant_in(_context.state.clock.season())
+	return _crop().can_plant_in(_context.state.clock.season())
 
 
 ## The season may end while the farmer is on its way or sowing: then it gives the tile up.
@@ -27,8 +27,13 @@ func _tile_still_fits() -> bool:
 
 
 func complete() -> void:
-	_fields.plant(cell, _farm.crop)
+	_fields.plant(cell, _crop())
 
 
 func work_label() -> String:
-	return "Planting " + _farm.crop.display_name.to_lower()
+	return "Planting " + _crop().display_name.to_lower()
+
+
+## What the tile's farmhouse sows now (the player may switch while the farmer walks).
+func _crop() -> CropDef:
+	return _farm.crop_for(worker.workplace)

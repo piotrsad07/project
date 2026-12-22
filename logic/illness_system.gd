@@ -48,7 +48,8 @@ func has_healer() -> bool:
 func healer_count() -> int:
 	var count := 0
 	for building in _healer_huts():
-		count += _state.assigned_workers(building).size()
+		if not building.work_paused:
+			count += _state.assigned_workers(building).size()
 	return count
 
 

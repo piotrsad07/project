@@ -4,6 +4,7 @@ extends PanelContainer
 ## its workers (or residents for a house) with Unassign / Auto-assign, its storage with a bar per
 ## resource, and buttons for the work area, fields, Move and Demolish. A construction site (or
 ## a running upgrade or move) shows its materials, with Build this first and Pause; a plan has Start building.
+## A workplace has Pause work, and a "stop at" limit row for each good it makes.
 ## Only shows the game; changes go through commands. Texts refresh twice a second while open and
 ## at once when workers, the status or the building list change. The rows are only rebuilt when
 ## their content changed, so nothing flickers. Styles come from the theme by name.
@@ -82,6 +83,7 @@ func setup(state: GameState, system: WorkerSystem) -> void:
 	state.building_placed.connect(_on_building_placed)
 	state.construction_finished.connect(_on_construction_finished)
 	state.site_orders_changed.connect(_on_site_orders_changed)
+	state.work_orders_changed.connect(func() -> void: _reshow.call_deferred())
 	state.building_moved.connect(func(building: PlacedBuilding, _old_cells: Array[Vector2i]) -> void:
 		if building == _building:
 			_reshow.call_deferred())
@@ -166,7 +168,8 @@ func unassign_buttons() -> Array[Button]:
 
 
 ## A button of the panel by its node name: Close, AutoAssign, WorkArea, AddField, RemoveField,
-## Upgrade, BuildFirst, Pause, Start, Move, CancelMove, Demolish (null if there is none). Used by tests.
+## Upgrade, BuildFirst, Pause, PauseWork, LimitDown_<good id>, LimitUp_<good id>, Crop, Start,
+## Move, CancelMove, Demolish (null if there is none). Used by tests.
 func button(button_name: String) -> Button:
 	return find_child(button_name, true, false) as Button
 
@@ -260,11 +263,14 @@ func _build_buttons() -> void:
 		_add_button("Demolish", cancel_text, _demolish).theme_type_variation = &"DangerButton"
 		return
 	var type := _building.type
+	if type.worker_slots > 0:
+		_add_button("PauseWork", "Resume work" if _building.work_paused else "Pause work", _toggle_work_pause)
 	if type.work_radius > 0:
 		_add_button("WorkArea", "Set work area (G)", work_area_requested.emit)
 	if type.max_field_distance > 0:
 		_add_button("AddField", "Add field (F)", add_field_requested.emit)
 		_add_button("RemoveField", "Remove field (Shift+F)", remove_field_requested.emit)
+	_add_crop_button()
 	_add_upgrade_button()
 	_add_move_button()
 	_add_button("Demolish", "Demolish", _demolish).theme_type_variation = &"DangerButton"
@@ -279,6 +285,28 @@ func _add_button(node_name: String, text: String, on_pressed: Callable) -> Butto
 	item.pressed.connect(on_pressed)
 	_buttons.add_child(item)
 	return item
+
+
+## "Crop: Wheat" on a farm with more than one crop; a press switches to the next one.
+func _add_crop_button() -> void:
+	var work := _building.type.work as FarmWork
+	if work == null or work.next_crop(_building) == null:
+		return
+	var item := _add_button("Crop", "", _switch_crop)
+	_update_crop_button(item)
+
+
+func _update_crop_button(item: Button) -> void:
+	var work := _building.type.work as FarmWork
+	item.text = "Crop: %s" % work.crop_for(_building).display_name
+	item.tooltip_text = "Click to sow %s instead. What is planted stays and is harvested." \
+			% work.next_crop(_building).display_name.to_lower()
+
+
+func _switch_crop() -> void:
+	var work := _building.type.work as FarmWork
+	if _state.execute(SetCropCommand.new(_building, work.next_crop(_building))):
+		_update_crop_button(button("Crop"))
 
 
 ## "Upgrade to Timber house: 20 plank, 10 cut stone"; only when there is a next tier and no
@@ -349,6 +377,8 @@ func _signature_of(workers: Array[Worker], residents: Array[Worker]) -> String:
 			parts.append_array(_site_lines(_building.move_site.construction))
 	if _building.herd != null:
 		parts.append(_herd_line())
+	for resource in WorkOrders.goods_made(_building):
+		parts.append(_limit_line(resource))
 	return "\n".join(parts)
 
 
@@ -369,6 +399,7 @@ func _rebuild_body(workers: Array[Worker], residents: Array[Worker]) -> void:
 			_add_worker_row(worker, true)
 		if _state.free_slots(_building) > 0:
 			_add_auto_assign()
+		_add_limits()
 	if type.is_house():
 		_add_heading("Residents %d of %d" % [residents.size(), type.beds()])
 		for worker in residents:
@@ -447,6 +478,41 @@ func _add_auto_assign() -> void:
 	item.text = "Auto-assign"
 	item.pressed.connect(_auto_assign)
 	_body.add_child(item)
+
+
+## "Stop making at (whole village)" with a row and − / + for each good made here.
+func _add_limits() -> void:
+	var made := WorkOrders.goods_made(_building)
+	if made.is_empty():
+		return
+	_add_heading("Stop making at (whole village)")
+	for resource in made:
+		var row := HBoxContainer.new()
+		var text := _label(_limit_line(resource), "CardNameLabel")
+		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(text)
+		var limit := _state.orders.limit_of(resource)
+		var step := _state.rules.production_limit_step
+		var down := _limit_button("LimitDown_" + String(resource.id), "-", resource, maxi(limit - step, 0))
+		down.disabled = limit <= 0
+		row.add_child(down)
+		row.add_child(_limit_button("LimitUp_" + String(resource.id), "+", resource, limit + step))
+		_body.add_child(row)
+
+
+func _limit_button(node_name: String, text: String, resource: ResourceDef, new_limit: int) -> Button:
+	var item := Button.new()
+	item.name = node_name
+	item.text = text
+	item.custom_minimum_size = Vector2(44, 0)
+	item.pressed.connect(func() -> void: _state.execute(SetProductionLimitCommand.new(resource, new_limit)))
+	return item
+
+
+## "Plank: 40" or "Plank: no limit".
+func _limit_line(resource: ResourceDef) -> String:
+	var limit := _state.orders.limit_of(resource)
+	return "%s: %s" % [resource.display_name, str(limit) if limit > 0 else "no limit"]
 
 
 func _add_storage() -> void:
@@ -543,6 +609,10 @@ func _toggle_build_first() -> void:
 func _toggle_pause() -> void:
 	var site := _shown_site()
 	_state.execute(PauseSiteCommand.new(_building.grid_position, not site.construction.paused))
+
+
+func _toggle_work_pause() -> void:
+	_state.execute(PauseWorkplaceCommand.new(_building.grid_position, not _building.work_paused))
 
 
 ## The buttons' texts change (deferred: one of them is being pressed).

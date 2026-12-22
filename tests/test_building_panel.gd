@@ -41,7 +41,7 @@ func _test_workplace(panel: BuildingPanel, state: GameState, system: WorkerSyste
 	_check(panel.visible and panel.shown_building() == cutter, "show_building shows the panel")
 	_check(panel.name_text() == cutter.display_name, "the name is shown (%s)" % panel.name_text())
 	_check(panel.subtitle_text() == "Woodcutter, work area %d tiles" % _woodcutter.work_radius, "subtitle (%s)" % panel.subtitle_text())
-	_check(panel.heading_texts() == ["Workers 0 of %d" % _woodcutter.worker_slots, "Storage"], "headings (%s)" % str(panel.heading_texts()))
+	_check(panel.heading_texts() == ["Workers 0 of %d" % _woodcutter.worker_slots, "Stop making at (whole village)", "Storage"], "headings (%s)" % str(panel.heading_texts()))
 	_check(panel.button("AutoAssign") != null, "a free slot offers Auto-assign")
 	var worker := system.spawn_worker_at(_unit, Vector2i(22, 8))
 	panel.button("AutoAssign").pressed.emit()

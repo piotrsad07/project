@@ -59,7 +59,7 @@ func tick(delta: float, workers: Array[Worker]) -> void:
 	for worker in workers:
 		if worker.state == Worker.State.AT_WORKPLACE and (worker.try_start_meal() or worker.try_off_duty()):
 			continue   # eat first if hungry, or stop for the day
-		if worker.state == Worker.State.AT_WORKPLACE and behaviour_of(worker) != null:
+		if worker.state == Worker.State.AT_WORKPLACE:
 			var next := next_task_for(worker)
 			if next != null:
 				worker.begin(next)
@@ -110,7 +110,22 @@ static func behaviour_of(worker: Worker) -> WorkBehaviour:
 ## What the worker inside its building does next (null = stay inside).
 func next_task_for(worker: Worker) -> WorkerTask:
 	var behaviour := behaviour_of(worker)
+	if state.orders.is_stopped(worker.workplace):
+		return _task_while_stopped(worker, behaviour)
 	return behaviour.next_task(worker, self) if behaviour != null else null
+
+
+## A stopped workplace (paused or at its limit): finish off goods already made, else carry a
+## haul job, else wait inside.
+func _task_while_stopped(worker: Worker, behaviour: WorkBehaviour) -> WorkerTask:
+	if behaviour != null:
+		var wrap_up := behaviour.next_task_while_stopped(worker, self)
+		if wrap_up != null:
+			return wrap_up
+		if not behaviour.helps_carry_when_stopped():
+			return null
+	var job := board.claim_nearest(worker, worker.tile, service, worker.carry_capacity(), false)
+	return HaulTask.new(job, board, service) if job != null else null
 
 
 ## A building with a behaviour and nobody assigned clears its warnings (e.g. "No trees").

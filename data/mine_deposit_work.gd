@@ -29,6 +29,8 @@ func next_task(worker: Worker, context: WorkplaceSystem) -> WorkerTask:
 			continue
 		in_range = true
 		var deposit := service.deposit_at(found["cell"])
+		if context.state.orders.is_limit_reached(deposit.yields):
+			continue   # the other material may still be wanted
 		if building.storage.free_space(deposit.yields) < mini(deposit.amount, worker.carry_capacity()):
 			continue   # no room for this one: another material may still fit
 		var cost := context.service.path_cost(found["path"])

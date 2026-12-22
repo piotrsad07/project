@@ -63,6 +63,11 @@ func can_chain() -> bool:
 	return season_allows()
 
 
+## True if `next_cell` may be the next tile (it already is in the wanted state).
+func accepts_next(_next_cell: Vector2i) -> bool:
+	return true
+
+
 func work_label() -> String:
 	return "Working"
 
@@ -149,9 +154,12 @@ func _give_up() -> void:
 func _go_on() -> void:
 	if worker.try_start_meal():
 		return   # hungry: eat before the next tile
-	if can_chain():
-		var building := worker.workplace
-		var found := _fields.find_nearest(building, worker.tile, wanted_state(), service)
+	var building := worker.workplace
+	# Harvesting goes on at a production limit; nothing goes on while paused.
+	var stopped := building.work_paused or (wanted_state() != FieldService.CropState.RIPE
+			and _context.state.orders.is_stopped(building))
+	if can_chain() and not stopped:
+		var found := _fields.find_nearest(building, worker.tile, wanted_state(), service, accepts_next)
 		if not found.is_empty():
 			var next_cell: Vector2i = found["cell"]
 			var next_path: Array[Vector2i] = found["path"]

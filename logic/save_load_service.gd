@@ -88,6 +88,7 @@ static func to_dictionary(session: GameSession, _ctx: SaveContext, display_name:
 		"fields": SaveFieldSerializer.write(session.state),
 		"letters": SaveLetterSerializer.write(session.state.letters),
 		"effects": session.state.effects.export_list(),
+		"production_limits": _write_limits(session.state.orders),
 		"next_settler_id": session.worker_system.next_settler_id,
 		"bonds": session.social.to_array() if session.social != null else [],
 		"feast": {"last_year": session.state.last_feast_year},
@@ -124,6 +125,7 @@ static func from_dictionary(data: Dictionary, ctx: SaveContext) -> GameSession:
 	state.research.read(data.get("research", {}))
 	SaveWorldSerializer.apply_world(data["world"], state, session.settings)
 	var buildings: Array[PlacedBuilding] = SaveBuildingSerializer.apply(data["buildings"], state, ctx)
+	_read_limits(data.get("production_limits", {}), state.orders, ctx)
 	session.pathfinding = PathfindingService.new(state, ctx.terrain_catalog)
 	var system: WorkerSystem = WorkerSystem.new(state, session.pathfinding)
 	system.set_hunger_def(ctx.hunger_def)
@@ -155,6 +157,22 @@ static func from_dictionary(data: Dictionary, ctx: SaveContext) -> GameSession:
 	session.warmth_system = WarmthSystem.new(ctx.warmth_def, state, system, ctx.resource_catalog)
 	session.warmth_system.apply()
 	return session
+
+
+## Limits as {resource_id: amount}.
+static func _write_limits(orders: WorkOrders) -> Dictionary:
+	var result := {}
+	for resource in orders.limits:
+		result[String(resource.id)] = orders.limits[resource]
+	return result
+
+
+## Older saves have none.
+static func _read_limits(data: Dictionary, orders: WorkOrders, ctx: SaveContext) -> void:
+	for id in data:
+		var resource := ctx.find_resource(StringName(str(id)))
+		if resource != null:
+			orders.set_limit(resource, int(data[id]))
 
 
 ## True if the game can read a save of this version (MIN_SAVE_VERSION..SAVE_VERSION).
