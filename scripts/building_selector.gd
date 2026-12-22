@@ -1,6 +1,6 @@
 class_name BuildingSelector
 extends Node3D
-## Click a finished building (when no other tool is in use) to select it. A selected building
+## Click a building or construction site (when no other tool is in use) to select it. A selected building
 ## with a work radius (woodcutter) shows it as tinted tiles. Right-click or Escape
 ## (select_cancel) deselects; clicking empty ground deselects too. Left click is select_building.
 
@@ -39,11 +39,11 @@ func radius_view() -> WorkRadiusView:
 	return _radius
 
 
-## Selects the building on this tile (finished buildings only, not piles). Empty ground or
+## Selects the building or construction site on this tile (not piles). Empty ground or
 ## anything else deselects. True if a building was selected.
 func select_cell(cell: Vector2i) -> bool:
 	var building := _state.building_at(cell)
-	if building == null or building.type.is_pile or building.is_under_construction():
+	if building == null or building.type.is_pile:
 		deselect()
 		return false
 	_selected = building

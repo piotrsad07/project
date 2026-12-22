@@ -60,6 +60,16 @@ func is_under_construction() -> bool:
 	return construction != null
 
 
+## True for a construction site where goods may be brought and builders may work right now.
+func can_be_worked_on() -> bool:
+	return construction != null and not construction.paused
+
+
+## True for the site the player wants built before the others.
+func is_first_in_line() -> bool:
+	return construction != null and construction.build_first
+
+
 ## True for a finished warehouse (a site never counts as a warehouse).
 func is_warehouse() -> bool:
 	return type.is_warehouse and construction == null

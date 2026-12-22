@@ -59,6 +59,8 @@ static func _write_one(building: PlacedBuilding, worker_system: WorkerSystem) ->
 		"rotation": building.rotation_degrees,
 		"site": building.is_under_construction(),
 		"progress": building.construction.progress if building.construction != null else 0.0,
+		"paused": building.construction != null and building.construction.paused,
+		"build_first": building.is_first_in_line(),
 		"storage": _write_storage(building.storage),
 		"has_custom_work_area": building.has_custom_work_area,
 		"work_area": [building.work_area.position.x, building.work_area.position.y, building.work_area.size.x, building.work_area.size.y],
@@ -112,6 +114,8 @@ static func _apply_one(entry: Dictionary, state: GameState, ctx: SaveContext) ->
 		else:
 			building = state.add_construction_site(type, cell, rotation)
 		building.construction.progress = float(entry.get("progress", 0.0))
+		building.construction.paused = bool(entry.get("paused", false))
+		building.construction.build_first = bool(entry.get("build_first", false))
 		_fill(building.storage, goods)
 	else:
 		building = state.add_building(type, cell, rotation)

@@ -64,6 +64,7 @@ func _init(state: GameState, service: PathfindingService) -> void:
 	state.road_removed.connect(_on_road_removed)
 	state.building_removed.connect(_on_building_removed)
 	state.construction_finished.connect(_on_construction_finished)
+	state.site_orders_changed.connect(_on_site_orders_changed)
 	state.worker_assignment_changed.connect(_on_worker_assignment_changed)
 	state.tile_changed.connect(_on_tile_changed)
 	state.effects.changed.connect(_on_village_effects_changed)
@@ -229,7 +230,7 @@ func set_render_blend(blend: float) -> void:
 ## skipping warehouses that can't be reached. When a warehouse is full the next one is tried.
 ## Construction sites ask for their missing materials, and for a builder once all are in.
 func plan_jobs() -> void:
-	for source in _state.buildings:
+	for source in _buildings_first_in_line_first():
 		if source.herd != null and not source.is_under_construction():
 			_request_feed(source)
 		if source.is_under_construction():
@@ -245,14 +246,80 @@ func plan_jobs() -> void:
 			_request_inputs(source)
 
 
+## All buildings, with the site the player wants first moved to the front, so it asks for
+## goods before anyone else.
+func _buildings_first_in_line_first() -> Array[PlacedBuilding]:
+	var result := _state.buildings.duplicate()
+	for i in result.size():
+		if result[i].is_first_in_line():
+			result.push_front(result.pop_at(i))
+			break
+	return result
+
+
+## A site was paused, resumed or put first. Carriers already holding goods finish their trip.
+func _on_site_orders_changed(site: PlacedBuilding) -> void:
+	if not site.can_be_worked_on():
+		_drop_deliveries(func(job: Job) -> bool: return job.target == site)
+		_stop_builders_of(site)
+		var build := site.construction.build_job
+		if build != null:
+			board.cancel(build)
+			site.construction.build_job = null
+	elif site.is_first_in_line():
+		# Deliveries to other sites that haven't picked up goods this site needs make way.
+		_drop_deliveries(func(job: Job) -> bool: return job.target != site \
+				and job.target.is_under_construction() and site.construction.still_needed(job.resource) > 0)
+	plan_jobs()
+
+
+## Cancels the matching haul jobs, unless the goods are already being carried.
+func _drop_deliveries(matches: Callable) -> void:
+	for job in board.open_jobs() + board.claimed_jobs():
+		if job.type != Job.Type.HAUL or not matches.call(job):
+			continue
+		var carrier := job.claimed_by as Worker
+		if carrier != null:
+			if carrier.state != Worker.State.TO_PICKUP:
+				continue
+			if carrier.workplace != null:
+				carrier.begin(GoToWorkTask.new(_service))   # a storehouse hauler walks back
+			else:
+				carrier.drop_task()
+		board.cancel(job)
+
+
+## Builders working elsewhere switch to the first site, as long as it has room for them.
+## A free hauler building elsewhere only leaves if the site's BUILD job is still unclaimed
+## (otherwise it would have nothing to do there and go straight back).
+func _call_builders_to(site: PlacedBuilding) -> void:
+	var job := site.construction.build_job
+	var job_free := job != null and job.state == Job.State.OPEN
+	for worker in workers:
+		var other := worker.building_site()
+		if other == null or other == site or builders_at(workers, site) >= site.type.max_builders:
+			continue
+		if _service.find_path_to_building(worker.tile, site).is_empty() and worker.tile != site.entrance_cell():
+			continue
+		if worker.task is SiteBuildTask:
+			worker.begin(SiteBuildTask.new(site, _service))
+		elif job_free:
+			worker.finish_building(board)   # a free hauler claims the first site's job next
+			job_free = false
+
+
 ## A construction site: haul jobs for each missing material (from the warehouses and piles
 ## cheapest to walk from, up to `job_size` per load), or one BUILD job when everything is in.
 func _plan_site(site: PlacedBuilding) -> void:
+	if not site.can_be_worked_on():
+		return
 	var construction := site.construction
 	if construction.has_all_materials():
 		var job := construction.build_job
 		if job == null or job.state == Job.State.CANCELLED or job.state == Job.State.DONE:
 			construction.build_job = board.post_build(site)
+		if construction.build_first:
+			_call_builders_to(site)
 		return
 	for resource in construction.cost():
 		_request_goods(site, resource)
@@ -317,8 +384,8 @@ func _build(delta: float) -> void:
 		if not worker.is_building():
 			continue
 		var site := worker.building_site()
-		if site == null or not site.is_under_construction():
-			worker.finish_building(board)   # another builder finished it this frame
+		if site == null or not site.can_be_worked_on():
+			worker.finish_building(board)   # finished by another builder this frame, or paused
 			continue
 		site.construction.progress += worker.work_progress(delta)
 		if site.construction.is_built():

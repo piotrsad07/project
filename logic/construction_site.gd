@@ -14,6 +14,10 @@ var build_time: float
 var progress: float = 0.0
 ## The open or claimed BUILD job for this site (null until all materials are in).
 var build_job: Job = null
+## No deliveries and no building until resumed (PauseSiteCommand).
+var paused: bool = false
+## The one site the player wants supplied and built before the others (BuildFirstCommand).
+var build_first: bool = false
 
 var _cost: Dictionary[ResourceDef, int]
 

@@ -14,6 +14,8 @@ signal building_removed(building: PlacedBuilding)
 ## Sent after a construction site has turned into the real building (it now works normally).
 ## `site` is the finished ConstructionSite (its materials store is no longer used).
 signal construction_finished(building: PlacedBuilding, site: ConstructionSite)
+## Sent when a site is paused, resumed, or put (or taken off) first in line.
+signal site_orders_changed(site: PlacedBuilding)
 ## Sent when a worker gets a workplace (`building`) or loses it (`building` is null).
 signal worker_assignment_changed(worker: Worker, building: PlacedBuilding)
 ## Sent after a map tile changed kind during play (a tree was chopped into a stump).
@@ -164,6 +166,15 @@ func is_on_map(cell: Vector2i) -> bool:
 ## The building on a tile, or null.
 func building_at(cell: Vector2i) -> PlacedBuilding:
 	return _occupied.get(cell)
+
+
+## The construction site on this tile: the unfinished building, or the upgrade site of the
+## finished one. Null if there is neither.
+func site_at(cell: Vector2i) -> PlacedBuilding:
+	var building := building_at(cell)
+	if building == null or building.is_under_construction():
+		return building
+	return building.upgrade_site
 
 
 ## The road on a tile, or null.
