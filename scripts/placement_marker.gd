@@ -30,6 +30,8 @@ func setup(map_view: MapView) -> void:
 	_label = Label3D.new()
 	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_label.no_depth_test = true
+	_label.render_priority = 10   # above the settlers' name tags
+	_label.outline_render_priority = 9
 	_label.fixed_size = true
 	_label.pixel_size = 0.001
 	_label.font_size = 34
