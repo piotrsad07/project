@@ -70,7 +70,7 @@ func _test_retiring() -> void:
 	world.state.assign_worker(cutter, world.cutter)
 	world.state.assign_worker(farmer, world.farm)
 	var lines: Array[String] = []
-	world.system.life.news.connect(func(line: String) -> void: lines.append(line))
+	world.system.life.news.connect(func(line: String, _who: Worker) -> void: lines.append(line))
 	cutter.age += 1
 	farmer.age += 1
 	world.system.life.tick(1.0)

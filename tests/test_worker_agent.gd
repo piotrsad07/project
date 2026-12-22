@@ -36,7 +36,7 @@ func _initialize() -> void:
 	var label: Label3D = agent.get_node("StateLabel")
 	_check(not label.visible, "no name shows until the settler is hovered or selected")
 	agent.set_overhead(true, false)
-	_check(label.visible and label.text == agent.worker.display_name + "\nIdle", "focused, the label shows the name and Idle")
+	_check(label.visible and label.text == agent.worker.first_name + "\nIdle", "focused, the label shows the name and Idle")
 	_check(agent.model != null and agent.model.get_node_or_null("Nose") != null, "the visible worker has a model with a nose")
 	_check(agent.turn_speed == agent.worker.type.turn_speed, "it turns at the speed from its UnitDef")
 	_check(agent.worker.walker.corner_radius > 0.0 and agent.worker.walker.corner_check.is_valid(), "it rounds corners (in the rules), using the walkability check")
@@ -58,7 +58,7 @@ func _initialize() -> void:
 			seen_between_tiles = true
 		seconds += step
 	_check(store.storage.get_amount(_wood) == 10, "10 wood reached the storehouse (%.0f s of game time)" % seconds)
-	var name_line := agent.worker.display_name + "\n"
+	var name_line := agent.worker.first_name + "\n"
 	_check(seen_labels.has(name_line + "To pickup") and seen_labels.has(name_line + "Carrying 10 wood"), "the label showed 'To pickup' and 'Carrying 10 wood' on the way")
 	_check(seen_between_tiles, "the worker was seen walking between tile centres")
 	# One more step lets it register arrival and go idle.
