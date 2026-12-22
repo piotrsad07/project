@@ -61,6 +61,7 @@ static func _write_worker(worker: Worker, state: GameState) -> Dictionary:
 		"traits": _trait_ids(worker),
 		"last_meal": String(worker.last_meal.id) if worker.last_meal != null else "",
 		"hours_since_meal": worker.hours_since_meal,
+		"tool_left": worker.tool_left,
 	}
 
 
@@ -116,6 +117,7 @@ static func _restore_worker(entry: Dictionary, system: WorkerSystem, state: Game
 	if saved_skills is Dictionary:
 		worker.skills.load_dictionary(saved_skills)
 	_restore_profile(entry, worker, ctx)
+	worker.tool_left = int(entry.get("tool_left", worker.tool_left))   # older saves: a new tool
 	var saved_passions: Variant = entry.get("passions", {})
 	if saved_passions is Dictionary:
 		worker.skills.load_passions(saved_passions, worker.type.passions)

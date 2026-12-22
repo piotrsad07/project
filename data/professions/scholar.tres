@@ -6,3 +6,4 @@
 script = ExtResource("1_prof")
 id = &"scholar"
 display_name = "Scholar"
+needs_no_tool = true

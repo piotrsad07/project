@@ -87,6 +87,9 @@ enum ModelShape { BOX, LOGS, WELL }
 @export_range(1, 10) var max_builders: int = 3
 ## How much more its assigned workers can carry, e.g. 3.0 = storehouse haulers with a cart.
 @export_range(1.0, 10.0) var carry_multiplier: float = 1.0
+## Haulers fetch this building's output in loads of this size (0 = the usual full load). The
+## Blacksmith makes few tools, so they are fetched 2 at a time.
+@export_range(0, 50) var haul_load: int = 0
 ## What its assigned workers do when they are inside and free (e.g. data/work/chop_trees.tres:
 ## leave to chop trees). Empty = they stay inside (and produce, if it has a `production`).
 @export var work: WorkBehaviour

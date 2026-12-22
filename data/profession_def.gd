@@ -10,3 +10,5 @@ extends Resource
 @export var display_name: String = ""
 ## How fast workers of this profession do their timed work (1.0 = normal, 1.5 = builders).
 @export_range(0.1, 5.0) var work_speed: float = 1.0
+## True for jobs without tools (hauler, scholar, bard): nothing wears out and no penalty.
+@export var needs_no_tool: bool = false

@@ -6,3 +6,4 @@
 script = ExtResource("1_prof")
 id = &"healer"
 display_name = "Healer"
+needs_no_tool = true

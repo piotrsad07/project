@@ -70,6 +70,7 @@ func _init(state: GameState, service: PathfindingService) -> void:
 	_remember_solid_tiles()
 	workplaces = WorkplaceSystem.new(state, service)
 	workplaces.board = board
+	state.clock.day_changed.connect(func(_day: int) -> void: ToolSystem.wear_day(workers))
 	life = VillageLife.new(state, self)
 	fire = FireSystem.new(state, self, service)
 
@@ -134,6 +135,7 @@ func tick(delta: float) -> void:
 	if _claim_timer >= CLAIM_INTERVAL:
 		_claim_timer = 0.0
 		_update_hunger_status()
+		ToolSystem.replace_worn(workers, _state.stockpile)
 		for worker in workers:
 			if worker.is_building() and worker.try_start_meal():
 				continue   # building takes long: a hungry builder leaves the site to eat
@@ -365,7 +367,8 @@ func _load_size(source: PlacedBuilding, resource: ResourceDef) -> int:
 	var available := board.unrequested_goods(source, resource)
 	if source.type.is_pile:
 		return mini(available, job_size)
-	return job_size if available >= job_size else 0
+	var full := source.type.haul_load if source.type.haul_load > 0 else job_size
+	return full if available >= full else 0
 
 
 ## Takes a settler out of the game (old age): their job, workplace and carried goods are given up.
@@ -412,6 +415,9 @@ func _register_worker(worker: Worker) -> Worker:
 	worker.homeless_work_multiplier = _state.rules.homeless_work_multiplier if _state.rules != null else 1.0
 	_apply_hunger_def(worker, true)
 	worker.routine = routine
+	worker.tool_def = _state.rules.tools if _state.rules != null else null
+	if worker.tool_def != null:
+		worker.tool_left = worker.tool_def.work_days   # everyone starts with a new tool
 	workers.append(worker)
 	worker.tile_entered.connect(_on_worker_tile_entered)
 	worker.skills.level_up.connect(func(skill: SkillDef, reached: int) -> void:

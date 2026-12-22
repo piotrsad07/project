@@ -30,6 +30,9 @@ extends Resource
 ## What searching a ruin gives.
 @export var ruin_loot: Dictionary[ResourceDef, int] = {}
 
+## Tools that wear out (empty = nobody needs tools).
+@export var tools: ToolDef
+
 ## Food rot, animals, people and the charter (empty = none of it happens).
 @export var life: LifeDef
 

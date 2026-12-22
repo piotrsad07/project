@@ -11,6 +11,8 @@
 [ext_resource type="Resource" path="res://data/professions/stonemason.tres" id="41_stonemason"]
 [ext_resource type="Resource" path="res://data/professions/charcoal_burner.tres" id="42_charcoal_burner"]
 
+[ext_resource type="Resource" path="res://data/professions/blacksmith.tres" id="43_blacksmith"]
+
 [sub_resource type="Curve" id="Curve_craft1"]
 _limits = [0.0, 2.0, 0.0, 150.0]
 _data = [Vector2(0, 0), 0.0, 0.005, 1, 1, Vector2(100, 0.5), 0.005, 0.005, 1, 1, Vector2(150, 0.75), 0.005, 0.0, 1, 1]
@@ -28,6 +30,6 @@ display_name = "Craftsmanship"
 category = 0
 training = 0
 profession = ExtResource("4_sawyer")
-also_trained_by = Array[ExtResource("3_pdef")]([ExtResource("37_miller"), ExtResource("38_baker"), ExtResource("39_brickmaker"), ExtResource("40_glassmaker"), ExtResource("41_stonemason"), ExtResource("42_charcoal_burner")])
+also_trained_by = Array[ExtResource("3_pdef")]([ExtResource("37_miller"), ExtResource("38_baker"), ExtResource("39_brickmaker"), ExtResource("40_glassmaker"), ExtResource("41_stonemason"), ExtResource("42_charcoal_burner"), ExtResource("43_blacksmith")])
 xp_per_level = 60.0
 bonuses = Array[ExtResource("1_bonus")]([SubResource("Resource_craft2")])
