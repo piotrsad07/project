@@ -9,7 +9,8 @@ extends Resource
 enum Category { JOB, GENERAL, COMBAT }
 ## What trains it. PROFESSION_WORK: the work of `profession`. ANY_WORK: every timed work.
 ## WALKING: walking. CARRYING: walking with a load.
-enum Training { PROFESSION_WORK, ANY_WORK, WALKING, CARRYING }
+## RIDING: moving on a horse.
+enum Training { PROFESSION_WORK, ANY_WORK, WALKING, CARRYING, RIDING }
 
 ## Short unique name used in code and saves, e.g. "woodcutting".
 @export var id: StringName = &""

@@ -12,6 +12,8 @@ var _animals: Array[MeshInstance3D] = []
 var _cats: Array[MeshInstance3D] = []
 var _dogs: Array[MeshInstance3D] = []
 var _labels: Array[Label3D] = []
+## One pool of boxes per kind of farm animal.
+var _farm_animals: Dictionary[AnimalDef, Array] = {}
 
 
 func setup(state: GameState, map_view: MapView) -> void:
@@ -29,6 +31,41 @@ func _process(_delta: float) -> void:
 	_place_pets(_cats, life.cats, Vector3(0.35, 0.25, 0.2), CAT_COLOR, 0)
 	_place_pets(_dogs, life.dogs, Vector3(0.5, 0.35, 0.25), DOG_COLOR, 1)
 	_place_labels()
+	_place_herds()
+
+
+## Farm animals stand on their pens, where Herd.spots says.
+func _place_herds() -> void:
+	var spots: Dictionary[AnimalDef, Array] = {}
+	for def in _farm_animals:
+		spots[def] = []
+	for building in _state.buildings:
+		if building.herd == null or building.is_under_construction():
+			continue
+		var def := building.herd.type
+		if not spots.has(def):
+			spots[def] = []
+		var out := 0
+		for rider in building.herd.riders:
+			if not rider.is_indoors():
+				out += 1
+				spots[def].append(_world_spot(Herd.ridden_spot(rider), def.size.y / 2.0))
+		for spot in Herd.spots(building, building.herd.count - out):
+			spots[def].append(_world_spot(spot, building.type.height + def.size.y / 2.0))
+	for def in spots:
+		if not _farm_animals.has(def):
+			_farm_animals[def] = [] as Array[MeshInstance3D]
+		var pool: Array[MeshInstance3D] = _farm_animals[def]
+		_fit(pool, spots[def].size(), def.size, def.color)
+		for i in pool.size():
+			pool[i].position = spots[def][i]
+
+
+## A position in tile units as a point in the world, `lift` above the ground.
+func _world_spot(spot: Vector2, lift: float) -> Vector3:
+	var cell := Vector2i(floori(spot.x), floori(spot.y))
+	var shift := (spot - Worker.tile_centre(cell)) * _map_view.settings.tile_size
+	return _map_view.footprint_center(cell, Vector2i.ONE) + Vector3(shift.x, lift, shift.y)
 
 
 ## Pets sit by the doors of warehouses (cats) and hunter's lodges (dogs).

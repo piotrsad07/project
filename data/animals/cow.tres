@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="AnimalDef" format=3]
+
+[ext_resource type="Script" path="res://data/animal_def.gd" id="1_def"]
+[ext_resource type="Resource" path="res://data/resources/wheat.tres" id="2_feed"]
+[ext_resource type="Resource" path="res://data/resources/milk.tres" id="3_prod"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"cow"
+display_name = "Cows"
+start_count = 2
+max_count = 4
+feed = ExtResource("2_feed")
+feed_per_day = 3
+product = ExtResource("3_prod")
+product_per_day = 4.0
+color = Color(0.45, 0.3, 0.22, 1)
+size = Vector3(0.7, 0.55, 0.4)

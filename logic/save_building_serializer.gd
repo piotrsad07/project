@@ -6,6 +6,7 @@ extends RefCounted
 ## "work_area": [x, y, w, h], "owner_worker": int (index in WorkerSystem.workers, -1 none)}.
 ## "upgrade": true for an upgrade site (see GameState.add_upgrade_site).
 ## "flames", "fire_damage": a burning building (missing in old saves = not burning).
+## "herd": the animals of a pen (see Herd.to_dictionary; missing = a new herd).
 ## "cold": true for a house that got no fuel today (missing in old saves = warm).
 ## "name": String (display_name, version 2; a missing/empty name in an old save is made fresh with
 ## GameState.next_name_for after all entries are applied).
@@ -68,6 +69,8 @@ static func _write_one(building: PlacedBuilding, worker_system: WorkerSystem) ->
 		"flames": building.flames,
 		"fire_damage": building.fire_damage,
 	}
+	if building.herd != null:
+		entry["herd"] = building.herd.to_dictionary()
 	if building.owner_worker != null and worker_system != null:
 		entry["owner_worker"] = worker_system.workers.find(building.owner_worker)
 	return entry
@@ -116,6 +119,8 @@ static func _apply_one(entry: Dictionary, state: GameState, ctx: SaveContext) ->
 	building.is_cold = bool(entry.get("cold", false))
 	building.flames = clampf(float(entry.get("flames", 0.0)), 0.0, 1.0)
 	building.fire_damage = clampf(float(entry.get("fire_damage", 0.0)), 0.0, 1.0)
+	if building.herd != null and entry.get("herd") is Dictionary:
+		building.herd.read(entry["herd"])
 	_apply_work_area(building, entry)
 	return building
 

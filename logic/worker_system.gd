@@ -31,6 +31,8 @@ var board: JobBoard = JobBoard.new()
 var life: VillageLife
 ## Fires and the bucket carriers.
 var fire: FireSystem
+## Pens and their animals.
+var herds: HerdSystem
 var workers: Array[Worker] = []
 ## The number the next new settler gets (see Worker.settler_id).
 var next_settler_id: int = 1
@@ -73,6 +75,7 @@ func _init(state: GameState, service: PathfindingService) -> void:
 	state.clock.day_changed.connect(func(_day: int) -> void: ToolSystem.wear_day(workers))
 	life = VillageLife.new(state, self)
 	fire = FireSystem.new(state, self, service)
+	herds = HerdSystem.new(state, self)
 
 
 ## Sets the hunger rules for every worker now and for workers added later (new ones start full).
@@ -119,6 +122,7 @@ func tick(delta: float) -> void:
 	_apply_environment()
 	_produce(delta)
 	_study(delta)
+	herds.tick(delta)
 	_build(delta)
 	for worker in workers:
 		worker.tick_task(delta)
@@ -211,6 +215,8 @@ func set_render_blend(blend: float) -> void:
 ## Construction sites ask for their missing materials, and for a builder once all are in.
 func plan_jobs() -> void:
 	for source in _state.buildings:
+		if source.herd != null and not source.is_under_construction():
+			_request_feed(source)
 		if source.is_under_construction():
 			_plan_site(source)
 		elif source.is_owned_pile():
@@ -246,6 +252,15 @@ func _request_inputs(building: PlacedBuilding) -> void:
 	for resource in production.inputs:
 		for accepted in [resource] + resource.substitutes:
 			_request_goods(building, accepted)
+
+
+## A pen with a herder asks for feed, the way a workshop asks for its inputs.
+func _request_feed(pen: PlacedBuilding) -> void:
+	herds.update_status(pen)
+	var feed := pen.herd.type.feed
+	var looked_after := pen.herd.type.product == null or not _state.assigned_workers(pen).is_empty()
+	if feed != null and pen.herd.count > 0 and looked_after:
+		_request_goods(pen, feed)
 
 
 ## Haul jobs bringing `resource` to `target` from the warehouses and piles cheapest to walk from,
