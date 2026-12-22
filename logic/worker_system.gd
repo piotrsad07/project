@@ -66,6 +66,7 @@ func _init(state: GameState, service: PathfindingService) -> void:
 	state.building_moved.connect(_on_building_moved)
 	state.construction_finished.connect(_on_construction_finished)
 	state.site_orders_changed.connect(_on_site_orders_changed)
+	state.work_orders_changed.connect(_on_work_orders_changed)
 	state.worker_assignment_changed.connect(_on_worker_assignment_changed)
 	state.tile_changed.connect(_on_tile_changed)
 	state.effects.changed.connect(_on_village_effects_changed)
@@ -241,6 +242,7 @@ func set_render_blend(blend: float) -> void:
 ## skipping warehouses that can't be reached. When a warehouse is full the next one is tried.
 ## Construction sites ask for their missing materials, and for a builder once all are in.
 func plan_jobs() -> void:
+	_update_stop_reasons()
 	for source in _buildings_first_in_line_first():
 		if source.herd != null and not source.is_under_construction():
 			_request_feed(source)
@@ -255,6 +257,25 @@ func plan_jobs() -> void:
 			for extra in source.type.extra_outputs:
 				_post_hauls(source, extra)
 			_request_inputs(source)
+
+
+## Writes "Paused" or "Limit reached" on stopped workplaces (and clears it again).
+func _update_stop_reasons() -> void:
+	for building in _state.buildings:
+		if not building.is_under_construction():
+			building.set_stop_reason(_state.orders.stop_reason(building))
+			# A stopped workshop's deliveries not yet picked up are called off.
+			if building.stop_reason != "" and building.type.production != null:
+				_drop_deliveries(func(job: Job) -> bool: return job.target == building)
+
+
+## A workplace was paused or resumed, or a limit changed. Builders of a stopped workshop leave
+## their site.
+func _on_work_orders_changed() -> void:
+	for worker in workers:
+		if worker.workplace != null and worker.is_building() and _state.orders.is_stopped(worker.workplace):
+			worker.finish_building(board)
+	plan_jobs()
 
 
 ## All buildings, with the site the player wants first moved to the front, so it asks for
@@ -341,7 +362,8 @@ func _plan_site(site: PlacedBuilding) -> void:
 ## Nobody assigned = nothing is brought, so an empty workshop hoards no goods.
 func _request_inputs(building: PlacedBuilding) -> void:
 	var production := building.type.production
-	if production == null or _state.assigned_workers(building).is_empty():
+	if production == null or _state.assigned_workers(building).is_empty() \
+			or _state.orders.is_stopped(building):
 		return
 	for resource in production.inputs:
 		for accepted in [resource] + resource.substitutes:
@@ -633,6 +655,10 @@ func _produce(delta: float) -> void:
 		var production := def.production
 		if building.is_under_construction() or def.output == null or production == null or production.interval_seconds <= 0.0:
 			continue
+		if _state.orders.is_stopped(building):
+			building.set_stop_reason(_state.orders.stop_reason(building))
+			continue   # the timer waits
+		building.set_stop_reason("")
 		var has_recipe := not production.inputs.is_empty()
 		if has_recipe:
 			var blocked := recipe_status(building)
@@ -678,6 +704,8 @@ func _study(delta: float) -> void:
 	for building in _state.buildings:
 		var rate := building.type.research_per_second
 		if rate <= 0.0 or building.is_under_construction():
+			continue
+		if _state.orders.is_stopped(building):
 			continue
 		var staffed := not _state.assigned_workers(building).is_empty()
 		building.set_status("No research picked" if staffed and _state.research.active == null else "")

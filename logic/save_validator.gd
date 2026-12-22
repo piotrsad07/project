@@ -28,7 +28,7 @@ const SHAPE: Dictionary = {
 	"buildings": [{
 		"type": "str", "x": "num", "y": "num", "rotation": "num", "site": "bool", "upgrade": "bool", "move_of": "num",
 		"progress": "num", "storage": {"*": "num"}, "has_custom_work_area": "bool",
-		"work_area": ["num"], "owner_worker": "num", "name": "str", "cold": "bool",
+		"work_area": ["num"], "owner_worker": "num", "name": "str", "cold": "bool", "work_paused": "bool",
 		"flames": "num", "fire_damage": "num",
 		"herd": {"count": "num", "hungry_days": "num", "care": "num", "care_yield": "num", "pending": "num"},
 	}],
@@ -42,6 +42,7 @@ const SHAPE: Dictionary = {
 	"fields": [["num", "num", "num", "num", "str", "num"]],
 	"letters": {"waiting": "str", "next_day": "num", "seen": ["str"]},
 	"effects": [{"id": "str", "stat": "str", "amount": "any_num", "until_hours": "any_num"}],
+	"production_limits": {"*": "num"},
 	"next_settler_id": "num",
 	"bonds": [{"a": "num", "b": "num", "chemistry": "num", "score": "num"}],
 	"feast": {"last_year": "num"},

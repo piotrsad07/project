@@ -149,8 +149,11 @@ func _give_up() -> void:
 func _go_on() -> void:
 	if worker.try_start_meal():
 		return   # hungry: eat before the next tile
-	if can_chain():
-		var building := worker.workplace
+	var building := worker.workplace
+	# Harvesting goes on at a production limit; nothing goes on while paused.
+	var stopped := building.work_paused or (wanted_state() != FieldService.CropState.RIPE
+			and _context.state.orders.is_stopped(building))
+	if can_chain() and not stopped:
 		var found := _fields.find_nearest(building, worker.tile, wanted_state(), service)
 		if not found.is_empty():
 			var next_cell: Vector2i = found["cell"]

@@ -11,6 +11,8 @@ extends WorkBehaviour
 
 func next_task(worker: Worker, context: WorkplaceSystem) -> WorkerTask:
 	var building := worker.workplace
+	if context.state.orders.is_stopped(building):
+		return null   # paused while out clearing
 	var best: PlacedBuilding = null
 	var best_cost := INF
 	for site in context.state.buildings:
@@ -37,6 +39,10 @@ func next_task(worker: Worker, context: WorkplaceSystem) -> WorkerTask:
 		return null
 	building.set_status("")
 	return SiteBuildTask.new(best, context.service)
+
+
+func helps_carry_when_stopped() -> bool:
+	return false
 
 
 func on_unattended(building: PlacedBuilding) -> void:

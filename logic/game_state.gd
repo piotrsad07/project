@@ -18,6 +18,8 @@ signal building_moved(building: PlacedBuilding, old_cells: Array[Vector2i])
 signal construction_finished(building: PlacedBuilding, site: ConstructionSite)
 ## Sent when a site is started, paused, resumed, or put (or taken off) first in line.
 signal site_orders_changed(site: PlacedBuilding)
+## Sent when a workplace is paused or resumed, or a production limit changes.
+signal work_orders_changed
 ## Sent when a worker gets a workplace (`building`) or loses it (`building` is null).
 signal worker_assignment_changed(worker: Worker, building: PlacedBuilding)
 ## Sent after a map tile changed kind during play (a tree was chopped into a stump).
@@ -37,6 +39,8 @@ var map: MapData
 var life: VillageLifeState = VillageLifeState.new()
 ## The player's resources: what their warehouses hold (see StockpileService).
 var stockpile: StockpileService = StockpileService.new()
+## Paused workplaces and production limits.
+var orders: WorkOrders = WorkOrders.new(stockpile)
 ## Trees and stumps the player marked to be cleared.
 var clearing: ClearingMarks = ClearingMarks.new()
 ## The rules of this game (refund ratio and so on). Main gives it the chosen set.

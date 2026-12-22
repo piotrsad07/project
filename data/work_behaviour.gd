@@ -15,6 +15,21 @@ func next_task(_worker: Worker, _context: WorkplaceSystem) -> WorkerTask:
 	return null
 
 
+## The goods this work brings in (a production limit on all of them stops the building).
+func goods(building: PlacedBuilding) -> Array[ResourceDef]:
+	return WorkOrders.outputs_of(building.type)
+
+
+## While the workplace is stopped: a task that only finishes off goods already made, or null.
+func next_task_while_stopped(_worker: Worker, _context: WorkplaceSystem) -> WorkerTask:
+	return null
+
+
+## True if a stopped workplace's workers carry goods meanwhile (haulers and builders just wait).
+func helps_carry_when_stopped() -> bool:
+	return true
+
+
 ## Called when nobody is assigned to the building, so it can clear any warning it showed.
 func on_unattended(building: PlacedBuilding) -> void:
 	building.set_status("")

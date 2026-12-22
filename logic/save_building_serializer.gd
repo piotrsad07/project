@@ -9,6 +9,7 @@ extends RefCounted
 ## "flames", "fire_damage": a burning building (missing in old saves = not burning).
 ## "herd": the animals of a pen (see Herd.to_dictionary; missing = a new herd).
 ## "cold": true for a house that got no fuel today (missing in old saves = warm).
+## "work_paused": a paused workplace (missing in old saves = working).
 ## "name": String (display_name, version 2; a missing/empty name in an old save is made fresh with
 ## GameState.next_name_for after all entries are applied).
 ## Piles are restored with GameState.add_pile (capacity = saved goods), sites with
@@ -72,6 +73,7 @@ static func _write_one(building: PlacedBuilding, state: GameState,
 		"upgrade": building.upgrade_of != null,
 		"move_of": state.buildings.find(building.move_of) if building.move_of != null else -1,
 		"cold": building.is_cold,
+		"work_paused": building.work_paused,
 		"flames": building.flames,
 		"fire_damage": building.fire_damage,
 	}
@@ -134,6 +136,7 @@ static func _apply_one(entry: Dictionary, state: GameState, ctx: SaveContext,
 		building = state.add_building(type, cell, rotation)
 		_fill(building.storage, goods)
 	building.is_cold = bool(entry.get("cold", false))
+	building.work_paused = bool(entry.get("work_paused", false))
 	building.flames = clampf(float(entry.get("flames", 0.0)), 0.0, 1.0)
 	building.fire_damage = clampf(float(entry.get("fire_damage", 0.0)), 0.0, 1.0)
 	if building.herd != null and entry.get("herd") is Dictionary:

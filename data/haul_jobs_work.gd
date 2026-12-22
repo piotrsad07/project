@@ -20,6 +20,10 @@ func next_task(worker: Worker, context: WorkplaceSystem) -> WorkerTask:
 	return HaulTask.new(job, context.board, context.service)
 
 
+func helps_carry_when_stopped() -> bool:
+	return false
+
+
 func on_unattended(building: PlacedBuilding) -> void:
 	if building.status == no_job_status:
 		building.set_status("")

@@ -19,7 +19,7 @@ func _init(state: GameState, system: WorkerSystem) -> void:
 
 func tick(delta: float) -> void:
 	for building in _state.buildings:
-		if building.herd == null or building.is_under_construction():
+		if building.herd == null or building.is_under_construction() or _state.orders.is_stopped(building):
 			continue
 		for worker in _system.workers_inside(building):
 			var progress := worker.work_progress(delta)
@@ -66,7 +66,9 @@ func _feed_and_grow(building: PlacedBuilding) -> void:
 	if def.feed != null and def.feed_per_day > 0:
 		fed = mini(herd.count, int(float(building.storage.available_to_take(def.feed)) / def.feed_per_day))
 		building.storage.remove_available(def.feed, fed * def.feed_per_day)
-	_give_product(building, fed)
+	var stopped := _state.orders.is_stopped(building)
+	if not stopped:
+		_give_product(building, fed)
 	if fed < herd.count:
 		herd.hungry_days += 1
 		if herd.hungry_days >= def.starve_days:
@@ -75,7 +77,7 @@ func _feed_and_grow(building: PlacedBuilding) -> void:
 	else:
 		herd.hungry_days = 0
 		var tended := def.product == null or herd.care > 0.0
-		if tended and herd.count >= 2 and herd.count < def.max_count and rng.randf() < def.breed_chance:
+		if tended and not stopped and herd.count >= 2 and herd.count < def.max_count and rng.randf() < def.breed_chance:
 			herd.count += 1
 	herd.care = 0.0
 	herd.care_yield = 1.0

@@ -72,6 +72,21 @@ func _claim(worker: Worker, context: WorkplaceSystem, wanted: FieldService.CropS
 	return found
 
 
+func goods(_building: PlacedBuilding) -> Array[ResourceDef]:
+	return [crop.yields]
+
+
+## At the limit ripe fields are still harvested, so nothing is left to stand; paused does nothing.
+func next_task_while_stopped(worker: Worker, context: WorkplaceSystem) -> WorkerTask:
+	var building := worker.workplace
+	if building.work_paused or building.storage.free_space(crop.yields) < crop.yield_per_tile:
+		return null
+	var ripe := _claim(worker, context, FieldService.CropState.RIPE)
+	if ripe.is_empty():
+		return null
+	return HarvestCropTask.new(ripe["cell"], ripe["path"], self, context)
+
+
 ## True if some tile waits only for the right season (plowed but not plantable, or unplowed but
 ## not plowable).
 func _blocked_by_season(fields: FieldService, building: PlacedBuilding, season: SeasonDef) -> bool:

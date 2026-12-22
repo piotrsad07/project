@@ -11,11 +11,10 @@ extends WorkBehaviour
 
 func next_task(worker: Worker, context: WorkplaceSystem) -> WorkerTask:
 	var building := worker.workplace
-	if worker.log_pile != null and not context.trees.open_pile_door(worker.log_pile, worker.tile):
-		_abandon_pile(worker)   # no side of it can be reached: carry on with the next tree
+	_check_pile_door(worker, context)
 	if worker.log_pile != null:
 		if not worker.log_pile.storage.is_empty():
-			return FetchLogsTask.new(context.service) if _room_for_pile(worker) > 0 else null
+			return next_task_while_stopped(worker, context)
 		_remove_empty_pile(worker, context.state)
 	if building.type.output != null and building.storage.free_space(building.type.output) <= 0:
 		return null   # full: wait until haulers have taken some wood away
@@ -27,6 +26,22 @@ func next_task(worker: Worker, context: WorkplaceSystem) -> WorkerTask:
 	building.set_status("")
 	context.trees.reserve(found["cell"], worker)
 	return ChopTreeTask.new(found["cell"], found["path"], context.trees, context.service)
+
+
+## Logs already cut are still brought in while the building is stopped.
+func next_task_while_stopped(worker: Worker, context: WorkplaceSystem) -> WorkerTask:
+	_check_pile_door(worker, context)
+	if worker.log_pile == null:
+		return null
+	if worker.log_pile.storage.is_empty():
+		_remove_empty_pile(worker, context.state)
+		return null
+	return FetchLogsTask.new(context.service) if _room_for_pile(worker) > 0 else null
+
+
+func _check_pile_door(worker: Worker, context: WorkplaceSystem) -> void:
+	if worker.log_pile != null and not context.trees.open_pile_door(worker.log_pile, worker.tile):
+		_abandon_pile(worker)   # no side of it can be reached: carry on with the next tree
 
 
 ## The woodcutter's pile is empty: it lets go of it and the pile disappears.
