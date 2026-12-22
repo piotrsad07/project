@@ -42,7 +42,7 @@ func is_plantable(cell: Vector2i) -> bool:
 func can_still_plant(cell: Vector2i) -> bool:
 	if not _state.is_on_map(cell):
 		return false
-	if _state.building_at(cell) != null or _state.road_at(cell) != null:
+	if _state.building_at(cell) != null or _state.road_at(cell) != null or _state.clearing.has(cell):
 		return false
 	var tile := _state.map.get_tile(cell.x, cell.y)
 	return tile == MapData.Tile.GRASS or tile == MapData.Tile.STUMP

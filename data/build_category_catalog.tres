@@ -8,7 +8,8 @@
 [ext_resource type="Resource" path="res://data/build_categories/roads.tres" id="6_roads"]
 [ext_resource type="Resource" path="res://data/build_categories/demolish.tres" id="7_demolish"]
 [ext_resource type="Script" path="res://data/build_category_catalog.gd" id="8_catalog"]
+[ext_resource type="Resource" path="res://data/build_categories/clear_land.tres" id="9_clear"]
 
 [resource]
 script = ExtResource("8_catalog")
-categories = Array[ExtResource("1_def")]([ExtResource("2_housing"), ExtResource("3_production"), ExtResource("4_food"), ExtResource("5_storage"), ExtResource("6_roads"), ExtResource("7_demolish")])
+categories = Array[ExtResource("1_def")]([ExtResource("2_housing"), ExtResource("3_production"), ExtResource("4_food"), ExtResource("5_storage"), ExtResource("6_roads"), ExtResource("9_clear"), ExtResource("7_demolish")])

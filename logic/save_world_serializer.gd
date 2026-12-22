@@ -12,7 +12,8 @@ const MAX_MAP_SIDE: int = 1024
 ## older saves have none = just the start cell), "tiles": [[x, y, tile_int], ...]  (only tiles that differ
 ## from MapGenerator.generate_world(settings, cells)), "roads": [[x, y, road_id], ...],
 ## "deposits": [[x, y, amount], ...] (what each deep deposit tile holds), "prospected": [material id, ...],
-## "wear": [[x, y, count], ...], "growth": [[x, y, seconds_left], ...]}
+## "wear": [[x, y, count], ...], "growth": [[x, y, seconds_left], ...],
+## "clearing": [[x, y], ...] (tiles marked to be cleared; saves before version 4 have none)}
 static func write(state: GameState, settings: MapSettings, wear: PathWearSystem, growth: TileGrowthService) -> Dictionary:
 	var wear_list: Array = []
 	var counts := wear.counts()
@@ -27,6 +28,7 @@ static func write(state: GameState, settings: MapSettings, wear: PathWearSystem,
 		"roads": _roads_to_list(state),
 		"wear": wear_list,
 		"growth": growth.export_timers(),
+		"clearing": state.clearing.cells().map(func(cell: Vector2i) -> Array: return [cell.x, cell.y]),
 		"deposits": state.underground.export_amounts(),
 		"prospected": state.underground.revealed_materials.map(func(id: StringName) -> String: return String(id)),
 	}
@@ -92,6 +94,16 @@ static func apply_world(data: Dictionary, state: GameState, settings: MapSetting
 	state.underground.import_amounts(data.get("deposits", []))
 	for id in data.get("prospected", []):
 		state.underground.revealed_materials.append(StringName(id))
+	_apply_clearing(data.get("clearing", []), state)
+
+
+static func _apply_clearing(entries: Array, state: GameState) -> void:
+	var cells: Array[Vector2i] = []
+	for entry in entries:
+		var cell := Vector2i(int(entry[0]), int(entry[1]))
+		if ClearingMarks.can_mark(state.map, cell):
+			cells.append(cell)
+	state.clearing.add(cells)
 
 
 ## Call after PathfindingService and WorkerSystem exist (road_placed must reach them).

@@ -442,9 +442,9 @@ func _test_too_new_save(session: GameSession, ctx: SaveContext) -> void:
 	_check(SaveLoadService.last_error.contains("newer version"), "too-new message after load_game")
 	_check(SaveLoadService.from_dictionary(SaveLoadService.to_dictionary(session, ctx), ctx) != null, "a good save loads")
 	_check(SaveLoadService.last_error.is_empty(), "no error after a good load")
-	_check(SaveLoadService.SAVE_VERSION == 3, "save version is 3")
+	_check(SaveLoadService.SAVE_VERSION == 4, "save version is 4")
 	_check(SaveLoadService.is_supported_version(1) and SaveLoadService.is_supported_version(2) and SaveLoadService.is_supported_version(3), "versions 1 to 3 supported")
-	_check(not SaveLoadService.is_supported_version(4), "version 4 not supported")
+	_check(SaveLoadService.is_supported_version(4) and not SaveLoadService.is_supported_version(5), "version 4 is the newest")
 	_check(not SaveLoadService.is_supported_version(0), "version 0 not supported")
 
 

@@ -325,7 +325,7 @@ func _test_build_menu() -> void:
 		ids.append(category.id)
 		_check(categories.find(category.id) == category, "find() returns category '%s'" % category.id)
 		_check(category.display_name != "", "category '%s' has a name" % category.id)
-	_check(ids == [&"housing", &"production", &"food", &"storage", &"roads", &"demolish"], "the build categories are in the planned order")
+	_check(ids == [&"housing", &"production", &"food", &"storage", &"roads", &"clear_land", &"demolish"], "the build categories are in the planned order")
 	var kinds: Dictionary = {}
 	for category in categories.categories:
 		kinds[category.kind] = int(kinds.get(category.kind, 0)) + 1

@@ -178,7 +178,8 @@ func tick(delta: float) -> void:
 			elif worker.state == Worker.State.IDLE and worker.try_start_meal():
 				continue   # hungry and food exists: eat before taking a job
 			elif worker.environment_multiplier > 0.0:
-				worker.try_claim(board, _service)
+				if not worker.try_claim(board, _service):
+					workplaces.clearing.try_give(worker)   # hauling and building come first
 
 
 ## A village effect started or ended: walking speeds are stored, so set them again.

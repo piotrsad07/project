@@ -68,3 +68,5 @@ func merge_cost() -> Dictionary[ResourceDef, int]:
 	if merge_food != null and merge_food_cost > 0:
 		cost[merge_food] = merge_food_cost
 	return cost
+## Seconds of work to dig out a stump (clearing marked land; a tree is chopped first).
+@export_range(0.0, 600.0) var stump_clear_seconds: float = 4.0

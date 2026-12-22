@@ -1,9 +1,9 @@
 class_name HousePicture
 extends Control
 ## The small picture on a build card: a house (walls plus a roof in the building's colour),
-## a strip of road, or a broken roof for Demolish. Only draws, knows no rules.
+## a strip of road, a broken roof for Demolish, or a stump for Clear land. Only draws, knows no rules.
 
-enum Shape { HOUSE, ROAD, DEMOLISH }
+enum Shape { HOUSE, ROAD, DEMOLISH, STUMP }
 
 const PICTURE_SIZE := Vector2(46.0, 34.0)
 
@@ -30,6 +30,8 @@ func _draw() -> void:
 			_draw_road()
 		Shape.DEMOLISH:
 			_draw_demolish()
+		Shape.STUMP:
+			_draw_stump()
 		_:
 			_draw_house(tint)
 
@@ -47,6 +49,14 @@ func _draw_road() -> void:
 	var strip := Rect2(2.0, 12.0, 42.0, 10.0)
 	draw_rect(strip, tint)
 	draw_rect(strip, UiPalette.HOUSE_OUTLINE, false, 2.0)
+
+
+func _draw_stump() -> void:
+	var trunk := Rect2(14.0, 14.0, 18.0, 17.0)
+	draw_rect(trunk, UiPalette.HOUSE_WALL)
+	draw_rect(trunk, UiPalette.HOUSE_OUTLINE, false, 2.0)
+	draw_line(Vector2(6.0, 31.0), Vector2(40.0, 31.0), UiPalette.HOUSE_OUTLINE, 2.0)
+	draw_line(Vector2(14.0, 14.0), Vector2(32.0, 14.0), UiPalette.WAX, 4.0)
 
 
 func _draw_demolish() -> void:

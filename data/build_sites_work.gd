@@ -27,6 +27,11 @@ func next_task(worker: Worker, context: WorkplaceSystem) -> WorkerTask:
 			best_cost = cost
 			best = site
 	if best == null:
+		var clear := context.clearing.take(worker)
+		if clear != null:
+			building.set_status("")
+			clear.next_task = next_task.bind(worker, context)
+			return clear
 		building.set_status(no_site_status)
 		worker.state_changed.emit()   # its label says it is idle
 		return null

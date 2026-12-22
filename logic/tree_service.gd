@@ -5,6 +5,10 @@ extends HarvestNodeService
 ## HarvestNodeService. Chopping turns the tree into a stump and leaves a log pile on it.
 
 
+## Says a tree is someone else's (ClearingService sets it: a tree being cleared).
+var taken_elsewhere: Callable = Callable()
+
+
 ## The tree on this tile, or null if there is none.
 func tree_at(cell: Vector2i) -> TreeDef:
 	if not _state.is_on_map(cell):
@@ -14,7 +18,7 @@ func tree_at(cell: Vector2i) -> TreeDef:
 
 
 func is_node(cell: Vector2i) -> bool:
-	return tree_at(cell) != null
+	return tree_at(cell) != null and not (taken_elsewhere.is_valid() and taken_elsewhere.call(cell))
 
 
 ## A woodcutter is busy with a tree while walking to it or chopping it.

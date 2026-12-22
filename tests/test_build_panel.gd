@@ -37,7 +37,7 @@ func _initialize() -> void:
 
 func _test_tabs(panel: BuildPanel, categories: BuildCategoryCatalog) -> void:
 	var ids := panel.tab_ids()
-	_check(ids == [&"housing", &"production", &"food", &"storage", &"roads", &"demolish"], "tabs are in catalog order: %s" % [ids])
+	_check(ids == [&"housing", &"production", &"food", &"storage", &"roads", &"clear_land", &"demolish"], "tabs are in catalog order: %s" % [ids])
 	for category in categories.categories:
 		_check(panel.tab_button(category.id).text == category.display_name, "tab '%s' shows its name" % category.id)
 		_check(panel.tab_button(category.id).theme_type_variation == &"BuildTabButton", "tab '%s' uses BuildTabButton" % category.id)

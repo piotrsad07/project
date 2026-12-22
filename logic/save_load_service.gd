@@ -2,7 +2,7 @@ class_name SaveLoadService
 extends RefCounted
 ## Quick save file. JSON at user://saves/quicksave.json, with "version".
 
-const SAVE_VERSION: int = 3
+const SAVE_VERSION: int = 4
 ## The oldest save version the game still loads.
 const MIN_SAVE_VERSION: int = 1
 const QUICKSAVE_PATH: String = "user://saves/quicksave.json"
