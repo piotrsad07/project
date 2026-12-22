@@ -1,0 +1,123 @@
+class_name ProductionSystem
+extends RefCounted
+## Buildings that make things over time (with or without a recipe) and research study.
+## WorkerSystem owns it and ticks it. No nodes.
+
+var _state: GameState
+var _system: WorkerSystem
+var _timers: Dictionary[PlacedBuilding, float] = {}
+
+
+func _init(state: GameState, system: WorkerSystem) -> void:
+	_state = state
+	_system = system
+
+
+## Drops the saved-up time of a building that is gone.
+func forget(building: PlacedBuilding) -> void:
+	_timers.erase(building)
+
+
+## Buildings with a `production` make `amount` of their `output` every `interval_seconds`.
+## A building with worker slots only produces while assigned workers are inside; each one adds
+## its own work speed (skill, traits, hunger) and trains its skill. A building with recipe
+## `inputs` (sawmill) only works while all of them are inside and its output has room, and uses
+## them up each cycle; otherwise its status says why and the timer waits.
+func tick(delta: float) -> void:
+	for building in _state.buildings:
+		var def := building.type
+		var production := def.production
+		if building.is_under_construction() or def.output == null or production == null or production.interval_seconds <= 0.0:
+			continue
+		if _state.orders.is_stopped(building):
+			building.set_stop_reason(_state.orders.stop_reason(building))
+			continue   # the timer waits
+		building.set_stop_reason("")
+		var has_recipe := not production.inputs.is_empty()
+		if has_recipe:
+			var blocked := recipe_status(building)
+			building.set_status(blocked if not _state.assigned_workers(building).is_empty() else "")
+			if blocked != "":
+				continue   # missing inputs or output full: the timer waits
+		if def.hunts and _system.life.def() != null:
+			var near := _state.life.animals.any(func(cell: Vector2i) -> bool:
+				return Vector2(cell - building.grid_position).length() <= def.work_radius)
+			building.set_status("" if near else "No game nearby")
+			if not near:
+				continue
+		var progress := delta
+		if def.worker_slots > 0:
+			progress = 0.0
+			for worker in _system.workers_inside(building):
+				progress += worker.work_progress(delta)
+			if progress <= 0.0:
+				continue   # nobody inside: the timer waits
+		var timer: float = _timers.get(building, 0.0) + progress
+		while timer >= production.interval_seconds:
+			if has_recipe and not _use_inputs(building):
+				break
+			timer -= production.interval_seconds
+			var amount := production.amount
+			if def.hunts and _system.life.def() != null:
+				if not Wildlife.hunt(_state, building.grid_position, def.work_radius):
+					break
+				amount += _system.life.def().dog_hunt_bonus if _state.life.dogs > 0 else 0
+			if def.requires_deposit != null:
+				amount = _state.underground.draw(building.cells(), def.requires_deposit, mini(amount, building.storage.free_space(def.output)))
+				building.set_status("" if amount > 0 else "Deposit empty")
+			_state.ledger.record(DailyLedger.MADE, def.output, building.storage.add_produced(def.output, amount))
+		# If the store is full or the inputs ran out, don't save up time for a burst later.
+		if building.storage.free_space(def.output) == 0 or (has_recipe and recipe_status(building) != ""):
+			timer = minf(timer, production.interval_seconds)
+		_timers[building] = timer
+
+
+## Scholars inside add research points to the active research and train their skill.
+## With nothing picked they just wait.
+func study(delta: float) -> void:
+	for building in _state.buildings:
+		var rate := building.type.research_per_second
+		if rate <= 0.0 or building.is_under_construction():
+			continue
+		if _state.orders.is_stopped(building):
+			continue
+		var staffed := not _state.assigned_workers(building).is_empty()
+		building.set_status("No research picked" if staffed and _state.research.active == null else "")
+		for worker in _system.workers_inside(building):
+			if _state.research.active == null:
+				break
+			_state.research.add_points(worker.work_progress(delta) * rate)
+
+
+## Why a building with a recipe can't work right now: "Needs wood" (the first missing input),
+## "Output full", or "" when it can.
+static func recipe_status(building: PlacedBuilding) -> String:
+	var production := building.type.production
+	for resource in production.inputs:
+		if _inputs_inside(building, resource) < production.inputs[resource]:
+			return "Needs " + resource.display_name.to_lower()
+	if building.storage.free_space(building.type.output) < production.amount:
+		return "Output full"
+	return ""
+
+
+## Uses up one cycle's inputs. False (and nothing used) if the recipe can't run.
+func _use_inputs(building: PlacedBuilding) -> bool:
+	if recipe_status(building) != "":
+		return false
+	var inputs := building.type.production.inputs
+	for resource in inputs:
+		var left := inputs[resource]
+		for accepted in [resource] + resource.substitutes:   # the real input first, then stand-ins
+			var taken := building.storage.remove_available(accepted, left)
+			_state.ledger.record(DailyLedger.USED, accepted, taken)
+			left -= taken
+	return true
+
+
+## How much of an input is inside, counting its substitutes (coal + charcoal).
+static func _inputs_inside(building: PlacedBuilding, resource: ResourceDef) -> int:
+	var total := building.storage.available_to_take(resource)
+	for accepted in resource.substitutes:
+		total += building.storage.available_to_take(accepted)
+	return total

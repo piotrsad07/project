@@ -51,9 +51,15 @@ var food_finder: FoodFinder
 ## Nights, evenings and taverns (null = everyone works around the clock). Set with set_routine_def().
 var routine: DailyRoutine
 
+## Makes goods in buildings and runs research study.
+var production: ProductionSystem
+## Construction sites.
+var sites: SiteWork
+
+var _hauls: HaulPlanner
+var _housing: Housing
 var _state: GameState
 var _service: PathfindingService
-var _production_timers: Dictionary[PlacedBuilding, float] = {}
 var _plan_timer: float = 0.0
 var _claim_timer: float = 0.0
 ## Which tiles were solid the last time we looked, so only a walkable tile turning solid
@@ -65,6 +71,10 @@ func _init(state: GameState, service: PathfindingService) -> void:
 	food_finder = FoodFinder.new(state, service)
 	_state = state
 	_service = service
+	production = ProductionSystem.new(state, self)
+	sites = SiteWork.new(state, service, self)
+	_hauls = HaulPlanner.new(state, service, self)
+	_housing = Housing.new(state, service, self)
 	family = FamilySystem.new(state, self)
 	earned = EarnedNames.new(state, self)
 	state.building_placed.connect(_on_building_placed)
@@ -162,10 +172,10 @@ func tick(delta: float) -> void:
 	life.tick(delta)
 	_state.ranks.tick(delta, self)
 	_apply_environment()
-	_produce(delta)
-	_study(delta)
+	production.tick(delta)
+	production.study(delta)
 	herds.tick(delta)
-	_build(delta)
+	sites.tick(delta)
 	for worker in workers:
 		worker.tick_task(delta)
 	workplaces.tick(delta, workers)
@@ -174,7 +184,7 @@ func tick(delta: float) -> void:
 	if _plan_timer >= PLAN_INTERVAL:
 		_plan_timer = 0.0
 		board.prune_stale_requests()
-		_remove_finished_piles()
+		_hauls.remove_finished_piles()
 		settle_homeless()
 		plan_jobs()
 	_claim_timer += delta
@@ -275,41 +285,6 @@ func set_render_blend(blend: float) -> void:
 		worker.walker.blend = blend
 
 
-## Posts haul jobs: a full load for every `job_size` of goods a producing building has waiting,
-## and loads (the last one possibly smaller) for everything inside a pile on the ground.
-## The goods go to the warehouse that is cheapest to WALK to (not just nearest on the map),
-## skipping warehouses that can't be reached. When a warehouse is full the next one is tried.
-## Construction sites ask for their missing materials, and for a builder once all are in.
-func plan_jobs() -> void:
-	_update_stop_reasons()
-	for source in _buildings_first_in_line_first():
-		if source.herd != null and not source.is_under_construction():
-			_request_feed(source)
-		if source.is_under_construction():
-			_plan_site(source)
-		elif source.is_owned_pile():
-			continue   # a woodcutter's log pile: only its woodcutter takes from it
-		elif source.type.is_pile:
-			_post_pile_hauls(source)
-		elif source.type.output != null:
-			_post_hauls(source, source.type.output)
-			for extra in source.type.extra_outputs:
-				_post_hauls(source, extra)
-			_request_inputs(source)
-		elif source.is_warehouse():
-			_post_move_outs(source)
-
-
-## Writes "Paused" or "Limit reached" on stopped workplaces (and clears it again).
-func _update_stop_reasons() -> void:
-	for building in _state.buildings:
-		if not building.is_under_construction():
-			building.set_stop_reason(_state.orders.stop_reason(building))
-			# A stopped workshop's deliveries not yet picked up are called off.
-			if building.stop_reason != "" and building.type.production != null:
-				_drop_deliveries(func(job: Job) -> bool: return job.target == building)
-
-
 ## A workplace was paused or resumed, or a limit changed. Builders of a stopped workshop leave
 ## their site.
 func _on_work_orders_changed() -> void:
@@ -319,30 +294,19 @@ func _on_work_orders_changed() -> void:
 	plan_jobs()
 
 
-## All buildings, with the site the player wants first moved to the front, so it asks for
-## goods before anyone else.
-func _buildings_first_in_line_first() -> Array[PlacedBuilding]:
-	var result := _state.buildings.duplicate()
-	for i in result.size():
-		if result[i].is_first_in_line():
-			result.push_front(result.pop_at(i))
-			break
-	return result
-
-
 ## A site was started, paused, resumed or put first. Carriers already holding goods finish their trip.
 func _on_site_orders_changed(site: PlacedBuilding) -> void:
 	_revalidate_all()   # a started plan blocks tiles now
 	if not site.can_be_worked_on():
-		_drop_deliveries(func(job: Job) -> bool: return job.target == site)
-		_stop_builders_of(site)
+		_hauls.drop_deliveries(func(job: Job) -> bool: return job.target == site)
+		sites.stop_builders_of(site)
 		var build := site.construction.build_job
 		if build != null:
 			board.cancel(build)
 			site.construction.build_job = null
 	elif site.is_first_in_line():
 		# Deliveries to other sites that haven't picked up goods this site needs make way.
-		_drop_deliveries(func(job: Job) -> bool: return job.target != site \
+		_hauls.drop_deliveries(func(job: Job) -> bool: return job.target != site \
 				and job.target.is_under_construction() and site.construction.still_needed(job.resource) > 0)
 	plan_jobs()
 
@@ -350,164 +314,9 @@ func _on_site_orders_changed(site: PlacedBuilding) -> void:
 ## Trips on the way to bring a switched-off good are dropped, and so are trips moving a good
 ## out that is accepted again. Carriers already holding goods finish their trip.
 func _on_storage_filter_changed(building: PlacedBuilding, resources: Array[ResourceDef], accepted: bool) -> void:
-	_drop_deliveries(func(job: Job) -> bool: return resources.has(job.resource) \
+	_hauls.drop_deliveries(func(job: Job) -> bool: return resources.has(job.resource) \
 			and (job.moves_out and job.source == building if accepted else job.target == building))
 	plan_jobs()
-
-
-## Trips that take switched-off goods from this storehouse to others that accept them,
-## cheapest walk first.
-func _post_move_outs(source: PlacedBuilding) -> void:
-	for resource in source.storage.refused():
-		if board.goods_to_move_out(source, resource) <= 0:
-			continue
-		for store in _stores_by_walking_cost(source, resource, 1):
-			while true:
-				var amount := mini(job_size, mini(board.goods_to_move_out(source, resource),
-						board.room_to_move_into(store, resource)))
-				if amount <= 0 or board.post_move_out(source, store, resource, amount) == null:
-					break
-
-
-## Cancels the matching haul jobs, unless the goods are already being carried.
-func _drop_deliveries(matches: Callable) -> void:
-	for job in board.open_jobs() + board.claimed_jobs():
-		if job.type != Job.Type.HAUL or not matches.call(job):
-			continue
-		var carrier := job.claimed_by as Worker
-		if carrier != null:
-			if carrier.state != Worker.State.TO_PICKUP:
-				continue
-			if carrier.workplace != null:
-				carrier.begin(GoToWorkTask.new(_service))   # a storehouse hauler walks back
-			else:
-				carrier.drop_task()
-		board.cancel(job)
-
-
-## Builders working elsewhere switch to the first site, as long as it has room for them.
-## A free hauler building elsewhere only leaves if the site's BUILD job is still unclaimed
-## (otherwise it would have nothing to do there and go straight back).
-func _call_builders_to(site: PlacedBuilding) -> void:
-	var job := site.construction.build_job
-	var job_free := job != null and job.state == Job.State.OPEN
-	for worker in workers:
-		var other := worker.building_site()
-		if other == null or other == site or builders_at(workers, site) >= site.type.max_builders:
-			continue
-		if _service.find_path_to_building(worker.tile, site).is_empty() and worker.tile != site.entrance_cell():
-			continue
-		if worker.task is SiteBuildTask:
-			worker.begin(SiteBuildTask.new(site, _service))
-		elif job_free:
-			worker.finish_building(board)   # a free hauler claims the first site's job next
-			job_free = false
-
-
-## A construction site: haul jobs for each missing material (from the warehouses and piles
-## cheapest to walk from, up to `job_size` per load), or one BUILD job when everything is in.
-func _plan_site(site: PlacedBuilding) -> void:
-	if not site.can_be_worked_on():
-		return
-	var construction := site.construction
-	if construction.has_all_materials():
-		var job := construction.build_job
-		if job == null or job.state == Job.State.CANCELLED or job.state == Job.State.DONE:
-			construction.build_job = board.post_build(site)
-		if construction.build_first:
-			_call_builders_to(site)
-		return
-	for resource in construction.cost():
-		_request_goods(site, resource)
-
-
-## A staffed building with recipe inputs (sawmill) asks for them like a site asks for materials.
-## Nobody assigned = nothing is brought, so an empty workshop hoards no goods.
-func _request_inputs(building: PlacedBuilding) -> void:
-	var production := building.type.production
-	if production == null or _state.assigned_workers(building).is_empty() \
-			or _state.orders.is_stopped(building):
-		return
-	for resource in production.inputs:
-		for accepted in [resource] + resource.substitutes:
-			_request_goods(building, accepted)
-
-
-## A pen with a herder asks for feed, the way a workshop asks for its inputs.
-func _request_feed(pen: PlacedBuilding) -> void:
-	herds.update_status(pen)
-	var feed := pen.herd.type.feed
-	var looked_after := pen.herd.type.product == null or not _state.assigned_workers(pen).is_empty()
-	if feed != null and pen.herd.count > 0 and looked_after:
-		_request_goods(pen, feed)
-
-
-## Haul jobs bringing `resource` to `target` from the warehouses and piles cheapest to walk from,
-## up to `job_size` per load, until its free room is asked for.
-func _request_goods(target: PlacedBuilding, resource: ResourceDef) -> void:
-	for source in _sources_by_walking_cost(target, resource):
-		while true:
-			var amount := mini(job_size, mini(board.unrequested_room(target, resource),
-					board.unrequested_goods(source, resource)))
-			if amount <= 0 or board.post_haul(source, target, resource, amount) == null:
-				break
-		if board.unrequested_room(target, resource) <= 0:
-			break
-
-
-## Piles and finished warehouses that have this resource unrequested, cheapest walk to the
-## site first. Ones that can't reach the site are left out.
-func _sources_by_walking_cost(site: PlacedBuilding, resource: ResourceDef) -> Array[PlacedBuilding]:
-	var ranked: Array[Array] = []
-	for candidate in _state.buildings:
-		if candidate.is_owned_pile() or (not candidate.type.is_pile and not candidate.is_warehouse()):
-			continue
-		if board.unrequested_goods(candidate, resource) <= 0:
-			continue
-		var cost := _service.building_route_cost(candidate, site)
-		if cost >= 0.0:
-			ranked.append([cost, candidate])
-	ranked.sort_custom(func(a: Array, b: Array) -> bool: return (a[0] as float) < (b[0] as float))
-	var result: Array[PlacedBuilding] = []
-	for entry in ranked:
-		result.append(entry[1])
-	return result
-
-
-## Builders standing at their site add the time passed to its progress. When a site has had
-## enough work it turns into the real building.
-func _build(delta: float) -> void:
-	for worker in workers:
-		if not worker.is_building():
-			continue
-		var site := worker.building_site()
-		if site == null or not site.can_be_worked_on():
-			worker.finish_building(board)   # finished by another builder this frame, or paused
-			continue
-		site.construction.progress += worker.work_progress(delta)
-		if site.construction.is_built():
-			_complete_site(site)
-
-
-## A site has had enough work: every worker going to or building it stops (builders go back
-## to their workshop), an unclaimed BUILD job is dropped, and the real building appears.
-func _complete_site(site: PlacedBuilding) -> void:
-	var job := site.construction.build_job
-	site.construction.build_job = null
-	for worker in workers:
-		if worker.is_building() and worker.building_site() == site:
-			earned.add(worker, EarnedNameDef.Deed.BUILDINGS, 1)
-	_stop_builders_of(site)
-	if job != null and job.state == Job.State.OPEN:
-		board.cancel(job)
-	_state.finish_construction(site)
-
-
-## Ends the build work of every worker heading to or working on this site.
-func _stop_builders_of(site: PlacedBuilding) -> void:
-	for worker in workers:
-		if worker.building_site() == site:
-			worker.finish_building(board)
 
 
 ## How many workers are going to or building this site (haulers with its BUILD job and builders).
@@ -515,57 +324,42 @@ static func builders_at(all_workers: Array[Worker], site: PlacedBuilding) -> int
 	return all_workers.filter(func(worker: Worker) -> bool: return worker.building_site() == site).size()
 
 
+## Posts the haul and BUILD jobs that are needed now (see HaulPlanner).
+func plan_jobs() -> void:
+	_hauls.plan_jobs()
+
+
 ## Posts haul jobs only for piles of goods (used when a new warehouse appears).
 func plan_pile_jobs() -> void:
-	board.prune_stale_requests()
-	for source in _state.buildings:
-		if source.type.is_pile and not source.is_owned_pile():
-			_post_pile_hauls(source)
+	_hauls.plan_pile_jobs()
 
 
-func _post_pile_hauls(pile: PlacedBuilding) -> void:
-	for resource in pile.storage.resources_inside():
-		_post_hauls(pile, resource)
+## Homeless settlers move into free beds (see Housing).
+func settle_homeless() -> void:
+	_housing.settle_homeless()
 
 
-## A pile with nothing left in it disappears, but only when no job still starts or ends
-## there (a worker may still be on the way with the last load).
-func _remove_finished_piles() -> void:
-	for building in _state.buildings.duplicate():
-		if building.type.is_pile and not building.is_owned_pile() and building.storage.is_empty() and not _has_job_at(building):
-			_state.remove_building(building)
+func completes_couple(building: PlacedBuilding, female: bool) -> bool:
+	return _housing.completes_couple(building, female)
 
 
-func _has_job_at(building: PlacedBuilding) -> bool:
-	for job in board.open_jobs() + board.claimed_jobs():
-		if job.source == building or job.target == building:
-			return true
-	return false
+## A finished house with a free adult (or child) bed, or null.
+func house_with_free_bed(child: bool) -> PlacedBuilding:
+	return _housing.house_with_free_bed(child)
 
 
-func _post_hauls(source: PlacedBuilding, resource: ResourceDef) -> void:
-	var first_load := _load_size(source, resource)
-	if first_load <= 0:
-		return
-	for store in _stores_by_walking_cost(source, resource, first_load):
-		while true:
-			var amount := _load_size(source, resource)
-			if amount <= 0 or board.unrequested_room(store, resource) < amount:
-				break
-			if board.post_haul(source, store, resource, amount) == null:
-				break
-		if _load_size(source, resource) <= 0:
-			return
+func has_free_bed(building: PlacedBuilding, child: bool) -> bool:
+	return _housing.has_free_bed(building, child)
 
 
-## How much to carry in the next job from this building: a full `job_size` from a producer
-## (nothing until it has that much), or whatever is left, up to `job_size`, from a pile.
-func _load_size(source: PlacedBuilding, resource: ResourceDef) -> int:
-	var available := board.unrequested_goods(source, resource)
-	if source.type.is_pile:
-		return mini(available, job_size)
-	var full := source.type.haul_load if source.type.haul_load > 0 else job_size
-	return full if available >= full else 0
+## A house with a free adult bed and an open door: `preferred` if it still is one, else any.
+func house_for_newcomer(preferred: PlacedBuilding) -> PlacedBuilding:
+	return _housing.house_for_newcomer(preferred)
+
+
+## Why a building with a recipe can't work right now (see ProductionSystem).
+static func recipe_status(building: PlacedBuilding) -> String:
+	return ProductionSystem.recipe_status(building)
 
 
 ## Takes a settler out of the game (old age): their job, workplace and carried goods are given up.
@@ -607,16 +401,6 @@ func take_in(worker: Worker, house: PlacedBuilding) -> void:
 	worker.walker.position = Worker.tile_centre(worker.tile)
 	worker.walker.previous_position = worker.walker.position
 	_register_worker(worker)
-
-
-## A house with a free adult bed and an open door: `preferred` if it still is one, else any.
-func house_for_newcomer(preferred: PlacedBuilding) -> PlacedBuilding:
-	var options: Array[PlacedBuilding] = [preferred]
-	options.append_array(_state.buildings)
-	for house in options:
-		if house != null and _has_free_bed(house, false) and _service.is_entrance_open(house):
-			return house
-	return null
 
 
 func _add_worker(worker: Worker, gender: int = -1) -> Worker:
@@ -743,187 +527,6 @@ func best_free_worker(building: PlacedBuilding) -> Worker:
 	return best
 
 
-## Buildings with a `production` make `amount` of their `output` every `interval_seconds`.
-## A building with worker slots only produces while assigned workers are inside; each one adds
-## its own work speed (skill, traits, hunger) and trains its skill. A building with recipe
-## `inputs` (sawmill) only works while all of them are inside and its output has room, and uses
-## them up each cycle; otherwise its status says why and the timer waits.
-func _produce(delta: float) -> void:
-	for building in _state.buildings:
-		var def := building.type
-		var production := def.production
-		if building.is_under_construction() or def.output == null or production == null or production.interval_seconds <= 0.0:
-			continue
-		if _state.orders.is_stopped(building):
-			building.set_stop_reason(_state.orders.stop_reason(building))
-			continue   # the timer waits
-		building.set_stop_reason("")
-		var has_recipe := not production.inputs.is_empty()
-		if has_recipe:
-			var blocked := recipe_status(building)
-			building.set_status(blocked if not _state.assigned_workers(building).is_empty() else "")
-			if blocked != "":
-				continue   # missing inputs or output full: the timer waits
-		if def.hunts and life.def() != null:
-			var near := _state.life.animals.any(func(cell: Vector2i) -> bool:
-				return Vector2(cell - building.grid_position).length() <= def.work_radius)
-			building.set_status("" if near else "No game nearby")
-			if not near:
-				continue
-		var progress := delta
-		if def.worker_slots > 0:
-			progress = 0.0
-			for worker in workers_inside(building):
-				progress += worker.work_progress(delta)
-			if progress <= 0.0:
-				continue   # nobody inside: the timer waits
-		var timer: float = _production_timers.get(building, 0.0) + progress
-		while timer >= production.interval_seconds:
-			if has_recipe and not _use_inputs(building):
-				break
-			timer -= production.interval_seconds
-			var amount := production.amount
-			if def.hunts and life.def() != null:
-				if not Wildlife.hunt(_state, building.grid_position, def.work_radius):
-					break
-				amount += life.def().dog_hunt_bonus if _state.life.dogs > 0 else 0
-			if def.requires_deposit != null:
-				amount = _state.underground.draw(building.cells(), def.requires_deposit, mini(amount, building.storage.free_space(def.output)))
-				building.set_status("" if amount > 0 else "Deposit empty")
-			_state.ledger.record(DailyLedger.MADE, def.output, building.storage.add_produced(def.output, amount))
-		# If the store is full or the inputs ran out, don't save up time for a burst later.
-		if building.storage.free_space(def.output) == 0 or (has_recipe and recipe_status(building) != ""):
-			timer = minf(timer, production.interval_seconds)
-		_production_timers[building] = timer
-
-
-## Scholars inside add research points to the active research and train their skill.
-## With nothing picked they just wait.
-func _study(delta: float) -> void:
-	for building in _state.buildings:
-		var rate := building.type.research_per_second
-		if rate <= 0.0 or building.is_under_construction():
-			continue
-		if _state.orders.is_stopped(building):
-			continue
-		var staffed := not _state.assigned_workers(building).is_empty()
-		building.set_status("No research picked" if staffed and _state.research.active == null else "")
-		for worker in workers_inside(building):
-			if _state.research.active == null:
-				break
-			_state.research.add_points(worker.work_progress(delta) * rate)
-
-
-## Why a building with a recipe can't work right now: "Needs wood" (the first missing input),
-## "Output full", or "" when it can.
-static func recipe_status(building: PlacedBuilding) -> String:
-	var production := building.type.production
-	for resource in production.inputs:
-		if _inputs_inside(building, resource) < production.inputs[resource]:
-			return "Needs " + resource.display_name.to_lower()
-	if building.storage.free_space(building.type.output) < production.amount:
-		return "Output full"
-	return ""
-
-
-## Uses up one cycle's inputs. False (and nothing used) if the recipe can't run.
-func _use_inputs(building: PlacedBuilding) -> bool:
-	if recipe_status(building) != "":
-		return false
-	var inputs := building.type.production.inputs
-	for resource in inputs:
-		var left := inputs[resource]
-		for accepted in [resource] + resource.substitutes:   # the real input first, then stand-ins
-			var taken := building.storage.remove_available(accepted, left)
-			_state.ledger.record(DailyLedger.USED, accepted, taken)
-			left -= taken
-	return true
-
-
-## How much of an input is inside, counting its substitutes (coal + charcoal).
-static func _inputs_inside(building: PlacedBuilding, resource: ResourceDef) -> int:
-	var total := building.storage.available_to_take(resource)
-	for accepted in resource.substitutes:
-		total += building.storage.available_to_take(accepted)
-	return total
-
-
-## Warehouses that can take `amount` of the resource, cheapest walk from the source first.
-## Warehouses nobody can walk to are left out. Only warehouses take deliveries: piles and
-## producers never do.
-func _stores_by_walking_cost(source: PlacedBuilding, resource: ResourceDef, amount: int) -> Array[PlacedBuilding]:
-	var ranked: Array[Array] = []
-	for candidate in _state.buildings:
-		if candidate == source or not candidate.is_warehouse():
-			continue
-		if board.unrequested_room(candidate, resource) < amount:
-			continue
-		var cost := _service.building_route_cost(source, candidate)
-		if cost >= 0.0:
-			ranked.append([cost, candidate])
-	ranked.sort_custom(func(a: Array, b: Array) -> bool: return (a[0] as float) < (b[0] as float))
-	var result: Array[PlacedBuilding] = []
-	for entry in ranked:
-		result.append(entry[1])
-	return result
-
-
-## Homeless settlers move into free beds of finished houses (adults into adult beds, children
-## into child beds). Nobody spawns: the population only changes through other rules.
-func settle_homeless() -> void:
-	var penalty := _state.rules.homeless_work_multiplier if _state.rules != null else 1.0
-	for worker in workers:
-		worker.homeless_work_multiplier = penalty
-		if worker.home != null:
-			continue
-		var home := _best_house_for(worker)
-		if home != null:
-			worker.home = home
-			worker.state_changed.emit()
-	family.update_couples()
-
-
-## The house with a free bed for this settler. An adult prefers a house where it makes a couple
-## (the one adult living there is of the other gender); otherwise any free bed, same gender allowed.
-func _best_house_for(worker: Worker) -> PlacedBuilding:
-	var fallback: PlacedBuilding = null
-	for building in _state.buildings:
-		if not _has_free_bed(building, worker.is_child()):
-			continue
-		if not worker.is_child() and completes_couple(building, worker.is_female()):
-			return building
-		if fallback == null:
-			fallback = building
-	return fallback
-
-
-## True if exactly one adult lives here and its gender differs from `female` (a free adult bed
-## is needed for the second one, checked by the caller).
-func completes_couple(building: PlacedBuilding, female: bool) -> bool:
-	var adults := workers_of(building).filter(func(worker: Worker) -> bool: return not worker.is_child())
-	return adults.size() == 1 and adults[0].is_female() != female
-
-
-## A finished house with a free adult (or child) bed, or null.
-func house_with_free_bed(child: bool) -> PlacedBuilding:
-	for building in _state.buildings:
-		if _has_free_bed(building, child):
-			return building
-	return null
-
-
-func has_free_bed(building: PlacedBuilding, child: bool) -> bool:
-	return _has_free_bed(building, child)
-
-
-func _has_free_bed(building: PlacedBuilding, child: bool) -> bool:
-	if not building.type.is_house() or building.is_under_construction():
-		return false
-	var beds := building.type.child_beds if child else building.type.adult_beds
-	var used := workers_of(building).filter(func(worker: Worker) -> bool: return worker.is_child() == child)
-	return used.size() < beds
-
-
 func _on_building_placed(building: PlacedBuilding) -> void:
 	_revalidate_all()
 	settle_homeless()
@@ -996,23 +599,7 @@ func _has_worker_at(cell: Vector2i) -> bool:
 func _revalidate_all() -> void:
 	for worker in workers:
 		worker.revalidate(board, _service)
-	_cancel_jobs_with_unreachable_targets()
-
-
-func _cancel_jobs_with_unreachable_targets() -> void:
-	var jobs: Array[Job] = board.open_jobs() + board.claimed_jobs()
-	for job in jobs:
-		if job.type == Job.Type.BUILD:
-			continue   # a builder's walk is checked by Worker.revalidate; the site just waits
-		# A pickup whose entrance is blocked or boxed in is not the target's fault: that job just waits (it stays open).
-		if not _service.is_entrance_open(job.source) or _service.is_boxed_in(job.source.entrance_cell()):
-			continue
-		if _service.building_route_cost(job.source, job.target) >= 0.0:
-			continue
-		var worker := job.claimed_by as Worker
-		if worker != null:
-			worker.release_job(board)
-		board.cancel(job)
+	_hauls.cancel_jobs_with_unreachable_targets()
 
 
 func _on_worker_tile_entered(cell: Vector2i, worker: Worker) -> void:
@@ -1023,9 +610,9 @@ func _on_worker_tile_entered(cell: Vector2i, worker: Worker) -> void:
 ## A building was demolished: its jobs are cancelled, its workers lose their home, and
 ## everyone busy plans again (the freed tiles may give shorter routes).
 func _on_building_removed(building: PlacedBuilding) -> void:
-	_production_timers.erase(building)
-	_cancel_jobs_of(building)
-	_stop_builders_of(building)
+	production.forget(building)
+	_hauls.cancel_jobs_of(building)
+	sites.stop_builders_of(building)
 	for worker in workers_of(building):
 		worker.home = null
 		worker.home_chosen = false
@@ -1035,7 +622,7 @@ func _on_building_removed(building: PlacedBuilding) -> void:
 ## A building arrived at its new spot: hauls to and from it are dropped (they are planned
 ## again), and whoever is inside or walking to the old door sets off for the new one.
 func _on_building_moved(building: PlacedBuilding, _old_cells: Array[Vector2i]) -> void:
-	_cancel_jobs_of(building)
+	_hauls.cancel_jobs_of(building)
 	for worker in workers:
 		if worker.task is GoToWorkTask and worker.workplace == building:
 			worker.begin(GoToWorkTask.new(_service))
@@ -1068,17 +655,3 @@ func stash_carried(worker: Worker) -> void:
 	worker.carried_amount = left.get(resource, 0)
 	if worker.carried_amount == 0:
 		worker.carried_resource = null
-
-
-## Cancels every job that picks up from or delivers to this building. A worker on such a
-## job lets go of it first (goods being carried go back to the pickup building), and the
-## promises made on the other building are given back.
-func _cancel_jobs_of(building: PlacedBuilding) -> void:
-	var jobs: Array[Job] = board.open_jobs() + board.claimed_jobs()
-	for job in jobs:
-		if job.source != building and job.target != building:
-			continue
-		var worker := job.claimed_by as Worker
-		if worker != null:
-			worker.release_job(board)
-		board.cancel(job)
