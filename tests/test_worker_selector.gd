@@ -19,7 +19,7 @@ func _initialize() -> void:
 	var map_view: MapView = main.get_node("MapView")
 	var selector: WorkerSelector = main.worker_selector
 	var panel: SettlerPanel = main.get_node("UI/SettlerPanel")
-	var spot := _find_grass_area(state.map, 10, 6)
+	var spot := TestHelpers.find_grass_area(state.map, 10, 6)
 	var house := state.add_building(load("res://data/buildings/house.tres"), spot)
 	var worker: Worker = main.worker_system.spawn_worker_at(load("res://data/units/worker.tres"), spot + Vector2i(6, 4))
 	var feet := map_view.tile_units_to_world(worker.walker.position)
@@ -58,19 +58,6 @@ func _initialize() -> void:
 	_check(selector.worker_near(feet) == null, "a settler inside a building can't be clicked")
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
 	quit(1 if _failures > 0 else 0)
-
-
-func _find_grass_area(map: MapData, width: int, height: int) -> Vector2i:
-	for y in range(8, map.height - height - 8):
-		for x in range(8, map.width - width - 8):
-			var clear := true
-			for dy in height:
-				for dx in width:
-					if map.get_tile(x + dx, y + dy) != MapData.Tile.GRASS:
-						clear = false
-			if clear:
-				return Vector2i(x, y)
-	return Vector2i(-1, -1)
 
 
 func _check(condition: bool, label: String) -> void:

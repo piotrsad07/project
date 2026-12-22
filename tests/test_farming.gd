@@ -82,23 +82,6 @@ func _walk(worker: Worker, world: World) -> void:
 	worker.on_route_finished(world.system.board, world.service)
 
 
-func _tick_until(world: World, worker: Worker, state: Worker.State, seconds: float = 20.0) -> bool:
-	var passed := 0.0
-	while worker.state != state and passed < seconds:
-		world.system.tick(0.25)
-		passed += 0.25
-	return worker.state == state
-
-
-func _run(system: WorkerSystem, done: Callable, seconds: float) -> float:
-	var passed := 0.0
-	while not done.call() and passed < seconds:
-		system.tick(0.05)
-		system.move_workers(0.05)
-		passed += 0.05
-	return passed
-
-
 ## Plows every tile and plants it.
 func _plant_all(world: World) -> void:
 	for cell in world.state.fields.cells_of(world.farm):
@@ -124,7 +107,7 @@ func _test_definitions() -> void:
 func _test_plowing_and_chaining() -> void:
 	var world := _make_world()
 	var worker := _farmer(world)
-	_check(_tick_until(world, worker, Worker.State.TO_FIELD), "the farmer sets off for a field")
+	_check(TestHelpers.tick_until(world.system, worker, Worker.State.TO_FIELD), "the farmer sets off for a field")
 	_check(worker.task is PlowFieldTask, "with only unplowed tiles it plows")
 	_check(worker.state_text() == "Going to field", "the label says Going to field")
 	var first := (worker.task as PlowFieldTask).cell
@@ -157,7 +140,7 @@ func _test_planting() -> void:
 		world.state.fields.plow(cell)
 	world.state.clock.total_hours = SPRING_HOURS
 	var worker := _farmer(world)
-	_check(_tick_until(world, worker, Worker.State.TO_FIELD) and worker.task is PlantCropTask, "plowed tiles in spring: it plants")
+	_check(TestHelpers.tick_until(world.system, worker, Worker.State.TO_FIELD) and worker.task is PlantCropTask, "plowed tiles in spring: it plants")
 	_walk(worker, world)
 	_check(worker.state == Worker.State.SOWING and worker.state_text() == "Planting wheat", "the label says Planting wheat")
 	world.system.tick(_crop.plant_time_seconds + 0.1)
@@ -178,7 +161,7 @@ func _test_harvesting_and_carrying_home() -> void:
 	_plant_all(world)
 	_ripen(world)
 	var worker := _farmer(world)
-	_check(_tick_until(world, worker, Worker.State.TO_FIELD) and worker.task is HarvestCropTask, "ripe tiles: it harvests")
+	_check(TestHelpers.tick_until(world.system, worker, Worker.State.TO_FIELD) and worker.task is HarvestCropTask, "ripe tiles: it harvests")
 	_walk(worker, world)
 	_check(worker.state == Worker.State.HARVESTING and worker.state_text() == "Harvesting", "the label says Harvesting")
 	world.system.tick(_crop.harvest_time_seconds + 0.1)
@@ -254,7 +237,7 @@ func _test_full_farmhouse_with_a_load() -> void:
 	_plant_all(world)
 	_ripen(world)
 	var worker := _farmer(world)
-	_tick_until(world, worker, Worker.State.TO_FIELD)
+	TestHelpers.tick_until(world.system, worker, Worker.State.TO_FIELD)
 	_walk(worker, world)
 	world.system.tick(_crop.harvest_time_seconds + 0.1)
 	_walk(worker, world)   # on the second tile, carrying the first harvest
@@ -312,7 +295,7 @@ func _test_winter() -> void:
 func _test_field_removed_mid_task() -> void:
 	var world := _make_world(2)
 	var worker := _farmer(world)
-	_tick_until(world, worker, Worker.State.TO_FIELD)
+	TestHelpers.tick_until(world.system, worker, Worker.State.TO_FIELD)
 	var target := (worker.task as PlowFieldTask).cell
 	world.state.execute(RemoveFieldCommand.new(world.farm, Rect2i(target.x, target.y, 1, 1)))
 	_check(not world.state.fields.is_field(target), "(setup) the tile is no field any more")
@@ -329,7 +312,7 @@ func _test_field_removed_mid_task() -> void:
 func _test_demolishing_farmhouse() -> void:
 	var world := _make_world(2)
 	var worker := _farmer(world)
-	_tick_until(world, worker, Worker.State.TO_FIELD)
+	TestHelpers.tick_until(world.system, worker, Worker.State.TO_FIELD)
 	var target := (worker.task as PlowFieldTask).cell
 	world.state.execute(DemolishBuildingCommand.new(world.farm.grid_position))
 	_check(worker.workplace == null and not worker.task is PlowFieldTask, "demolishing the farmhouse ends the farmer's task")
@@ -345,7 +328,7 @@ func _test_full_loop_by_walking() -> void:
 	world.system.spawn_worker_at(_unit, Vector2i(15, 10))   # a hauler
 	# (haulers only take loads of 10, so five tiles of 2)
 	var done := func() -> bool: return world.state.stockpile.total(_wheat) >= 10
-	var seconds := _run(world.system, done, 900.0)
+	var seconds := TestHelpers.run_until(world.system, done, 900.0)
 	_check(world.state.stockpile.total(_wheat) >= 10, "the farmer plowed, planted and harvested, and haulers brought wheat to the storehouse (%.0f s)" % seconds)
 
 

@@ -58,23 +58,6 @@ func _walk(worker: Worker, world: World) -> void:
 	worker.on_route_finished(world.system.board, world.service)
 
 
-func _tick_until(world: World, worker: Worker, state: Worker.State) -> bool:
-	var passed := 0.0
-	while worker.state != state and passed < 20.0:
-		world.system.tick(0.25)
-		passed += 0.25
-	return worker.state == state
-
-
-func _run(system: WorkerSystem, done: Callable, seconds: float) -> float:
-	var passed := 0.0
-	while not done.call() and passed < seconds:
-		system.tick(0.05)
-		system.move_workers(0.05)
-		passed += 0.05
-	return passed
-
-
 func _test_definitions() -> void:
 	var clay_tile := _terrain.find(MapData.Tile.CLAY)
 	var sand_tile := _terrain.find(MapData.Tile.SAND)
@@ -139,14 +122,14 @@ func _test_pit_digs_both() -> void:
 		both.state.set_tile(Vector2i(9, 6), far)
 		_check(both.system.workplaces.deposits_for(_clay).free_in_range(both.pit).size() + both.system.workplaces.deposits_for(_sand).free_in_range(both.pit).size() == 2, "both patches are inside the work area")
 		var digger := _worker_inside(both)
-		_tick_until(both, digger, Worker.State.TO_ROCK)
+		TestHelpers.tick_until(both.system, digger, Worker.State.TO_ROCK)
 		_check(digger.rock_cell == Vector2i(6, 6), "it picks the nearer patch (tile %d)" % near)
 	var full := _make_world(_pit)
 	full.state.set_tile(Vector2i(6, 6), MapData.Tile.CLAY)
 	full.state.set_tile(Vector2i(9, 6), MapData.Tile.SAND)
 	full.pit.storage.add_produced(_clay, 20)
 	var other := _worker_inside(full)
-	_tick_until(full, other, Worker.State.TO_ROCK)
+	TestHelpers.tick_until(full.system, other, Worker.State.TO_ROCK)
 	_check(other.rock_cell == Vector2i(9, 6), "clay full: it digs the sand instead")
 
 
@@ -171,7 +154,7 @@ func _test_digging_and_carrying_home() -> void:
 	var patch := Vector2i(6, 6)
 	world.state.set_tile(patch, MapData.Tile.SAND)
 	var worker := _worker_inside(world)
-	_check(_tick_until(world, worker, Worker.State.TO_ROCK), "the digger goes to the sand patch")
+	_check(TestHelpers.tick_until(world.system, worker, Worker.State.TO_ROCK), "the digger goes to the sand patch")
 	_walk(worker, world)
 	_check(worker.state == Worker.State.MINING, "beside it, it digs")
 	world.system.tick(5.2)
@@ -189,7 +172,7 @@ func _test_labels_and_status() -> void:
 	world.system.tick(2.0)
 	_check(world.pit.status == "No clay or sand", "no patch: the pit says No clay or sand")
 	world.state.set_tile(Vector2i(6, 6), MapData.Tile.CLAY)
-	_tick_until(world, worker, Worker.State.TO_ROCK)
+	TestHelpers.tick_until(world.system, worker, Worker.State.TO_ROCK)
 	_check(worker.state_text() == "Going to clay", "the label says Going to clay")
 	_walk(worker, world)
 	_check(worker.state_text() == "Digging", "the label says Digging")
@@ -206,7 +189,7 @@ func _test_full_loop_by_walking() -> void:
 	world.state.execute(AssignWorkerCommand.new(digger, world.pit))
 	world.system.spawn_worker_at(_unit, Vector2i(15, 10))   # a hauler
 	var done := func() -> bool: return world.state.stockpile.total(_clay) >= 8 and world.state.stockpile.total(_sand) >= 8
-	var seconds := _run(world.system, done, 600.0)
+	var seconds := TestHelpers.run_until(world.system, done, 600.0)
 	_check(done.call(), "clay and sand were dug, carried home and hauled to the storehouse (%.0f s)" % seconds)
 
 

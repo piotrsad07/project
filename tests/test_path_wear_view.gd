@@ -29,7 +29,7 @@ func _initialize() -> void:
 	var wear: PathWearSystem = main.path_wear
 	var view: PathWearView = main.get_node("PathWearView")
 	var def := wear.definition()
-	var spot := _find_grass_area(state.map, 12, 4)
+	var spot := TestHelpers.find_grass_area(state.map, 12, 4)
 
 	# Tints appear and disappear with the stage.
 	var cell := spot + Vector2i(0, 3)
@@ -101,19 +101,6 @@ func _highest_stage(wear: PathWearSystem) -> int:
 	for cell in wear.counts():
 		highest = maxi(highest, wear.stage_at(cell))
 	return highest
-
-
-func _find_grass_area(map: MapData, width: int, height: int) -> Vector2i:
-	for y in range(8, map.height - height - 8):
-		for x in range(8, map.width - width - 8):
-			var clear := true
-			for dy in height:
-				for dx in width:
-					if map.get_tile(x + dx, y + dy) != MapData.Tile.GRASS:
-						clear = false
-			if clear:
-				return Vector2i(x, y)
-	return Vector2i(-1, -1)
 
 
 func _check(condition: bool, label: String) -> void:

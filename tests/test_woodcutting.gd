@@ -69,21 +69,12 @@ func _walk(worker: Worker, world: World) -> void:
 	worker.on_route_finished(world.system.board, world.service)
 
 
-## Runs the game until the worker is in this state (at most `seconds`). True if it got there.
-func _tick_until(world: World, worker: Worker, state: Worker.State, seconds: float = 20.0) -> bool:
-	var passed := 0.0
-	while worker.state != state and passed < seconds:
-		world.system.tick(0.25)
-		passed += 0.25
-	return worker.state == state
-
-
 ## Takes a fresh woodcutter from inside its building through walking to a tree and chopping
 ## it down. Returns the log pile.
 func _chop_one_tree(world: World, worker: Worker) -> PlacedBuilding:
-	_tick_until(world, worker, Worker.State.TO_TREE)
+	TestHelpers.tick_until(world.system, worker, Worker.State.TO_TREE)
 	_walk(worker, world)
-	_tick_until(world, worker, Worker.State.AT_LOGS)
+	TestHelpers.tick_until(world.system, worker, Worker.State.AT_LOGS)
 	return worker.log_pile
 
 
@@ -102,7 +93,7 @@ func _test_nearest_tree_in_range() -> void:
 	_check(not found.is_empty() and found["cell"] == Vector2i(2, 9), "the nearest reachable tree by walking is (2, 9) (got %s)" % [found.get("cell")])
 	_check(not found.is_empty() and (found["path"] as Array)[-1] == Vector2i(2, 8), "the route ends next to it, at (2, 8)")
 	var worker := _woodcutter_inside(world)
-	_tick_until(world, worker, Worker.State.TO_TREE)
+	TestHelpers.tick_until(world.system, worker, Worker.State.TO_TREE)
 	_check(worker.state == Worker.State.TO_TREE and worker.tree_cell == Vector2i(2, 9), "an assigned woodcutter walks to that tree")
 	_check(worker.state_text() == "Going to tree", "its label says it is going to the tree")
 	world.trees.reserve(Vector2i(2, 9), worker)
@@ -115,8 +106,8 @@ func _test_tree_reservation() -> void:
 	var world := _make_world([Vector2i(2, 9), Vector2i(8, 4)])
 	var first := _woodcutter_inside(world)
 	var second := _woodcutter_inside(world)
-	_tick_until(world, first, Worker.State.TO_TREE)
-	_tick_until(world, second, Worker.State.TO_TREE)
+	TestHelpers.tick_until(world.system, first, Worker.State.TO_TREE)
+	TestHelpers.tick_until(world.system, second, Worker.State.TO_TREE)
 	_check(first.state == Worker.State.TO_TREE and second.state == Worker.State.TO_TREE, "both woodcutters set off")
 	_check(first.tree_cell != second.tree_cell, "they go to different trees")
 	_check(world.trees.reserved_by(first.tree_cell) == first and world.trees.reserved_by(second.tree_cell) == second, "each tree is reserved by its woodcutter")
@@ -140,7 +131,7 @@ func _test_stump_becomes_walkable() -> void:
 	_check(not world.service.is_walkable(tree), "a tree is solid")
 	_check(world.service.find_path(Vector2i(2, 4), tree).is_empty(), "no route goes onto a tree")
 	var worker := _woodcutter_inside(world)
-	_tick_until(world, worker, Worker.State.TO_TREE)
+	TestHelpers.tick_until(world.system, worker, Worker.State.TO_TREE)
 	_walk(worker, world)
 	_check(worker.state == Worker.State.CHOPPING and worker.state_text() == "Chopping", "next to the tree it chops")
 	world.system.tick(_tree_def.chop_time_seconds - 1.0)
@@ -167,7 +158,7 @@ func _test_log_pile_emptied_and_wood_reaches_building() -> void:
 	_walk(worker, world)
 	world.system.tick(0.25)
 	_check(world.cutter.storage.get_amount(_wood) == _unit.carry_capacity and worker.carried_amount == 0, "the first load is in the building")
-	_tick_until(world, worker, Worker.State.TO_LOGS)
+	TestHelpers.tick_until(world.system, worker, Worker.State.TO_LOGS)
 	_check(worker.state == Worker.State.TO_LOGS and worker.route[-1] == pile.entrance_cell(), "it goes back to the pile")
 	_walk(worker, world)
 	world.system.tick(0.25)
@@ -194,7 +185,7 @@ func _test_tree_on_the_pile_door() -> void:
 	var door := pile.entrance_cell()
 	_walk(worker, world)
 	world.state.set_tile(door, MapData.Tile.TREE)
-	_tick_until(world, worker, Worker.State.TO_LOGS)
+	TestHelpers.tick_until(world.system, worker, Worker.State.TO_LOGS)
 	_check(worker.state == Worker.State.TO_LOGS and pile.entrance_cell() != door and worker.route[-1] == pile.entrance_cell(), "with a tree on the door it goes to another side of the pile")
 	var shut := _make_world([tree, Vector2i(8, 4)])
 	var other := _woodcutter_inside(shut)
@@ -203,7 +194,7 @@ func _test_tree_on_the_pile_door() -> void:
 	_walk(other, shut)
 	for offset: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 		shut.state.set_tile(tree + offset, MapData.Tile.STONE)
-	_tick_until(shut, other, Worker.State.TO_TREE)
+	TestHelpers.tick_until(shut.system, other, Worker.State.TO_TREE)
 	_check(other.state == Worker.State.TO_TREE and other.log_pile == null and not closed.is_owned_pile(), "with no side left it gives the pile up and goes to the next tree")
 
 

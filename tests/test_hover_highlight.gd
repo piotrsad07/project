@@ -21,7 +21,7 @@ func _initialize() -> void:
 	var ring: MeshInstance3D = highlight.get_node("WorkerHighlight")
 	_check(not highlight.is_showing() and not box.visible and not ring.visible, "nothing shows at the start")
 
-	var spot := _find_grass_area(state.map, 8, 4)
+	var spot := TestHelpers.find_grass_area(state.map, 8, 4)
 	var cutter := state.add_building(load("res://data/buildings/woodcutter.tres"), spot)
 	var other := state.add_building(load("res://data/buildings/house.tres"), spot + Vector2i(4, 0))
 
@@ -97,19 +97,6 @@ func _initialize() -> void:
 	highlight.queue_free()
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
 	quit(1 if _failures > 0 else 0)
-
-
-func _find_grass_area(map: MapData, width: int, height: int) -> Vector2i:
-	for y in range(8, map.height - height - 8):
-		for x in range(8, map.width - width - 8):
-			var clear := true
-			for dy in height:
-				for dx in width:
-					if map.get_tile(x + dx, y + dy) != MapData.Tile.GRASS:
-						clear = false
-			if clear:
-				return Vector2i(x, y)
-	return Vector2i(-1, -1)
 
 
 func _check(condition: bool, label: String) -> void:

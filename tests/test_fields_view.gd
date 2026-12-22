@@ -16,7 +16,7 @@ func _initialize() -> void:
 	var map_view: MapView = main.get_node("MapView")
 	var view: FieldsView = main.get("fields_view")
 	var wheat: CropDef = load("res://data/crops/wheat.tres")
-	var spot := _find_grass_area(state.map, 10, 6)
+	var spot := TestHelpers.find_grass_area(state.map, 10, 6)
 	var farm := state.add_building(load("res://data/buildings/farmhouse.tres"), spot)
 	var a := spot + Vector2i(3, 0)
 	var b := spot + Vector2i(4, 0)
@@ -74,19 +74,6 @@ func _set_growth(state: GameState, cell: Vector2i, target: float) -> void:
 	var missing := target - state.fields.growth(cell)
 	if missing > 0.0:
 		state.fields.tick(missing * total / maxf(state.clock.growth_multiplier(), 0.0001))
-
-
-func _find_grass_area(map: MapData, width: int, height: int) -> Vector2i:
-	for y in range(8, map.height - height - 8):
-		for x in range(8, map.width - width - 8):
-			var clear := true
-			for dy in height:
-				for dx in width:
-					if map.get_tile(x + dx, y + dy) != MapData.Tile.GRASS:
-						clear = false
-			if clear:
-				return Vector2i(x, y)
-	return Vector2i(-1, -1)
 
 
 func _check(condition: bool, label: String) -> void:

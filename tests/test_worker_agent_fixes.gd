@@ -43,7 +43,7 @@ func _make_scene() -> Scene:
 	scene.map_view = scene.main.get_node("MapView")
 	for start_pile in scene.state.stockpile.piles():   # the starting pile would be hauled first
 		scene.state.remove_building(start_pile)
-	var spot := _find_grass_area(scene.state.map, 12, 4)
+	var spot := TestHelpers.find_grass_area(scene.state.map, 12, 4)
 	scene.house = scene.state.add_building(load("res://data/buildings/house.tres"), spot + Vector2i(11, 3))
 	scene.cutter = scene.state.add_building(load("res://data/buildings/woodcutter.tres"), spot + Vector2i(4, 0))
 	scene.store = scene.state.add_building(load("res://data/buildings/storehouse.tres"), spot + Vector2i(8, 0))
@@ -132,19 +132,6 @@ func _test_snap_when_speed_is_zero() -> void:
 	_check(scene.agent.position.is_equal_approx(centre), "it was snapped to its tile centre")
 	_check(worker.state == Worker.State.TO_PICKUP and not worker.route.is_empty(), "and it planned its route again")
 	_free_scene(scene)
-
-
-func _find_grass_area(map: MapData, width: int, height: int) -> Vector2i:
-	for y in range(8, map.height - height - 8):
-		for x in range(8, map.width - width - 8):
-			var clear := true
-			for dy in height:
-				for dx in width:
-					if map.get_tile(x + dx, y + dy) != MapData.Tile.GRASS:
-						clear = false
-			if clear:
-				return Vector2i(x, y)
-	return Vector2i(-1, -1)
 
 
 func _check(condition: bool, label: String) -> void:

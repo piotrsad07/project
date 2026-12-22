@@ -73,24 +73,6 @@ func _walk(worker: Worker, world: World) -> void:
 	worker.on_route_finished(world.system.board, world.service)
 
 
-func _tick_until(world: World, worker: Worker, state: Worker.State, seconds: float = 20.0) -> bool:
-	var passed := 0.0
-	while worker.state != state and passed < seconds:
-		world.system.tick(0.25)
-		passed += 0.25
-	return worker.state == state
-
-
-## Runs the whole game loop (rules and walking) in small steps until `done` is true.
-func _run(system: WorkerSystem, done: Callable, seconds: float) -> float:
-	var passed := 0.0
-	while not done.call() and passed < seconds:
-		system.tick(0.05)
-		system.move_workers(0.05)
-		passed += 0.05
-	return passed
-
-
 func _tile(world: World, cell: Vector2i) -> MapData.Tile:
 	return world.state.map.get_tile(cell.x, cell.y)
 
@@ -218,7 +200,7 @@ func _test_picking_and_carrying_home() -> void:
 	var bush := Vector2i(6, 6)
 	world.state.set_tile(bush, MapData.Tile.BERRY_BUSH)
 	var worker := _worker_inside(world, world.hut)
-	_check(_tick_until(world, worker, Worker.State.TO_BUSH), "the forager goes to the bush")
+	_check(TestHelpers.tick_until(world.system, worker, Worker.State.TO_BUSH), "the forager goes to the bush")
 	_check(_bush_of(worker) == bush, "it picked the bush")
 	_walk(worker, world)
 	_check(worker.state == Worker.State.PICKING, "beside the bush it picks")
@@ -241,7 +223,7 @@ func _test_labels() -> void:
 	var world := _make_world()
 	world.state.set_tile(Vector2i(6, 6), MapData.Tile.BERRY_BUSH)
 	var worker := _worker_inside(world, world.hut)
-	_tick_until(world, worker, Worker.State.TO_BUSH)
+	TestHelpers.tick_until(world.system, worker, Worker.State.TO_BUSH)
 	_check(worker.task is PickBerriesTask and worker.state_text() == "Going to bushes", "the label says Going to bushes")
 	_walk(worker, world)
 	_check(worker.state_text() == "Picking berries", "the label says Picking berries")
@@ -344,7 +326,7 @@ func _test_work_area_change() -> void:
 	var bush := Vector2i(6, 6)
 	world.state.set_tile(bush, MapData.Tile.BERRY_BUSH)
 	var worker := _worker_inside(world, world.hut)
-	_tick_until(world, worker, Worker.State.TO_BUSH)
+	TestHelpers.tick_until(world.system, worker, Worker.State.TO_BUSH)
 	_check(world.bushes.reserved_by(bush) == worker, "(setup) the bush is claimed")
 	world.state.execute(SetWorkAreaCommand.new(world.hut, Rect2i(10, 10, 4, 4)))
 	_check(not worker.task is PickBerriesTask and worker.state != Worker.State.TO_BUSH, "a new area without the bush makes the forager drop the task and go back to work")
@@ -358,7 +340,7 @@ func _test_hauled_to_storehouse() -> void:
 	world.system.spawn_worker_at(_unit, store.entrance_cell())
 	world.system.plan_jobs()
 	_check(world.system.board.open_jobs().size() > 0, "(setup) a haul from the hut to the storehouse is planned")
-	_run(world.system, func() -> bool: return world.state.stockpile.total(_berries) >= 10, 120.0)
+	TestHelpers.run_until(world.system, func() -> bool: return world.state.stockpile.total(_berries) >= 10, 120.0)
 	_check(world.state.stockpile.total(_berries) == 10, "10 berries reached the storehouse and count as the player's")
 	_check(world.hut.storage.get_amount(_berries) == 0, "the hut is empty again")
 
@@ -372,7 +354,7 @@ func _test_full_loop_by_walking() -> void:
 	var forager := world.system.spawn_worker_at(_unit, Vector2i(14, 10))
 	world.state.execute(AssignWorkerCommand.new(forager, world.hut))
 	world.system.spawn_worker_at(_unit, Vector2i(15, 10))   # a hauler for the storehouse
-	var seconds := _run(world.system, func() -> bool: return world.state.stockpile.total(_berries) >= 10, 400.0)
+	var seconds := TestHelpers.run_until(world.system, func() -> bool: return world.state.stockpile.total(_berries) >= 10, 400.0)
 	_check(world.state.stockpile.total(_berries) >= 10, "the forager picked, carried home, and haulers brought 10 berries to the storehouse (%.0f s)" % seconds)
 	var picked := 0
 	for cell in bushes:

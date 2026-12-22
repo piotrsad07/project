@@ -20,7 +20,7 @@ func _initialize() -> void:
 	var selector: BuildingSelector = main.get("building_selector")
 	var panel: BuildPanel = main.get_node("UI/BuildPanel")
 	var building_panel: BuildingPanel = main.get_node("UI/BuildingPanel")
-	var spot := _find_grass_area(state.map, 8, 4)
+	var spot := TestHelpers.find_grass_area(state.map, 8, 4)
 	var cutter := state.add_building(load("res://data/buildings/woodcutter.tres"), spot)
 	var house := state.add_building(load("res://data/buildings/house.tres"), spot + Vector2i(0, 6))
 	await process_frame
@@ -117,19 +117,6 @@ func _test_input_actions() -> void:
 	left.button_index = MOUSE_BUTTON_LEFT
 	left.pressed = true
 	_check(left.is_action("work_area_confirm"), "left-click is work_area_confirm")
-
-
-func _find_grass_area(map: MapData, width: int, height: int) -> Vector2i:
-	for y in range(8, map.height - height - 8):
-		for x in range(8, map.width - width - 8):
-			var clear := true
-			for dy in height:
-				for dx in width:
-					if map.get_tile(x + dx, y + dy) != MapData.Tile.GRASS:
-						clear = false
-			if clear:
-				return Vector2i(x, y)
-	return Vector2i(-1, -1)
 
 
 func _check(condition: bool, label: String) -> void:

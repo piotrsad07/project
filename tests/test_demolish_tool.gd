@@ -23,7 +23,7 @@ func _initialize() -> void:
 	tool.demolished.connect(func(text: String) -> void: messages.append(text))
 	_check(state.rules.refund_ratio == 0.5, "the game uses the rules file (refund 0.5)")
 
-	var spot := _find_grass_area(state.map, 8, 4)
+	var spot := TestHelpers.find_grass_area(state.map, 8, 4)
 	var house := state.add_building(load("res://data/buildings/house.tres"), spot)
 	var cutter := state.add_building(load("res://data/buildings/woodcutter.tres"), spot + Vector2i(4, 0))
 	state.add_road(_road, spot + Vector2i(0, 3))
@@ -160,19 +160,6 @@ func _press(tool: DemolishTool, action: String) -> void:
 	event.action = action
 	event.pressed = true
 	tool._unhandled_input(event)
-
-
-func _find_grass_area(map: MapData, width: int, height: int) -> Vector2i:
-	for y in range(8, map.height - height - 8):
-		for x in range(8, map.width - width - 8):
-			var clear := true
-			for dy in height:
-				for dx in width:
-					if map.get_tile(x + dx, y + dy) != MapData.Tile.GRASS:
-						clear = false
-			if clear:
-				return Vector2i(x, y)
-	return Vector2i(-1, -1)
 
 
 func _check(condition: bool, label: String) -> void:

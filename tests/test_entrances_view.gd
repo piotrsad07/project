@@ -29,7 +29,7 @@ func _initialize() -> void:
 	_check(not markers.visible, "the markers are hidden at the start")
 
 	var markers_at_start := markers.marker_count()
-	var spot := _find_grass_area(state.map, 14, 6)
+	var spot := TestHelpers.find_grass_area(state.map, 14, 6)
 	var house := state.add_building(load("res://data/buildings/house.tres"), spot + Vector2i(11, 3))
 	var cutter := state.add_building(load("res://data/buildings/woodcutter.tres"), spot + Vector2i(4, 0))
 	var store := state.add_building(load("res://data/buildings/storehouse.tres"), spot + Vector2i(8, 0), 90)
@@ -119,19 +119,6 @@ func _test_unit_mover_face_turns_gradually() -> void:
 	mover.face(Vector3.ZERO)
 	_check(mover.heading.is_equal_approx(Vector3.RIGHT), "a zero direction changes nothing")
 	mover.free()
-
-
-func _find_grass_area(map: MapData, width: int, height: int) -> Vector2i:
-	for y in range(8, map.height - height - 8):
-		for x in range(8, map.width - width - 8):
-			var clear := true
-			for dy in height:
-				for dx in width:
-					if map.get_tile(x + dx, y + dy) != MapData.Tile.GRASS:
-						clear = false
-			if clear:
-				return Vector2i(x, y)
-	return Vector2i(-1, -1)
 
 
 func _check(condition: bool, label: String) -> void:

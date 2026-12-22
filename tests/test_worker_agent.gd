@@ -24,7 +24,7 @@ func _initialize() -> void:
 	var system: WorkerSystem = main.worker_system
 	var view: WorkersView = main.get_node("WorkersView")
 
-	var spot := _find_grass_area(state.map, 12, 4)
+	var spot := TestHelpers.find_grass_area(state.map, 12, 4)
 	_check(spot != Vector2i(-1, -1), "found a grass area for the test")
 	var house := state.add_building(load("res://data/buildings/house.tres"), spot)
 	system.spawn_worker(load("res://data/units/worker.tres"), house)
@@ -69,20 +69,6 @@ func _initialize() -> void:
 
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
 	quit(1 if _failures > 0 else 0)
-
-
-## The top-left tile of a width x height block that is all grass, or (-1,-1).
-func _find_grass_area(map: MapData, width: int, height: int) -> Vector2i:
-	for y in range(8, map.height - height - 8):
-		for x in range(8, map.width - width - 8):
-			var clear := true
-			for dy in height:
-				for dx in width:
-					if map.get_tile(x + dx, y + dy) != MapData.Tile.GRASS:
-						clear = false
-			if clear:
-				return Vector2i(x, y)
-	return Vector2i(-1, -1)
 
 
 func _check(condition: bool, label: String) -> void:

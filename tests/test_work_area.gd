@@ -58,14 +58,6 @@ func _worker_inside(world: World) -> Worker:
 	return worker
 
 
-func _tick_until(world: World, worker: Worker, state: Worker.State, seconds: float = 20.0) -> bool:
-	var passed := 0.0
-	while worker.state != state and passed < seconds:
-		world.system.tick(0.25)
-		passed += 0.25
-	return worker.state == state
-
-
 func _test_default_is_old_circle() -> void:
 	var world := _make_world(_cutter)
 	var building := world.building
@@ -91,7 +83,7 @@ func _test_area_limits_trees() -> void:
 	var found := trees.find_nearest(world.building, world.building.entrance_cell())
 	_check(not found.is_empty() and found["cell"] == east, "the woodcutter picks the tree inside the area, though another is nearer")
 	var worker := _worker_inside(world)
-	_tick_until(world, worker, Worker.State.TO_TREE)
+	TestHelpers.tick_until(world.system, worker, Worker.State.TO_TREE)
 	_check(worker.state == Worker.State.TO_TREE and worker.tree_cell == east, "an assigned woodcutter walks to the tree inside the area")
 
 
@@ -108,7 +100,7 @@ func _test_area_limits_planting() -> void:
 	var found := spots.find_nearest(world.building, world.building.entrance_cell())
 	_check(not found.is_empty() and EAST.has_point(found["cell"]), "the forester's chosen spot is inside the area")
 	var worker := _worker_inside(world)
-	_tick_until(world, worker, Worker.State.TO_SPOT)
+	TestHelpers.tick_until(world.system, worker, Worker.State.TO_SPOT)
 	var task := worker.task as PlantTreeTask
 	_check(task != null and EAST.has_point(task.spot), "an assigned forester walks to a spot inside the area")
 
@@ -144,12 +136,12 @@ func _test_reservation_released() -> void:
 	var world := _make_world(_cutter, [near, east])
 	var trees := world.system.workplaces.trees
 	var worker := _worker_inside(world)
-	_tick_until(world, worker, Worker.State.TO_TREE)
+	TestHelpers.tick_until(world.system, worker, Worker.State.TO_TREE)
 	_check(worker.tree_cell == near and trees.is_reserved(near), "the woodcutter first claims the nearer tree")
 	world.state.execute(SetWorkAreaCommand.new(world.building, EAST))
 	_check(not trees.is_reserved(near), "the claim on the tree outside the new area is released")
 	_check(not (worker.task is ChopTreeTask), "the woodcutter gave up that tree")
-	_tick_until(world, worker, Worker.State.TO_TREE)
+	TestHelpers.tick_until(world.system, worker, Worker.State.TO_TREE)
 	_check(worker.state == Worker.State.TO_TREE and worker.tree_cell == east and trees.reserved_by(east) == worker, "it then goes for the tree inside the area")
 	world.state.execute(SetWorkAreaCommand.new(world.building, EAST))
 	_check(trees.reserved_by(east) == worker and worker.task is ChopTreeTask, "choosing the same area again keeps a claim inside it")

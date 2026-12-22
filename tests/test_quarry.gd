@@ -70,23 +70,6 @@ func _walk(worker: Worker, world: World) -> void:
 	worker.on_route_finished(world.system.board, world.service)
 
 
-func _tick_until(world: World, worker: Worker, state: Worker.State, seconds: float = 20.0) -> bool:
-	var passed := 0.0
-	while worker.state != state and passed < seconds:
-		world.system.tick(0.25)
-		passed += 0.25
-	return worker.state == state
-
-
-func _run(system: WorkerSystem, done: Callable, seconds: float) -> float:
-	var passed := 0.0
-	while not done.call() and passed < seconds:
-		system.tick(0.05)
-		system.move_workers(0.05)
-		passed += 0.05
-	return passed
-
-
 func _tile(world: World, cell: Vector2i) -> MapData.Tile:
 	return world.state.map.get_tile(cell.x, cell.y)
 
@@ -150,7 +133,7 @@ func _test_mining_and_carrying_home() -> void:
 	var rock := Vector2i(6, 6)
 	world.state.set_tile(rock, MapData.Tile.STONE)
 	var worker := _worker_inside(world, world.quarry)
-	_check(_tick_until(world, worker, Worker.State.TO_ROCK) and _rock_of(worker) == rock, "the stonecutter goes to the stone")
+	_check(TestHelpers.tick_until(world.system, worker, Worker.State.TO_ROCK) and _rock_of(worker) == rock, "the stonecutter goes to the stone")
 	_walk(worker, world)
 	_check(worker.state == Worker.State.MINING, "beside the stone it mines")
 	world.system.tick(_deposit.mine_time_seconds - 0.5)
@@ -169,7 +152,7 @@ func _test_labels() -> void:
 	var world := _make_world()
 	world.state.set_tile(Vector2i(6, 6), MapData.Tile.STONE)
 	var worker := _worker_inside(world, world.quarry)
-	_tick_until(world, worker, Worker.State.TO_ROCK)
+	TestHelpers.tick_until(world.system, worker, Worker.State.TO_ROCK)
 	_check(worker.state_text() == "Going to stone", "the label says Going to stone")
 	_walk(worker, world)
 	_check(worker.state_text() == "Mining", "the label says Mining")
@@ -240,7 +223,7 @@ func _test_mining_skill() -> void:
 	_check(worker.work_speed_multiplier() > before * 1.4, "a top level Mining skill makes mining faster (%.2f -> %.2f)" % [before, worker.work_speed_multiplier()])
 	var rock := Vector2i(6, 6)
 	world.state.set_tile(rock, MapData.Tile.STONE)
-	_tick_until(world, worker, Worker.State.TO_ROCK)
+	TestHelpers.tick_until(world.system, worker, Worker.State.TO_ROCK)
 	_walk(worker, world)
 	worker.skills.xp[mining.id] = 0.0   # no longer at the cap, so it can earn again
 	var xp := worker.skills.xp_of(mining)
@@ -253,7 +236,7 @@ func _test_work_area_change() -> void:
 	var rock := Vector2i(6, 6)
 	world.state.set_tile(rock, MapData.Tile.STONE)
 	var worker := _worker_inside(world, world.quarry)
-	_tick_until(world, worker, Worker.State.TO_ROCK)
+	TestHelpers.tick_until(world.system, worker, Worker.State.TO_ROCK)
 	world.state.execute(SetWorkAreaCommand.new(world.quarry, Rect2i(10, 10, 4, 4)))
 	_check(not worker.task is MineDepositTask and not world.stone.is_reserved(rock), "a new area without the stone drops the task and the claim")
 
@@ -266,7 +249,7 @@ func _test_hauled_to_storehouse() -> void:
 	world.system.plan_jobs()
 	_check(world.system.board.open_jobs().size() > 0, "(setup) a haul from the quarry to the storehouse is planned")
 	var before := world.state.stockpile.total(_stone)
-	_run(world.system, func() -> bool: return world.state.stockpile.total(_stone) >= before + 10, 120.0)
+	TestHelpers.run_until(world.system, func() -> bool: return world.state.stockpile.total(_stone) >= before + 10, 120.0)
 	_check(world.state.stockpile.total(_stone) == before + 10, "10 stone reached the storehouse")
 
 
@@ -280,7 +263,7 @@ func _test_full_loop_by_walking() -> void:
 	world.state.execute(AssignWorkerCommand.new(miner, world.quarry))
 	world.system.spawn_worker_at(_unit, Vector2i(15, 10))   # a hauler
 	var before := world.state.stockpile.total(_stone)
-	var seconds := _run(world.system, func() -> bool: return world.state.stockpile.total(_stone) >= before + 16, 600.0)
+	var seconds := TestHelpers.run_until(world.system, func() -> bool: return world.state.stockpile.total(_stone) >= before + 16, 600.0)
 	_check(world.state.stockpile.total(_stone) >= before + 16, "stone was mined, carried home and hauled to the storehouse (%.0f s)" % seconds)
 	var mined := 0
 	for cell in rocks:

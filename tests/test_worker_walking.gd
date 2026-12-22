@@ -23,16 +23,6 @@ func _initialize() -> void:
 	quit(1 if _failures > 0 else 0)
 
 
-## Runs the whole game loop (rules and walking) in small steps until `done` is true.
-func _run(system: WorkerSystem, done: Callable, seconds: float) -> float:
-	var passed := 0.0
-	while not done.call() and passed < seconds:
-		system.tick(0.05)
-		system.move_workers(0.05)
-		passed += 0.05
-	return passed
-
-
 func _test_haul_by_walking() -> void:
 	var state := GameState.new(MapData.new(30, 14))
 	var service := PathfindingService.new(state, _terrain)
@@ -43,7 +33,7 @@ func _test_haul_by_walking() -> void:
 	var worker := system.spawn_worker_at(_unit, Vector2i(10, 10))
 	var arrivals: Array[Vector2] = []
 	worker.arrived.connect(func() -> void: arrivals.append(worker.walker.heading))
-	var seconds := _run(system, func() -> bool: return store.storage.get_amount(_wood) == 10, 120.0)
+	var seconds := TestHelpers.run_until(system, func() -> bool: return store.storage.get_amount(_wood) == 10, 120.0)
 	_check(store.storage.get_amount(_wood) == 10, "the hauler walked the wood to the storehouse by itself (%.1f s)" % seconds)
 	_check(worker.state == Worker.State.IDLE and not worker.is_walking(), "then it is idle and standing")
 	_check(worker.tile == store.entrance_cell(), "it stands on the storehouse's entrance")
@@ -63,7 +53,7 @@ func _test_woodcutter_by_walking() -> void:
 	var worker := system.spawn_worker_at(_unit, Vector2i(12, 4))
 	state.execute(AssignWorkerCommand.new(worker, cutter))
 	var tree: TreeDef = (load("res://data/terrain/trees.tres") as TerrainDef).tree
-	var seconds := _run(system, func() -> bool: return cutter.storage.get_amount(_wood) >= tree.wood_amount, 200.0)
+	var seconds := TestHelpers.run_until(system, func() -> bool: return cutter.storage.get_amount(_wood) >= tree.wood_amount, 200.0)
 	_check(cutter.storage.get_amount(_wood) >= tree.wood_amount, "a woodcutter walked, chopped and carried all the logs home by itself (%.1f s)" % seconds)
 	_check(state.map.get_tile(2, 9) == MapData.Tile.STUMP, "the tree is a stump")
 

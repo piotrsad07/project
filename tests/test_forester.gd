@@ -71,25 +71,6 @@ func _walk(worker: Worker, world: World) -> void:
 	worker.on_route_finished(world.system.board, world.service)
 
 
-## Runs the rules (no walking) until the worker is in this state (at most `seconds`).
-func _tick_until(world: World, worker: Worker, state: Worker.State, seconds: float = 20.0) -> bool:
-	var passed := 0.0
-	while worker.state != state and passed < seconds:
-		world.system.tick(0.25)
-		passed += 0.25
-	return worker.state == state
-
-
-## Runs the whole game loop (rules and walking) in small steps until `done` is true.
-func _run(system: WorkerSystem, done: Callable, seconds: float) -> float:
-	var passed := 0.0
-	while not done.call() and passed < seconds:
-		system.tick(0.05)
-		system.move_workers(0.05)
-		passed += 0.05
-	return passed
-
-
 func _tile(world: World, cell: Vector2i) -> MapData.Tile:
 	return world.state.map.get_tile(cell.x, cell.y)
 
@@ -204,8 +185,8 @@ func _test_reservation() -> void:
 	var second_building := world.state.add_building(_forester, Vector2i(6, 2))
 	var first := _worker_inside(world, world.forester)
 	var second := _worker_inside(world, second_building)
-	_tick_until(world, first, Worker.State.TO_SPOT)
-	_tick_until(world, second, Worker.State.TO_SPOT)
+	TestHelpers.tick_until(world.system, first, Worker.State.TO_SPOT)
+	TestHelpers.tick_until(world.system, second, Worker.State.TO_SPOT)
 	_check(first.state == Worker.State.TO_SPOT and second.state == Worker.State.TO_SPOT, "both foresters set off")
 	var spot_a := _spot_of(first)
 	var spot_b := _spot_of(second)
@@ -220,7 +201,7 @@ func _test_reservation() -> void:
 func _test_growth() -> void:
 	var world := _make_world()
 	var worker := _worker_inside(world, world.forester)
-	_tick_until(world, worker, Worker.State.TO_SPOT)
+	TestHelpers.tick_until(world.system, worker, Worker.State.TO_SPOT)
 	var spot := _spot_of(worker)
 	_walk(worker, world)
 	_check(worker.state == Worker.State.PLANTING, "beside the spot it plants")
@@ -294,7 +275,7 @@ func _test_no_room_to_plant() -> void:
 func _test_labels() -> void:
 	var world := _make_world()
 	var worker := _worker_inside(world, world.forester)
-	_tick_until(world, worker, Worker.State.TO_SPOT)
+	TestHelpers.tick_until(world.system, worker, Worker.State.TO_SPOT)
 	_check(worker.state == Worker.State.TO_SPOT and worker.task is PlantTreeTask, "a forester walks to its spot with a PlantTreeTask")
 	_check(worker.state_text() == "Going to plant", "its label says Going to plant")
 	_walk(worker, world)
@@ -312,7 +293,7 @@ func _test_full_loop_by_walking() -> void:
 		if planted.is_empty() and _tile(world, cell) == MapData.Tile.SAPLING:
 			planted.append(cell)
 			stood_on.append(worker.tile))
-	var seconds := _run(world.system, func() -> bool: return not planted.is_empty(), 90.0)
+	var seconds := TestHelpers.run_until(world.system, func() -> bool: return not planted.is_empty(), 90.0)
 	_check(not planted.is_empty(), "the forester walked to work, then out, and planted a sapling (%.1f s)" % seconds)
 	if planted.is_empty():
 		return
@@ -320,7 +301,7 @@ func _test_full_loop_by_walking() -> void:
 	_check(stood_on[0] != spot, "it never stood on the spot when planting")
 	_check(absi(stood_on[0].x - spot.x) + absi(stood_on[0].y - spot.y) == 1, "it stood right beside the spot")
 	_check(TreeService.in_work_radius(_forester, Vector2i(2, 2), 0, spot), "the spot is inside the work radius")
-	_run(world.system, func() -> bool: return _tile(world, spot) == MapData.Tile.TREE, _forest_tree.grow_time_seconds + 30.0)
+	TestHelpers.run_until(world.system, func() -> bool: return _tile(world, spot) == MapData.Tile.TREE, _forest_tree.grow_time_seconds + 30.0)
 	_check(_tile(world, spot) == MapData.Tile.TREE, "the sapling grew into a tree")
 	_check(not world.service.is_walkable(spot) and world.service.is_walkable(worker.tile), "the tree is solid and the forester is not stuck in it")
 
