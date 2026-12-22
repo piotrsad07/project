@@ -107,7 +107,7 @@ func _draw_cell(cell: Vector2i) -> void:
 	_forget_cell(cell)
 	var node := Node3D.new()
 	node.name = "Field_%d_%d" % [cell.x, cell.y]
-	node.position = _map_view.footprint_center(cell, Vector2i.ONE)
+	node.transform = _map_view.ground_transform(cell)
 	add_child(node)
 	_nodes[cell] = node
 	_shown_state[cell] = crop_state

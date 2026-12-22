@@ -44,7 +44,7 @@ func _initialize() -> void:
 	_check(ring.visible and not box.visible and highlight.shown_worker() == worker, "show_worker shows the ring")
 	var at := map_view.tile_units_to_world(worker.walker.position)
 	_check(is_equal_approx(highlight.ring_position().x, at.x) and is_equal_approx(highlight.ring_position().z, at.z), "the ring is under the worker")
-	_check(highlight.ring_position().y > 0.0, "the ring lies slightly above the ground")
+	_check(highlight.ring_position().y > map_view.ground_height(highlight.ring_position()), "the ring lies slightly above the ground")
 	worker.walker.position += Vector2(3.0, 1.5)
 	highlight._process(0.016)
 	at = map_view.tile_units_to_world(worker.walker.position)

@@ -143,6 +143,8 @@ func _ready() -> void:
 	else:
 		_create_new_game()
 	game_state.map_settings = _map_view.settings
+	pathfinding.set_slopes(_map_view.heights, _map_view.settings.hill_slowdown)
+	_camera_rig.ground_height = _map_view.ground_height
 	game_state.research.catalog = research_catalog
 	game_state.research.completed.connect(_on_research_completed)
 	if loaded == null:

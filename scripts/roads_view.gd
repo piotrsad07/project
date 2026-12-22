@@ -25,7 +25,7 @@ func _on_road_placed(cell: Vector2i, road: RoadDef) -> void:
 	var tile := MeshInstance3D.new()
 	tile.name = "Road_%d_%d" % [cell.x, cell.y]
 	tile.mesh = _mesh_for(road)
-	tile.position = _map_view.footprint_center(cell, Vector2i.ONE) + Vector3(0, ROAD_HEIGHT / 2.0, 0)
+	tile.transform = _map_view.ground_transform(cell).translated(Vector3(0, ROAD_HEIGHT / 2.0, 0))
 	add_child(tile)
 
 

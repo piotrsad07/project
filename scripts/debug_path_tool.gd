@@ -127,6 +127,7 @@ func _send_worker(route: Array[Vector2i]) -> void:
 	var waypoints: Array[Vector3] = []
 	for cell in route:
 		waypoints.append(_map_view.footprint_center(cell, Vector2i.ONE))
+	_worker.ground_height = _map_view.ground_height
 	_worker.position = waypoints[0]
 	_worker.follow(waypoints)
 

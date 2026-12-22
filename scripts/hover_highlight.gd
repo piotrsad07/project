@@ -109,7 +109,7 @@ func _update_worker() -> void:
 		return
 	_building_box.visible = false
 	var ground := _map_view.tile_units_to_world(_worker.walker.position)
-	_worker_ring.position = Vector3(ground.x, RING_LIFT, ground.z)
+	_worker_ring.position = ground + Vector3(0, RING_LIFT, 0)
 	_worker_ring.visible = true
 
 

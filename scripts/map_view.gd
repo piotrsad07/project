@@ -12,6 +12,14 @@ const LEAVES_COLOR := Color(0.16, 0.4, 0.17)
 const STONE_COLOR := Color(0.55, 0.55, 0.55)
 const WATER_COLOR := Color(0.22, 0.45, 0.7)
 const MOUNTAIN_COLOR := Color(0.42, 0.38, 0.36)
+## Mountain heights in metres: blocks inside a clump stand taller than the ones on its edge.
+const MOUNTAIN_EDGE_HEIGHT := 1.1
+const MOUNTAIN_CORE_HEIGHT := 2.1
+## How much one block's height may differ from its neighbours'.
+const MOUNTAIN_HEIGHT_SPREAD := 0.6
+## Ground shade at height 0, and how much each metre up or down changes it.
+const HILL_SHADE := 0.88
+const HILL_SHADE_PER_METRE := 0.18
 const RUIN_COLOR := Color(0.68, 0.66, 0.58)
 const CLAY_COLOR := Color(0.72, 0.45, 0.3)
 const SAND_COLOR := Color(0.88, 0.8, 0.5)
@@ -42,6 +50,8 @@ const BERRY_RADIUS := 0.07
 @export var season_fade_seconds: float = 2.0
 
 var map: MapData
+## Hills and dips of this map (flat when the settings say so).
+var heights: TerrainHeight
 ## The grass material, so the season can change its colour.
 var _grass_material: StandardMaterial3D
 var _ground_target: Color = GRASS_COLOR
@@ -86,6 +96,7 @@ func _ready() -> void:
 		pending_settings = null
 	else:
 		map = MapGenerator.generate(settings)
+	heights = TerrainHeight.new(settings)
 	_draw_region(map.rect(), "")
 
 
@@ -118,13 +129,31 @@ func world_to_tile_units(world_position: Vector3) -> Vector2:
 ## World position (on the ground) of a point in tile units, the opposite of world_to_tile_units.
 func tile_units_to_world(units: Vector2) -> Vector3:
 	var t := settings.tile_size
-	return Vector3((units.x - _anchor().x) * t, 0.0, (units.y - _anchor().y) * t)
+	return Vector3((units.x - _anchor().x) * t, heights.height_at(units), (units.y - _anchor().y) * t)
 
 
-## World position of the middle of a building footprint whose corner is on `corner`.
+## Height of the ground under a world position (its y is ignored). Anything that stands on
+## the ground uses this; footprint_center and tile_units_to_world already include it.
+func ground_height(world_position: Vector3) -> float:
+	return heights.height_at(world_to_tile_units(world_position))
+
+
+## Where to put something flat that lies on one tile (road, tint, soil): the middle of the
+## tile, leaning with the slope so neighbouring tiles meet.
+func ground_transform(cell: Vector2i) -> Transform3D:
+	var lean := heights.slope(cell) / settings.tile_size
+	var basis := Basis(Vector3(1, lean.x, 0), Vector3.UP, Vector3(0, lean.y, 1))
+	return Transform3D(basis, _tile_center(cell.x, cell.y))
+
+
+## World position of the middle of a building footprint whose corner is on `corner`. On a
+## slope it is as low as the lowest corner, so no side of a building floats.
 func footprint_center(corner: Vector2i, footprint: Vector2i) -> Vector3:
 	var far_corner := corner + footprint - Vector2i.ONE
-	return (_tile_center(corner.x, corner.y) + _tile_center(far_corner.x, far_corner.y)) / 2.0
+	var centre := (_tile_center(corner.x, corner.y) + _tile_center(far_corner.x, far_corner.y)) / 2.0
+	if footprint != Vector2i.ONE:
+		centre.y = heights.lowest(Rect2i(corner, footprint))
+	return centre
 
 
 ## Draws the tiles of `area` (VOID tiles stay empty). `suffix` keeps the node names of one
@@ -142,7 +171,7 @@ func _draw_region(area: Rect2i, suffix: String) -> void:
 			if map.get_tile(x, y) == MapData.Tile.VOID:
 				continue
 			var center := _tile_center(x, y)
-			grass.append(Transform3D(Basis(), center))
+			grass.append(Transform3D(Basis(), Vector3(center.x, 0.0, center.z)))
 			match map.get_tile(x, y):
 				MapData.Tile.TREE:
 					_tree_index[Vector2i(x, y)] = trees.size()
@@ -152,7 +181,7 @@ func _draw_region(area: Rect2i, suffix: String) -> void:
 				MapData.Tile.STUMP, MapData.Tile.SAPLING, MapData.Tile.CLAY, MapData.Tile.SAND, MapData.Tile.RUIN:
 					bushes.append(Vector2i(x, y))
 				MapData.Tile.MOUNTAIN:
-					mountains.append(Transform3D(Basis(), center))
+					mountains.append(_mountain_transform(Vector2i(x, y)))
 				MapData.Tile.STONE:
 					stones.append(Transform3D(Basis(), center))
 				MapData.Tile.WATER:
@@ -163,16 +192,34 @@ func _draw_region(area: Rect2i, suffix: String) -> void:
 		_grass_mesh = _box(Vector3(t, 0.2, t), GRASS_COLOR)
 		_grass_material = _grass_mesh.material as StandardMaterial3D
 		_apply_ground_color(_ground_target)
-	_add_shapes("Grass" + suffix, _grass_mesh, grass, Vector3(0, -0.1, 0))
+	if heights.is_flat():
+		_add_shapes("Grass" + suffix, _grass_mesh, grass, Vector3(0, -0.1, 0))
+	else:
+		_add_hills("Grass" + suffix, area)
 	var trunks := _add_shapes("TreeTrunks" + suffix, _tree_trunk_mesh(), trees, Vector3(0, TRUNK_HEIGHT / 2.0, 0))
 	var leaves := _add_shapes("TreeLeaves" + suffix, _tree_leaves_mesh(), trees, Vector3(0, LEAVES_HEIGHT, 0))
 	for cell in tree_cells:
 		_tree_meshes[cell] = [trunks, leaves]
 	_add_shapes("Stones" + suffix, _box(Vector3(t * 0.9, 0.3, t * 0.9), STONE_COLOR), stones, Vector3(0, 0.15, 0))
 	_add_shapes("Water" + suffix, _box(Vector3(t, 0.04, t), WATER_COLOR), water, Vector3(0, 0.0, 0))
-	_add_shapes("Mountains" + suffix, _box(Vector3(t, 1.8, t), MOUNTAIN_COLOR), mountains, Vector3(0, 0.9, 0))
+	_add_shapes("Mountains" + suffix, _box(Vector3(t, 1.0, t), MOUNTAIN_COLOR), mountains, Vector3.ZERO)
 	for cell in bushes:
 		refresh_tile(cell)
+
+
+## A one metre block stretched to this mountain tile's height, standing on the ground. The
+## height depends only on the tile and its neighbours, so it is the same after loading.
+func _mountain_transform(cell: Vector2i) -> Transform3D:
+	var height := MOUNTAIN_CORE_HEIGHT
+	for offset in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+		var next: Vector2i = cell + offset
+		if map.in_bounds(next.x, next.y) and map.get_tile(next.x, next.y) != MapData.Tile.MOUNTAIN:
+			height = MOUNTAIN_EDGE_HEIGHT
+	height += (posmod(hash(cell), 100) / 100.0 - 0.5) * MOUNTAIN_HEIGHT_SPREAD
+	var basis := Basis.from_scale(Vector3(1.0, height, 1.0))
+	var foot := _tile_center(cell.x, cell.y)
+	foot.y = heights.lowest(Rect2i(cell, Vector2i.ONE))
+	return Transform3D(basis, foot + Vector3(0, height / 2.0, 0))
 
 
 ## A world cell was merged: draws the tiles the map gained (the cell's own tiles).
@@ -184,7 +231,45 @@ func _on_world_cell_merged(cell: Vector2i) -> void:
 ## World position of the middle of a tile, with the whole map centred on (0, 0, 0).
 func _tile_center(x: int, y: int) -> Vector3:
 	var t := settings.tile_size
-	return Vector3((x - _anchor().x + 0.5) * t, 0.0, (y - _anchor().y + 0.5) * t)
+	return Vector3((x - _anchor().x + 0.5) * t, heights.height_at(Vector2(x + 0.5, y + 0.5)),
+			(y - _anchor().y + 0.5) * t)
+
+
+## The ground of one region as a single bent surface. Low ground is shaded darker than high
+## ground, so hills and dips show from above.
+func _add_hills(node_name: String, area: Rect2i) -> void:
+	var t := settings.tile_size
+	var vertices := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var colors := PackedColorArray()
+	for y in range(area.position.y, area.end.y):
+		for x in range(area.position.x, area.end.x):
+			if map.get_tile(x, y) == MapData.Tile.VOID:
+				continue
+			for step in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 0), Vector2i(1, 1), Vector2i(0, 1)]:
+				var corner: Vector2i = Vector2i(x, y) + step
+				var height := heights.corner_height(corner)
+				var at := (Vector2(corner) - _anchor()) * t
+				vertices.append(Vector3(at.x, height, at.y))
+				normals.append(Vector3(
+						heights.corner_height(corner + Vector2i.LEFT) - heights.corner_height(corner + Vector2i.RIGHT),
+						2.0 * t,
+						heights.corner_height(corner + Vector2i.UP) - heights.corner_height(corner + Vector2i.DOWN)).normalized())
+				var shade := clampf(HILL_SHADE + height * HILL_SHADE_PER_METRE, 0.6, 1.0)
+				colors.append(Color(shade, shade, shade))
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_COLOR] = colors
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	_grass_material.vertex_color_use_as_albedo = true
+	mesh.surface_set_material(0, _grass_material)
+	var instance := MeshInstance3D.new()
+	instance.name = node_name
+	instance.mesh = mesh
+	add_child(instance)
 
 
 ## Draws one mesh at many places at once (fast, even for thousands of copies).
@@ -373,7 +458,7 @@ func _add_patch(cell: Vector2i, color: Color) -> void:
 	var patch := MeshInstance3D.new()
 	patch.name = "Patch_%d_%d" % [cell.x, cell.y]
 	patch.mesh = _box(Vector3(settings.tile_size * 0.96, 0.04, settings.tile_size * 0.96), color)
-	patch.position = _tile_center(cell.x, cell.y) + Vector3(0, 0.02, 0)
+	patch.transform = ground_transform(cell).translated(Vector3(0, 0.02, 0))
 	add_child(patch)
 	_patches[cell] = patch
 

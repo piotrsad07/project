@@ -72,8 +72,7 @@ func _show_tiles(area: Array[Vector2i], color: Color) -> void:
 	var multimesh := _tiles.multimesh
 	multimesh.instance_count = area.size()
 	for i in area.size():
-		var place := _map_view.footprint_center(area[i], Vector2i.ONE) + Vector3(0, LIFT, 0)
-		multimesh.set_instance_transform(i, Transform3D(Basis(), place))
+		multimesh.set_instance_transform(i, _map_view.ground_transform(area[i]).translated(Vector3(0, LIFT, 0)))
 	visible = true
 
 

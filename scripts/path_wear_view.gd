@@ -75,7 +75,7 @@ func _on_stage_changed(cell: Vector2i, _old_stage: int, new_stage: int) -> void:
 	if not _tints.has(cell):
 		var tile := MeshInstance3D.new()
 		tile.name = "Wear_%d_%d" % [cell.x, cell.y]
-		tile.position = _map_view.footprint_center(cell, Vector2i.ONE) + Vector3(0, TINT_HEIGHT / 2.0, 0)
+		tile.transform = _map_view.ground_transform(cell).translated(Vector3(0, TINT_HEIGHT / 2.0, 0))
 		add_child(tile)
 		_tints[cell] = tile
 	_tints[cell].mesh = _mesh_for(new_stage)

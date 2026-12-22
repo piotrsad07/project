@@ -219,8 +219,7 @@ func _show_cells(cells: Array[Vector2i], color: Color) -> void:
 	var multimesh := _tiles.multimesh
 	multimesh.instance_count = cells.size()
 	for i in cells.size():
-		var place := _map_view.footprint_center(cells[i], Vector2i.ONE) + Vector3(0, LIFT, 0)
-		multimesh.set_instance_transform(i, Transform3D(Basis(), place))
+		multimesh.set_instance_transform(i, _map_view.ground_transform(cells[i]).translated(Vector3(0, LIFT, 0)))
 	_tiles.visible = true
 
 

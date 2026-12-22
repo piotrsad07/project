@@ -31,6 +31,10 @@ var _focus_target: Vector3 = Vector3.ZERO
 var _zoom: float = 20.0
 var _is_dragging: bool = false
 var _ground_plane: Plane = Plane(Vector3.UP, 0.0)
+## Takes a world position and returns the height of the ground there (unset = flat).
+var ground_height: Callable
+## How many times a mouse ray is moved onto the height it hit; gentle hills settle quickly.
+const HEIGHT_STEPS := 6
 
 @onready var _camera: Camera3D = $Camera3D
 
@@ -117,8 +121,9 @@ func zoom_by(amount: float) -> void:
 ## Moves the rig so the ground point under the mouse follows the mouse.
 func _drag(event: InputEventMouseMotion) -> void:
 	cancel_focus()
-	var before: Variant = ground_point_at(event.position - event.relative)
-	var after: Variant = ground_point_at(event.position)
+	# On the flat plane, so dragging doesn't jerk when the mouse crosses a hill.
+	var before: Variant = _plane_point_at(event.position - event.relative, _ground_plane)
+	var after: Variant = _plane_point_at(event.position, _ground_plane)
 	if before == null or after == null:
 		return
 	position += (before as Vector3) - (after as Vector3)
@@ -128,9 +133,23 @@ func _drag(event: InputEventMouseMotion) -> void:
 ## Casts a ray from the camera through a screen position (e.g. the mouse)
 ## and returns where it hits the ground, or null if it misses.
 func ground_point_at(screen_position: Vector2) -> Variant:
+	var hit: Variant = _plane_point_at(screen_position, _ground_plane)
+	if hit == null or not ground_height.is_valid():
+		return hit
+	var height := 0.0
+	for step in HEIGHT_STEPS:
+		height = lerpf(height, ground_height.call(hit) as float, 0.7)
+		var next: Variant = _plane_point_at(screen_position, Plane(Vector3.UP, height))
+		if next == null:
+			break
+		hit = next
+	return hit
+
+
+func _plane_point_at(screen_position: Vector2, plane: Plane) -> Variant:
 	var origin: Vector3 = _camera.project_ray_origin(screen_position)
 	var direction: Vector3 = _camera.project_ray_normal(screen_position)
-	return _ground_plane.intersects_ray(origin, direction)
+	return plane.intersects_ray(origin, direction)
 
 
 ## Places the camera behind and above the rig, tilted to look at it.
