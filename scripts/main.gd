@@ -222,6 +222,7 @@ func _ready() -> void:
 	_add_clearing_tool()
 	_add_building_selector()
 	_add_worker_selector()
+	_add_worker_names()
 	_add_building_panel()
 	building_selector.selection_changed.connect(_on_selection_changed)
 	_pause_menu.resume_requested.connect(close_menu)
@@ -1002,6 +1003,21 @@ func _add_building_panel() -> void:
 	_building_panel.add_field_requested.connect(_on_field_tool_selected.bind(FieldTool.Mode.ADD))
 	_building_panel.remove_field_requested.connect(_on_field_tool_selected.bind(FieldTool.Mode.REMOVE))
 	_building_panel.demolished.connect(_message_label.show_message)
+
+
+## Names over settlers: on hover and on the selected one, or all of them (Esc menu setting).
+func _add_worker_names() -> void:
+	var hover := WorkerHover.new()
+	hover.name = "WorkerHover"
+	add_child(hover)
+	hover.setup(_workers_view, worker_selector, _camera_rig)
+	var view_settings := ViewSettings.new()
+	view_settings.load_or_default()
+	_workers_view.set_show_all_names(view_settings.show_all_names)
+	_pause_menu.set_show_all_names(view_settings.show_all_names)
+	_pause_menu.show_all_names_toggled.connect(func(on: bool) -> void:
+		view_settings.set_show_all_names(on)
+		_workers_view.set_show_all_names(on))
 
 
 ## A click on a Village needs line moves the camera to what it is about.

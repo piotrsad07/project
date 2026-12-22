@@ -9,6 +9,10 @@ extends Node3D
 const SEPARATION_EASE := 10.0
 
 var agents: Array[WorkerAgent] = []
+## The "Show all names" setting (Main sets it).
+var show_all_names := false
+var _hovered: Worker
+var _selected: Worker
 var _service: PathfindingService
 var _map_view: MapView
 
@@ -22,6 +26,7 @@ func setup(system: WorkerSystem, service: PathfindingService, map_view: MapView)
 		add_child(agent)
 		agent.setup(worker, system, service, map_view)
 		agents.append(agent)
+		agent.set_overhead(false, show_all_names)
 	system.worker_spawned.connect(add_agent)
 	system.worker_removed.connect(func(gone: Worker) -> void:
 		for agent in agents.filter(func(a: WorkerAgent) -> bool: return a.worker == gone):
@@ -33,6 +38,23 @@ func setup(system: WorkerSystem, service: PathfindingService, map_view: MapView)
 
 func _process(delta: float) -> void:
 	separate(delta)
+
+
+## Labels the settler under the mouse and the selected one (null = none).
+func set_focus(hovered: Worker, selected: Worker) -> void:
+	_hovered = hovered
+	_selected = selected
+	_apply_overheads()
+
+
+func set_show_all_names(on: bool) -> void:
+	show_all_names = on
+	_apply_overheads()
+
+
+func _apply_overheads() -> void:
+	for agent in agents:
+		agent.set_overhead(agent.worker == _hovered or agent.worker == _selected, show_all_names)
 
 
 ## Moves every model a little toward its pushed-apart spot (call once per frame).
