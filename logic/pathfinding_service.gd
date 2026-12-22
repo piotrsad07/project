@@ -281,15 +281,31 @@ func find_path_next_to(from: Vector2i, cell: Vector2i) -> Array[Vector2i]:
 ## True if there would be a route from `from` to `to` with the `blocked` tiles solid too (would
 ## a new building cut this route?). The grid is put back as it was.
 func has_path_around(from: Vector2i, to: Vector2i, blocked: Array[Vector2i]) -> bool:
+	return not _path_around(from, to, blocked).is_empty()
+
+
+## The length in tiles of the route from `from` to `to` with the `blocked` tiles solid too
+## (a diagonal step counts as 1.41). -1.0 if there is no way. The grid is put back as it was.
+func walk_length_around(from: Vector2i, to: Vector2i, blocked: Array[Vector2i]) -> float:
+	var path := _path_around(from, to, blocked)
+	if path.is_empty():
+		return -1.0
+	var total := 0.0
+	for i in range(1, path.size()):
+		total += Vector2(path[i] - path[i - 1]).length()
+	return total
+
+
+func _path_around(from: Vector2i, to: Vector2i, blocked: Array[Vector2i]) -> Array[Vector2i]:
 	var closed: Array[Vector2i] = []
 	for cell in blocked:
 		if is_walkable(cell):
 			_grid.set_point_solid(cell, true)
 			closed.append(cell)
-	var found := not find_path(from, to).is_empty()
+	var path := find_path(from, to)
 	for cell in closed:
 		_grid.set_point_solid(cell, false)
-	return found
+	return path
 
 
 ## The lowest weight any tile can have (no route step is cheaper than this per tile).

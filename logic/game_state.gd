@@ -73,6 +73,9 @@ var unit_tile_check: Callable = Callable()
 ## func(cells: Array[Vector2i], entrance: Vector2i) -> bool: could someone walk to `entrance`
 ## once a building covers `cells`? Set by WorkerSystem; without it every door counts as reachable.
 var door_reach_check: Callable = Callable()
+## func(from: Vector2i, to: Vector2i, blocked: Array[Vector2i]) -> float: walking distance in
+## tiles with `blocked` built over, -1.0 if there is no way. Set by WorkerSystem.
+var walk_length_check: Callable = Callable()
 
 
 func _init(game_map: MapData) -> void:
@@ -111,6 +114,8 @@ func can_place(type: BuildingDef, grid_position: Vector2i, rotation_degrees: int
 		return false
 	if lacks_door_route(type, grid_position, rotation_degrees):
 		return false
+	if not doors_cut_off(type, grid_position, rotation_degrees).is_empty():
+		return false
 	return not lacks_deposit(type, grid_position, rotation_degrees)
 
 
@@ -121,6 +126,39 @@ func lacks_door_route(type: BuildingDef, grid_position: Vector2i, rotation_degre
 	var cells := Footprint.cells(type.footprint, grid_position, rotation_degrees)
 	var entrance := PlacedBuilding.new(type, grid_position, rotation_degrees).entrance_cell()
 	return not door_reach_check.call(cells, entrance)
+
+
+## The other buildings whose door can be reached now, but not once this one stands here.
+func doors_cut_off(type: BuildingDef, grid_position: Vector2i, rotation_degrees: int = 0) -> Array[PlacedBuilding]:
+	var result: Array[PlacedBuilding] = []
+	if not type.solid or not door_reach_check.is_valid():
+		return result
+	var cells := Footprint.cells(type.footprint, grid_position, rotation_degrees)
+	var nothing: Array[Vector2i] = []
+	for building in buildings:
+		if not building.type.solid or building.upgrade_of != null:
+			continue
+		var entrance := building.entrance_cell()
+		if not door_reach_check.call(cells, entrance) and door_reach_check.call(nothing, entrance):
+			result.append(building)
+	return result
+
+
+## The finished storehouse with the shortest walk from this spot's door, as
+## {"building": PlacedBuilding, "tiles": float}. Empty if none can be walked to.
+func nearest_storehouse_walk(type: BuildingDef, grid_position: Vector2i, rotation_degrees: int = 0) -> Dictionary:
+	var best: Dictionary = {}
+	if not walk_length_check.is_valid():
+		return best
+	var entrance := PlacedBuilding.new(type, grid_position, rotation_degrees).entrance_cell()
+	var blocked: Array[Vector2i] = []
+	if type.solid:
+		blocked = Footprint.cells(type.footprint, grid_position, rotation_degrees)
+	for warehouse in stockpile.warehouses():
+		var tiles: float = walk_length_check.call(entrance, warehouse.entrance_cell(), blocked)
+		if tiles >= 0.0 and (best.is_empty() or tiles < best["tiles"]):
+			best = {"building": warehouse, "tiles": tiles}
+	return best
 
 
 ## True if the type needs a revealed deep deposit under it and the spot has none.

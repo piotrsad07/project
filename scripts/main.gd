@@ -209,6 +209,7 @@ func _ready() -> void:
 	_setup_scrolls()
 	_add_hover_highlight()
 	_placer.placement_problem.connect(_message_label.show_message)
+	_placer.type_picked.connect(_on_building_selected)
 	_road_placer.placement_problem.connect(_message_label.show_message)
 	_add_work_area_tool()
 	_add_field_tool()
