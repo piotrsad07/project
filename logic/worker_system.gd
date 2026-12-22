@@ -964,6 +964,7 @@ func _on_building_removed(building: PlacedBuilding) -> void:
 	_stop_builders_of(building)
 	for worker in workers_of(building):
 		worker.home = null
+		worker.home_chosen = false
 	_revalidate_all()
 
 

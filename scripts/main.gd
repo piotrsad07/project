@@ -104,6 +104,8 @@ var clock_hold := ClockHold.new()
 var world_dim: ColorRect
 ## The parchment that shows a waiting letter (made in code).
 var letter_scroll: LetterScroll
+## Opened by the settlers tag.
+var settler_list: SettlerListPanel
 
 ## The parchment scroll that is open now (Jobs or Resources), or null. Only one at a time.
 var _open_scroll: ParchmentScroll = null
@@ -212,6 +214,7 @@ func _ready() -> void:
 	_world_map_panel.setup(game_state, func() -> int: return settlement_summary.settlers())
 	_world_map_panel.merged.connect(_message_label.show_message)
 	_add_letter_scroll()
+	_add_settler_list()
 	_setup_scrolls()
 	_add_hover_highlight()
 	_placer.placement_problem.connect(_message_label.show_message)
@@ -239,6 +242,27 @@ func _ready() -> void:
 
 
 ## The letter parchment sits under the pause menu, so Esc can open the menu over a letter.
+## The settler list scroll, opened by clicking the settlers tag on the pole.
+func _add_settler_list() -> void:
+	settler_list = (load("res://ui/SettlerListPanel.tscn") as PackedScene).instantiate() as SettlerListPanel
+	$UI.add_child(settler_list)
+	$UI.move_child(settler_list, _pause_menu.get_index())
+	settler_list.setup(worker_system)
+	settler_list.settler_clicked.connect(_on_listed_settler_clicked)
+	hud_tags.tag_pressed.connect(_on_tag_pressed)
+
+
+func _on_tag_pressed(tag_id: StringName) -> void:
+	if tag_id == &"settlers" and (_open_scroll == null or _open_scroll.dismissable):
+		settler_list.toggle()
+
+
+func _on_listed_settler_clicked(worker: Worker) -> void:
+	settler_list.close()
+	focus_camera_on_worker(worker)
+	worker_selector.select(worker)
+
+
 func _add_letter_scroll() -> void:
 	game_state.letters.catalog = letter_catalog
 	letter_scroll = (load("res://ui/LetterScroll.tscn") as PackedScene).instantiate() as LetterScroll
@@ -653,7 +677,7 @@ func _setup_scrolls() -> void:
 	world_dim.gui_input.connect(_on_world_dim_input)
 	$UI.add_child(world_dim)
 	$UI.move_child(world_dim, 0)
-	for scroll: ParchmentScroll in [_jobs_panel, _resources_panel, _research_panel, _world_map_panel, letter_scroll, _chronicle_panel, _village_panel]:
+	for scroll: ParchmentScroll in [_jobs_panel, _resources_panel, _research_panel, _world_map_panel, letter_scroll, _chronicle_panel, _village_panel, settler_list]:
 		scroll.opened.connect(_on_scroll_opened.bind(scroll))
 		scroll.closed.connect(_on_scroll_closed.bind(scroll))
 
@@ -977,6 +1001,7 @@ func _add_worker_selector() -> void:
 	add_child(worker_selector)
 	worker_selector.setup(game_state, worker_system, _map_view, _camera_rig, _is_mouse_tool_active)
 	_settler_panel.setup(game_state, worker_system)
+	_settler_panel.notice.connect(_message_label.show_message)
 	_settler_panel.set_social(social)
 	_settler_panel.close_requested.connect(worker_selector.deselect)
 	worker_selector.selection_changed.connect(_on_worker_selection_changed)
@@ -996,6 +1021,7 @@ func _on_worker_selection_changed(worker: Worker) -> void:
 ## is open at a time (the two selectors drop each other, see _add_worker_selector).
 func _add_building_panel() -> void:
 	_building_panel.setup(game_state, worker_system)
+	_building_panel.notice.connect(_message_label.show_message)
 	_building_panel.warmth = warmth_system
 	building_selector.selection_changed.connect(_building_panel.show_building)
 	_building_panel.close_requested.connect(building_selector.deselect)

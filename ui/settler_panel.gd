@@ -14,6 +14,8 @@ extends PanelContainer
 
 ## The close button was pressed.
 signal close_requested
+## Something the player should read (a move left a child behind).
+signal notice(message: String)
 
 enum Tab { OVERVIEW, JOBS, SKILLS, STORY, FAMILY }
 
@@ -55,6 +57,7 @@ var _horse_choice: OptionButton
 ## The stable behind each horse drop-down item (null = on foot).
 var _horse_targets: Array[PlacedBuilding] = []
 var _skills_box: VBoxContainer
+var _home_picker: HomePicker
 var _story_box: VBoxContainer
 var _family_page: FamilyPage
 var _rename_row: RenameRow
@@ -86,6 +89,7 @@ func _init() -> void:
 func setup(state: GameState, system: WorkerSystem) -> void:
 	_state = state
 	_system = system
+	_home_picker.setup(state, system)
 	state.chronicle.entry_added.connect(func(_e: ChronicleEntry) -> void: _build_story())
 	state.worker_assignment_changed.connect(func(_w: Worker, _b: PlacedBuilding) -> void: _refresh_jobs())
 	state.building_placed.connect(func(_b: PlacedBuilding) -> void: _refresh_jobs())
@@ -109,6 +113,7 @@ func show_worker(worker: Worker) -> void:
 	if worker == null:
 		return
 	worker.state_changed.connect(refresh)
+	_home_picker.show_worker(worker)
 	_build_chips()
 	_build_skills()
 	_build_story()
@@ -143,6 +148,8 @@ func refresh() -> void:
 	if _worker.is_ill():
 		_subtitle.text += ", " + _worker.health_text().to_lower()
 	_values["lives_in"].text = home_text(_worker)
+	if not _home_picker.get_popup().visible:
+		_home_picker.fill()
 	_values["works_at"].text = _worker.workplace.display_name if _worker.workplace != null else "Nowhere (hauler)"
 	_values["doing_now"].text = _worker.state_text()
 	_values["last_meal"].text = _worker.last_meal_text()
@@ -235,6 +242,11 @@ func job_choice_texts() -> Array[String]:
 func choose_job(index: int) -> void:
 	_job_choice.select(index)
 	_on_job_chosen(index)
+
+
+## The "Move to another home..." drop-down. Used by tests.
+func home_picker() -> HomePicker:
+	return _home_picker
 
 
 func portrait() -> SettlerPortrait:
@@ -335,6 +347,10 @@ func _make_overview() -> Control:
 	grid.add_child(_make_card("last_meal", "Last meal", "CardNameLabel"))
 	grid.add_child(_make_card("tool", "Tool", "CardNameLabel"))
 	page.add_child(grid)
+	_home_picker = HomePicker.new()
+	_home_picker.name = "HomeChoice"
+	_home_picker.notice.connect(notice.emit)
+	page.add_child(_home_picker)
 	var hunger_row := HBoxContainer.new()
 	var caption := _label("Hunger", "MutedLabel")
 	caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -363,6 +379,7 @@ func _make_card(key: String, caption: String, value_style: StringName) -> Contro
 	value.custom_minimum_size = Vector2(170, 0)
 	if key == "lives_in":
 		value.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # the family name makes it long
+		value.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING   # trimming hides a wrapped label
 	box.add_child(value)
 	card.add_child(box)
 	_values[key] = value

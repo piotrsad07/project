@@ -246,6 +246,8 @@ func _can_host(worker: Worker) -> bool:
 
 
 func _can_leave(worker: Worker) -> bool:
+	if worker.home != null and worker.home_chosen:
+		return false   # the player put them there
 	if worker.home == null or _adults_in(worker.home) > 1:
 		return true
 	return _system.workers_of(worker.home).size() == 1

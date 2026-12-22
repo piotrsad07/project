@@ -53,6 +53,7 @@ static func _write_worker(worker: Worker, state: GameState) -> Dictionary:
 		"x": worker.tile.x,
 		"y": worker.tile.y,
 		"home": _index_of(state, worker.home),
+		"home_chosen": worker.home_chosen,
 		"workplace": _index_of(state, worker.workplace),
 		"mount": _index_of(state, worker.mount),
 		"carried_resource": carried_id,
@@ -108,6 +109,7 @@ static func _restore_ids(data: Array, restored: Array[Worker], system: WorkerSys
 		worker.mother_id = int(entry.get("mother", 0))
 		worker.father_id = int(entry.get("father", 0))
 		_restore_names(entry, worker, system)
+		worker.home_chosen = bool(entry.get("home_chosen", false))
 		system.next_settler_id = maxi(system.next_settler_id, worker.settler_id + 1)
 
 

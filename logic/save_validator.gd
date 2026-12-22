@@ -34,7 +34,7 @@ const SHAPE: Dictionary = {
 	}],
 	"workers": [{
 		"id": "num", "mother": "num", "father": "num", "unit": "str", "name": "str", "x": "num",
-		"y": "num", "home": "num", "workplace": "num", "mount": "num", "carried_resource": "str",
+		"y": "num", "home": "num", "home_chosen": "bool", "workplace": "num", "mount": "num", "carried_resource": "str",
 		"carried_amount": "num", "hunger": "num", "ill_days": "num", "untreated_days": "num",
 		"tool_left": "num", "gender": "str", "age": "num", "year_days": "num", "traits": ["str"],
 		"last_meal": "str", "hours_since_meal": "num",

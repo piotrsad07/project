@@ -26,10 +26,11 @@ func tick(_delta: float) -> void:
 		worker.finish_task()
 
 
-## The house was demolished, or the way changed: pick a place again.
+## The house was demolished, the way changed or the settler moved house: pick a place again.
 func revalidate() -> bool:
 	var gone := _place != null and not routine.is_standing(_place)
-	if gone or worker.state == Worker.State.TO_HOME:
+	var moved := worker.home != null and _place != worker.home
+	if gone or moved or worker.state == Worker.State.TO_HOME:
 		_go()
 	return true
 

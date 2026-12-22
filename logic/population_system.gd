@@ -45,6 +45,7 @@ func _age_everyone() -> void:
 		worker.age += 1
 		if was_child and not worker.is_child():
 			worker.home = null   # leaves the child bed and looks for an adult bed
+			worker.home_chosen = false
 			came_of_age.emit(worker)
 	_system.settle_homeless()
 
@@ -78,17 +79,11 @@ func _maybe_births() -> void:
 			continue
 		if not _system.has_free_bed(house, true) or not _enough_food():
 			continue
-		var mother: Worker = null
-		var father: Worker = null
-		for resident in _system.workers_of(house):
-			if resident.is_child():
-				continue
-			if resident.is_female() and mother == null:
-				mother = resident
-			elif not resident.is_female() and father == null:
-				father = resident
-		if mother == null or father == null or rng.randf() >= def.birth_chance_per_day:
+		var parents := _parents_in(house)
+		if parents.is_empty() or rng.randf() >= def.birth_chance_per_day:
 			continue
+		var mother := parents[0]
+		var father := parents[1]
 		var child := _system.spawn_worker(_unit, house)
 		if child == null:
 			continue
@@ -101,3 +96,18 @@ func _maybe_births() -> void:
 		child.skills.passions = WorkerProfiles.inherit_passions(mother, father, limit, rng)
 		child.refresh_move_speed()
 		child_born.emit(child, mother, father)
+
+
+## [mother, father] among the house's adults who aren't family (a married pair first), or [].
+func _parents_in(house: PlacedBuilding) -> Array[Worker]:
+	var adults := _system.workers_of(house).filter(func(w: Worker) -> bool: return not w.is_child())
+	var result: Array[Worker] = []
+	for woman: Worker in adults:
+		for man: Worker in adults:
+			if not woman.is_female() or man.is_female() or SocialSystem.are_family(woman, man):
+				continue
+			if woman.partner_id == man.settler_id:
+				return [woman, man]
+			if result.is_empty():
+				result = [woman, man]
+	return result

@@ -3,6 +3,9 @@ extends Control
 ## One wooden plank hanging on two strings (drawn, not a texture). The plank holds a number
 ## and a small caption. Hovering it shows `tooltip_text`.
 
+## The plank was clicked.
+signal pressed
+
 const TAG_WIDTH := 76.0
 const STRING_HEIGHT := 12.0
 const STRING_WIDTH := 2.0
@@ -30,6 +33,12 @@ func _init() -> void:
 	column.add_child(_number)
 	column.add_child(_caption)
 	add_child(column)
+
+
+func _gui_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"select_building"):
+		pressed.emit()
+		accept_event()
 
 
 func set_texts(number: String, caption: String, caption_colour: Color = UiPalette.PLANK_CAPTION) -> void:

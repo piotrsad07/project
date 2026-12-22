@@ -4,6 +4,10 @@ extends Control
 ## Shows numbers from a SettlementSummary and refreshes when it says `changed`.
 ## Hovering a tag shows a breakdown (the tag's tooltip_text).
 
+## A tag was clicked.
+signal tag_pressed(tag_id: StringName)
+
+const SETTLERS_HINT := "Click to see the settler list"
 const TAG_IDS: Array[StringName] = [&"settlers", &"homes", &"happiness", &"meals", &"coins"]
 const TAG_GAP := 6.0
 const COMING_LATER := "Coming later"
@@ -59,6 +63,7 @@ func _build_tags() -> void:
 		# Worker states (working / idle) change without a summary signal, so refresh on hover:
 		# the tooltip appears after a short delay and then shows the latest numbers.
 		tag.mouse_entered.connect(refresh)
+		tag.pressed.connect(tag_pressed.emit.bind(tag_id))
 		_tags[tag_id] = tag
 		x += RopeTag.TAG_WIDTH + TAG_GAP
 
@@ -67,7 +72,7 @@ func _show_settlers() -> void:
 	var tag := _tags[&"settlers"]
 	var kids := _summary.children()
 	tag.set_texts(str(_summary.settlers()), "%d kids" % kids if kids > 0 else "settlers")
-	tag.tooltip_text = "%d adults, %d children, %d homeless\n%d working, %d idle" % [_summary.adults(), kids, _summary.homeless(), _summary.working(), _summary.idle()]
+	tag.tooltip_text = "%d adults, %d children, %d homeless\n%d working, %d idle" % [_summary.adults(), kids, _summary.homeless(), _summary.working(), _summary.idle()] + "\n" + SETTLERS_HINT
 
 
 func _show_homes() -> void:

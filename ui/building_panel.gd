@@ -21,6 +21,8 @@ signal remove_field_requested
 signal move_requested
 ## The building was demolished through the panel; `message` says what it refunded.
 signal demolished(message: String)
+## Something the player should read (a move left a child behind).
+signal notice(message: String)
 
 ## Gap kept below the panel.
 const SCREEN_MARGIN := 18.0
@@ -57,6 +59,7 @@ var _storage_texts: Array[String] = []
 var _storage_bars: Array[ProgressBar] = []
 var _unassign_buttons: Array[Button] = []
 var _picker: WorkerPicker
+var _resident_picker: ResidentPicker
 
 
 func _init() -> void:
@@ -138,7 +141,8 @@ func refresh() -> void:
 			else WorkAreaCount.for_building(_building, _system.workplaces)
 	var signature := _signature_of(workers, residents)
 	# Not while the list of workers is open: rebuilding the rows would close it.
-	var picking := is_instance_valid(_picker) and _picker.get_popup().visible
+	var picking := (is_instance_valid(_picker) and _picker.get_popup().visible) \
+			or (is_instance_valid(_resident_picker) and _resident_picker.get_popup().visible)
 	if signature != _signature and not picking:
 		_signature = signature
 		_rebuild_body(workers, residents)
@@ -426,6 +430,7 @@ func _rebuild_body(workers: Array[Worker], residents: Array[Worker]) -> void:
 		_add_heading("Residents %d of %d" % [residents.size(), type.beds()])
 		for worker in residents:
 			_add_worker_row(worker, false)
+		_add_resident_picker()
 		if warmth != null and type.heat_per_day > 0:
 			_body.add_child(_label("Winter fuel: %s a day" % warmth.fuel_text(type), "MutedLabel"))
 	if type.burns and _system.fire.def() != null:
@@ -504,6 +509,19 @@ func _add_auto_assign() -> void:
 	_body.add_child(item)
 	_picker = WorkerPicker.new(_state, _system, _building)
 	_body.add_child(_picker)
+
+
+## A house's "Move someone in..." drop-down.
+func _add_resident_picker() -> void:
+	_resident_picker = ResidentPicker.new(_state, _system, _building)
+	_resident_picker.name = "MoveIn"
+	_resident_picker.notice.connect(notice.emit)
+	_body.add_child(_resident_picker)
+
+
+## The house's drop-down (null for other buildings). Used by tests.
+func resident_picker() -> ResidentPicker:
+	return _resident_picker if is_instance_valid(_resident_picker) and not _resident_picker.is_queued_for_deletion() else null
 
 
 ## The drop-down of workers by skill (null when there is no free slot). Used by tests.

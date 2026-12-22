@@ -42,7 +42,7 @@ func _test_tags() -> void:
 	await process_frame
 	var beds := _house.beds()
 	_check(tags.tag_number(&"settlers") == "4", "settlers number: %s" % tags.tag_number(&"settlers"))
-	_check(tags.tooltip_of(&"settlers") == "4 adults, 0 children, 2 homeless\n0 working, 4 idle", "settlers tooltip: %s" % tags.tooltip_of(&"settlers"))
+	_check(tags.tooltip_of(&"settlers") == "4 adults, 0 children, 2 homeless\n0 working, 4 idle\nClick to see the settler list", "settlers tooltip: %s" % tags.tooltip_of(&"settlers"))
 	_check(tags.tag_number(&"homes") == "%d/%d" % [_house.adult_beds, beds], "homes number: %s" % tags.tag_number(&"homes"))
 	_check(tags.tag_caption(&"homes") == "2 homeless", "homes caption: %s" % tags.tag_caption(&"homes"))
 	var bed_word := "bed" if beds == 1 else "beds"
