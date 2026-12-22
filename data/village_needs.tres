@@ -14,4 +14,4 @@ no_store_text = "No storehouse takes %s"
 unused_goods_text = Dictionary[ExtResource("2_res"), String]({
 ExtResource("3_flour"): "No baker: flour is piling up"
 })
-ignored_statuses = PackedStringArray("Waiting for spring", "No firewood", "Paused", "Limit reached")
+ignored_statuses = PackedStringArray("Waiting for spring", "No firewood", "Paused", "Limit reached", "Bees resting until spring")

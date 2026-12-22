@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CandleDef" format=3]
+
+[ext_resource type="Script" path="res://data/candle_def.gd" id="1_def"]
+[ext_resource type="Resource" path="res://data/resources/candles.tres" id="2_candles"]
+[ext_resource type="Script" path="res://data/season_def.gd" id="3_season"]
+[ext_resource type="Resource" path="res://data/seasons/autumn.tres" id="4_autumn"]
+[ext_resource type="Resource" path="res://data/seasons/winter.tres" id="5_winter"]
+
+[resource]
+script = ExtResource("1_def")
+resource = ExtResource("2_candles")
+days_per_candle = 2
+lit_in = Array[ExtResource("3_season")]([ExtResource("4_autumn"), ExtResource("5_winter")])

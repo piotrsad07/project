@@ -243,6 +243,8 @@ func _subtitle_text() -> String:
 		text += ", " + _building.status
 	if _building.type.work_radius > 0:
 		text += ", work area %d tiles" % _building.type.work_radius
+	if _building.type.field_help_radius > 0:
+		text += ", helps fields within %d tiles" % _building.type.field_help_radius
 	if _building.upgrade_site != null:
 		text += ", upgrading" + _orders_text(_building.upgrade_site)
 	if _building.move_site != null:

@@ -17,6 +17,8 @@
 
 [ext_resource type="Resource" path="res://data/clothing.tres" id="9_clothing"]
 
+[ext_resource type="Resource" path="res://data/candles.tres" id="10_candles"]
+
 [resource]
 script = ExtResource("1_rules")
 pile_type = ExtResource("2_pile")
@@ -28,6 +30,7 @@ life = ExtResource("6_life")
 fire = ExtResource("7_fire")
 tools = ExtResource("7_tools")
 clothing = ExtResource("9_clothing")
+candles = ExtResource("10_candles")
 ruin_loot = {
 ExtResource("5_wood"): 30,
 ExtResource("3_food"): 20

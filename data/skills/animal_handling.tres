@@ -4,6 +4,9 @@
 [ext_resource type="Script" path="res://data/skill_def.gd" id="2_skill"]
 [ext_resource type="Resource" path="res://data/professions/herder.tres" id="4_prof"]
 
+[ext_resource type="Script" path="res://data/profession_def.gd" id="5_pdef"]
+[ext_resource type="Resource" path="res://data/professions/beekeeper.tres" id="6_beekeeper"]
+
 [sub_resource type="Curve" id="Curve_yield"]
 _limits = [0.0, 2.0, 0.0, 150.0]
 _data = [Vector2(0, 0), 0.0, 0.005, 1, 1, Vector2(100, 0.5), 0.005, 0.005, 1, 1, Vector2(150, 0.75), 0.005, 0.0, 1, 1]
@@ -21,5 +24,6 @@ display_name = "Animal handling"
 category = 0
 training = 0
 profession = ExtResource("4_prof")
+also_trained_by = Array[ExtResource("5_pdef")]([ExtResource("6_beekeeper")])
 xp_per_level = 60.0
 bonuses = Array[ExtResource("1_bonus")]([SubResource("Resource_yield")])

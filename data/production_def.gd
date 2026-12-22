@@ -6,6 +6,9 @@ extends Resource
 
 ## How much it makes each cycle.
 @export var amount: int = 5
+## Also made each cycle, e.g. beeswax -> 1 beside the honey. The building lists them in its
+## `extra_outputs` too, so haulers fetch them.
+@export var extra_amounts: Dictionary[ResourceDef, int] = {}
 ## Seconds per cycle (with one worker inside).
 @export var interval_seconds: float = 10.0
 ## What one cycle uses up, e.g. wood -> 2 (empty = it needs nothing, like the mine shaft). The

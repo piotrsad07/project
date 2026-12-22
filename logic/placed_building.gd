@@ -49,6 +49,8 @@ var crop: CropDef
 var herd: Herd = null
 ## A house that got no fuel today in a heating season (see WarmthSystem).
 var is_cold: bool = false
+## Days of candlelight a house has left (see CandleSystem).
+var candle_days: int = 0
 ## Size of the fire, 0..1 (0 = not burning). See FireSystem.
 var flames: float = 0.0
 ## How much of the building the fire has eaten, 0..1 (1 = destroyed).

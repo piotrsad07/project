@@ -24,6 +24,9 @@ extends Resource
 ## Wearing warm clothes. Having none costs nothing.
 @export var clothes_points: int = 10
 
+## A candle burning at home. Going without costs nothing.
+@export var candle_points: int = 5
+
 @export_group("Meals")
 ## How many of the last meals are remembered.
 @export_range(1, 10) var meals_remembered: int = 4

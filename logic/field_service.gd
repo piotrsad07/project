@@ -205,13 +205,16 @@ func tick(game_delta: float) -> void:
 		return
 	var season := state.clock.season()
 	var multiplier := state.clock.growth_multiplier()
+	var bees: Array[PlacedBuilding] = []
+	if not _crops.is_empty():
+		bees = Pollination.helpers(state)
 	for cell in _crops.keys():
 		var crop: CropDef = _crops[cell]
 		if crop.dies_in_season(season):
 			_set_unplowed(cell)
 			crop_changed.emit(cell)
 		elif crop_state(cell) == CropState.GROWING:
-			_grow(cell, crop, game_delta, multiplier, state.clock.def.seconds_per_game_hour)
+			_grow(cell, crop, game_delta, multiplier * Pollination.factor_from(bees, cell), state.clock.def.seconds_per_game_hour)
 
 
 func _grow(cell: Vector2i, crop: CropDef, game_delta: float, multiplier: float, seconds_per_hour: float) -> void:

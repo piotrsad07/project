@@ -31,6 +31,8 @@ var board: JobBoard = JobBoard.new()
 var life: VillageLife
 ## Every settler's mood (does nothing without GameRulesDef.happiness).
 var happiness: HappinessSystem
+## Candles in the houses.
+var candles: CandleSystem
 ## Fires and the bucket carriers.
 var fire: FireSystem
 ## Pens and their animals.
@@ -101,6 +103,7 @@ func _init(state: GameState, service: PathfindingService) -> void:
 	state.clock.day_changed.connect(func(_day: int) -> void: ClothingSystem.wear_day(workers))
 	life = VillageLife.new(state, self)
 	happiness = HappinessSystem.new(state, self)
+	candles = CandleSystem.new(state, self)
 	state.wish_granted.connect(_on_wish_granted)
 	state.feast_held.connect(_on_feast_held)
 	fire = FireSystem.new(state, self, service)

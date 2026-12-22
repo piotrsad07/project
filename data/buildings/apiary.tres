@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3]
+
+[ext_resource type="Script" path="res://data/resource_def.gd" id="res_script"]
+[ext_resource type="Script" path="res://data/building_def.gd" id="def"]
+[ext_resource type="Script" path="res://data/production_def.gd" id="prod"]
+[ext_resource type="Script" path="res://data/season_def.gd" id="season"]
+[ext_resource type="Resource" path="res://data/seasons/winter.tres" id="winter"]
+[ext_resource type="Resource" path="res://data/resources/wood.tres" id="r_wood"]
+[ext_resource type="Resource" path="res://data/resources/honey.tres" id="r_honey"]
+[ext_resource type="Resource" path="res://data/resources/beeswax.tres" id="r_wax"]
+[ext_resource type="Resource" path="res://data/build_categories/food.tres" id="cat"]
+[ext_resource type="Resource" path="res://data/professions/beekeeper.tres" id="job"]
+
+[sub_resource type="Resource" id="Resource_bees"]
+script = ExtResource("prod")
+amount = 1
+extra_amounts = Dictionary[ExtResource("res_script"), int]({
+ExtResource("r_wax"): 1
+})
+interval_seconds = 30.0
+
+[resource]
+script = ExtResource("def")
+id = &"apiary"
+display_name = "Apiary"
+footprint = Vector2i(2, 2)
+height = 0.6
+entrance_offset = Vector2i(0, 2)
+color = Color(0.9, 0.72, 0.2, 1)
+cost = Dictionary[ExtResource("res_script"), int]({
+ExtResource("r_wood"): 25
+})
+build_time_seconds = 15.0
+output = ExtResource("r_honey")
+extra_outputs = Array[ExtResource("res_script")]([ExtResource("r_wax")])
+production = SubResource("Resource_bees")
+rests_in = Array[ExtResource("season")]([ExtResource("winter")])
+rest_status = "Bees resting until spring"
+field_help_radius = 6
+field_growth_bonus = 0.25
+worker_slots = 1
+required_profession = ExtResource("job")
+storage = Dictionary[ExtResource("res_script"), int]({
+ExtResource("r_honey"): 20,
+ExtResource("r_wax"): 20
+})
+build_category = ExtResource("cat")
+description = "A beekeeper gets honey and beeswax from the hives. Fields within 6 tiles grow faster. The bees rest in winter."
+burns = true

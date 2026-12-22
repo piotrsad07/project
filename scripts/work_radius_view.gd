@@ -36,6 +36,9 @@ func setup(map_view: MapView) -> void:
 
 ## Shows the work radius of a building of this type placed here (hides it if it has none).
 func show_area(type: BuildingDef, grid_position: Vector2i, turn_degrees: int) -> void:
+	if type != null and type.field_help_radius > 0:
+		_show_reach(type, grid_position, turn_degrees)
+		return
 	if type == null or type.work_radius <= 0:
 		hide_area()
 		return
@@ -44,6 +47,9 @@ func show_area(type: BuildingDef, grid_position: Vector2i, turn_degrees: int) ->
 
 ## Shows a building's work area: its chosen rectangle, or the default circle if none was chosen.
 func show_building_area(building: PlacedBuilding) -> void:
+	if building != null and building.type.field_help_radius > 0:
+		_show_reach(building.type, building.grid_position, building.rotation_degrees)
+		return
 	if building == null or building.type.work_radius <= 0:
 		hide_area()
 		return
@@ -62,6 +68,12 @@ func show_rect(rect: Rect2i, color: Color) -> void:
 ## The colour the tiles are drawn in right now. Used by tests.
 func tint() -> Color:
 	return _material.albedo_color
+
+
+## The tiles whose fields a helper (apiary) would reach, left out where the map ends.
+func _show_reach(type: BuildingDef, grid_position: Vector2i, turn_degrees: int) -> void:
+	var cells := Pollination.reach_cells(type, grid_position, turn_degrees)
+	_show_tiles(cells.filter(_map_view.map.rect().has_point), TINT)
 
 
 func _show_tiles(area: Array[Vector2i], color: Color) -> void:

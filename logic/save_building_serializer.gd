@@ -10,6 +10,7 @@ extends RefCounted
 ## "herd": the animals of a pen (see Herd.to_dictionary; missing = a new herd).
 ## "refused": [resource_id] switched off for a storehouse (missing = accepts everything).
 ## "cold": true for a house that got no fuel today (missing in old saves = warm).
+## "candle_days": days of candlelight left in a house (missing = dark).
 ## "work_paused": a paused workplace (missing in old saves = working).
 ## "crop": id of the crop picked for a farmhouse (missing = the farm's default).
 ## "name": String (display_name, version 2; a missing/empty name in an old save is made fresh with
@@ -79,6 +80,8 @@ static func _write_one(building: PlacedBuilding, state: GameState,
 		"flames": building.flames,
 		"fire_damage": building.fire_damage,
 	}
+	if building.candle_days > 0:
+		entry["candle_days"] = building.candle_days
 	if building.crop != null:
 		entry["crop"] = String(building.crop.id)
 	if not building.storage.refused().is_empty():
@@ -144,6 +147,7 @@ static func _apply_one(entry: Dictionary, state: GameState, ctx: SaveContext,
 	building.crop = ctx.find_crop(StringName(str(entry.get("crop", ""))))
 	_apply_refused(building, entry, ctx)
 	building.is_cold = bool(entry.get("cold", false))
+	building.candle_days = maxi(int(entry.get("candle_days", 0)), 0)
 	building.work_paused = bool(entry.get("work_paused", false))
 	building.flames = clampf(float(entry.get("flames", 0.0)), 0.0, 1.0)
 	building.fire_damage = clampf(float(entry.get("fire_damage", 0.0)), 0.0, 1.0)

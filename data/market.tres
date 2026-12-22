@@ -14,6 +14,9 @@
 [ext_resource type="Resource" path="res://data/resources/cloth.tres" id="cloth"]
 [ext_resource type="Resource" path="res://data/resources/tools.tres" id="tools"]
 
+[ext_resource type="Resource" path="res://data/resources/honey.tres" id="honey"]
+[ext_resource type="Resource" path="res://data/resources/candles.tres" id="candles"]
+
 [resource]
 script = ExtResource("1_def")
 opens_at_rank = &"village"
@@ -29,5 +32,7 @@ ExtResource("bread"): 20,
 ExtResource("herbs"): 10,
 ExtResource("wool"): 10,
 ExtResource("cloth"): 6,
-ExtResource("tools"): 4
+ExtResource("tools"): 4,
+ExtResource("honey"): 10,
+ExtResource("candles"): 6
 }

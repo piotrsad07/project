@@ -33,6 +33,10 @@
 [ext_resource type="Resource" path="res://data/resources/flax.tres" id="r_flax"]
 [ext_resource type="Resource" path="res://data/resources/clothes.tres" id="r_clothes"]
 
+[ext_resource type="Resource" path="res://data/resources/honey.tres" id="r_honey"]
+[ext_resource type="Resource" path="res://data/resources/beeswax.tres" id="r_beeswax"]
+[ext_resource type="Resource" path="res://data/resources/candles.tres" id="r_candles"]
+
 [resource]
 script = ExtResource("4_6vmkg")
 id = &"large_storehouse"
@@ -73,7 +77,10 @@ ExtResource("r_milk"): 200,
 ExtResource("r_wool"): 200,
 ExtResource("r_cloth"): 200,
 ExtResource("r_flax"): 200,
-ExtResource("r_clothes"): 80
+ExtResource("r_clothes"): 80,
+ExtResource("r_honey"): 200,
+ExtResource("r_beeswax"): 200,
+ExtResource("r_candles"): 80
 })
 is_warehouse = true
 worker_slots = 3

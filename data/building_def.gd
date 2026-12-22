@@ -77,6 +77,18 @@ enum ModelShape { BOX, LOGS, WELL }
 ## one and makes its goods from it until it is used up. Empty = no deposit needed.
 @export var requires_deposit: DepositDef
 
+## Seasons in which it makes nothing and helps no fields (compared by id): bees in winter.
+@export var rests_in: Array[SeasonDef] = []
+## Shown above the building while it rests.
+@export var rest_status: String = ""
+
+@export_group("Field help")
+## Field tiles within this many tiles (from the middle of the footprint) grow faster while a
+## worker is assigned here (the apiary). 0 = helps nothing.
+@export_range(0, 50) var field_help_radius: int = 0
+## How much faster they grow: 0.25 = 25% faster. Several helpers don't add up.
+@export_range(0.0, 2.0) var field_growth_bonus: float = 0.0
+
 @export_group("Workers")
 ## How many workers can be assigned to work here (0 = nobody works here).
 @export_range(0, 10) var worker_slots: int = 0
@@ -161,6 +173,11 @@ func door_cell() -> Vector2i:
 ## (0, 1) = south, (0, -1) = north, (1, 0) = east, (-1, 0) = west.
 func door_direction() -> Vector2i:
 	return entrance_offset - door_cell()
+
+
+## True if it does nothing in this season (null = no seasons = never).
+func rests_in_season(season: SeasonDef) -> bool:
+	return season != null and rests_in.any(func(entry: SeasonDef) -> bool: return entry.id == season.id)
 
 
 ## True if the building has room for its own output (needed to make or bring it in).

@@ -92,6 +92,8 @@ func _refresh_worker(worker: Worker, happiness: HappinessDef, beauty: int, bard:
 	_add_meals(reasons, worker, happiness)
 	if worker.has_warm_clothes():
 		reasons.append(HappinessReason.new("Warm clothes", happiness.clothes_points))
+	if _system.candles.has_light(worker.home):
+		reasons.append(HappinessReason.new("Candlelight", happiness.candle_points))
 	if worker.has_friend:
 		reasons.append(HappinessReason.new("Has a friend", happiness.friend_points))
 	if worker.has_rival_at_work:

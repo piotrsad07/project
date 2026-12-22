@@ -41,6 +41,9 @@ extends Resource
 ## Warm clothes (empty = nobody wears any).
 @export var clothing: ClothingDef
 
+## Candles in houses (empty = nobody lights any).
+@export var candles: CandleDef
+
 ## Food rot, animals, people and the charter (empty = none of it happens).
 @export var life: LifeDef
 

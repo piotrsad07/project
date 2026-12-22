@@ -33,6 +33,11 @@ func tick(delta: float) -> void:
 			building.set_stop_reason(_state.orders.stop_reason(building))
 			continue   # the timer waits
 		building.set_stop_reason("")
+		if not def.rests_in.is_empty():
+			var resting := def.rests_in_season(_state.clock.season())
+			building.set_status(def.rest_status if resting else "")
+			if resting:
+				continue
 		var has_recipe := not production.inputs.is_empty()
 		if has_recipe:
 			var blocked := recipe_status(building)
@@ -66,6 +71,8 @@ func tick(delta: float) -> void:
 				amount = _state.underground.draw(building.cells(), def.requires_deposit, mini(amount, building.storage.free_space(def.output)))
 				building.set_status("" if amount > 0 else "Deposit empty")
 			_state.ledger.record(DailyLedger.MADE, def.output, building.storage.add_produced(def.output, amount))
+			for extra in production.extra_amounts:
+				_state.ledger.record(DailyLedger.MADE, extra, building.storage.add_produced(extra, production.extra_amounts[extra]))
 		# If the store is full or the inputs ran out, don't save up time for a burst later.
 		if building.storage.free_space(def.output) == 0 or (has_recipe and recipe_status(building) != ""):
 			timer = minf(timer, production.interval_seconds)
