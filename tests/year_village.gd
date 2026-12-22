@@ -14,10 +14,6 @@ const HUNGRY_LIMIT := 60.0      ## seconds hungry while food is stored
 const POPULATION_CAP := 14
 const PLENTY_OF_WOOD := 100
 
-## A new game's 100 wood does not cover the storehouse (80) and the woodcutter (40). A player can
-## search the ruins on the map for more (30 wood each); the scripted village simply starts with
-## more, in memory only. data/start_settings.tres is not touched.
-const STARTING_WOOD := 180
 ## Buildings in the order the scripted player wants them.
 const BASE_PLAN: Array[String] = [
 	"storehouse", "forager_hut", "woodcutter", "house", "forester", "farmhouse", "quarry", "house",
@@ -70,11 +66,6 @@ func start(tree: SceneTree, map_seed: int, with_bread: bool, is_careful: bool) -
 	var settings := view.settings.duplicate() as MapSettings
 	settings.map_seed = map_seed
 	view.settings = settings
-	var start_goods := main.start_settings.duplicate() as StartSettings
-	start_goods.starting_amounts = start_goods.starting_amounts.duplicate()
-	var wood: ResourceDef = load("res://data/resources/wood.tres")
-	start_goods.starting_amounts[wood] = STARTING_WOOD
-	main.start_settings = start_goods
 	tree.root.add_child(main)
 	await tree.process_frame
 	state = main.game_state

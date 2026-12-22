@@ -15,7 +15,7 @@ script = ExtResource("5_prod")
 amount = 1
 interval_seconds = 10.0
 inputs = Dictionary[ExtResource("1_res"), int]({
-ExtResource("r_wheat"): 2
+ExtResource("r_wheat"): 1
 })
 
 [resource]

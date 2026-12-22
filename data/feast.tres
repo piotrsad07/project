@@ -5,6 +5,6 @@
 [resource]
 script = ExtResource("1_feast")
 season_id = &"autumn"
-meals_per_settler = 2.0
+meals_per_settler = 1.5
 work_speed_bonus = 0.15
 bonus_days = 3

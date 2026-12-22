@@ -11,7 +11,7 @@ var _def: WarmthDef = load("res://data/warmth.tres")
 var _catalog: ResourceCatalog = load("res://data/resource_catalog.tres")
 var _wood: ResourceDef = load("res://data/resources/wood.tres")
 var _charcoal: ResourceDef = load("res://data/resources/charcoal.tres")
-var _house: BuildingDef = load("res://data/buildings/house.tres")
+var _house: BuildingDef = _three_wood_house()
 var _unit: UnitDef = load("res://data/units/worker.tres")
 var _terrain: TerrainCatalog = load("res://data/terrain_catalog.tres")
 var _clock_def: GameClockDef = load("res://data/game_clock.tres")
@@ -35,6 +35,14 @@ class World:
 	var system: WorkerSystem
 	var warmth: WarmthSystem
 	var house: PlacedBuilding
+
+
+## The real house, pinned to 3 wood a day: these checks are about the rules, not the number
+## in data/buildings/house.tres.
+func _three_wood_house() -> BuildingDef:
+	var house := load("res://data/buildings/house.tres").duplicate() as BuildingDef
+	house.heat_per_day = 3
+	return house
 
 
 ## A house with one resident, `goods` in a virtual warehouse, on winter day 1.

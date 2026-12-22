@@ -21,7 +21,7 @@ ExtResource("2_j1ids"): 30
 build_time_seconds = 10.0
 adult_beds = 2
 child_beds = 1
-heat_per_day = 3
+heat_per_day = 6
 build_category = ExtResource("cat_housing")
 description = "A home for 2 adults and 1 child. Homeless settlers move in when it is built."
 upgrade_to = ExtResource("next")

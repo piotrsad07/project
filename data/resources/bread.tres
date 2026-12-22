@@ -8,5 +8,5 @@ script = ExtResource("1_res")
 id = &"bread"
 display_name = "Bread"
 color = Color(0.78, 0.55, 0.28, 1)
-food_value = 2.0
+food_value = 3.0
 icon = ExtResource("2_icon")

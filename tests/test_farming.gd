@@ -188,12 +188,12 @@ func _test_harvesting_and_carrying_home() -> void:
 	world.system.tick(_crop.harvest_time_seconds + 0.1)
 	_walk(worker, world)
 	world.system.tick(_crop.harvest_time_seconds + 0.1)
-	_check(worker.carried_amount == 3 * _crop.yield_per_tile, "after three tiles it carries 6 wheat")
-	_check(worker.state == Worker.State.TO_WORKPLACE and worker.state_text() == "Carrying 6 wheat", "then it carries them home")
+	_check(worker.carried_amount == 3 * _crop.yield_per_tile, "after three tiles it carries three harvests")
+	_check(worker.state == Worker.State.TO_WORKPLACE and worker.state_text() == "Carrying %d wheat" % (3 * _crop.yield_per_tile), "then it carries them home")
 	for index in 3:
 		_check(_state_of(world, index) == FieldService.CropState.UNPLOWED, "harvested tile %d is unplowed again" % index)
 	_walk(worker, world)
-	_check(world.farm.storage.get_amount(_wheat) == 6 and worker.carried_amount == 0, "the wheat is in the farmhouse")
+	_check(world.farm.storage.get_amount(_wheat) == 3 * _crop.yield_per_tile and worker.carried_amount == 0, "the wheat is in the farmhouse")
 	_check(worker.state == Worker.State.AT_WORKPLACE, "the farmer is inside again")
 
 
