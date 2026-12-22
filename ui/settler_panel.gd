@@ -128,6 +128,8 @@ func refresh() -> void:
 	_name_label.text = _worker.display_name
 	_gender.female = _worker.is_female()
 	_subtitle.text = _worker.job_and_age_text()
+	if _worker.is_ill():
+		_subtitle.text += ", " + _worker.health_text().to_lower()
 	_values["lives_in"].text = home_text(_worker)
 	_values["works_at"].text = _worker.workplace.display_name if _worker.workplace != null else "Nowhere (hauler)"
 	_values["doing_now"].text = _worker.state_text()

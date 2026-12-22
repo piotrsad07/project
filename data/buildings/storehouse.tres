@@ -26,6 +26,7 @@
 [ext_resource type="Resource" path="res://data/buildings/large_storehouse.tres" id="next"]
 [ext_resource type="Resource" path="res://data/resources/fish.tres" id="r_fish"]
 [ext_resource type="Resource" path="res://data/resources/meat.tres" id="r_meat"]
+[ext_resource type="Resource" path="res://data/resources/herbs.tres" id="r_herbs"]
 
 [resource]
 script = ExtResource("4_6vmkg")
@@ -46,6 +47,7 @@ ExtResource("3_j8tbp"): 100,
 ExtResource("5_qlp4m"): 100,
 ExtResource("6_berries"): 100,
 ExtResource("7_wheat"): 100,
+ExtResource("r_herbs"): 100,
 ExtResource("20_clay"): 100,
 ExtResource("21_sand"): 100,
 ExtResource("22_coal"): 100,

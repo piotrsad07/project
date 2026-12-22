@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="IllnessDef" format=3]
+
+[ext_resource type="Script" path="res://data/illness_def.gd" id="1_def"]
+[ext_resource type="Resource" path="res://data/resources/herbs.tres" id="2_herbs"]
+[ext_resource type="Resource" path="res://data/professions/healer.tres" id="3_healer"]
+
+[resource]
+script = ExtResource("1_def")
+remedy = ExtResource("2_herbs")
+healer_profession = ExtResource("3_healer")

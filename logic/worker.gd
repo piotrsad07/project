@@ -15,9 +15,9 @@ extends RefCounted
 ## HaulTask: TO_PICKUP -> TO_TARGET. BuildTask: TO_PICKUP -> WORKING. GoToWorkTask:
 ## TO_WORKPLACE -> AT_WORKPLACE. ChopTreeTask: TO_TREE -> CHOPPING. FetchLogsTask: TO_LOGS -> AT_LOGS.
 ## PlantTreeTask: TO_SPOT -> PLANTING. PickBerriesTask: TO_BUSH -> PICKING.
-## HomeTask: TO_HOME -> AT_HOME. TavernTask: TO_TAVERN -> AT_TAVERN.
+## GatherHerbsTask: TO_HERBS -> GATHERING_HERBS. HomeTask: TO_HOME -> AT_HOME. TavernTask: TO_TAVERN -> AT_TAVERN.
 enum Gender { MALE, FEMALE }
-enum State { IDLE, TO_PICKUP, TO_TARGET, WORKING, TO_WORKPLACE, AT_WORKPLACE, TO_TREE, CHOPPING, TO_LOGS, AT_LOGS, TO_SPOT, PLANTING, TO_BUSH, PICKING, TO_EAT, EATING, TO_FIELD, PLOWING, SOWING, HARVESTING, TO_ROCK, MINING, TO_HOME, AT_HOME, TO_TAVERN, AT_TAVERN, TO_WATER, FILLING_BUCKET, TO_FIRE, DOUSING }
+enum State { IDLE, TO_PICKUP, TO_TARGET, WORKING, TO_WORKPLACE, AT_WORKPLACE, TO_TREE, CHOPPING, TO_LOGS, AT_LOGS, TO_SPOT, PLANTING, TO_BUSH, PICKING, TO_EAT, EATING, TO_FIELD, PLOWING, SOWING, HARVESTING, TO_ROCK, MINING, TO_HOME, AT_HOME, TO_TAVERN, AT_TAVERN, TO_WATER, FILLING_BUCKET, TO_FIRE, DOUSING, TO_HERBS, GATHERING_HERBS }
 
 ## Sent when there is a new route to walk (after claiming, after pickup, or after re-planning).
 signal route_changed
@@ -59,6 +59,8 @@ var carried_resource: ResourceDef
 var carried_amount: int = 0
 ## A woodcutter's tree: the one it walks to or chops (only meaningful in TO_TREE and CHOPPING).
 var tree_cell: Vector2i
+## The healer's tree: the one it gathers herbs beside (only in TO_HERBS and GATHERING_HERBS).
+var herb_cell: Vector2i
 ## A forager's bush: the one it walks to or picks (only meaningful in TO_BUSH and PICKING).
 var bush_cell: Vector2i
 ## A quarry worker's stone tile: the one it walks to or mines (only meaningful in TO_ROCK and MINING).
@@ -84,6 +86,14 @@ var social_work_factor: float = 1.0
 var is_cold: bool = false
 var cold_work_multiplier: float = 1.0
 var cold_walk_multiplier: float = 1.0
+## Days of illness left (0 = healthy) and days in a row without care (IllnessSystem).
+var ill_days: int = 0
+var untreated_days: int = 0
+## IllnessDef.grave_after_days (IllnessSystem sets it).
+var grave_after_days: int = 2
+## Work and walking speed while ill (1.0 = healthy).
+var sick_work_multiplier: float = 1.0
+var sick_walk_multiplier: float = 1.0
 ## Work speed from night, weather and floods (WorkerSystem sets it). 0 = resting.
 var environment_multiplier: float = 1.0
 ## Learning speed for an apprentice beside a teacher (VillageLife sets it).
@@ -201,6 +211,8 @@ func _arrive() -> void:
 	on_route_finished()
 	if state == State.CHOPPING:
 		walker.face(Vector2(tree_cell - tile))
+	elif state == State.GATHERING_HERBS:
+		walker.face(Vector2(herb_cell - tile))
 	elif state == State.PICKING:
 		walker.face(Vector2(bush_cell - tile))
 	elif state == State.MINING:
@@ -224,6 +236,7 @@ func work_speed_multiplier() -> float:
 		speed *= homeless_work_multiplier
 	speed *= day_work_multiplier()
 	speed *= cold_work_multiplier
+	speed *= sick_work_multiplier
 	var current := profession()
 	if current != null:
 		speed *= current.work_speed
@@ -308,7 +321,7 @@ func stat(stat_id: StringName, for_skill: SkillDef = null) -> float:
 
 ## Sets the walking speed from the unit's move_speed and the stats (call after levels or traits change).
 func refresh_move_speed() -> void:
-	walker.speed = type.move_speed * stat(Stats.MOVE_SPEED) * village_factor(Stats.MOVE_SPEED) * cold_walk_multiplier
+	walker.speed = type.move_speed * stat(Stats.MOVE_SPEED) * village_factor(Stats.MOVE_SPEED) * cold_walk_multiplier * sick_walk_multiplier
 
 
 ## Makes the settler cold or warm again (factors are 1.0 when warm).
@@ -318,6 +331,33 @@ func set_cold(cold: bool, work_factor: float, walk_factor: float) -> void:
 	is_cold = cold
 	cold_work_multiplier = work_factor
 	cold_walk_multiplier = walk_factor
+	refresh_move_speed()
+	state_changed.emit()
+
+
+## True while ill.
+func is_ill() -> bool:
+	return ill_days > 0
+
+
+## True once an illness has gone without care for too long (other systems may leave these be).
+func is_gravely_ill() -> bool:
+	return is_ill() and untreated_days >= grave_after_days
+
+
+## "Ill", "Gravely ill" or "".
+func health_text() -> String:
+	if not is_ill():
+		return ""
+	return "Gravely ill" if is_gravely_ill() else "Ill"
+
+
+## The speeds that go with the settler's health (IllnessSystem works them out).
+func set_sick_factors(work_factor: float, walk_factor: float) -> void:
+	if work_factor == sick_work_multiplier and walk_factor == sick_walk_multiplier:
+		return
+	sick_work_multiplier = work_factor
+	sick_walk_multiplier = walk_factor
 	refresh_move_speed()
 	state_changed.emit()
 

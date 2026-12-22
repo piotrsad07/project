@@ -7,6 +7,7 @@ extends RefCounted
 ## "traits": [trait id], "last_meal": resource id or "", "hours_since_meal": float}.
 ## Building index = position in GameState.buildings. Profile fields are optional: a save without
 ## them guesses the gender from the name and rolls a fresh age and traits.
+## "ill_days" and "untreated_days" are optional (missing = healthy).
 ## Clock entry: {"total_hours": float, "speed": int, "paused": bool}.
 ## Jobs and tasks are NOT saved: restored workers are IDLE (assigned ones walk to work on their own).
 ## Carried goods are restored as they were (carried_resource / carried_amount), nothing is moved.
@@ -50,6 +51,8 @@ static func _write_worker(worker: Worker, state: GameState) -> Dictionary:
 		"carried_resource": carried_id,
 		"carried_amount": worker.carried_amount if carried_id != "" else 0,
 		"hunger": worker.hunger,
+		"ill_days": worker.ill_days,
+		"untreated_days": worker.untreated_days,
 		"skills": worker.skills.to_dictionary(),
 		"passions": worker.skills.passions_to_dictionary(),
 		"gender": "female" if worker.is_female() else "male",
@@ -107,6 +110,8 @@ static func _restore_worker(entry: Dictionary, system: WorkerSystem, state: Game
 	var home := _building_at(buildings, int(entry.get("home", -1)))
 	var worker := system.add_restored_worker(unit, String(entry.get("name", "")), tile, home)
 	worker.hunger = float(entry.get("hunger", _full_hunger(ctx)))
+	worker.ill_days = int(entry.get("ill_days", 0))
+	worker.untreated_days = int(entry.get("untreated_days", 0))
 	var saved_skills: Variant = entry.get("skills", {})   # older saves have none: a fresh worker
 	if saved_skills is Dictionary:
 		worker.skills.load_dictionary(saved_skills)

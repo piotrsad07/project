@@ -48,6 +48,14 @@ func record_founding(founders: Array[Worker]) -> void:
 	_state.chronicle.add(&"founding", def.founding_text.format({"names": listed}), founders)
 
 
+## Writes down when sickness comes and whom it takes.
+func connect_illness(illness: IllnessSystem) -> void:
+	illness.fell_ill.connect(func(worker: Worker, first: bool) -> void:
+		if first:
+			_state.chronicle.add(&"illness", illness.def.outbreak_text.format({"name": worker.display_name}), [worker]))
+	illness.died.connect(_on_death)
+
+
 func _on_child_born(child: Worker, mother: Worker, father: Worker) -> void:
 	var words := {"name": child.display_name, "mother": mother.display_name, "father": father.display_name}
 	_state.chronicle.add(&"birth", def.birth_text.format(words), [child, mother, father])

@@ -81,9 +81,12 @@ var hover_highlight: HoverHighlight
 ## The numbers on the rope tags (settlers, homes, meals), worked out from the game state.
 var settlement_summary: SettlementSummary
 var population: PopulationSystem
+var illness: IllnessSystem
 ## Writes what happens into the village chronicle.
 var chronicle_recorder: ChronicleRecorder
 @export var population_def: PopulationDef = load("res://data/population.tres")
+## Illness and healing numbers.
+@export var illness_def: IllnessDef = load("res://data/illness.tres")
 ## The harvest feast's season, cost and bonus.
 @export var feast_def: FeastDef = load("res://data/feast.tres")
 ## The problems and news shown on the Village needs note (rebuilt each game, never saved).
@@ -529,6 +532,11 @@ func _setup_hud() -> void:
 	population = PopulationSystem.new(population_def, game_state, worker_system, start_settings.starting_worker_unit,
 			func() -> float: return settlement_summary.food_meals())
 	game_state.clock.day_changed.connect(func(_day: int) -> void: population.on_new_day())
+	illness = IllnessSystem.new(illness_def, game_state, worker_system)
+	game_state.clock.day_changed.connect(func(_day: int) -> void: illness.on_new_day())
+	illness.fell_ill.connect(func(who: Worker, _first: bool) -> void: _message_label.show_message(illness_def.fell_ill_text.format({"name": who.display_name})))
+	illness.died.connect(func(_who: Worker, line: String) -> void: _message_label.show_message(line))
+	village_needs.set_illness(illness)
 	# After the population, so newcomers and newly grown adults are counted the same day.
 	game_state.clock.day_changed.connect(func(_day: int) -> void: social.on_new_day())
 	population.newcomer_arrived.connect(func(who: Worker) -> void: _message_label.show_message("%s has arrived" % who.display_name))
@@ -536,6 +544,7 @@ func _setup_hud() -> void:
 	chronicle_recorder = ChronicleRecorder.new(chronicle_def, game_state, worker_system, population)
 	social.connect_routine(worker_system.routine)
 	chronicle_recorder.connect_features(social, warmth_system, worker_system.routine)
+	chronicle_recorder.connect_illness(illness)
 	_chronicle_panel.setup(game_state.chronicle)
 	hud_banners.position = HUD_BANNERS_POSITION
 	hud_banners.setup(hud_banner_catalog)

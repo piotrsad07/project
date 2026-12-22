@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="GatherHerbsWork" format=3]
+
+[ext_resource type="Script" path="res://data/gather_herbs_work.gd" id="1_work"]
+[ext_resource type="Resource" path="res://data/resources/herbs.tres" id="2_herbs"]
+
+[resource]
+script = ExtResource("1_work")
+herbs = ExtResource("2_herbs")
