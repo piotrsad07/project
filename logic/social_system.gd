@@ -134,6 +134,8 @@ func refresh_work_factors() -> void:
 				continue
 			friend = friend or are_friends(worker, other)
 			rival = rival or are_rivals(worker, other)
+		worker.has_friend = best_friend(worker) != null
+		worker.has_rival_at_work = rival
 		var factor := def.friend_work_multiplier if friend else 1.0
 		if rival:
 			factor *= def.rival_work_multiplier

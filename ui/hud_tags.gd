@@ -36,7 +36,7 @@ func refresh() -> void:
 		return
 	_show_settlers()
 	_show_homes()
-	_show_dash(&"happiness", "happiness")
+	_show_happiness()
 	_show_meals()
 	_show_dash(&"coins", "coins")
 
@@ -99,6 +99,24 @@ func _beds_text() -> String:
 		return "%d %s, %d %s each" % [houses, house_word, per_house, "bed" if per_house == 1 else "beds"]
 	var beds := _summary.beds()
 	return "%d %s in %d %s" % [beds, "bed" if beds == 1 else "beds", houses, house_word]
+
+
+## The village average, with the most common reasons in the tooltip.
+func _show_happiness() -> void:
+	if not _summary.has_happiness():
+		_show_dash(&"happiness", "happiness")
+		return
+	var tag := _tags[&"happiness"]
+	var unhappy := _summary.unhappy()
+	var number := str(_summary.average_happiness())
+	if unhappy > 0:
+		tag.set_texts(number, "%d unhappy" % unhappy, UiPalette.HOMELESS_TEXT)
+	else:
+		tag.set_texts(number, "happiness")
+	var lines: PackedStringArray = ["Average happiness %s of 100" % number]
+	for reason in _summary.happiness_reasons():
+		lines.append("%s: %d" % [reason["text"], reason["count"]])
+	tag.tooltip_text = "\n".join(lines)
 
 
 func _show_dash(tag_id: StringName, caption: String) -> void:

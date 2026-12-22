@@ -2,7 +2,7 @@ class_name SettlerPanel
 extends PanelContainer
 ## The settler panel on the right (docs/ui_spec.md, piece 8): oval portrait, name with a gender
 ## sign, "Woodcutter, age 21", trait chips, and three tabs:
-## - Overview: Lives in, Works at, Doing now, Last meal, the Hunger bar and a "Happiness: Coming later" line.
+## - Overview: Lives in, Works at, Doing now, Last meal, the Hunger bar, and happiness with its reasons.
 ## - Jobs: the profession and workplace, and a drop-down to move the settler to a workplace with
 ##   a free slot or take them off work (AssignWorkerCommand / UnassignWorkerCommand).
 ## - Skills: every skill with its level and a bar to the next level.
@@ -24,7 +24,7 @@ enum Tab { OVERVIEW, JOBS, SKILLS, STORY, FAMILY }
 
 const ON_FOOT_TEXT := "On foot"
 const NO_WORKPLACE_TEXT := "No workplace (hauler)"
-const HAPPINESS_TEXT := "Happiness: Coming later"
+const NO_HAPPINESS_TEXT := "Happiness: no moods in this game"
 const PRIORITIES_TEXT := "Job priorities: Coming later"
 const NO_STORY_TEXT := "Nothing has been written about them yet."
 ## Height of the scrolling Story page.
@@ -48,6 +48,9 @@ var _pages: Array[Control] = []
 var _values: Dictionary[String, Label] = {}
 var _hunger_value: Label
 var _hunger_bar: ProgressBar
+var _happiness_value: Label
+var _happiness_bar: ProgressBar
+var _happiness_reasons: Label
 var _profession_label: Label
 var _workplace_label: Label
 var _job_choice: OptionButton
@@ -158,6 +161,7 @@ func refresh() -> void:
 	_hunger_bar.max_value = max_hunger
 	_hunger_bar.value = _worker.hunger
 	_hunger_value.text = "%d / %d" % [int(_worker.hunger), int(max_hunger)]
+	_refresh_happiness()
 	_profession_label.text = "Profession: %s" % _worker.profession_name()
 	_workplace_label.text = "Workplace: %s" % _values["works_at"].text
 	_social_label.visible = _social != null
@@ -364,8 +368,41 @@ func _make_overview() -> Control:
 	_social_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_social_label.visible = false
 	page.add_child(_social_label)
-	page.add_child(_label(HAPPINESS_TEXT, "MutedLabel"))
+	_add_happiness(page)
 	return page
+
+
+func _add_happiness(page: VBoxContainer) -> void:
+	var row := HBoxContainer.new()
+	var caption := _label("Happiness", "MutedLabel")
+	caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(caption)
+	_happiness_value = _label("", "")
+	row.add_child(_happiness_value)
+	page.add_child(row)
+	_happiness_bar = _bar("HungerBar")
+	_happiness_bar.max_value = 100.0
+	page.add_child(_happiness_bar)
+	_happiness_reasons = _label("", "MutedLabel")
+	_happiness_reasons.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_happiness_reasons.custom_minimum_size = Vector2(380, 0)
+	page.add_child(_happiness_reasons)
+
+
+func _refresh_happiness() -> void:
+	var on := _system != null and _system.happiness.def() != null
+	_happiness_bar.visible = on
+	_happiness_value.text = "%d / 100" % _worker.happiness if on else ""
+	_happiness_bar.value = _worker.happiness
+	var lines: PackedStringArray = []
+	for reason in _worker.happiness_reasons:
+		lines.append(reason.line())
+	_happiness_reasons.text = ", ".join(lines) if on else NO_HAPPINESS_TEXT
+
+
+## "Has a home +10, Hungry −20". Used by tests.
+func happiness_text() -> String:
+	return _happiness_reasons.text
 
 
 func _make_card(key: String, caption: String, value_style: StringName) -> Control:

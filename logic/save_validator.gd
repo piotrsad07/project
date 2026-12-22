@@ -37,7 +37,8 @@ const SHAPE: Dictionary = {
 		"y": "num", "home": "num", "home_chosen": "bool", "workplace": "num", "mount": "num", "carried_resource": "str",
 		"carried_amount": "num", "hunger": "num", "ill_days": "num", "untreated_days": "num",
 		"tool_left": "num", "gender": "str", "age": "num", "year_days": "num", "traits": ["str"],
-		"last_meal": "str", "hours_since_meal": "num",
+		"last_meal": "str", "hours_since_meal": "num", "recent_meals": ["str"],
+		"moments": [{"text": "str", "points": "num", "until_hours": "num"}],
 	}],
 	"fields": [["num", "num", "num", "num", "str", "num"]],
 	"letters": {"waiting": "str", "next_day": "num", "seen": ["str"]},
@@ -57,6 +58,7 @@ const SHAPE: Dictionary = {
 		"harvests": ["str"],
 	},
 	"food_order": ["str"],
+	"mix_foods": "bool",
 	"day_tally": {
 		"day": "num", "first_day": "num",
 		"today": {"made": {"*": "num"}, "used": {"*": "num"}, "rotted": {"*": "num"}},

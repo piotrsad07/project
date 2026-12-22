@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="HappinessDef" format=3]
+
+[ext_resource type="Script" path="res://data/happiness_def.gd" id="1_happiness"]
+
+[resource]
+script = ExtResource("1_happiness")
+base_score = 50
+work_multiplier_at_0 = 0.85
+work_multiplier_at_50 = 1.0
+work_multiplier_at_100 = 1.15
+unhappy_below = 35
+happy_from = 70
+home_points = 10
+homeless_points = -20
+hungry_points = -20
+cold_points = -15
+ill_points = -10
+meals_remembered = 4
+one_food_points = -5
+two_foods_points = 5
+three_foods_points = 15
+friend_points = 5
+rival_points = -5
+beauty_cap = 10
+bard_points = 5
+wish_points = 10
+feast_points = 10
+moment_hours = 72.0

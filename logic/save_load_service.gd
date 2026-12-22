@@ -99,6 +99,7 @@ static func to_dictionary(session: GameSession, _ctx: SaveContext, display_name:
 		"life": session.state.life.to_dictionary(),
 		"departed": session.worker_system.family.departed_to_array(),
 		"food_order": session.state.food_order.to_array(),
+		"mix_foods": session.state.food_order.mix,
 		"day_tally": session.state.ledger.to_dictionary(),
 	}
 
@@ -147,6 +148,7 @@ static func from_dictionary(data: Dictionary, ctx: SaveContext) -> GameSession:
 	SaveChronicleSerializer.apply(data.get("chronicle", {}), state.chronicle)
 	state.life.read(data.get("life", {}))
 	state.food_order.read(data.get("food_order", []))
+	state.food_order.set_mix(bool(data.get("mix_foods", true)))
 	state.ledger.read(data.get("day_tally", {}))
 	# Delivery orders aren't saved. Last, so a ground pile can't land on a field or sapling.
 	for worker in system.workers:
@@ -160,6 +162,7 @@ static func from_dictionary(data: Dictionary, ctx: SaveContext) -> GameSession:
 			session.social.load_array(bonds)
 	session.warmth_system = WarmthSystem.new(ctx.warmth_def, state, system, ctx.resource_catalog)
 	session.warmth_system.apply()
+	system.happiness.refresh()
 	return session
 
 

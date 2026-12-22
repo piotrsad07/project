@@ -97,7 +97,7 @@ func _test_jobs(panel: SettlerPanel, worker: Worker, state: GameState, system: W
 
 
 func _test_coming_later(panel: SettlerPanel) -> void:
-	_check(_has_label(panel, "Happiness: Coming later"), "Overview has the 'Happiness: Coming later' line")
+	_check(_has_label(panel, "Happiness"), "Overview has the happiness row")
 	_check(_has_label(panel, "Job priorities: Coming later"), "Jobs has the 'Job priorities: Coming later' line")
 	_check(not _has_label(panel, "Job priorities come in a later step."), "the old priorities line is gone")
 

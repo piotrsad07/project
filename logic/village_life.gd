@@ -94,10 +94,6 @@ func _on_new_day(life: LifeDef, day: int) -> void:
 	_maybe_wish(life, day)
 	_maybe_deaths(life, day)
 	_maybe_masterworks(life)
-	Mood.add_to_all(_system.workers, beauty(), "beauty")
-	for building in _state.buildings:
-		if building.type.has_bard and not building.work_paused and not _system.workers_inside(building).is_empty():
-			Mood.add_to_all(_system.workers, 1.0, "bard")
 
 
 func _maybe_pets(life: LifeDef) -> void:

@@ -176,6 +176,9 @@ func _collect_amber(found: Array[Line]) -> void:
 	var short := _warmth.shortfall_for_next_season() if _warmth != null else 0
 	if short > 0:
 		found.append(_make_line(Severity.AMBER, "Winter is near: %d more wood needed" % short, "winter_fuel"))
+	var unhappy := _system.happiness.unhappy_count()
+	if unhappy > 0:
+		found.append(_make_line(Severity.AMBER, "%d unhappy %s" % [unhappy, _settlers_word(unhappy)], "unhappy"))
 	_collect_dry(found)
 	_collect_refused(found)
 	var idle := _idle_free_workers()

@@ -105,6 +105,20 @@ var skills: WorkerSkills = WorkerSkills.new()
 var gender: Gender = Gender.MALE
 ## Work speed while homeless (GameRulesDef.homeless_work_multiplier, set by WorkerSystem).
 var homeless_work_multiplier: float = 1.0
+## How content the settler is, 0 to 100, and why (HappinessSystem works them out).
+var happiness: int = 50
+var happiness_reasons: Array[HappinessReason] = []
+## Work speed from happiness (1.0 without happiness rules).
+var happiness_work_multiplier: float = 1.0
+## Good moments still remembered: {"text", "points", "until_hours"}.
+var moments: Array[Dictionary] = []
+## The last few foods eaten, newest last (see record_meal).
+var recent_meals: Array[ResourceDef] = []
+## How many of them are kept (HappinessDef.meals_remembered).
+var meals_remembered: int = 4
+## A friend anywhere, a rival at the same workplace (SocialSystem sets them).
+var has_friend: bool = false
+var has_rival_at_work: bool = false
 ## Nights, evenings and taverns (null = works around the clock). WorkerSystem sets it.
 var routine: DailyRoutine
 ## The village-wide temporary bonuses (WorkerSystem sets it; null = none).
@@ -288,6 +302,7 @@ func work_speed_multiplier() -> float:
 		speed *= hunger_def.hungry_work_multiplier
 	speed *= social_work_factor
 	speed *= elder_help_factor
+	speed *= happiness_work_multiplier
 	speed *= tool_work_multiplier()
 	return speed
 
@@ -521,6 +536,9 @@ func try_start_meal() -> bool:
 func record_meal(food: ResourceDef) -> void:
 	last_meal = food
 	hours_since_meal = 0.0
+	recent_meals.append(food)
+	while recent_meals.size() > meals_remembered:
+		recent_meals.pop_front()
 
 
 ## E.g. "Berries, 2 h ago", "Bread, just now" or "Nothing yet".

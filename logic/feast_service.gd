@@ -64,7 +64,10 @@ func hold(state: GameState) -> void:
 		return
 	for worker in _system.workers:
 		worker.hunger = _hunger.max_hunger
-		worker.record_meal(cost.keys()[0])
+		var dishes: Array = cost.keys()
+		dishes.reverse()   # the main dish last, so "Last meal" names it
+		for food: ResourceDef in dishes:
+			worker.record_meal(food)
 		worker.state_changed.emit()
 	state.last_feast_year = state.clock.year()
 	state.add_village_effect(EFFECT_ID, Stats.WORK_SPEED, def.work_speed_bonus,

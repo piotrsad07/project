@@ -15,6 +15,8 @@ const UP_ICON := preload("res://ui/icons/arrow_up.svg")
 const DOWN_ICON := preload("res://ui/icons/arrow_down.svg")
 const ORDER_TITLE := "Eating order"
 const ORDER_HINT := "Settlers eat the highest food they can reach."
+const MIX_TEXT := "Mix foods"
+const MIX_TOOLTIP := "Settlers skip what they ate in their last 2 meals if there is another kind. Varied meals make them happier."
 
 var _stockpile: StockpileService
 var _catalog: ResourceCatalog
@@ -25,6 +27,7 @@ var _state: GameState
 var _day_labels: Dictionary[ResourceDef, Label] = {}
 var _order_rows: VBoxContainer
 var _day_caption: Label
+var _mix_button: Button
 
 
 func setup(stockpile: StockpileService, catalog: ResourceCatalog, pins: ResourcePins, state: GameState = null) -> void:
@@ -137,6 +140,12 @@ func _build_order() -> void:
 	content().add_child(_make_label(ORDER_HINT, &"ParchmentLabel"))
 	_order_rows = VBoxContainer.new()
 	content().add_child(_order_rows)
+	_mix_button = Button.new()
+	_mix_button.tooltip_text = MIX_TOOLTIP
+	_mix_button.toggle_mode = true
+	_mix_button.focus_mode = Control.FOCUS_NONE
+	_mix_button.toggled.connect(func(on: bool) -> void: _state.execute(SetMixFoodsCommand.new(on)))
+	content().add_child(_mix_button)
 	_fill_order()
 	content().add_child(HSeparator.new())
 	_day_caption = _make_label("", &"ParchmentLabel")
@@ -144,7 +153,13 @@ func _build_order() -> void:
 	content().add_child(_day_caption)
 
 
+func mix_button() -> Button:
+	return _mix_button
+
+
 func _fill_order() -> void:
+	_mix_button.set_pressed_no_signal(_state.food_order.mix)
+	_mix_button.text = "%s: %s" % [MIX_TEXT, "on" if _state.food_order.mix else "off"]
 	for child in _order_rows.get_children():
 		_order_rows.remove_child(child)
 		child.queue_free()
