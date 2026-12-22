@@ -24,6 +24,7 @@ var _preview_material: StandardMaterial3D
 ## Remembers if we already told the player they can't afford it, to avoid repeating.
 var _warned_cost: bool = false
 var _warned_deposit: bool = false
+var _warned_door := false
 ## Tints the work radius while placing a building that has one (woodcutter).
 var _radius: WorkRadiusView
 
@@ -141,6 +142,10 @@ func _update_preview() -> void:
 	if lacks and not _warned_deposit:
 		placement_problem.emit(GameState.deposit_message(_type))
 	_warned_deposit = lacks
+	var cut_off := _state.lacks_door_route(_type, _grid_position, _rotation)
+	if cut_off and not _warned_door:
+		placement_problem.emit("Nobody can reach the door")
+	_warned_door = cut_off
 	_preview_material.albedo_color = VALID_COLOR if valid else BLOCKED_COLOR
 	_preview.visible = true
 	_radius.show_area(_type, _grid_position, _rotation)

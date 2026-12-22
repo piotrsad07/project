@@ -70,6 +70,7 @@ func _init(state: GameState, service: PathfindingService) -> void:
 	state.world_cell_merged.connect(func(_cell: Vector2i) -> void: _remember_solid_tiles())
 	state.work_area_changed.connect(_on_work_area_changed)
 	state.unit_tile_check = _has_worker_at
+	state.door_reach_check = _can_reach_door
 	_remember_solid_tiles()
 	workplaces = WorkplaceSystem.new(state, service)
 	workplaces.board = board
@@ -77,6 +78,19 @@ func _init(state: GameState, service: PathfindingService) -> void:
 	life = VillageLife.new(state, self)
 	fire = FireSystem.new(state, self, service)
 	herds = HerdSystem.new(state, self)
+
+
+## True if the door tile is free to walk on (and no sapling will grow there) and some worker
+## could still walk to it with `cells` built over. With no workers yet, only the tile counts.
+func _can_reach_door(cells: Array[Vector2i], entrance: Vector2i) -> bool:
+	if cells.has(entrance) or not _service.is_walkable(entrance):
+		return false
+	if _state.map.get_tile(entrance.x, entrance.y) == MapData.Tile.SAPLING:
+		return false
+	for worker in workers:
+		if _service.has_path_around(worker.tile, entrance, cells):
+			return true
+	return workers.is_empty()
 
 
 ## Sets the hunger rules for every worker now and for workers added later (new ones start full).

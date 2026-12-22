@@ -61,6 +61,21 @@ func chop(cell: Vector2i, stand: Vector2i, owner: Worker) -> PlacedBuilding:
 	return _state.add_pile(tree.pile_type, cell, _rotation_towards(tree.pile_type, cell, stand), goods, owner)
 
 
+## Makes sure a woodcutter at `from` can walk to its log pile. When the pile's door is cut off
+## (a tree grew on it), the pile is turned so its door faces a side that can be reached.
+## False if no side can.
+func open_pile_door(pile: PlacedBuilding, from: Vector2i) -> bool:
+	if not _service.find_path_to_building(from, pile).is_empty():
+		return true
+	var old := pile.rotation_degrees
+	for rotation in Footprint.VALID_ROTATIONS:
+		pile.rotation_degrees = rotation
+		if not _service.find_path_to_building(from, pile).is_empty():
+			return true
+	pile.rotation_degrees = old
+	return false
+
+
 ## The rotation that puts a 1x1 pile's entrance on `stand` (0 if none does).
 static func _rotation_towards(type: BuildingDef, cell: Vector2i, stand: Vector2i) -> int:
 	for rotation in [0, 90, 180, 270]:

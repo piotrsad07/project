@@ -68,6 +68,9 @@ var _workplaces: Dictionary[Worker, PlacedBuilding] = {}
 ## Optional question "is a unit standing on this tile?" (Callable taking a Vector2i, returning bool).
 ## The worker system sets it, so buildings can't be placed on top of workers.
 var unit_tile_check: Callable = Callable()
+## func(cells: Array[Vector2i], entrance: Vector2i) -> bool: could someone walk to `entrance`
+## once a building covers `cells`? Set by WorkerSystem; without it every door counts as reachable.
+var door_reach_check: Callable = Callable()
 
 
 func _init(game_map: MapData) -> void:
@@ -104,7 +107,18 @@ func can_place(type: BuildingDef, grid_position: Vector2i, rotation_degrees: int
 			return false
 	if type.needs_water_within > 0 and not WeatherService.is_near_water(map, grid_position, type.needs_water_within):
 		return false
+	if lacks_door_route(type, grid_position, rotation_degrees):
+		return false
 	return not lacks_deposit(type, grid_position, rotation_degrees)
+
+
+## True if nobody could walk to the door of a solid building placed here.
+func lacks_door_route(type: BuildingDef, grid_position: Vector2i, rotation_degrees: int = 0) -> bool:
+	if not type.solid or not door_reach_check.is_valid():
+		return false
+	var cells := Footprint.cells(type.footprint, grid_position, rotation_degrees)
+	var entrance := PlacedBuilding.new(type, grid_position, rotation_degrees).entrance_cell()
+	return not door_reach_check.call(cells, entrance)
 
 
 ## True if the type needs a revealed deep deposit under it and the spot has none.

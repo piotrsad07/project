@@ -11,6 +11,8 @@ extends WorkBehaviour
 
 func next_task(worker: Worker, context: WorkplaceSystem) -> WorkerTask:
 	var building := worker.workplace
+	if worker.log_pile != null and not context.trees.open_pile_door(worker.log_pile, worker.tile):
+		_abandon_pile(worker)   # no side of it can be reached: carry on with the next tree
 	if worker.log_pile != null:
 		if not worker.log_pile.storage.is_empty():
 			return FetchLogsTask.new(context.service) if _room_for_pile(worker) > 0 else null
@@ -34,6 +36,12 @@ func _remove_empty_pile(worker: Worker, state: GameState) -> void:
 	pile.release_owner()
 	if state.buildings.has(pile):
 		state.remove_building(pile)
+
+
+## The woodcutter gives up a pile it can't walk to; it becomes an ordinary pile for haulers.
+func _abandon_pile(worker: Worker) -> void:
+	worker.log_pile.release_owner()
+	worker.log_pile = null
 
 
 ## Room in the workplace for the pile's goods (0 if none).

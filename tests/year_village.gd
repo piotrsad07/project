@@ -43,7 +43,6 @@ var hungry_reports: Array[String] = []
 ## One dictionary per season, in order.
 var seasons: Array[Dictionary] = []
 var feast_report := ""
-var stalls_freed := 0   ## times the script had to restart a stalled woodcutter
 
 var _plan: Array[String] = []
 var _staff: Array[String] = []
@@ -156,7 +155,6 @@ func _every_hour() -> void:
 	_hold_feast()
 	_build()
 	_fields()
-	_free_stalled_woodcutters()
 	_move_work_areas()
 	_assign()
 	_record_hour()
@@ -199,17 +197,6 @@ func _build() -> void:
 		return
 	if _place(_plan[_next]):
 		_next += 1
-
-
-## Known game bug: when a tree grows on the doorstep of a woodcutter's log pile, the woodcutter
-## waits inside for good. A player gets them going by taking them off the job and back on
-## (_assign does the second half).
-func _free_stalled_woodcutters() -> void:
-	for worker in system.workers:
-		var pile := worker.log_pile
-		if pile != null and worker.state == Worker.State.AT_WORKPLACE and not main.pathfinding.is_walkable(pile.entrance_cell()):
-			if state.execute(UnassignWorkerCommand.new(worker)):
-				stalls_freed += 1
 
 
 ## A woodcutter that has felled everything around it gets its work area moved to the nearest
@@ -503,6 +490,5 @@ func summary() -> String:
 	for building in state.buildings:
 		buildings[String(building.type.id)] = int(buildings.get(String(building.type.id), 0)) + 1
 	lines.append("  buildings: %s" % str(buildings))
-	lines.append("  woodcutter stalls freed: %d" % stalls_freed)
 	lines.append("  feast: %s" % (feast_report if feast_report != "" else "not held"))
 	return "\n".join(lines)

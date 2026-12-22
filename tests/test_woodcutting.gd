@@ -21,6 +21,7 @@ func _initialize() -> void:
 	_test_tree_reservation()
 	_test_stump_becomes_walkable()
 	_test_log_pile_emptied_and_wood_reaches_building()
+	_test_tree_on_the_pile_door()
 	_test_others_leave_the_log_pile_alone()
 	_test_demolish_frees_the_log_pile()
 	_test_no_trees_gives_idle()
@@ -180,6 +181,30 @@ func _test_log_pile_emptied_and_wood_reaches_building() -> void:
 	world.system.plan_jobs()
 	var hauls := world.system.board.open_jobs().filter(func(job: Job) -> bool: return job.source == world.cutter)
 	_check(not hauls.is_empty() and hauls[0].target == world.store, "the building's wood is hauled to the storehouse as before")
+
+
+## A tree grown on the pile's doorstep: the pile turns its door to a free side. With every side
+## closed the woodcutter gives the pile up and chops the next tree.
+func _test_tree_on_the_pile_door() -> void:
+	var tree := Vector2i(2, 9)
+	var world := _make_world([tree, Vector2i(8, 4)])
+	var worker := _woodcutter_inside(world)
+	var pile := _chop_one_tree(world, worker)
+	world.system.tick(0.25)
+	var door := pile.entrance_cell()
+	_walk(worker, world)
+	world.state.set_tile(door, MapData.Tile.TREE)
+	_tick_until(world, worker, Worker.State.TO_LOGS)
+	_check(worker.state == Worker.State.TO_LOGS and pile.entrance_cell() != door and worker.route[-1] == pile.entrance_cell(), "with a tree on the door it goes to another side of the pile")
+	var shut := _make_world([tree, Vector2i(8, 4)])
+	var other := _woodcutter_inside(shut)
+	var closed := _chop_one_tree(shut, other)
+	shut.system.tick(0.25)
+	_walk(other, shut)
+	for offset: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		shut.state.set_tile(tree + offset, MapData.Tile.STONE)
+	_tick_until(shut, other, Worker.State.TO_TREE)
+	_check(other.state == Worker.State.TO_TREE and other.log_pile == null and not closed.is_owned_pile(), "with no side left it gives the pile up and goes to the next tree")
 
 
 func _test_others_leave_the_log_pile_alone() -> void:
