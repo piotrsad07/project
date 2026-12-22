@@ -64,6 +64,7 @@ func _test_definitions() -> void:
 	_check_processing_def(_def("glassworks"), &"glassmaker", {_res("sand"): 2, _res("coal"): 1}, _res("glass"), 40, 20)
 	_check_processing_def(_def("stonemason_yard"), &"stonemason", {_res("stone"): 2}, _res("cut_stone"), 40, 20)
 	_check_processing_def(_def("charcoal_kiln"), &"charcoal_burner", {_wood: 2}, _res("charcoal"), 40, 0)
+	_check_processing_def(_def("weaver"), &"weaver", {_res("wool"): 2}, _res("cloth"), 30, 10, 1, 20.0)
 	_check(_res("bread").food_value > 0.0, "bread is food")
 	_check(_skills.find(&"craftsmanship").category == SkillDef.Category.JOB, "Craftsmanship is a job skill")
 
@@ -78,12 +79,12 @@ func _res(resource_id: String) -> ResourceDef:
 
 ## The shared checks for one processing building: catalogs, cost, size, slots, recipe, storage,
 ## profession training Craftsmanship, the storehouse storing the output, the output's icon.
-func _check_processing_def(def: BuildingDef, profession_id: StringName, inputs: Dictionary, output: ResourceDef, wood: int, stone: int) -> void:
+func _check_processing_def(def: BuildingDef, profession_id: StringName, inputs: Dictionary, output: ResourceDef, wood: int, stone: int, slots: int = 2, seconds: float = 10.0) -> void:
 	var title := def.display_name
 	_check(def in _buildings.buildings and output in _resources.resources, "%s and its output are in the catalogs" % title)
 	_check(def.cost.get(_wood, 0) == wood and def.cost.get(load("res://data/resources/stone.tres"), 0) == stone, "%s costs %d wood and %d stone" % [title, wood, stone])
-	_check(def.footprint == Vector2i(2, 2) and def.worker_slots == 2 and def.build_category != null, "%s is 2x2 with 2 slots, in the build menu" % title)
-	_check(def.output == output and def.production.amount == 1 and def.production.interval_seconds == 10.0, "%s makes 1 %s every 10 s" % [title, output.display_name])
+	_check(def.footprint == Vector2i(2, 2) and def.worker_slots == slots and def.build_category != null, "%s is 2x2 with %d slot(s), in the build menu" % [title, slots])
+	_check(def.output == output and def.production.amount == 1 and def.production.interval_seconds == seconds, "%s makes 1 %s every %d s" % [title, output.display_name, int(seconds)])
 	_check(def.production.inputs == inputs, "%s uses %s" % [title, inputs])
 	for resource: ResourceDef in inputs:
 		_check(def.storage.get(resource, 0) >= inputs[resource], "%s has room for its %s" % [title, resource.display_name])

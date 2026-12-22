@@ -28,6 +28,7 @@
 [ext_resource type="Resource" path="res://data/resources/eggs.tres" id="r_eggs"]
 [ext_resource type="Resource" path="res://data/resources/milk.tres" id="r_milk"]
 [ext_resource type="Resource" path="res://data/resources/wool.tres" id="r_wool"]
+[ext_resource type="Resource" path="res://data/resources/cloth.tres" id="r_cloth"]
 [ext_resource type="Resource" path="res://data/resources/meat.tres" id="r_meat"]
 [ext_resource type="Resource" path="res://data/resources/herbs.tres" id="r_herbs"]
 [ext_resource type="Resource" path="res://data/resources/tools.tres" id="r_tools"]
@@ -67,7 +68,8 @@ ExtResource("r_tools"): 10,
 ExtResource("r_meat"): 100,
 ExtResource("r_eggs"): 100,
 ExtResource("r_milk"): 100,
-ExtResource("r_wool"): 100
+ExtResource("r_wool"): 100,
+ExtResource("r_cloth"): 100
 })
 is_warehouse = true
 worker_slots = 2
