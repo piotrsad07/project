@@ -41,6 +41,7 @@ const SHAPE: Dictionary = {
 		"moments": [{"text": "str", "points": "num", "until_hours": "num"}],
 	}],
 	"fields": [["num", "num", "num", "num", "str", "num"]],
+	"orchards": [TRIPLE],
 	"letters": {"waiting": "str", "next_day": "num", "seen": ["str"]},
 	"stranger": {
 		"unit": "str", "name": "str", "home": "num", "gender": "str", "age": "num",

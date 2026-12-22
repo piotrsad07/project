@@ -2,12 +2,19 @@ class_name FieldsView
 extends Node3D
 ## Draws every farm field tile. A tile looks different for each crop state:
 ## UNPLOWED = rough light soil, PLOWED = dark soil with furrows, GROWING = sprouts that grow
-## taller, RIPE = golden wheat. It only draws, the rules live in FieldService.
+## taller, RIPE = golden wheat. A fruit tree is one tree per tile instead: it grows over the years
+## and hangs full of fruit when RIPE. It only draws, the rules live in FieldService.
 
 const UNPLOWED_COLOR := Color(0.62, 0.5, 0.34)
 const PLOWED_COLOR := Color(0.3, 0.2, 0.12)
 const FURROW_COLOR := Color(0.2, 0.13, 0.08)
 const SOIL_HEIGHT := 0.06
+const ORCHARD_GRASS_COLOR := Color(0.38, 0.52, 0.22)
+const TRUNK_COLOR := Color(0.36, 0.24, 0.14)
+## A full-grown tree, as shares of the tile size.
+const TRUNK_HEIGHT := 0.4
+const CROWN_RADIUS := 0.36
+const FRUIT_RADIUS := 0.07
 ## How many plants per row and column on a tile (3 x 3).
 const PLANTS_PER_SIDE := 3
 ## Tallest plant, as a share of the tile size, and the height of a fresh sprout.
@@ -69,7 +76,12 @@ func _process(delta: float) -> void:
 ## Sets the height of every growing plant from its growth (also called by tests).
 func refresh_growth() -> void:
 	for cell in _plants:
-		_plants[cell].scale.y = _height_for(_state.fields.growth(cell))
+		var size := _height_for(_state.fields.growth(cell))
+		var crop := _state.fields.crop_of(cell)
+		if crop != null and crop.is_tree():
+			_plants[cell].scale = Vector3.ONE * size   # a young tree is small all over
+		else:
+			_plants[cell].scale.y = size
 
 
 func _on_field_changed(building: PlacedBuilding) -> void:
@@ -116,6 +128,10 @@ func _draw_cell(cell: Vector2i) -> void:
 
 func _fill_tile(node: Node3D, cell: Vector2i, crop_state: int) -> void:
 	var t := _map_view.settings.tile_size
+	var crop := _state.fields.crop_of(cell)
+	if crop != null and crop.is_tree():
+		_fill_tree_tile(node, cell, t, crop, crop_state == FieldService.CropState.RIPE)
+		return
 	var soil_color := UNPLOWED_COLOR if crop_state == FieldService.CropState.UNPLOWED else PLOWED_COLOR
 	node.add_child(_box(Vector3(t, SOIL_HEIGHT, t), Vector3(0, SOIL_HEIGHT / 2.0, 0), soil_color))
 	match crop_state:
@@ -129,6 +145,26 @@ func _fill_tile(node: Node3D, cell: Vector2i, crop_state: int) -> void:
 		FieldService.CropState.RIPE:
 			_add_furrows(node, t)
 			_add_plants(node, cell, t, _color_of(cell, false), 1.0)
+
+
+## Grass with one tree on it: a trunk and a round crown, with fruit when ripe.
+func _fill_tree_tile(node: Node3D, cell: Vector2i, t: float, crop: CropDef, ripe: bool) -> void:
+	node.add_child(_box(Vector3(t, SOIL_HEIGHT, t), Vector3(0, SOIL_HEIGHT / 2.0, 0), ORCHARD_GRASS_COLOR))
+	var tree := Node3D.new()
+	tree.name = "Plants"
+	tree.position = Vector3(0, SOIL_HEIGHT, 0)
+	tree.scale = Vector3.ONE * (1.0 if ripe else _height_for(_state.fields.growth(cell)))
+	node.add_child(tree)
+	var trunk_height := t * TRUNK_HEIGHT
+	tree.add_child(_box(Vector3(t * 0.12, trunk_height, t * 0.12), Vector3(0, trunk_height / 2.0, 0), TRUNK_COLOR))
+	var crown := Vector3(0, trunk_height + t * CROWN_RADIUS * 0.7, 0)
+	tree.add_child(_ball(t * CROWN_RADIUS, crown, crop.growing_color))
+	if ripe:
+		for side: Vector3 in [Vector3(1, 0, 0.3), Vector3(-0.8, 0.2, 0.6), Vector3(0.1, 0.5, -0.9),
+				Vector3(0.3, 0.9, 0.4), Vector3(-0.5, 0.7, -0.4), Vector3(0.2, -0.1, 1)]:
+			tree.add_child(_ball(t * FRUIT_RADIUS, crown + side.normalized() * t * CROWN_RADIUS, crop.ripe_color))
+	else:
+		_plants[cell] = tree
 
 
 ## A few small clods, so unplowed ground looks rough.
@@ -179,6 +215,19 @@ func _color_of(cell: Vector2i, young: bool) -> Color:
 func _box(size: Vector3, place: Vector3, color: Color) -> MeshInstance3D:
 	var mesh := BoxMesh.new()
 	mesh.size = size
+	mesh.material = _material_for(color)
+	var instance := MeshInstance3D.new()
+	instance.mesh = mesh
+	instance.position = place
+	return instance
+
+
+func _ball(radius: float, place: Vector3, color: Color) -> MeshInstance3D:
+	var mesh := SphereMesh.new()
+	mesh.radius = radius
+	mesh.height = radius * 2.0
+	mesh.radial_segments = 8
+	mesh.rings = 4
 	mesh.material = _material_for(color)
 	var instance := MeshInstance3D.new()
 	instance.mesh = mesh

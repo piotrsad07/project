@@ -36,6 +36,8 @@
 [ext_resource type="Resource" path="res://data/resources/flax.tres" id="r_flax"]
 [ext_resource type="Resource" path="res://data/resources/clothes.tres" id="r_clothes"]
 
+[ext_resource type="Resource" path="res://data/resources/apple.tres" id="r_apple"]
+
 [resource]
 script = ExtResource("4_6vmkg")
 id = &"storehouse"
@@ -56,6 +58,7 @@ ExtResource("5_qlp4m"): 100,
 ExtResource("6_berries"): 100,
 ExtResource("7_wheat"): 100,
 ExtResource("r_turnip"): 100,
+ExtResource("r_apple"): 100,
 ExtResource("r_herbs"): 100,
 ExtResource("20_clay"): 100,
 ExtResource("21_sand"): 100,

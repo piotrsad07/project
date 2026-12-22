@@ -17,6 +17,8 @@ extends WorkBehaviour
 @export var out_of_season_status: String = "Waiting for spring"
 ## Status when the farm has no fields.
 @export var no_fields_status: String = "No fields"
+## Orchards: status while there is nothing to do but wait for the trees (empty = none).
+@export var trees_growing_status: String = ""
 
 
 ## The crop this farmhouse sows now: the player's pick, or the default.
@@ -54,6 +56,8 @@ func next_task(worker: Worker, context: WorkplaceSystem) -> WorkerTask:
 		return task
 	if _blocked_by_season(fields, building, season):
 		_set_status(worker, building, out_of_season_status)
+	elif _waits_for_trees(fields, building):
+		_set_status(worker, building, trees_growing_status)
 	else:
 		_set_status(worker, building, "")
 	return null
@@ -115,6 +119,15 @@ func _blocked_by_season(fields: FieldService, building: PlacedBuilding, season: 
 		if state == FieldService.CropState.PLOWED and not crop_for(building).can_plant_in(season):
 			return true
 		if state == FieldService.CropState.UNPLOWED and not can_plow_in(season):
+			return true
+	return false
+
+
+## True if some tile holds a tree without fruit.
+func _waits_for_trees(fields: FieldService, building: PlacedBuilding) -> bool:
+	for cell in fields.cells_of(building):
+		var tree := fields.crop_of(cell)
+		if tree != null and tree.is_tree() and fields.crop_state(cell) == FieldService.CropState.GROWING:
 			return true
 	return false
 

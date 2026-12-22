@@ -6,6 +6,10 @@ extends RefCounted
 ## GROWING (planted) -> RIPE (grown) -> harvested -> UNPLOWED.
 ## Growth runs on game time x the season's growth multiplier (state.clock.growth_multiplier()).
 ## Crops die (back to UNPLOWED) while the current season is in their CropDef.dies_in.
+## Fruit trees (CropDef.is_tree) don't grow by the hour: each start of their fruit_season adds one
+## to their age. A young tree stays GROWING; an old enough one turns RIPE. Picked fruit (or fruit
+## still hanging when the season ends) puts it back to GROWING, and after its last fruit season
+## it dies (UNPLOWED).
 ## A demolished farmhouse's fields turn back into grass. GameState owns one (`GameState.fields`).
 ## It keeps only a weak reference to the GameState (GameState holds it, so no reference loop).
 ## OWNER: teammate "fields".
@@ -32,6 +36,10 @@ var _states: Dictionary[Vector2i, int] = {}
 var _crops: Dictionary[Vector2i, CropDef] = {}
 ## How far each GROWING or RIPE tile has grown, 0 to 1.
 var _growth: Dictionary[Vector2i, float] = {}
+## How many fruit seasons each tree has seen since it was planted.
+var _ages: Dictionary[Vector2i, int] = {}
+## The season of the last tick ("" before the first), to notice when a new one starts.
+var _season_id: StringName = &""
 ## The farmer who has claimed each tile.
 var _claims: Dictionary[Vector2i, Worker] = {}
 
@@ -77,6 +85,11 @@ func crop_of(cell: Vector2i) -> CropDef:
 ## How far the crop has grown, 0.0 to 1.0 (1.0 = ripe; 0.0 if nothing is planted).
 func growth(cell: Vector2i) -> float:
 	return _growth.get(cell, 0.0)
+
+
+## How many fruit seasons the tree on this tile has seen (0 if there is no tree).
+func tree_age(cell: Vector2i) -> int:
+	return _ages.get(cell, 0)
 
 
 # --- placing (used by PlaceFieldCommand / RemoveFieldCommand and the field tool) -------------
@@ -161,6 +174,7 @@ func _set_unplowed(cell: Vector2i) -> void:
 	_states[cell] = CropState.UNPLOWED
 	_crops.erase(cell)
 	_growth.erase(cell)
+	_ages.erase(cell)
 
 
 # --- farming (used by the farm tasks) ------------------------------------
@@ -185,14 +199,17 @@ func plant(cell: Vector2i, crop: CropDef) -> bool:
 	return true
 
 
-## RIPE -> UNPLOWED. Returns the units harvested (crop.yield_per_tile), 0 if not ripe.
+## RIPE -> UNPLOWED (a tree that still has years left: GROWING). Returns the units harvested (crop.yield_per_tile), 0 if not ripe.
 func harvest(cell: Vector2i) -> int:
 	if not _owners.has(cell) or crop_state(cell) != CropState.RIPE:
 		return 0
 	var crop := _crops[cell]
 	var farmer: Worker = _claims.get(cell)
 	var amount := crop.yield_per_tile
-	_set_unplowed(cell)
+	if crop.is_tree() and not crop.is_worn_out(tree_age(cell)):
+		_states[cell] = CropState.GROWING
+	else:
+		_set_unplowed(cell)
 	crop_changed.emit(cell)
 	crop_harvested.emit(cell, crop, farmer)
 	return amount
@@ -205,13 +222,41 @@ func tick(game_delta: float) -> void:
 		return
 	var season := state.clock.season()
 	var multiplier := state.clock.growth_multiplier()
+	var new_season := &""
+	if season != null and season.id != _season_id:
+		if _season_id != &"":
+			new_season = season.id
+		_season_id = season.id
 	for cell in _crops.keys():
 		var crop: CropDef = _crops[cell]
-		if crop.dies_in_season(season):
+		if crop.is_tree():
+			_tick_tree(cell, crop, season, new_season)
+		elif crop.dies_in_season(season):
 			_set_unplowed(cell)
 			crop_changed.emit(cell)
 		elif crop_state(cell) == CropState.GROWING:
 			_grow(cell, crop, game_delta, multiplier, state.clock.def.seconds_per_game_hour)
+
+
+## A tree ages when its fruit season starts, and loses the fruit nobody picked when it ends.
+func _tick_tree(cell: Vector2i, crop: CropDef, season: SeasonDef, new_season: StringName) -> void:
+	if new_season == crop.fruit_season.id:
+		_ages[cell] = tree_age(cell) + 1
+		_growth[cell] = _tree_growth(crop, tree_age(cell))
+		if crop.bears_at(tree_age(cell)):
+			_states[cell] = CropState.RIPE
+		crop_changed.emit(cell)
+	elif crop_state(cell) == CropState.RIPE and season != null and season.id != crop.fruit_season.id:
+		if crop.is_worn_out(tree_age(cell)):
+			_set_unplowed(cell)
+		else:
+			_states[cell] = CropState.GROWING
+		crop_changed.emit(cell)
+
+
+## How big the tree is drawn: it is full size in the first season it bears fruit.
+func _tree_growth(crop: CropDef, age: int) -> float:
+	return minf(1.0, float(age) / (crop.barren_seasons + 1))
 
 
 func _grow(cell: Vector2i, crop: CropDef, game_delta: float, multiplier: float, seconds_per_hour: float) -> void:
@@ -276,6 +321,23 @@ func find_nearest(building: PlacedBuilding, from: Vector2i, wanted: CropState,
 
 # --- saving ---------------------------------------------------------------
 
+## The age of every tree as [x, y, age]. JSON-safe.
+func export_ages() -> Array:
+	var result: Array = []
+	for cell: Vector2i in _ages:
+		result.append([cell.x, cell.y, _ages[cell]])
+	return result
+
+
+## Restores export_ages output (after import_entries: only tiles with a tree take an age).
+func import_ages(entries: Array) -> void:
+	for entry in entries:
+		var cell := Vector2i(int(entry[0]), int(entry[1]))
+		var crop := crop_of(cell)
+		if crop != null and crop.is_tree():
+			_ages[cell] = maxi(int(entry[2]), 0)
+			crop_changed.emit(cell)
+
 ## Every field tile as [x, y, building_index, state_int, crop_id_string_or_empty, growth]
 ## (building_index = index in `buildings`, i.e. GameState.buildings order). JSON-safe.
 func export_entries(buildings: Array[PlacedBuilding]) -> Array:
@@ -295,6 +357,7 @@ func import_entries(entries: Array, buildings: Array[PlacedBuilding], find_crop:
 	var state := _state()
 	if state == null:
 		return
+	_season_id = &""   # the loaded season is not a new one
 	for entry in entries:
 		if not (entry is Array) or entry.size() < 6:
 			continue
