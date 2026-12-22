@@ -12,6 +12,7 @@ extends RefCounted
 ## "cold": true for a house that got no fuel today (missing in old saves = warm).
 ## "work_paused": a paused workplace (missing in old saves = working).
 ## "crop": id of the crop picked for a farmhouse (missing = the farm's default).
+## "fields_resting": true for a farmhouse resting its fields (missing = sowing).
 ## "name": String (display_name, version 2; a missing/empty name in an old save is made fresh with
 ## GameState.next_name_for after all entries are applied).
 ## Piles are restored with GameState.add_pile (capacity = saved goods), sites with
@@ -81,6 +82,8 @@ static func _write_one(building: PlacedBuilding, state: GameState,
 	}
 	if building.crop != null:
 		entry["crop"] = String(building.crop.id)
+	if building.fields_resting:
+		entry["fields_resting"] = true
 	if not building.storage.refused().is_empty():
 		entry["refused"] = building.storage.refused().map(func(resource: ResourceDef) -> String: return String(resource.id))
 	if building.herd != null:
@@ -142,6 +145,7 @@ static func _apply_one(entry: Dictionary, state: GameState, ctx: SaveContext,
 		building = state.add_building(type, cell, rotation)
 		_fill(building.storage, goods)
 	building.crop = ctx.find_crop(StringName(str(entry.get("crop", ""))))
+	building.fields_resting = bool(entry.get("fields_resting", false))
 	_apply_refused(building, entry, ctx)
 	building.is_cold = bool(entry.get("cold", false))
 	building.work_paused = bool(entry.get("work_paused", false))

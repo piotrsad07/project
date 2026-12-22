@@ -3,7 +3,8 @@ extends WorkBehaviour
 ## Farming: farmers harvest ripe field tiles first, then plant plowed tiles (in the crop's
 ## planting seasons), then plow unplowed tiles (in plow_seasons). Otherwise they stay inside.
 ## The tasks are PlowFieldTask, PlantCropTask and HarvestCropTask. The status above the building
-## says why nothing happens: no fields, or only the season is in the way.
+## says why nothing happens: no fields, or only the season is in the way. A farm told to rest its
+## fields (PlacedBuilding.fields_resting) only harvests what is ripe.
 
 ## The crop a farm grows until the player picks another.
 @export var crop: CropDef
@@ -15,6 +16,8 @@ extends WorkBehaviour
 @export var plow_seasons: Array[SeasonDef] = []
 ## Status when nothing can be done only because of the season.
 @export var out_of_season_status: String = "Waiting for spring"
+## Status while the player rests the fields.
+@export var resting_status: String = "Resting fields"
 ## Status when the farm has no fields.
 @export var no_fields_status: String = "No fields"
 
@@ -24,11 +27,15 @@ func crop_for(building: PlacedBuilding) -> CropDef:
 	return building.crop if building.crop != null else crop
 
 
-## The pick after this farmhouse's crop, going round the list (null if there is nothing to pick).
-func next_crop(building: PlacedBuilding) -> CropDef:
-	if crops.size() < 2:
+## The pick after this farmhouse's present one, going round: each crop in the list, then resting
+## the fields (null).
+func next_choice(building: PlacedBuilding) -> CropDef:
+	if crops.is_empty():
 		return null
-	return crops[(crops.find(crop_for(building)) + 1) % crops.size()]
+	if building.fields_resting:
+		return crops[0]
+	var index := crops.find(crop_for(building)) + 1
+	return crops[index] if index < crops.size() else null
 
 
 ## True if the ground may be plowed in this season (null season = no seasons = always).
@@ -52,7 +59,9 @@ func next_task(worker: Worker, context: WorkplaceSystem) -> WorkerTask:
 	if task != null:
 		_set_status(worker, building, "")
 		return task
-	if _blocked_by_season(fields, building, season):
+	if building.fields_resting:
+		_set_status(worker, building, resting_status)
+	elif _blocked_by_season(fields, building, season):
 		_set_status(worker, building, out_of_season_status)
 	else:
 		_set_status(worker, building, "")
@@ -65,6 +74,8 @@ func _find_task(worker: Worker, context: WorkplaceSystem, season: SeasonDef) -> 
 	var ripe := _claim(worker, context, FieldService.CropState.RIPE, _has_room_for(building, context))
 	if not ripe.is_empty():
 		return HarvestCropTask.new(ripe["cell"], ripe["path"], self, context)
+	if building.fields_resting:
+		return null
 	if crop_for(building).can_plant_in(season):
 		var plowed := _claim(worker, context, FieldService.CropState.PLOWED)
 		if not plowed.is_empty():
@@ -104,7 +115,7 @@ func next_task_while_stopped(worker: Worker, context: WorkplaceSystem) -> Worker
 func _has_room_for(building: PlacedBuilding, context: WorkplaceSystem) -> Callable:
 	return func(cell: Vector2i) -> bool:
 		var grown := context.state.fields.crop_of(cell)
-		return building.storage.free_space(grown.yields) >= grown.yield_per_tile
+		return building.storage.free_space(grown.yields) >= context.state.fields.yield_for(cell, grown)
 
 
 ## True if some tile waits only for the right season (plowed but not plantable, or unplowed but

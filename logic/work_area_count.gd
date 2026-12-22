@@ -1,7 +1,8 @@
 class_name WorkAreaCount
 extends RefCounted
 ## The one line that tells the player what is left for a workplace: the trees, bushes or stone
-## in its work area (its work behaviour counts them), or the coal under a mine shaft. Coal that
+## in its work area (its work behaviour counts them), the coal under a mine shaft, or a farm's
+## tired field tiles. Coal that
 ## has not been revealed is never counted.
 
 
@@ -18,8 +19,27 @@ static func line(type: BuildingDef, cells: Array[Vector2i], context: WorkplaceSy
 
 ## The line for a finished building.
 static func for_building(building: PlacedBuilding, context: WorkplaceSystem) -> String:
+	if building.type.work is FarmWork:
+		return _soil_line(building, context.state.fields)
 	var cells := building.cells() if building.type.requires_deposit != null else building.work_area_cells()
 	return line(building.type, cells, context)
+
+
+## "Tired soil: 8 of 24 tiles (wheat)", or "" with no tired tile.
+static func _soil_line(building: PlacedBuilding, fields: FieldService) -> String:
+	var cells := fields.cells_of(building)
+	var tired := 0
+	var crops: PackedStringArray = []
+	for cell in cells:
+		if not fields.is_tired(cell):
+			continue
+		tired += 1
+		var id := String(fields.tired_crop(cell))
+		if not crops.has(id):
+			crops.append(id)
+	if tired == 0:
+		return ""
+	return "Tired soil: %d of %d tiles (%s)" % [tired, cells.size(), ", ".join(crops)]
 
 
 static func _underground_line(deposit: DepositDef, cells: Array[Vector2i], underground: UndergroundDeposits) -> String:

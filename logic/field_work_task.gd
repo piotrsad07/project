@@ -142,7 +142,13 @@ func _begin_work() -> void:
 
 
 func _tile_still_fits() -> bool:
-	return _fields.is_field(cell) and _fields.crop_state(cell) == wanted_state()
+	return _fields.is_field(cell) and _fields.crop_state(cell) == wanted_state() and not _is_rested()
+
+
+## A resting farm's farmers still harvest, but no longer plow or sow.
+func _is_rested() -> bool:
+	return wanted_state() != FieldService.CropState.RIPE and worker.workplace != null \
+			and worker.workplace.fields_resting
 
 
 func _give_up() -> void:
@@ -158,7 +164,7 @@ func _go_on() -> void:
 	# Harvesting goes on at a production limit; nothing goes on while paused.
 	var stopped := building.work_paused or (wanted_state() != FieldService.CropState.RIPE
 			and _context.state.orders.is_stopped(building))
-	if can_chain() and not stopped:
+	if can_chain() and not stopped and not _is_rested():
 		var found := _fields.find_nearest(building, worker.tile, wanted_state(), service, accepts_next)
 		if not found.is_empty():
 			var next_cell: Vector2i = found["cell"]

@@ -32,7 +32,7 @@ func season_allows() -> bool:
 func can_complete() -> bool:
 	var home := worker.workplace
 	var crop := _fields.crop_of(cell)
-	return home != null and home.storage.free_space(crop.yields) >= crop.yield_per_tile
+	return home != null and home.storage.free_space(crop.yields) >= _fields.yield_for(cell, crop)
 
 
 func complete() -> void:

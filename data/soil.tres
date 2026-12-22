@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="SoilDef" format=3]
+
+[ext_resource type="Script" path="res://data/soil_def.gd" id="1_soil"]
+
+[resource]
+script = ExtResource("1_soil")
+max_tiredness = 3
+tired_from = 2
+tired_penalty = 1
+min_yield = 1
+rest_day_recovery = 1
+winter_recovery = 1

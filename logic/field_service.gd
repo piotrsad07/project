@@ -6,7 +6,10 @@ extends RefCounted
 ## GROWING (planted) -> RIPE (grown) -> harvested -> UNPLOWED.
 ## Growth runs on game time x the season's growth multiplier (state.clock.growth_multiplier()).
 ## Crops die (back to UNPLOWED) while the current season is in their CropDef.dies_in.
-## A demolished farmhouse's fields turn back into grass. GameState owns one (`GameState.fields`).
+## A demolished farmhouse's fields turn back into grass.
+## Soil (SoilDef): harvesting one crop again and again tires a tile, so it gives less. The tile
+## keeps its tiredness when the field is removed; bare ground recovers like a resting field.
+## GameState owns one (`GameState.fields`).
 ## It keeps only a weak reference to the GameState (GameState holds it, so no reference loop).
 ## OWNER: teammate "fields".
 
@@ -23,7 +26,15 @@ signal crop_changed(cell: Vector2i)
 ## A ripe tile was harvested, by the farmer who had claimed it (null if nobody had).
 signal crop_harvested(cell: Vector2i, crop: CropDef, farmer: Worker)
 
+## The tiredness numbers (data/soil.tres).
+var soil: SoilDef = preload("res://data/soil.tres")
+
 var _state_ref: WeakRef
+## Tiredness of each tile that has any, and the id of the crop it is tired of.
+var _tiredness: Dictionary[Vector2i, int] = {}
+var _tired_crop: Dictionary[Vector2i, StringName] = {}
+## The last day the soil was looked at (-1 = not yet, so a loaded game gets no extra rest).
+var _soil_day: int = -1
 ## Which farmhouse owns each field tile.
 var _owners: Dictionary[Vector2i, PlacedBuilding] = {}
 ## The CropState (as int) of each field tile.
@@ -77,6 +88,98 @@ func crop_of(cell: Vector2i) -> CropDef:
 ## How far the crop has grown, 0.0 to 1.0 (1.0 = ripe; 0.0 if nothing is planted).
 func growth(cell: Vector2i) -> float:
 	return _growth.get(cell, 0.0)
+
+
+# --- soil ------------------------------------------------------------------
+
+## Steps of tiredness, 0 = fresh.
+func tiredness(cell: Vector2i) -> int:
+	return _tiredness.get(cell, 0)
+
+
+## The id of the crop the tile is tired of (&"" for a fresh tile).
+func tired_crop(cell: Vector2i) -> StringName:
+	return _tired_crop.get(cell, &"")
+
+
+func is_tired(cell: Vector2i) -> bool:
+	return tiredness(cell) >= soil.tired_from
+
+
+## Units a harvest of this crop on this tile gives. Every field harvest goes through here.
+func yield_for(cell: Vector2i, crop: CropDef) -> int:
+	if not is_tired(cell) or tired_crop(cell) != crop.id:
+		return crop.yield_per_tile
+	return mini(crop.yield_per_tile, maxi(soil.min_yield, crop.yield_per_tile - soil.tired_penalty))
+
+
+## A harvest of the same crop tires the tile more; another crop eases it.
+func _wear_soil(cell: Vector2i, crop: CropDef) -> void:
+	if tiredness(cell) == 0 or tired_crop(cell) == crop.id:
+		_set_soil(cell, crop.id, mini(tiredness(cell) + 1, soil.max_tiredness))
+	else:
+		_set_soil(cell, tired_crop(cell), tiredness(cell) - 1)
+
+
+func _set_soil(cell: Vector2i, crop_id: StringName, steps: int) -> void:
+	if steps <= 0:
+		_tiredness.erase(cell)
+		_tired_crop.erase(cell)
+		return
+	_tiredness[cell] = steps
+	_tired_crop[cell] = crop_id
+
+
+## Takes steps off a tile and tells the views if it stopped being tired.
+func _recover(cell: Vector2i, steps: int) -> void:
+	var was_tired := is_tired(cell)
+	_set_soil(cell, tired_crop(cell), tiredness(cell) - steps)
+	if was_tired != is_tired(cell):
+		crop_changed.emit(cell)
+
+
+## Bare ground, and a resting farm's tiles with nothing on them.
+func _is_resting(cell: Vector2i) -> bool:
+	if not _owners.has(cell):
+		return true
+	return _owners[cell].fields_resting and crop_state(cell) < CropState.GROWING
+
+
+## Catches up the days that began since the last tick: a growing day rests the resting tiles, the
+## first day of winter rests every tile a little.
+func _rest_soil(clock: GameClock) -> void:
+	var today := clock.day()
+	if _soil_day < 0:
+		_soil_day = today
+	while _soil_day < today:
+		_soil_day += 1
+		if _grows_on(clock, _soil_day):
+			for cell in _tiredness.keys():
+				if _is_resting(cell):
+					_recover(cell, soil.rest_day_recovery)
+		elif _grows_on(clock, _soil_day - 1):
+			for cell in _tiredness.keys():
+				_recover(cell, soil.winter_recovery)
+
+
+func _grows_on(clock: GameClock, day: int) -> bool:
+	return clock.seasons.growth_multiplier_at((day - 1) * clock.seasons.hours_per_day) > 0.0
+
+
+## Every tired tile as [x, y, crop_id, steps]. JSON-safe.
+func export_soil() -> Array:
+	var result: Array = []
+	for cell in _tiredness:
+		result.append([cell.x, cell.y, String(tired_crop(cell)), _tiredness[cell]])
+	return result
+
+
+## Restores export_soil output. Call before import_entries, so the views draw it.
+func import_soil(entries: Array) -> void:
+	for entry in entries:
+		if entry is Array and entry.size() >= 4:
+			_set_soil(Vector2i(int(entry[0]), int(entry[1])), StringName(str(entry[2])),
+					clampi(int(entry[3]), 0, soil.max_tiredness))
 
 
 # --- placing (used by PlaceFieldCommand / RemoveFieldCommand and the field tool) -------------
@@ -185,13 +288,14 @@ func plant(cell: Vector2i, crop: CropDef) -> bool:
 	return true
 
 
-## RIPE -> UNPLOWED. Returns the units harvested (crop.yield_per_tile), 0 if not ripe.
+## RIPE -> UNPLOWED. Returns the units harvested (yield_for), 0 if not ripe.
 func harvest(cell: Vector2i) -> int:
 	if not _owners.has(cell) or crop_state(cell) != CropState.RIPE:
 		return 0
 	var crop := _crops[cell]
 	var farmer: Worker = _claims.get(cell)
-	var amount := crop.yield_per_tile
+	var amount := yield_for(cell, crop)
+	_wear_soil(cell, crop)
 	_set_unplowed(cell)
 	crop_changed.emit(cell)
 	crop_harvested.emit(cell, crop, farmer)
@@ -203,6 +307,7 @@ func tick(game_delta: float) -> void:
 	var state := _state()
 	if state == null:
 		return
+	_rest_soil(state.clock)
 	var season := state.clock.season()
 	var multiplier := state.clock.growth_multiplier()
 	for cell in _crops.keys():

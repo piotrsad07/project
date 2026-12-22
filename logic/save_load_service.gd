@@ -86,6 +86,7 @@ static func to_dictionary(session: GameSession, _ctx: SaveContext, display_name:
 		"clock": SaveWorkerSerializer.write_clock(session.state.clock),
 		"workers": SaveWorkerSerializer.write_workers(session.worker_system, session.state),
 		"fields": SaveFieldSerializer.write(session.state),
+		"soil": SaveFieldSerializer.write_soil(session.state),
 		"letters": SaveLetterSerializer.write(session.state.letters),
 		"stranger": SaveStrangerSerializer.write(session.state),
 		"effects": session.state.effects.export_list(),
@@ -148,6 +149,7 @@ static func from_dictionary(data: Dictionary, ctx: SaveContext) -> GameSession:
 	system.wear = session.path_wear
 	SaveWorldSerializer.apply_wear(data["world"], session.path_wear)
 	SaveWorldSerializer.apply_growth(data["world"], system.workplaces.growth)
+	SaveFieldSerializer.apply_soil(data.get("soil", []), state)
 	SaveFieldSerializer.apply(data.get("fields", []), state, ctx)
 	SaveChronicleSerializer.apply(data.get("chronicle", {}), state.chronicle)
 	state.life.read(data.get("life", {}))

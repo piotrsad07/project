@@ -32,6 +32,7 @@ var state: GameState
 var system: WorkerSystem
 var bread := false          ## research milling and baking, build a mill and a bakery
 var careful := true         ## build wells and a healer
+var rotates := false        ## change crops and rest fields when the soil tires
 var time := 0.0
 
 var stuck_reports: Array[String] = []
@@ -152,6 +153,8 @@ func _every_hour() -> void:
 	_hold_feast()
 	_build()
 	_fields()
+	if rotates:
+		_rotate_crops()
 	_move_work_areas()
 	_assign()
 	_record_hour()
@@ -213,6 +216,32 @@ func _move_work_areas() -> void:
 			if state.execute(SetWorkAreaCommand.new(building, rect)):
 				_add("work_area_moved", 1)
 				break
+
+
+## Once a quarter of a farm's tiles are tired: wheat and turnips swap, and tired turnip
+## fields rest through autumn, when no wheat could be sown anyway.
+func _rotate_crops() -> void:
+	var wheat: CropDef = load("res://data/crops/wheat.tres")
+	var turnip: CropDef = load("res://data/crops/turnip.tres")
+	for building in state.buildings:
+		var work := building.type.work as FarmWork
+		if work == null or building.is_under_construction():
+			continue
+		var autumn := state.clock.season().id == &"autumn"
+		if building.fields_resting:
+			if not autumn:
+				state.execute(SetCropCommand.new(building, wheat))
+			continue
+		var cells := state.fields.cells_of(building)
+		var tired := cells.filter(func(cell: Vector2i) -> bool:
+			return state.fields.is_tired(cell) and state.fields.tired_crop(cell) == work.crop_for(building).id)
+		if cells.is_empty() or tired.size() * 4 < cells.size():
+			continue
+		var next: CropDef = turnip if work.crop_for(building) == wheat else wheat
+		if autumn and work.crop_for(building) == turnip:
+			next = null
+		if state.execute(SetCropCommand.new(building, next)):
+			_add("crop_changes", 1)
 
 
 func _fields() -> void:

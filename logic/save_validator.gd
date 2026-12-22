@@ -29,7 +29,7 @@ const SHAPE: Dictionary = {
 		"type": "str", "x": "num", "y": "num", "rotation": "num", "site": "bool", "upgrade": "bool", "move_of": "num",
 		"progress": "num", "storage": {"*": "num"}, "has_custom_work_area": "bool",
 		"work_area": ["num"], "owner_worker": "num", "name": "str", "cold": "bool", "work_paused": "bool",
-		"flames": "num", "fire_damage": "num", "crop": "str",
+		"flames": "num", "fire_damage": "num", "crop": "str", "fields_resting": "bool",
 		"herd": {"count": "num", "hungry_days": "num", "care": "num", "care_yield": "num", "pending": "num"},
 	}],
 	"workers": [{
@@ -41,6 +41,7 @@ const SHAPE: Dictionary = {
 		"moments": [{"text": "str", "points": "num", "until_hours": "num"}],
 	}],
 	"fields": [["num", "num", "num", "num", "str", "num"]],
+	"soil": [["num", "num", "str", "num"]],
 	"letters": {"waiting": "str", "next_day": "num", "seen": ["str"]},
 	"stranger": {
 		"unit": "str", "name": "str", "home": "num", "gender": "str", "age": "num",

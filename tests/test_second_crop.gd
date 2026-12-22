@@ -143,5 +143,7 @@ func _test_panel() -> void:
 	panel.button("Crop").pressed.emit()
 	_check(panel.button("Crop").text == "Crop: Flax", "then flax")
 	panel.button("Crop").pressed.emit()
-	_check(panel.button("Crop").text == "Crop: Wheat", "and back to wheat")
+	_check(panel.button("Crop").text == "Crop: Rest" and farm.fields_resting, "then the fields rest")
+	panel.button("Crop").pressed.emit()
+	_check(panel.button("Crop").text == "Crop: Wheat" and not farm.fields_resting, "and back to wheat")
 	panel.queue_free()
