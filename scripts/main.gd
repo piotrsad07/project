@@ -171,16 +171,16 @@ func _ready() -> void:
 	var life_view := LifeView.new()
 	add_child(life_view)
 	life_view.setup(game_state, _map_view)
-	worker_system.life.news.connect(_message_label.show_message)
+	worker_system.life.news.connect(_show_settler_news)
 	var fire_view := FireView.new()
 	add_child(fire_view)
 	fire_view.setup(worker_system, _map_view)
 	worker_system.fire.fire_started.connect(func(where: PlacedBuilding, spread: bool) -> void:
-		_message_label.show_message("The fire spreads to %s!" % where.display_name if spread else "Fire at %s!" % where.display_name))
+		_show_building_news("The fire spreads to %s!" % where.display_name if spread else "Fire at %s!" % where.display_name, where))
 	worker_system.fire.fire_put_out.connect(func(where: PlacedBuilding) -> void:
-		_message_label.show_message("The fire at %s is out" % where.display_name))
+		_show_building_news("The fire at %s is out" % where.display_name, where))
 	worker_system.fire.building_burned.connect(func(where: PlacedBuilding) -> void:
-		_message_label.show_message("%s burned down" % where.display_name))
+		_show_building_news("%s burned down" % where.display_name, where))
 	var sky := SkyView.new()
 	add_child(sky)
 	sky.setup(game_state, $DirectionalLight3D, _camera_rig)
@@ -284,7 +284,7 @@ func _on_research_completed(research: ResearchDef) -> void:
 ## A fresh game: a new state on the generated map, with all the rule systems.
 ## A worker got better at its work: say so in the message label.
 func _on_worker_levelled_up(worker: Worker, skill: SkillDef, reached: int) -> void:
-	_message_label.show_message(worker.level_up_message(skill, reached))
+	_show_settler_news(worker.level_up_message(skill, reached), worker)
 
 
 func _create_new_game() -> void:
@@ -351,7 +351,9 @@ func save_to_slot(slot_name: String, display_name: String) -> bool:
 func autosave() -> void:
 	var saved := _save_paused_free(func(session: GameSession) -> bool:
 		return Autosave.save(session, _make_save_context(), autosave_def))
-	_message_label.show_message("Autosaved" if saved else "Could not autosave")
+	# A quiet "Autosaved" must not cover news the player can still click.
+	if not saved or not _message_label.is_clickable():
+		_message_label.show_message("Autosaved" if saved else "Could not autosave")
 
 
 ## Hands the running game to `write` for saving and returns its answer.
@@ -506,6 +508,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("toggle_world_map"):
 		_world_map_panel.toggle()
 		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("follow_settler"):
+		toggle_follow()
+		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("move_building"):
 		_on_move_selected()
 		get_viewport().set_input_as_handled()
@@ -583,18 +588,19 @@ func _setup_hud() -> void:
 	game_state.clock.day_changed.connect(func(_day: int) -> void: population.on_new_day())
 	illness = IllnessSystem.new(illness_def, game_state, worker_system)
 	game_state.clock.day_changed.connect(func(_day: int) -> void: illness.on_new_day())
-	illness.fell_ill.connect(func(who: Worker, _first: bool) -> void: _message_label.show_message(illness_def.fell_ill_text.format({"name": who.display_name})))
-	illness.died.connect(func(_who: Worker, line: String) -> void: _message_label.show_message(line))
+	illness.fell_ill.connect(func(who: Worker, _first: bool) -> void: _show_settler_news(illness_def.fell_ill_text.format({"name": who.display_name}), who))
+	illness.died.connect(func(who: Worker, line: String) -> void: _show_settler_news(line, who))
 	village_needs.set_illness(illness)
 	# After the population, so newcomers and newly grown adults are counted the same day.
 	game_state.clock.day_changed.connect(func(_day: int) -> void: social.on_new_day())
-	population.newcomer_arrived.connect(func(who: Worker) -> void: _message_label.show_message("%s has arrived" % who.display_name))
-	population.child_born.connect(func(who: Worker, _mother: Worker, _father: Worker) -> void: _message_label.show_message("%s was born" % who.display_name))
+	population.newcomer_arrived.connect(func(who: Worker) -> void: _show_settler_news("%s has arrived" % who.display_name, who))
+	population.child_born.connect(func(who: Worker, _mother: Worker, _father: Worker) -> void: _show_settler_news("%s was born" % who.display_name, who))
 	chronicle_recorder = ChronicleRecorder.new(chronicle_def, game_state, worker_system, population)
 	social.connect_routine(worker_system.routine)
 	chronicle_recorder.connect_features(social, warmth_system, worker_system.routine)
 	chronicle_recorder.connect_illness(illness)
-	_chronicle_panel.setup(game_state.chronicle)
+	_chronicle_panel.setup(game_state.chronicle, func(settler_id: int) -> bool: return worker_system.worker_by_id(settler_id) != null)
+	_chronicle_panel.settler_clicked.connect(jump_to_settler)
 	hud_banners.position = HUD_BANNERS_POSITION
 	hud_banners.setup(hud_banner_catalog)
 	hud_banners.banner_pressed.connect(_on_banner_pressed)
@@ -960,9 +966,7 @@ func _on_jobs_building_clicked(building: PlacedBuilding) -> void:
 
 
 func _on_jobs_worker_clicked(worker: Worker) -> void:
-	_jobs_panel.close()
-	focus_camera_on_worker(worker)
-	worker_selector.select(worker)
+	jump_to_worker(worker)
 
 
 ## Made here rather than in the scene, after the BuildingSelector: added later, it gets clicks
@@ -977,6 +981,7 @@ func _add_worker_selector() -> void:
 	_settler_panel.setup(game_state, worker_system)
 	_settler_panel.set_social(social)
 	_settler_panel.close_requested.connect(worker_selector.deselect)
+	_settler_panel.settler_clicked.connect(jump_to_worker)
 	worker_selector.selection_changed.connect(_on_worker_selection_changed)
 	building_selector.selection_changed.connect(func(building: PlacedBuilding) -> void:
 		if building != null:
@@ -985,8 +990,14 @@ func _add_worker_selector() -> void:
 
 func _on_worker_selection_changed(worker: Worker) -> void:
 	_settler_panel.show_worker(worker)
-	if worker != null:
-		building_selector.deselect()
+	# Following moves over to the newly picked settler, and ends with no selection.
+	if worker == null:
+		if _camera_rig.is_following():
+			_camera_rig.cancel_focus()
+		return
+	building_selector.deselect()
+	if _camera_rig.is_following():
+		_follow_worker(worker)
 
 
 ## The building panel shows the selected building; its buttons start the tools through the
@@ -1022,12 +1033,69 @@ func focus_camera_on_cell(cell: Vector2i) -> void:
 	_camera_rig.focus_on(_map_view.footprint_center(cell, Vector2i(1, 1)))
 
 
+## The one "jump to this settler" call: rolls up an open scroll, selects them (their panel
+## opens) and glides there. False if they are no longer in the village, or a letter is waiting.
+func jump_to_worker(worker: Worker) -> bool:
+	if worker == null or not worker_system.workers.has(worker):
+		return false
+	if _open_scroll != null:
+		if not _open_scroll.dismissable:
+			return false
+		_open_scroll.close()
+	worker_selector.select(worker)
+	if not _camera_rig.is_following():
+		focus_camera_on_worker(worker)
+	return true
+
+
+## jump_to_worker by settler id (chronicle lines, saved references).
+func jump_to_settler(settler_id: int) -> bool:
+	return jump_to_worker(worker_system.worker_by_id(settler_id))
+
+
+## The ` key: stay on the selected settler, or let go.
+func toggle_follow() -> void:
+	if _camera_rig.is_following():
+		_camera_rig.cancel_focus()
+		_message_label.show_message("Stopped following")
+	elif worker_selector.selected() == null:
+		_message_label.show_message("Click a settler first, then press ` to follow them")
+	else:
+		_follow_worker(worker_selector.selected())
+		_message_label.show_message("Following %s" % worker_selector.selected().display_name)
+
+
+func _follow_worker(worker: Worker) -> void:
+	_camera_rig.follow(_worker_world_position.bind(worker))
+
+
+## Where the camera looks for a settler: their feet, or the building they are inside.
+func _worker_world_position(worker: Worker) -> Vector3:
+	var inside := worker.indoor_building()
+	if inside != null:
+		return _map_view.footprint_center(inside.grid_position, inside.size())
+	return _map_view.tile_units_to_world(worker.walker.position)
+
+
+## News about a settler: clicking it jumps to them, or to the spot if they are gone.
+## With no settler it is a plain message.
+func _show_settler_news(text: String, who: Worker = null) -> void:
+	if who == null:
+		_message_label.show_message(text)
+		return
+	_message_label.show_message(text, func() -> void:
+		if not jump_to_worker(who):
+			focus_camera_on_worker(who))
+
+
+## News about a building: clicking it glides there.
+func _show_building_news(text: String, where: PlacedBuilding) -> void:
+	_message_label.show_message(text, focus_camera_on_building.bind(where))
+
+
 ## Glides the camera to a worker, or to its workplace while it is inside (it can't be seen then).
 func focus_camera_on_worker(worker: Worker) -> void:
-	if worker.indoor_building() != null:
-		focus_camera_on_building(worker.indoor_building())
-	else:
-		_camera_rig.focus_on(_map_view.tile_units_to_world(worker.walker.position))
+	_camera_rig.focus_on(_worker_world_position(worker))
 
 
 ## True while placing a building or road, demolishing, or using the debug path tool.

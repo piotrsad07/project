@@ -4,6 +4,7 @@ extends Node3D
 ## This node slides along the ground; its child Camera3D sits behind and above
 ## it, tilted down so it always looks at this node's position.
 ## Pan: WASD or drag with the middle mouse button. Zoom: mouse wheel.
+## It can also glide to a point (focus_on) or stay on a moving one (follow).
 
 ## How fast WASD moves the camera, in metres per second.
 @export var pan_speed: float = 20.0
@@ -28,6 +29,8 @@ const FOCUS_SNAP_DISTANCE: float = 0.05
 
 var _is_focusing: bool = false
 var _focus_target: Vector3 = Vector3.ZERO
+## Returns the world point to stay on, asked every frame (unset = not following).
+var _follow_target: Callable
 var _zoom: float = 20.0
 var _is_dragging: bool = false
 var _ground_plane: Plane = Plane(Vector3.UP, 0.0)
@@ -52,13 +55,32 @@ func _process(delta: float) -> void:
 		cancel_focus()
 		position += Vector3(input_dir.x, 0.0, input_dir.y) * pan_speed * delta
 		_clamp_to_bounds()
-	elif _is_focusing:
+		return
+	if _follow_target.is_valid():
+		_set_focus_target(_follow_target.call() as Vector3)
+	if _is_focusing:
 		_glide(delta)
 
 
 ## Glides the camera to a ground point (only x and z are used). Any manual
 ## pan (WASD or middle-mouse drag) stops the glide; zooming does not.
 func focus_on(world_point: Vector3) -> void:
+	_follow_target = Callable()
+	_set_focus_target(world_point)
+
+
+## Stays on a moving point until the player pans or focus_on picks another place.
+## `target` takes nothing and returns a world position. Zooming does not stop it.
+func follow(target: Callable) -> void:
+	_follow_target = target
+	_set_focus_target(target.call() as Vector3)
+
+
+func is_following() -> bool:
+	return _follow_target.is_valid()
+
+
+func _set_focus_target(world_point: Vector3) -> void:
 	var x: float = clampf(world_point.x, map_bounds.position.x, map_bounds.end.x)
 	var z: float = clampf(world_point.z, map_bounds.position.y, map_bounds.end.y)
 	_focus_target = Vector3(x, position.y, z)
@@ -70,9 +92,10 @@ func is_focusing() -> bool:
 	return _is_focusing
 
 
-## Stops gliding where the camera is now.
+## Stops gliding and following where the camera is now.
 func cancel_focus() -> void:
 	_is_focusing = false
+	_follow_target = Callable()
 
 
 ## One frame of the glide, the same speed at any frame rate. Snaps and stops

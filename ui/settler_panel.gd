@@ -12,6 +12,8 @@ extends PanelContainer
 
 ## The close button was pressed.
 signal close_requested
+## A friend's or rival's name was clicked.
+signal settler_clicked(worker: Worker)
 
 enum Tab { OVERVIEW, JOBS, SKILLS, STORY }
 
@@ -31,6 +33,12 @@ var _system: WorkerSystem
 var _worker: Worker
 var _social: SocialSystem
 var _social_label: Label
+## The friend and rival names as links (the plain label shows when there are none).
+var _social_links: HFlowContainer
+## Settler ids in _social_links, so it is only rebuilt when they change.
+var _social_ids := Vector2i.ZERO
+var _friend_link: LinkButton
+var _rival_link: LinkButton
 var _since_refresh := 0.0
 
 var _portrait: SettlerPortrait
@@ -145,9 +153,7 @@ func refresh() -> void:
 	_hunger_value.text = "%d / %d" % [int(_worker.hunger), int(max_hunger)]
 	_profession_label.text = "Profession: %s" % _worker.profession_name()
 	_workplace_label.text = "Workplace: %s" % _values["works_at"].text
-	_social_label.visible = _social != null
-	if _social != null:
-		_social_label.text = _social.describe(_worker)
+	_refresh_social()
 	_refresh_skill_rows()
 
 
@@ -171,6 +177,50 @@ func value_text(key: String) -> String:
 ## The friends and rivals line. Used by tests.
 func social_text() -> String:
 	return _social_label.text
+
+
+## The clickable name of the friend, or null. Used by tests.
+func friend_link() -> LinkButton:
+	return _friend_link
+
+
+## The clickable name of the rival, or null. Used by tests.
+func rival_link() -> LinkButton:
+	return _rival_link
+
+
+func _refresh_social() -> void:
+	if _social == null:
+		_social_label.visible = false
+		_social_links.visible = false
+		return
+	_social_label.text = _social.describe(_worker)
+	var friend := _social.best_friend(_worker)
+	var rival := _social.worst_rival(_worker)
+	var ids := Vector2i(friend.settler_id if friend != null else 0, rival.settler_id if rival != null else 0)
+	if ids != _social_ids:
+		_social_ids = ids
+		for child in _social_links.get_children():
+			_social_links.remove_child(child)
+			child.queue_free()
+		_friend_link = _add_social_link("Friend:", friend)
+		_rival_link = _add_social_link("Rival:", rival)
+	_social_links.visible = ids != Vector2i.ZERO
+	_social_label.visible = ids == Vector2i.ZERO
+
+
+## "Friend: <name>", the name being a button. Null if there is nobody.
+func _add_social_link(caption: String, other: Worker) -> LinkButton:
+	if other == null:
+		return null
+	_social_links.add_child(_label(caption, ""))
+	var link := LinkButton.new()
+	link.text = other.display_name
+	link.theme_type_variation = &"NameLink"
+	link.tooltip_text = "Click to go there"
+	link.pressed.connect(func() -> void: settler_clicked.emit(other))
+	_social_links.add_child(link)
+	return link
 
 
 func name_text() -> String:
@@ -299,6 +349,9 @@ func _make_overview() -> Control:
 	_social_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_social_label.visible = false
 	page.add_child(_social_label)
+	_social_links = HFlowContainer.new()
+	_social_links.visible = false
+	page.add_child(_social_links)
 	page.add_child(_label(HAPPINESS_TEXT, "MutedLabel"))
 	return page
 
