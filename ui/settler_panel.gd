@@ -7,13 +7,15 @@ extends PanelContainer
 ##   a free slot or take them off work (AssignWorkerCommand / UnassignWorkerCommand).
 ## - Skills: every skill with its level and a bar to the next level.
 ## - Story: the settler's life story, every chronicle line about them, oldest first.
+## - Family: grandparents, parents, husband or wife, brothers, sisters and children.
+## The Rename button under the name opens two text boxes (RenameSettlerCommand).
 ## Only shows the game; changes go through commands. Texts refresh twice a second while open
 ## and at once when the settler's state changes. Styles come from the theme by name.
 
 ## The close button was pressed.
 signal close_requested
 
-enum Tab { OVERVIEW, JOBS, SKILLS, STORY }
+enum Tab { OVERVIEW, JOBS, SKILLS, STORY, FAMILY }
 
 ## Seconds between refreshes of the texts and bars while the panel is open.
 @export var refresh_interval: float = 0.5
@@ -54,6 +56,8 @@ var _horse_choice: OptionButton
 var _horse_targets: Array[PlacedBuilding] = []
 var _skills_box: VBoxContainer
 var _story_box: VBoxContainer
+var _family_page: FamilyPage
+var _rename_row: RenameRow
 
 
 func _init() -> void:
@@ -63,13 +67,16 @@ func _init() -> void:
 	column.add_theme_constant_override("separation", 10)
 	add_child(column)
 	column.add_child(_make_header())
+	_rename_row = RenameRow.new()
+	_rename_row.name_submitted.connect(_on_renamed)
+	column.add_child(_rename_row)
 	_tabs = TabBar.new()
 	_tabs.name = "Tabs"
-	for title in ["Overview", "Jobs", "Skills", "Story"]:
+	for title in ["Overview", "Jobs", "Skills", "Story", "Family"]:
 		_tabs.add_tab(title)
 	_tabs.tab_changed.connect(_on_tab_changed)
 	column.add_child(_tabs)
-	_pages = [_make_overview(), _make_jobs(), _make_skills(), _make_story()]
+	_pages = [_make_overview(), _make_jobs(), _make_skills(), _make_story(), _make_family()]
 	for page in _pages:
 		column.add_child(page)
 	_on_tab_changed(Tab.OVERVIEW)
@@ -97,6 +104,7 @@ func show_worker(worker: Worker) -> void:
 	if _worker != null and _worker.state_changed.is_connected(refresh):
 		_worker.state_changed.disconnect(refresh)
 	_worker = worker
+	_rename_row.close()
 	visible = worker != null
 	if worker == null:
 		return
@@ -128,7 +136,7 @@ func refresh() -> void:
 		return
 	_since_refresh = 0.0
 	_portrait.female = _worker.is_female()
-	_portrait.look_seed = _worker.display_name
+	_portrait.look_seed = _worker.look_name
 	_name_label.text = _worker.display_name
 	_gender.female = _worker.is_female()
 	_subtitle.text = _worker.job_and_age_text()
@@ -149,9 +157,11 @@ func refresh() -> void:
 	if _social != null:
 		_social_label.text = _social.describe(_worker)
 	_refresh_skill_rows()
+	if _system != null:
+		_family_page.show_family(_system.family, _worker.settler_id)
 
 
-## "House 2 (2 of 2)": the home and how full it is, or "Homeless".
+## "House 2, the Millers (2 of 2)": the home, the family living there and how full it is, or "Homeless".
 func home_text(worker: Worker) -> String:
 	if worker.home == null:
 		return "Homeless"
@@ -160,7 +170,11 @@ func home_text(worker: Worker) -> String:
 		for other in _system.workers:
 			if other.home == worker.home:
 				living += 1
-	return "%s (%d of %d)" % [worker.home.display_name, living, worker.home.type.beds()]
+	var place := worker.home.display_name
+	var household := _system.family.house_family(worker.home) if _system != null else ""
+	if not household.is_empty():
+		place += ", " + household
+	return "%s (%d of %d)" % [place, living, worker.home.type.beds()]
 
 
 ## The text of an Overview card: lives_in, works_at, doing_now, last_meal or tool. Used by tests.
@@ -241,6 +255,35 @@ func _process(delta: float) -> void:
 
 # ---------- building the panel ----------
 
+func _make_family() -> Control:
+	_family_page = FamilyPage.new()
+	return _family_page
+
+
+## The Family tab's lines. Used by tests.
+func family_texts() -> Array[String]:
+	return _family_page.texts()
+
+
+func rename_row() -> RenameRow:
+	return _rename_row
+
+
+## Opens the rename boxes with the current name. Used by the Rename button and tests.
+func open_rename() -> void:
+	if _worker != null:
+		_rename_row.open(_worker.first_name, _worker.surname)
+
+
+func _on_renamed(first_name: String, surname: String) -> void:
+	if _worker == null:
+		return
+	_state.execute(RenameSettlerCommand.new(_system, _worker, first_name, surname))
+	_refresh_jobs()
+	_build_story()
+	refresh()
+
+
 func _make_header() -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
@@ -258,6 +301,12 @@ func _make_header() -> Control:
 	info.add_child(name_row)
 	_subtitle = _label("", "MutedLabel")
 	info.add_child(_subtitle)
+	var rename := Button.new()
+	rename.name = "Rename"
+	rename.text = "Rename"
+	rename.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	rename.pressed.connect(open_rename)
+	info.add_child(rename)
 	_chips = HBoxContainer.new()
 	_chips.add_theme_constant_override("separation", 6)
 	info.add_child(_chips)
@@ -312,6 +361,8 @@ func _make_card(key: String, caption: String, value_style: StringName) -> Contro
 	var value := _label("", value_style)
 	value.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	value.custom_minimum_size = Vector2(170, 0)
+	if key == "lives_in":
+		value.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # the family name makes it long
 	box.add_child(value)
 	card.add_child(box)
 	_values[key] = value

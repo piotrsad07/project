@@ -48,6 +48,8 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	var input_dir: Vector2 = Input.get_vector(
 		"camera_pan_left", "camera_pan_right", "camera_pan_up", "camera_pan_down")
+	if get_viewport().gui_get_focus_owner() is LineEdit:
+		input_dir = Vector2.ZERO   # the keys are typing a name
 	if input_dir != Vector2.ZERO:
 		cancel_focus()
 		position += Vector3(input_dir.x, 0.0, input_dir.y) * pan_speed * delta

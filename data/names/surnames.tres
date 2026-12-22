@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="NameListDef" format=3]
+
+[ext_resource type="Script" path="res://data/name_list_def.gd" id="1_names"]
+
+[resource]
+script = ExtResource("1_names")
+names = PackedStringArray("Miller", "Reed", "Cooper", "Fletcher", "Thatcher", "Baker", "Carter", "Mason", "Hollow", "Ashby", "Thorne", "Whitlock", "Fairweather", "Greenwood", "Holt", "Barlow", "Croft", "Dunmore", "Harper", "Lockwood", "Payne", "Rook", "Sawyer", "Tanner", "Underhill", "Weaver", "Wheeler", "Yarrow", "Alder", "Penrose")

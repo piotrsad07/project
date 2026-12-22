@@ -192,8 +192,8 @@ func _test_names() -> void:
 	var seen: Dictionary = {}
 	for i in 10:
 		var worker := _worker_at(world, Vector2i(10 + i, 12))
-		_check(worker.display_name in WorkerProfiles.name_list_for(_unit, worker.gender).names, "worker %d has a name from the list of their gender (%s)" % [i, worker.display_name])
-		seen[worker.display_name] = true
+		_check(worker.first_name in WorkerProfiles.name_list_for(_unit, worker.gender).names, "worker %d has a name from the list of their gender (%s)" % [i, worker.first_name])
+		seen[worker.first_name] = true
 	_check(seen.size() == 10, "10 workers get 10 different names")
 	var pool := NamePool.new()
 	var short := NameListDef.new()

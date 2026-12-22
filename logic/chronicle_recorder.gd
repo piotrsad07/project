@@ -18,6 +18,8 @@ func _init(chronicle_def: ChronicleDef, state: GameState, system: WorkerSystem, 
 	state.worker_assignment_changed.connect(_on_assignment)
 	system.worker_levelled_up.connect(_on_level_up)
 	system.life.died.connect(_on_death)
+	system.family.married_name_taken.connect(_on_married_name)
+	system.earned.name_earned.connect(_on_name_earned)
 	state.feast_held.connect(_on_feast)
 	state.letter_answered.connect(_on_letter)
 	system.fire.fire_started.connect(_on_fire)
@@ -54,6 +56,16 @@ func connect_illness(illness: IllnessSystem) -> void:
 		if first:
 			_state.chronicle.add(&"illness", illness.def.outbreak_text.format({"name": worker.display_name}), [worker]))
 	illness.died.connect(_on_death)
+
+
+func _on_married_name(worker: Worker, old_name: String) -> void:
+	var words := {"old": old_name, "surname": worker.surname}
+	_state.chronicle.add(&"name", def.married_name_text.format(words), [worker])
+
+
+func _on_name_earned(worker: Worker, old_name: String) -> void:
+	var words := {"old": old_name, "name": worker.display_name}
+	_state.chronicle.add(&"name", def.earned_name_text.format(words), [worker])
 
 
 func _on_child_born(child: Worker, mother: Worker, father: Worker) -> void:

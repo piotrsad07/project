@@ -33,6 +33,7 @@ func _initialize() -> void:
 	_test_jobs(panel, worker, state, system)
 	_test_coming_later(panel)
 	_test_social_line(panel, worker, state, system)
+	_test_rename_and_family(panel, worker, state)
 	_test_tabs_and_close(panel, worker)
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
 	quit(1 if _failures > 0 else 0)
@@ -54,7 +55,7 @@ func _test_header(panel: SettlerPanel, worker: Worker) -> void:
 
 func _test_overview(panel: SettlerPanel, worker: Worker, system: WorkerSystem, house: PlacedBuilding) -> void:
 	var living := system.workers.filter(func(w: Worker) -> bool: return w.home == house).size()
-	var expected := "%s (%d of %d)" % [house.display_name, living, house.type.beds()]
+	var expected := "%s, %s (%d of %d)" % [house.display_name, system.family.house_family(house), living, house.type.beds()]
 	_check(panel.value_text("lives_in") == expected, "Lives in: '%s' (%s)" % [expected, panel.value_text("lives_in")])
 	_check(panel.value_text("works_at") == "Nowhere (hauler)", "Works at: nowhere")
 	_check(panel.value_text("doing_now") == worker.state_text(), "Doing now: the worker's state")
@@ -116,6 +117,20 @@ func _test_social_line(panel: SettlerPanel, worker: Worker, state: GameState, sy
 	social.add_affinity(worker, other, 15.0)
 	panel.refresh()
 	_check(panel.social_text() == "Friend: %s." % other.display_name, "the friend line")
+
+
+func _test_rename_and_family(panel: SettlerPanel, worker: Worker, _state: GameState) -> void:
+	_check(panel.family_texts() == ["No family yet."], "no family yet (%s)" % [panel.family_texts()])
+	panel.open_rename()
+	_check(panel.rename_row().visible, "Rename opens the boxes")
+	panel.rename_row().type_name("Ada", "Stone")
+	panel.rename_row().submit()
+	_check(worker.display_name == "Ada Stone" and panel.name_text() == "Ada Stone", "renamed")
+	_check(not panel.rename_row().visible, "the boxes close")
+	_check(worker.surname == "Stone" and panel.portrait().look_seed == worker.look_name, "same face")
+	panel.select_tab(SettlerPanel.Tab.FAMILY)
+	_check(panel.current_tab() == SettlerPanel.Tab.FAMILY, "the Family tab")
+	panel.select_tab(SettlerPanel.Tab.OVERVIEW)
 
 
 func _test_tabs_and_close(panel: SettlerPanel, worker: Worker) -> void:

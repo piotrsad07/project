@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="EarnedNameCatalog" format=3]
+
+[ext_resource type="Script" path="res://data/earned_name_catalog.gd" id="1_cat"]
+[ext_resource type="Script" path="res://data/earned_name_def.gd" id="2_def"]
+[ext_resource type="Resource" path="res://data/earned_names/builder.tres" id="3"]
+[ext_resource type="Resource" path="res://data/earned_names/reaper.tres" id="4"]
+[ext_resource type="Resource" path="res://data/earned_names/stonebreaker.tres" id="5"]
+[ext_resource type="Resource" path="res://data/earned_names/woodsman.tres" id="6"]
+[ext_resource type="Resource" path="res://data/earned_names/roadmaker.tres" id="7"]
+
+[resource]
+script = ExtResource("1_cat")
+names = Array[ExtResource("2_def")]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7")])

@@ -9,6 +9,7 @@
 [ext_resource type="Resource" path="res://data/names/medieval_female_names.tres" id="7_fnames"]
 [ext_resource type="Resource" path="res://data/trait_catalog.tres" id="8_traits"]
 [ext_resource type="Resource" path="res://data/passion_catalog.tres" id="9_passions"]
+[ext_resource type="Resource" path="res://data/names/surnames.tres" id="10_surnames"]
 
 [resource]
 script = ExtResource("3_3uavh")
@@ -27,6 +28,7 @@ default_profession = ExtResource("4_prof")
 name_list = ExtResource("5_names")
 skills = ExtResource("6_skills")
 female_name_list = ExtResource("7_fnames")
+surname_list = ExtResource("10_surnames")
 min_age = 19
 max_age = 24
 female_chance = 0.5

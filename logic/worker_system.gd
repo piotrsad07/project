@@ -33,6 +33,10 @@ var life: VillageLife
 var fire: FireSystem
 ## Pens and their animals.
 var herds: HerdSystem
+## Surnames, couples and relatives.
+var family: FamilySystem
+## Names earned by work.
+var earned: EarnedNames
 var workers: Array[Worker] = []
 ## The number the next new settler gets (see Worker.settler_id).
 var next_settler_id: int = 1
@@ -59,6 +63,8 @@ func _init(state: GameState, service: PathfindingService) -> void:
 	food_finder = FoodFinder.new(state, service)
 	_state = state
 	_service = service
+	family = FamilySystem.new(state, self)
+	earned = EarnedNames.new(state, self)
 	state.building_placed.connect(_on_building_placed)
 	state.road_placed.connect(_on_road_placed)
 	state.road_removed.connect(_on_road_removed)
@@ -131,6 +137,7 @@ func tavern_guests(tavern: PlacedBuilding) -> Array[Worker]:
 func add_restored_worker(unit_type: UnitDef, worker_name: String, tile: Vector2i, home: PlacedBuilding) -> Worker:
 	var worker := Worker.new(unit_type, home, tile)
 	worker.display_name = worker_name
+	worker.look_name = worker_name
 	names.reserve(worker_name)
 	return _register_worker(worker)
 
@@ -455,6 +462,9 @@ func _build(delta: float) -> void:
 func _complete_site(site: PlacedBuilding) -> void:
 	var job := site.construction.build_job
 	site.construction.build_job = null
+	for worker in workers:
+		if worker.is_building() and worker.building_site() == site:
+			earned.add(worker, EarnedNameDef.Deed.BUILDINGS, 1)
 	_stop_builders_of(site)
 	if job != null and job.state == Job.State.OPEN:
 		board.cancel(job)
@@ -534,6 +544,7 @@ func remove_worker(worker: Worker) -> void:
 	worker.drop_task()
 	if worker.carried_amount > 0:
 		stash_carried(worker)
+	family.record_departed(worker)
 	workers.erase(worker)
 	worker_removed.emit(worker)
 
@@ -558,6 +569,8 @@ func _add_worker(worker: Worker, gender: int = -1) -> Worker:
 		worker.gender = gender as Worker.Gender
 	var list := WorkerProfiles.name_list_for(worker.type, worker.gender)
 	worker.display_name = names.next(list, worker.type.display_name)
+	worker.look_name = worker.first_name
+	worker.surname = family.pick_surname(worker.type)
 	return _register_worker(worker)
 
 
@@ -574,12 +587,15 @@ func _register_worker(worker: Worker) -> Worker:
 	if worker.tool_def != null:
 		worker.tool_left = worker.tool_def.work_days   # everyone starts with a new tool
 	workers.append(worker)
-	worker.tile_entered.connect(_on_worker_tile_entered)
+	worker.tile_entered.connect(_on_worker_tile_entered.bind(worker))
+	worker.deed_done.connect(func(deed: int, amount: int) -> void:
+		earned.add(worker, deed as EarnedNameDef.Deed, amount))
 	worker.skills.level_up.connect(func(skill: SkillDef, reached: int) -> void:
 		worker.refresh_move_speed()
 		worker_levelled_up.emit(worker, skill, reached))
 	worker.gathered.connect(func(resource: ResourceDef, amount: int) -> void:
-		_state.ledger.record(DailyLedger.MADE, resource, amount))
+		_state.ledger.record(DailyLedger.MADE, resource, amount)
+		earned.add(worker, EarnedNameDef.Deed.GATHERED, amount, resource))
 	worker_spawned.emit(worker)
 	return worker
 
@@ -800,6 +816,7 @@ func settle_homeless() -> void:
 		if home != null:
 			worker.home = home
 			worker.state_changed.emit()
+	family.update_couples()
 
 
 ## The house with a free bed for this settler. An adult prefers a house where it makes a couple
@@ -934,9 +951,9 @@ func _cancel_jobs_with_unreachable_targets() -> void:
 		board.cancel(job)
 
 
-func _on_worker_tile_entered(cell: Vector2i) -> void:
-	if wear != null:
-		wear.record_step(cell)
+func _on_worker_tile_entered(cell: Vector2i, worker: Worker) -> void:
+	if wear != null and wear.record_step(cell):
+		earned.add(worker, EarnedNameDef.Deed.PATHS_WORN, 1)
 
 
 ## A building was demolished: its jobs are cancelled, its workers lose their home, and

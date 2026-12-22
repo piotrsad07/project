@@ -44,7 +44,12 @@ static func _write_worker(worker: Worker, state: GameState) -> Dictionary:
 		"mother": worker.mother_id,
 		"father": worker.father_id,
 		"unit": String(worker.type.id),
-		"name": worker.display_name,
+		"name": worker.first_name,
+		"surname": worker.surname,
+		"epithet": worker.epithet,
+		"partner": worker.partner_id,
+		"look": worker.look_name,
+		"deeds": _deeds(worker),
 		"x": worker.tile.x,
 		"y": worker.tile.y,
 		"home": _index_of(state, worker.home),
@@ -102,7 +107,27 @@ static func _restore_ids(data: Array, restored: Array[Worker], system: WorkerSys
 		worker.settler_id = int(entry.get("id", worker.settler_id))
 		worker.mother_id = int(entry.get("mother", 0))
 		worker.father_id = int(entry.get("father", 0))
+		_restore_names(entry, worker, system)
 		system.next_settler_id = maxi(system.next_settler_id, worker.settler_id + 1)
+
+
+static func _deeds(worker: Worker) -> Dictionary:
+	var result := {}
+	for id in worker.deeds:
+		result[String(id)] = worker.deeds[id]
+	return result
+
+
+## Surname, earned name and family. Older saves have none: they get a surname now.
+static func _restore_names(entry: Dictionary, worker: Worker, system: WorkerSystem) -> void:
+	worker.surname = str(entry["surname"]) if entry.has("surname") else system.family.pick_surname(worker.type)
+	worker.epithet = str(entry.get("epithet", ""))
+	worker.partner_id = int(entry.get("partner", 0))
+	worker.look_name = str(entry.get("look", worker.first_name))
+	var saved: Variant = entry.get("deeds", {})
+	if saved is Dictionary:
+		for id in saved:
+			worker.deeds[StringName(str(id))] = int(saved[id])
 
 
 static func _restore_worker(entry: Dictionary, system: WorkerSystem, state: GameState, buildings: Array[PlacedBuilding], ctx: SaveContext) -> Worker:

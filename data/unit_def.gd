@@ -34,6 +34,8 @@ extends Resource
 @export var name_list: NameListDef
 ## Names given to new female units of this kind (empty = they use `name_list`).
 @export var female_name_list: NameListDef
+## Family names given to new units of this kind (empty = no surnames).
+@export var surname_list: NameListDef
 ## The skills units of this kind can learn by working (empty = no skills, work speed stays 1.0).
 @export var skills: SkillCatalog
 

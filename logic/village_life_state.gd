@@ -19,6 +19,13 @@ var won: bool = false
 var last_day: int = 0
 
 
+## A settler's name changed: their open wishes follow.
+func rename_wisher(old_name: String, new_name: String) -> void:
+	for wish in wishes:
+		if wish["who"] == old_name:
+			wish["who"] = new_name
+
+
 func to_dictionary() -> Dictionary:
 	var named: Array = []
 	for cell in places:

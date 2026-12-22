@@ -29,11 +29,14 @@ func _init(state: GameState, service: PathfindingService, wear_def: PathWearDef)
 
 
 ## A unit stepped onto this tile: adds one footstep (open grass only).
-func record_step(cell: Vector2i) -> void:
+## Returns true if this step wore the tile into its next stage.
+func record_step(cell: Vector2i) -> bool:
 	if not _state.is_tile_buildable(cell):
-		return
+		return false
+	var before := stage_at(cell)
 	_counts[cell] = _counts.get(cell, 0.0) + 1.0
 	_update_stage(cell)
+	return stage_at(cell) > before
 
 
 ## Time passes: every count loses `decay_per_second` x delta, and empty tiles are forgotten.

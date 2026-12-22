@@ -49,6 +49,7 @@ func tick(delta: float) -> void:
 		return
 	worker.log_pile = _trees.chop(tree_cell, worker.tile, worker)
 	worker.chop_progress = 0.0
+	worker.deed_done.emit(EarnedNameDef.Deed.TREES_FELLED, 1)
 	worker.finish_task(FetchLogsTask.new(service))
 
 

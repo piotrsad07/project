@@ -591,6 +591,8 @@ func _setup_hud() -> void:
 	population.newcomer_arrived.connect(func(who: Worker) -> void: _message_label.show_message("%s has arrived" % who.display_name))
 	population.child_born.connect(func(who: Worker, _mother: Worker, _father: Worker) -> void: _message_label.show_message("%s was born" % who.display_name))
 	chronicle_recorder = ChronicleRecorder.new(chronicle_def, game_state, worker_system, population)
+	worker_system.earned.name_earned.connect(func(who: Worker, old_name: String) -> void:
+		_message_label.show_message(chronicle_def.earned_name_text.format({"old": old_name, "name": who.display_name})))
 	social.connect_routine(worker_system.routine)
 	chronicle_recorder.connect_features(social, warmth_system, worker_system.routine)
 	chronicle_recorder.connect_illness(illness)

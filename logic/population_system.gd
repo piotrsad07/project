@@ -94,6 +94,7 @@ func _maybe_births() -> void:
 			continue
 		child.mother_id = mother.settler_id
 		child.father_id = father.settler_id
+		child.surname = father.surname
 		child.age = 0
 		child.year_days = 0
 		var limit: int = _state.rules.passion_limit if _state.rules != null else 3

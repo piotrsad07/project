@@ -15,6 +15,8 @@ extends Resource
 @export var friends_text: String = "{first} and {second} became friends."
 @export var rivals_text: String = "{first} and {second} became rivals."
 @export var couple_text: String = "{first} and {second} became a couple."
+@export var married_name_text: String = "{old} took the name {surname}."
+@export var earned_name_text: String = "{old} is now called {name}."
 @export var cold_text: String = "Homes went cold: there was not enough fuel."
 ## A new "homes went cold" line is written only after this many days since the last one.
 @export var cold_repeat_days: int = 4

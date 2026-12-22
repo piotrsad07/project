@@ -29,6 +29,8 @@ signal state_changed
 signal arrived
 ## The worker picked, mined or cut goods (not goods fetched from a store or pile).
 signal gathered(resource: ResourceDef, amount: int)
+## The worker did something that counts towards an earned name (see EarnedNameDef.Deed).
+signal deed_done(deed: int, amount: int)
 
 var type: UnitDef
 ## What this settler does first when helping out (see try_help).
@@ -39,8 +41,29 @@ var settler_id: int = 0
 ## settler_id of the parents, for settlers born in the village (0 = came from elsewhere).
 var mother_id: int = 0
 var father_id: int = 0
-## The worker's name, e.g. "Aldric" (given by the WorkerSystem).
-var display_name: String = ""
+## The first name, e.g. "Anna" (given by the WorkerSystem). Short labels use this.
+var first_name: String = ""
+## The family name, e.g. "Miller" ("" = none yet).
+var surname: String = ""
+## A name earned by work, e.g. "the Roadmaker" ("" = none yet). See EarnedNames.
+var epithet: String = ""
+## The name to show in lists and messages: "Anna the Roadmaker" once earned, else
+## "Anna Miller". Setting it gives a plain first name and drops the other two parts.
+var display_name: String:
+	get:
+		var last := epithet if not epithet.is_empty() else surname
+		return first_name if last.is_empty() else "%s %s" % [first_name, last]
+	set(value):
+		first_name = value
+		surname = ""
+		epithet = ""
+## settler_id of the husband or wife (0 = none). FamilySystem sets it.
+var partner_id: int = 0
+## The first name the settler arrived with: the portrait is drawn from it, so renaming
+## doesn't change their face.
+var look_name: String = ""
+## Progress towards earned names: EarnedNameDef id -> amount.
+var deeds: Dictionary[StringName, int] = {}
 ## The house this worker lives in.
 var home: PlacedBuilding
 ## The building this worker is assigned to (null = hauler/builder). GameState decides it;
