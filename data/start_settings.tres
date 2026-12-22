@@ -11,7 +11,7 @@
 [resource]
 script = ExtResource("1_5kpu1")
 starting_amounts = Dictionary[ExtResource("2_6hgyu"), int]({
-ExtResource("3_3x5ni"): 100,
+ExtResource("3_3x5ni"): 160,
 ExtResource("4_33k5t"): 50,
 ExtResource("5_rh2b4"): 50
 })

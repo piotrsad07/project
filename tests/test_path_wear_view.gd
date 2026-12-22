@@ -17,6 +17,10 @@ func _initialize() -> void:
 	# This test follows one house's worker, so the game's starting workers are left out.
 	var settings: StartSettings = (main.get("start_settings") as StartSettings).duplicate()
 	settings.starting_workers = 0
+	# 100 wood in the start pile, so there is room in the storehouse for 100 more.
+	settings.starting_amounts = settings.starting_amounts.duplicate()
+	var start_wood_type: ResourceDef = load("res://data/resources/wood.tres")
+	settings.starting_amounts[start_wood_type] = 100
 	main.set("start_settings", settings)
 	root.add_child(main)
 	await process_frame

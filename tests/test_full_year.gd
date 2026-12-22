@@ -62,7 +62,7 @@ func _initialize() -> void:
 	quit(1 if _failures > 0 else 0)
 
 
-## Not a failure (the numbers are Sir's to change), but it must be seen: see STARTING_WOOD.
+## Not a failure (the numbers are Sir's to change), but it must be seen.
 func _warn_if_the_start_is_short() -> void:
 	var start: StartSettings = load("res://data/start_settings.tres")
 	var wood: ResourceDef = load("res://data/resources/wood.tres")

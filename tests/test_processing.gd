@@ -58,7 +58,7 @@ func _make_world(assign: bool = true) -> World:
 
 func _test_definitions() -> void:
 	_check_processing_def(_sawmill, &"sawyer", {_wood: 2}, _plank, 40, 0)
-	_check_processing_def(_def("mill"), &"miller", {_res("wheat"): 2}, _res("flour"), 40, 20)
+	_check_processing_def(_def("mill"), &"miller", {_res("wheat"): 1}, _res("flour"), 40, 20)
 	_check_processing_def(_def("bakery"), &"baker", {_res("flour"): 2}, _res("bread"), 40, 20)
 	_check_processing_def(_def("brickworks"), &"brickmaker", {_res("clay"): 2, _res("coal"): 1}, _res("brick"), 40, 20)
 	_check_processing_def(_def("glassworks"), &"glassmaker", {_res("sand"): 2, _res("coal"): 1}, _res("glass"), 40, 20)
