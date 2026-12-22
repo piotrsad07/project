@@ -363,6 +363,7 @@ func _make_card(key: String, caption: String, value_style: StringName) -> Contro
 	value.custom_minimum_size = Vector2(170, 0)
 	if key == "lives_in":
 		value.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # the family name makes it long
+		value.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
 	box.add_child(value)
 	card.add_child(box)
 	_values[key] = value
