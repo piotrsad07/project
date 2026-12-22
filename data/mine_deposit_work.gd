@@ -45,3 +45,16 @@ func next_task(worker: Worker, context: WorkplaceSystem) -> WorkerTask:
 		return null   # nothing to dig, or full: wait until haulers have taken some away
 	deposits.reserve(best["cell"], worker)
 	return MineDepositTask.new(best["cell"], best["path"], deposits, context.service)
+
+
+## "34 stone tiles", or "12 clay tiles, 5 sand tiles".
+func count_left(cells: Array[Vector2i], context: WorkplaceSystem) -> String:
+	var wanted := materials.duplicate()
+	if wanted.is_empty():
+		wanted = [material]
+	var parts: PackedStringArray = []
+	for item: ResourceDef in wanted:
+		var word := item.display_name.to_lower()
+		var amount := nodes_in(cells, context.deposits_for(item))
+		parts.append(counted(amount, "%s tile" % word, "%s tiles" % word))
+	return ", ".join(parts)

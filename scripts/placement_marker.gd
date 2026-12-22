@@ -11,7 +11,7 @@ const TEXT_HEIGHT := 4.0
 var _map_view: MapView
 var _tile: MeshInstance3D
 var _material: StandardMaterial3D
-var _label: Label3D
+var _label: FloatingLabel
 
 
 func setup(map_view: MapView) -> void:
@@ -27,17 +27,7 @@ func setup(map_view: MapView) -> void:
 	_tile.mesh = plane
 	_tile.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_tile)
-	_label = Label3D.new()
-	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_label.no_depth_test = true
-	_label.render_priority = 10   # above the settlers' name tags
-	_label.outline_render_priority = 9
-	_label.fixed_size = true
-	_label.pixel_size = 0.001
-	_label.font_size = 34
-	_label.outline_size = 8
-	_label.modulate = UiPalette.LIGHT_TEXT
-	_label.outline_modulate = UiPalette.CLOTH
+	_label = FloatingLabel.new()
 	add_child(_label)
 	hide_marker()
 

@@ -45,6 +45,8 @@ var _body: VBoxContainer
 var _scroll: ScrollContainer
 ## Set by Main; with it a house shows what fuel it burns in winter.
 var warmth: WarmthSystem
+## "In the work area: 34 trees" (WorkAreaCount), "" when there is nothing to tell.
+var _left_text := ""
 var _buttons: HFlowContainer
 ## Kept while building the rows, for tests.
 var _headings: Array[String] = []
@@ -130,6 +132,8 @@ func refresh() -> void:
 	everyone.append_array(workers)
 	everyone.append_array(residents)
 	_watch(everyone)
+	_left_text = "" if _building.is_under_construction() \
+			else WorkAreaCount.for_building(_building, _system.workplaces)
 	var signature := _signature_of(workers, residents)
 	# Not while the list of workers is open: rebuilding the rows would close it.
 	var picking := is_instance_valid(_picker) and _picker.get_popup().visible
@@ -155,6 +159,11 @@ func heading_texts() -> Array[String]:
 ## "Aldric|Chopping" for each worker or resident row. Used by tests.
 func worker_row_texts() -> Array[String]:
 	return _worker_rows
+
+
+## The line about what is left to harvest ("" if none). Used by tests.
+func left_text() -> String:
+	return _left_text
 
 
 ## "14 / 20 wood" for each stored resource. Used by tests.
@@ -370,7 +379,7 @@ func _update_move_button() -> void:
 
 
 func _signature_of(workers: Array[Worker], residents: Array[Worker]) -> String:
-	var parts: PackedStringArray = [str(_state.free_slots(_building))]
+	var parts: PackedStringArray = [str(_state.free_slots(_building)), _left_text]
 	for worker in workers + residents:
 		parts.append("%s|%s" % [worker.display_name, worker.state_text()])
 	if _building.is_under_construction():
@@ -401,6 +410,8 @@ func _rebuild_body(workers: Array[Worker], residents: Array[Worker]) -> void:
 		_add_site(_building.construction, "Will need" if _building.is_planned() else "Materials")
 		return
 	var type := _building.type
+	if _left_text != "":
+		_body.add_child(_label(_left_text, "CardNameLabel"))
 	if type.worker_slots > 0:
 		_add_heading("Workers %d of %d" % [workers.size(), type.worker_slots])
 		for worker in workers:

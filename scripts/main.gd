@@ -876,6 +876,8 @@ func _add_work_area_tool() -> void:
 	work_area_tool.name = "WorkAreaTool"
 	add_child(work_area_tool)
 	work_area_tool.setup(game_state, _map_view, _camera_rig)
+	work_area_tool.workplaces = worker_system.workplaces
+	_placer.workplaces = worker_system.workplaces
 	work_area_tool.message.connect(_message_label.show_message)
 
 
