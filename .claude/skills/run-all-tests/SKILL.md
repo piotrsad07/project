@@ -5,7 +5,7 @@ description: Run the whole headless test suite in the background and report only
 
 # Run all tests
 
-The suite is about 90 files and takes roughly 30 to 60 minutes, because each file starts Godot once. Never run it in the foreground and never run two suites at once (parallel Godot instances hang).
+The suite is well over 100 files and takes roughly 30 to 60 minutes, because each file starts Godot once. Never run it in the foreground and never run two suites at once (parallel Godot instances hang).
 
 ## Steps
 1. Start it in the background from the project folder:

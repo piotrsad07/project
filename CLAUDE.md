@@ -40,10 +40,10 @@ Top-down 3D settlement builder with squad battles and a 4-player PvP "Blitz" mod
 - Keep the vault up to date automatically, without being asked: after every change (files, classes, rules, tests or controls) update the matching notes in the same step. How: skill `update-vault-notes`.
 
 ## Workflow
-- Propose a plan first and wait for my approval. Once I approve it, carry it out without planning or asking again.
+- Propose a plan for each step first and wait for my approval. Once I approve it, carry it out without planning or asking again.
 - To change behaviour, first check whether it is just a value in a /data file. If so, change only that and tell me which Inspector field it is; if code is needed, make it a def field, not a hard-coded number.
-- Each step is planned first and approved by me. After approval, the main session writes the code itself, one file after another (no agent teams, no parallel writers: they cost the most).
-- Usage: one step per session, then /clear. Prefer the Obsidian notes over reading code, read only the lines needed, and run tests through test-runner (failures only).
+- After approval, the main session writes the code itself, one file after another (no agent teams, no parallel writers: they cost the most).
+- Usage: one step per session, then /clear. Prefer the Obsidian notes over reading code, read only the lines needed, run single tests through test-runner (failures only), and run the full suite with the `run-all-tests` skill.
 - Run the project or tests after changes and report the result.
 - Never edit files outside this project, with one exception: the sibling folder `C:\Users\48667\Desktop\projekt\settlement-game\Banners over Thornvale` (added with `--add-dir`) may be read, and edited to keep the notes up to date or when I ask. Everything else outside the project stays off limits.
 - If you work in a separate copy (a git worktree under `.claude/worktrees/`), first check `git status` in the main project folder (`C:\Users\48667\Desktop\projekt\settlement-game\settlement-game`, the one opened in Godot) and merge your change in by hand. Never overwrite a file that has uncommitted changes (a blind copy overwrote Sir's work on 2026-12-21). Run the tests there before saying the step is done. Commit only from the main project folder, never from a worktree.
@@ -52,6 +52,6 @@ Top-down 3D settlement builder with squad battles and a 4-player PvP "Blitz" mod
 ## Subagents (read-only helpers)
 - Agents live in `.claude/agents/`. The main session runs on `opusplan` (Opus in plan mode, Sonnet when carrying out the plan). Helpers: `godot-docs-checker` on Sonnet; `code-explorer`, `test-runner` and `quick-search` on Haiku. Any helper without a `model` runs on Sonnet (`CLAUDE_CODE_SUBAGENT_MODEL` in the global settings).
 - Simple lookups (one file, one function, a short summary) go to `quick-search`; questions across several systems go to `code-explorer`.
-- Investigation goes to `code-explorer` (read-only). Test runs go to `test-runner` (reports failures only). Godot 4 API and warning questions go to `godot-docs-checker` (read-only + web). No helper edits files; the main session writes all code.
+- Investigation goes to `code-explorer` (read-only). Single test runs go to `test-runner` (reports failures only); the full suite uses the `run-all-tests` skill. Godot 4 API and warning questions go to `godot-docs-checker` (read-only + web). No helper edits files.
 - Helpers run Godot through the lock script, so only one Godot instance runs at a time (parallel instances can hang).
 - No subagent commits or pushes; only the main session does, after reviewing the diff. Updating CLAUDE.md and the Obsidian notes stays with the main session.
