@@ -169,7 +169,8 @@ func unassign_buttons() -> Array[Button]:
 
 ## A button of the panel by its node name: Close, AutoAssign, WorkArea, AddField, RemoveField,
 ## Upgrade, BuildFirst, Pause, PauseWork, LimitDown_<good id>, LimitUp_<good id>, Crop, Start,
-## Move, CancelMove, Demolish (null if there is none). Used by tests.
+## Move, CancelMove, Demolish, TickAll, UntickAll, Accept_<resource id> (null if there is none).
+## Used by tests.
 func button(button_name: String) -> Button:
 	return find_child(button_name, true, false) as Button
 
@@ -373,6 +374,8 @@ func _signature_of(workers: Array[Worker], residents: Array[Worker]) -> String:
 		parts.append_array(_site_lines(_building.construction))
 	else:
 		parts.append_array(_storage_lines())
+		for resource in _building.storage.refused():
+			parts.append("off:%s" % resource.id)
 		if _building.upgrade_site != null:
 			parts.append_array(_site_lines(_building.upgrade_site.construction))
 		if _building.move_site != null:
@@ -414,6 +417,8 @@ func _rebuild_body(workers: Array[Worker], residents: Array[Worker]) -> void:
 		_add_heading(_herd_line())
 	if not type.storage.is_empty():
 		_add_heading("Storage")
+		if _building.is_warehouse():
+			_add_tick_all()
 		_add_storage()
 	if _building.upgrade_site != null:
 		_add_site(_building.upgrade_site.construction, "Upgrade materials")
@@ -517,15 +522,42 @@ func _limit_line(resource: ResourceDef) -> String:
 	return "%s: %s" % [resource.display_name, str(limit) if limit > 0 else "no limit"]
 
 
+## A storehouse gets a tick box per good: ticked = it accepts that good.
 func _add_storage() -> void:
 	for resource in _building.type.storage:
-		_add_amount(_storage_line(resource), _building.storage.get_amount(resource), _building.storage.capacity_of(resource))
+		_add_amount(_storage_line(resource), _building.storage.get_amount(resource), _building.storage.capacity_of(resource),
+				resource if _building.is_warehouse() else null)
+
+
+## "Tick all" and "Untick all" above the list of a storehouse.
+func _add_tick_all() -> void:
+	var row := HBoxContainer.new()
+	for accept: bool in [true, false]:
+		var item := Button.new()
+		item.name = "TickAll" if accept else "UntickAll"
+		item.text = "Tick all" if accept else "Untick all"
+		item.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		item.pressed.connect(_accept_all.bind(accept))
+		row.add_child(item)
+	_body.add_child(row)
+
+
+## The tick box of a good, with the storage line as its text.
+func _tick_box(line: String, resource: ResourceDef) -> CheckBox:
+	var box := CheckBox.new()
+	box.name = "Accept_%s" % resource.id
+	box.theme_type_variation = &"StorageCheck"
+	box.text = line
+	box.button_pressed = _building.storage.accepts(resource)
+	box.tooltip_text = "Ticked: this storehouse accepts %s" % resource.display_name.to_lower()
+	box.toggled.connect(_set_accepted.bind(resource))
+	return box
 
 
 ## A line like "14 / 20 wood" with its bar.
-func _add_amount(line: String, amount: int, maximum: int) -> void:
+func _add_amount(line: String, amount: int, maximum: int, tickable: ResourceDef = null) -> void:
 	_storage_texts.append(line)
-	_body.add_child(_label(line, "CardNameLabel"))
+	_body.add_child(_label(line, "CardNameLabel") if tickable == null else _tick_box(line, tickable))
 	var bar := ProgressBar.new()
 	bar.theme_type_variation = &"StorageBar"
 	bar.show_percentage = false
@@ -575,6 +607,18 @@ func _auto_assign() -> void:
 
 func _unassign(worker: Worker) -> void:
 	_state.execute(UnassignWorkerCommand.new(worker))
+
+
+func _set_accepted(accept: bool, resource: ResourceDef) -> void:
+	_state.execute(SetStorehouseGoodsCommand.new(_building.grid_position, [resource], accept))
+	_request_refresh()
+
+
+func _accept_all(accept: bool) -> void:
+	var goods: Array[ResourceDef] = []
+	goods.assign(_building.type.storage.keys())
+	_state.execute(SetStorehouseGoodsCommand.new(_building.grid_position, goods, accept))
+	_request_refresh()
 
 
 func _upgrade() -> void:

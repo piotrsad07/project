@@ -23,6 +23,9 @@ var claimed_by: RefCounted
 ## True while the goods at the source and the room at the target are promised to this job.
 ## That only happens while a worker has claimed it: an open job is just a request.
 var reserved: bool = false
+## True for a trip that carries a switched-off good from one storehouse to another. It comes
+## after all other hauling, and other jobs may still ask for the same goods and room.
+var moves_out: bool = false
 
 
 func _init(job_id: int, haul_source: PlacedBuilding, haul_target: PlacedBuilding,

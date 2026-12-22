@@ -20,6 +20,8 @@ signal construction_finished(building: PlacedBuilding, site: ConstructionSite)
 signal site_orders_changed(site: PlacedBuilding)
 ## Sent when a workplace is paused or resumed, or a production limit changes.
 signal work_orders_changed
+## Sent after goods were switched on or off for a storehouse.
+signal storage_filter_changed(building: PlacedBuilding, resources: Array[ResourceDef], accepted: bool)
 ## Sent when a worker gets a workplace (`building`) or loses it (`building` is null).
 signal worker_assignment_changed(worker: Worker, building: PlacedBuilding)
 ## Sent after a map tile changed kind during play (a tree was chopped into a stump).

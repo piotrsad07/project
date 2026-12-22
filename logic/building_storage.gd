@@ -14,6 +14,8 @@ var _amounts: Dictionary[ResourceDef, int] = {}
 var _reserved_out: Dictionary[ResourceDef, int] = {}
 ## Room that is free but already promised to a job that will bring goods here.
 var _reserved_in: Dictionary[ResourceDef, int] = {}
+## Goods the player switched off for this storehouse (a set: the value is always true).
+var _refused: Dictionary[ResourceDef, bool] = {}
 
 
 func _init(capacity: Dictionary[ResourceDef, int] = {}) -> void:
@@ -45,8 +47,33 @@ func available_to_take(resource: ResourceDef) -> int:
 	return get_amount(resource) - _reserved_out.get(resource, 0)
 
 
-## Room left that no job has claimed yet.
+## True unless the player switched this good off.
+func accepts(resource: ResourceDef) -> bool:
+	return not _refused.has(resource)
+
+
+## Switches a good on or off. Goods already inside stay and can still be taken.
+func set_accepted(resource: ResourceDef, accepted: bool) -> void:
+	if accepts(resource) == accepted:
+		return
+	if accepted:
+		_refused.erase(resource)
+	else:
+		_refused[resource] = true
+	changed.emit()
+
+
+## The goods that are switched off.
+func refused() -> Array[ResourceDef]:
+	var result: Array[ResourceDef] = []
+	result.assign(_refused.keys())
+	return result
+
+
+## Room left that no job has claimed yet. A switched-off good has no room.
 func free_space(resource: ResourceDef) -> int:
+	if _refused.has(resource):
+		return 0
 	return maxi(capacity_of(resource) - get_amount(resource) - _reserved_in.get(resource, 0), 0)
 
 
