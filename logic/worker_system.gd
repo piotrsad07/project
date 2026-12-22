@@ -83,14 +83,22 @@ func _init(state: GameState, service: PathfindingService) -> void:
 
 
 ## True if the door tile is free to walk on (and no sapling will grow there) and some worker
-## could still walk to it with `cells` built over. With no workers yet, only the tile counts.
+## could still walk to it with `cells` built over. Planned buildings count as built, though
+## settlers still walk across them. With no workers yet, only the tile counts.
 func _can_reach_door(cells: Array[Vector2i], entrance: Vector2i) -> bool:
 	if cells.has(entrance) or not _service.is_walkable(entrance):
 		return false
 	if _state.map.get_tile(entrance.x, entrance.y) == MapData.Tile.SAPLING:
 		return false
+	var blocked := cells.duplicate()
+	for building in _state.buildings:
+		if building.is_planned() and building.type.solid:
+			blocked.append_array(building.cells())
 	for worker in workers:
-		if _service.has_path_around(worker.tile, entrance, cells):
+		var around := blocked.duplicate()
+		if not cells.has(worker.tile):
+			around.erase(worker.tile)   # standing on a plan: they can still walk off it
+		if _service.has_path_around(worker.tile, entrance, around):
 			return true
 	return workers.is_empty()
 
@@ -258,8 +266,9 @@ func _buildings_first_in_line_first() -> Array[PlacedBuilding]:
 	return result
 
 
-## A site was paused, resumed or put first. Carriers already holding goods finish their trip.
+## A site was started, paused, resumed or put first. Carriers already holding goods finish their trip.
 func _on_site_orders_changed(site: PlacedBuilding) -> void:
+	_revalidate_all()   # a started plan blocks tiles now
 	if not site.can_be_worked_on():
 		_drop_deliveries(func(job: Job) -> bool: return job.target == site)
 		_stop_builders_of(site)

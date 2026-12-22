@@ -14,7 +14,7 @@ func _init(target_cell: Vector2i, should_pause: bool) -> void:
 
 func is_valid(state: GameState) -> bool:
 	var site := state.site_at(cell)
-	return site != null and site.construction.paused != pause
+	return site != null and not site.is_planned() and site.construction.paused != pause
 
 
 func apply(state: GameState) -> void:

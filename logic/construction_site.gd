@@ -18,6 +18,9 @@ var build_job: Job = null
 var paused: bool = false
 ## The one site the player wants supplied and built before the others (BuildFirstCommand).
 var build_first: bool = false
+## Only a plan: it holds its spot, but nothing is reserved, brought or built and settlers walk
+## across it until StartBuildingCommand (or StartAllPlannedCommand).
+var planned: bool = false
 
 var _cost: Dictionary[ResourceDef, int]
 

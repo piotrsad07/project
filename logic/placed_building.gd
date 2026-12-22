@@ -62,7 +62,12 @@ func is_under_construction() -> bool:
 
 ## True for a construction site where goods may be brought and builders may work right now.
 func can_be_worked_on() -> bool:
-	return construction != null and not construction.paused
+	return construction != null and not construction.paused and not construction.planned
+
+
+## True for a building that is only planned and not started yet.
+func is_planned() -> bool:
+	return construction != null and construction.planned
 
 
 ## True for the site the player wants built before the others.

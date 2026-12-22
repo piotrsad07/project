@@ -3,7 +3,7 @@ extends PanelContainer
 ## The building panel on the right (docs/ui_spec.md, piece 8): the building's name and what it is,
 ## its workers (or residents for a house) with Unassign / Auto-assign, its storage with a bar per
 ## resource, and buttons for the work area, fields and Demolish. A construction site (or a
-## running upgrade) shows its materials, with Build this first and Pause.
+## running upgrade) shows its materials, with Build this first and Pause; a plan has Start building.
 ## Only shows the game; changes go through commands. Texts refresh twice a second while open and
 ## at once when workers, the status or the building list change. The rows are only rebuilt when
 ## their content changed, so nothing flickers. Styles come from the theme by name.
@@ -114,6 +114,7 @@ func refresh() -> void:
 	_title.text = _building.display_name
 	_subtitle.text = _subtitle_text()
 	_update_upgrade_button()
+	_update_start_button()
 	var workers := _state.assigned_workers(_building)
 	var residents := _residents()
 	var everyone: Array[Worker] = []
@@ -159,7 +160,7 @@ func unassign_buttons() -> Array[Button]:
 
 
 ## A button of the panel by its node name: Close, AutoAssign, WorkArea, AddField, RemoveField,
-## Upgrade, BuildFirst, Pause, Demolish (null if there is none). Used by tests.
+## Upgrade, BuildFirst, Pause, Start, Demolish (null if there is none). Used by tests.
 func button(button_name: String) -> Button:
 	return find_child(button_name, true, false) as Button
 
@@ -219,6 +220,8 @@ func _subtitle_text() -> String:
 
 ## ", paused" or ", built first" for a site, "" otherwise.
 func _orders_text(site: PlacedBuilding) -> String:
+	if site.is_planned():
+		return ", planned"
 	if site.construction.paused:
 		return ", paused"
 	return ", built first" if site.construction.build_first else ""
@@ -232,7 +235,10 @@ func _shown_site() -> PlacedBuilding:
 func _build_buttons() -> void:
 	_clear(_buttons)
 	var site := _shown_site()
-	if site != null:
+	if site != null and site.is_planned():
+		_add_button("Start", "Start building", _start)
+		_update_start_button()
+	elif site != null:
 		var first := site.construction.build_first
 		_add_button("BuildFirst", "No longer first" if first else "Build this first", _toggle_build_first)
 		_add_button("Pause", "Resume" if site.construction.paused else "Pause", _toggle_pause)
@@ -311,7 +317,7 @@ func _rebuild_body(workers: Array[Worker], residents: Array[Worker]) -> void:
 	_storage_bars.clear()
 	_unassign_buttons.clear()
 	if _building.is_under_construction():
-		_add_site(_building.construction, "Materials")
+		_add_site(_building.construction, "Will need" if _building.is_planned() else "Materials")
 		return
 	var type := _building.type
 	if type.worker_slots > 0:
@@ -460,6 +466,20 @@ func _unassign(worker: Worker) -> void:
 
 func _upgrade() -> void:
 	_state.execute(UpgradeBuildingCommand.new(_building.grid_position))
+
+
+## Start building is greyed out, saying why, while it can't be done.
+func _update_start_button() -> void:
+	var item := _buttons.get_node_or_null("Start") as Button
+	if item == null or _building == null or not _building.is_planned():
+		return
+	var problem := _state.start_problem(_building)
+	item.disabled = problem != ""
+	item.tooltip_text = problem
+
+
+func _start() -> void:
+	_state.execute(StartBuildingCommand.new(_building.grid_position))
 
 
 func _toggle_build_first() -> void:

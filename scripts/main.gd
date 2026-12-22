@@ -199,6 +199,9 @@ func _ready() -> void:
 	_build_panel.road_selected.connect(_on_road_selected)
 	_build_panel.setup(game_state.stockpile, building_catalog, road_catalog, build_category_catalog)
 	_build_panel.set_research(game_state.research)
+	_build_panel.watch_plans(game_state)
+	_build_panel.planning_toggled.connect(_on_planning_toggled)
+	_build_panel.start_all_requested.connect(_on_start_all_requested)
 	_research_panel.setup(game_state)
 	_jobs_panel.setup(game_state, worker_system, profession_catalog)
 	worker_system.worker_levelled_up.connect(_on_worker_levelled_up)
@@ -782,6 +785,17 @@ func _on_demolish_selected() -> void:
 	building_selector.deselect()
 	worker_selector.deselect()
 	_demolish_tool.start()
+
+
+func _on_planning_toggled(on: bool) -> void:
+	_placer.planning = on
+	_message_label.show_message("Planning mode on: buildings wait until you start them" if on else "Planning mode off")
+
+
+func _on_start_all_requested() -> void:
+	var command := StartAllPlannedCommand.new()
+	game_state.execute(command)
+	_message_label.show_message(command.summary(game_state))
 
 
 ## "Set work area" (button or G): works on the selected building, if it has a work radius.

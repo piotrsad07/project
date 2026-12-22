@@ -33,6 +33,11 @@ func _initialize() -> void:
 	_test_builders_stop_and_switch()
 	_test_save_and_load()
 	_test_panel_and_bar()
+	_test_plan_costs_and_blocks_nothing()
+	_test_starting_plans()
+	_test_plans_count_for_doors()
+	_test_plan_views()
+	await _test_planning_in_main()
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
 	quit(1 if _failures > 0 else 0)
 
@@ -198,6 +203,9 @@ func _test_save_and_load() -> void:
 	var data: Array = JSON.parse_string(JSON.stringify(SaveBuildingSerializer.write(world.state, world.system)))
 	var loaded := _load(data)
 	_check(loaded[1].construction.paused and loaded[2].is_first_in_line(), "paused and first survive save and load")
+	_plan(world, Vector2i(28, 5))
+	var plans := _load(JSON.parse_string(JSON.stringify(SaveBuildingSerializer.write(world.state, world.system))))
+	_check(plans[3].is_planned(), "so does a plan")
 	for entry in data:
 		entry.erase("paused")
 		entry.erase("build_first")
@@ -242,6 +250,113 @@ func _test_panel_and_bar() -> void:
 	panel.button("Pause").pressed.emit()
 	_check(house.upgrade_site.construction.paused and not house.is_under_construction(), "its upgrade can be paused")
 	panel.free()
+
+
+func _plan(world: World, cell: Vector2i) -> PlacedBuilding:
+	var command := PlaceBuildingCommand.new(_house, cell, 0, true)
+	return command.site if world.state.execute(command) else null
+
+
+func _test_plan_costs_and_blocks_nothing() -> void:
+	var world := _make_world(0)
+	var site := _plan(world, Vector2i(12, 5))
+	_check(site != null and site.is_planned(), "a plan needs no wood")
+	_check(world.service.is_walkable(Vector2i(12, 5)), "settlers walk across it")
+	_check(not world.state.can_place(_house, Vector2i(12, 5)), "but the spot is held")
+	world.store.storage.deposit(_wood, 100)
+	_check(world.state.stockpile.total(_wood) == 100, "no wood is reserved for it")
+	world.system.plan_jobs()
+	_check(_jobs_to(world, site).is_empty(), "nothing is brought")
+	_check(not world.state.execute(PauseSiteCommand.new(site.grid_position, true)), "a plan can't be paused")
+	_check(not world.state.execute(BuildFirstCommand.new(site.grid_position, true)), "nor put first")
+	var demolish := DemolishBuildingCommand.new(site.grid_position)
+	_check(world.state.execute(demolish) and demolish.refund.is_empty(), "demolishing a plan is free")
+	_check(world.state.stockpile.total(_wood) == 100, "and changes no goods")
+
+
+func _test_starting_plans() -> void:
+	var world := _make_world(30)   # enough to start one of two
+	var a := _plan(world, Vector2i(12, 5))
+	var b := _plan(world, Vector2i(20, 5))
+	var walker := world.system.spawn_worker_at(_unit, a.grid_position)
+	_check(world.state.start_problem(a) == "Someone is standing there", "start waits for the spot")
+	walker.tile = Vector2i(8, 8)
+	var all := StartAllPlannedCommand.new()
+	_check(world.state.execute(all) and all.started == 1, "Start all starts what the goods cover")
+	_check(not a.is_planned() and b.is_planned(), "the one placed first")
+	_check(all.summary(world.state).begins_with("Started 1 building, 1 still planned (Needs"), "and says so (%s)" % all.summary(world.state))
+	_check(not world.service.is_walkable(a.grid_position), "a started site blocks")
+	_check(world.state.stockpile.total(_wood) == 0, "and reserves its wood")
+	_check(not world.state.execute(StartBuildingCommand.new(b.grid_position)), "the other can't start yet")
+	world.store.storage.deposit(_wood, 30)
+	_check(world.state.execute(StartBuildingCommand.new(b.grid_position)), "until there is wood")
+	_run(world, func() -> bool: return a.construction.has_all_materials(), 90.0)
+	_check(a.construction.has_all_materials(), "started sites get supplied")
+
+
+func _test_plans_count_for_doors() -> void:
+	var world := _make_world(100)
+	world.system.spawn_worker_at(_unit, Vector2i(30, 20))
+	var first := _plan(world, Vector2i(12, 5))
+	var door := first.entrance_cell()
+	_check(not world.state.can_place(_house, door), "nothing can be planned on a plan's door")
+	var around: Array[Vector2i] = []
+	for offset in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.DOWN]:
+		var cell: Vector2i = door + offset
+		if world.state.building_at(cell) == null:
+			around.append(cell)
+	for i in around.size() - 1:
+		world.state.add_construction_site(_house, around[i], 0, true)
+	_check(not world.state.can_place(_house, around[-1]), "plans can't wall in a planned door")
+
+
+func _test_plan_views() -> void:
+	var world := _make_world(100)
+	var panel := BuildingPanel.new()
+	root.add_child(panel)
+	panel.setup(world.state, world.system)
+	var site := _plan(world, Vector2i(12, 5))
+	panel.show_building(site)
+	_check(panel.subtitle_text() == "Construction site, planned", "the panel says planned (%s)" % panel.subtitle_text())
+	_check(panel.button("Pause") == null and panel.button("Start") != null, "with Start building only")
+	panel.button("Start").pressed.emit()
+	_check(not site.is_planned(), "which starts it")
+	panel.free()
+
+
+## The whole scene: the key, the build menu, the placer, the ghost and "Start all planned".
+func _test_planning_in_main() -> void:
+	var main: Node = (load("res://scenes/Main.tscn") as PackedScene).instantiate()
+	root.add_child(main)
+	await process_frame
+	main.set_process(false)
+	var state: GameState = main.game_state
+	var menu: BuildPanel = main.get_node("UI/BuildPanel")
+	var placer: BuildingPlacer = main.get_node("BuildingPlacer")
+	var press := InputEventAction.new()
+	press.action = "plan_mode"
+	press.pressed = true
+	menu._unhandled_input(press)
+	_check(menu.is_planning() and placer.planning, "the plan_mode key switches planning on")
+	var cell := Vector2i(-1, -1)
+	for y in state.map.height:
+		for x in state.map.width:
+			if cell.x < 0 and state.can_place(_house, Vector2i(x, y)):
+				cell = Vector2i(x, y)
+	placer.start_placing(_house)
+	placer.place_at(cell)
+	var site := state.building_at(cell)
+	_check(site != null and site.is_planned(), "a click places a plan")
+	var view: BuildingsView = main.find_children("*", "BuildingsView", true, false)[0]
+	_check(view.plan_label_of(site) != null and view.bar_of(site) == null, "shown with a Planned label and no bar")
+	var start_all := menu.find_child("StartAllPlanned", true, false) as Button
+	_check(start_all.visible and start_all.text == "Start all planned (1)", "the menu offers Start all (%s)" % start_all.text)
+	start_all.pressed.emit()
+	_check(site.is_planned() == (state.start_problem(site) != ""), "pressing it starts what it can")
+	if not site.is_planned():
+		_check(view.plan_label_of(site) == null and view.bar_of(site) != null, "then it looks like a normal site")
+		_check(not start_all.visible, "and the button goes away")
+	main.free()
 
 
 func _check(condition: bool, message: String) -> void:

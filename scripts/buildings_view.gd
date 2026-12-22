@@ -2,18 +2,22 @@ class_name BuildingsView
 extends Node3D
 ## Draws a placeholder model for every building in the game state. A construction site is
 ## drawn as a see-through ghost of the model with a progress bar above it; when it is
-## finished, the ghost is swapped for the real model.
+## finished, the ghost is swapped for the real model. A planned building is a pale blue ghost
+## with a "Planned" label and no bar.
 
 ## How see-through a construction site's ghost is (0 = invisible, 1 = solid).
 const GHOST_ALPHA := 0.35
 ## Height of the progress bar above the top of the building.
 const BAR_GAP := 0.4
+const PLAN_COLOR := Color(0.55, 0.75, 1.0)
 
 var _map_view: MapView
 ## The model drawn for each building, so it can be removed again.
 var _models: Dictionary[PlacedBuilding, Node3D] = {}
 ## The progress bar of each construction site.
 var _bars: Dictionary[PlacedBuilding, ConstructionProgressBar] = {}
+## The "Planned" label of each planned building.
+var _plan_labels: Dictionary[PlacedBuilding, Label3D] = {}
 
 
 ## Starts listening to the game state for new buildings.
@@ -22,6 +26,7 @@ func setup(state: GameState, map_view: MapView) -> void:
 	state.building_placed.connect(_on_building_placed)
 	state.building_removed.connect(_on_building_demolished)
 	state.construction_finished.connect(_on_construction_finished)
+	state.site_orders_changed.connect(_on_site_orders_changed)
 	for building in state.buildings:
 		_on_building_placed(building)
 
@@ -36,6 +41,11 @@ func bar_of(building: PlacedBuilding) -> ConstructionProgressBar:
 	return _bars.get(building)
 
 
+## The "Planned" label of a planned building (null if it has none). Used by tests.
+func plan_label_of(building: PlacedBuilding) -> Label3D:
+	return _plan_labels.get(building)
+
+
 func _process(_delta: float) -> void:
 	for site in _bars:
 		if site.construction != null:
@@ -47,15 +57,41 @@ func _on_building_placed(building: PlacedBuilding) -> void:
 		_add_bar(building)   # the old model stays; only the progress shows
 		return
 	var ghost := building.is_under_construction()
-	var material: StandardMaterial3D = _ghost_material(building.type.color) if ghost else null
+	var colour := PLAN_COLOR if building.is_planned() else building.type.color
+	var material: StandardMaterial3D = _ghost_material(colour) if ghost else null
 	var model := BuildingModel.create(building.type, _map_view.settings.tile_size, material)
 	model.name = "%s_%d_%d" % [building.type.id, building.grid_position.x, building.grid_position.y]
 	model.position = _map_view.footprint_center(building.grid_position, building.size())
 	model.set_rotation_degrees_cw(building.rotation_degrees)
 	add_child(model)
 	_models[building] = model
-	if ghost:
+	if building.is_planned():
+		_add_plan_label(building)
+	elif ghost:
 		_add_bar(building)
+
+
+func _add_plan_label(building: PlacedBuilding) -> void:
+	var label := Label3D.new()
+	label.text = "Planned"
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.fixed_size = true
+	label.pixel_size = 0.001
+	label.font_size = 30
+	label.outline_size = 8
+	label.modulate = PLAN_COLOR
+	label.outline_modulate = UiPalette.CLOTH
+	label.position = _map_view.footprint_center(building.grid_position, building.size()) \
+		+ Vector3(0, building.type.height + BAR_GAP, 0)
+	add_child(label)
+	_plan_labels[building] = label
+
+
+## A started plan becomes an ordinary ghost with its progress bar.
+func _on_site_orders_changed(site: PlacedBuilding) -> void:
+	if _plan_labels.has(site) and not site.is_planned():
+		_on_building_removed(site)
+		_on_building_placed(site)
 
 
 func _add_bar(building: PlacedBuilding) -> void:
@@ -83,6 +119,9 @@ func _on_building_removed(building: PlacedBuilding) -> void:
 	if _bars.has(building):
 		_bars[building].queue_free()
 		_bars.erase(building)
+	if _plan_labels.has(building):
+		_plan_labels[building].queue_free()
+		_plan_labels.erase(building)
 
 
 static func _ghost_material(color: Color) -> StandardMaterial3D:

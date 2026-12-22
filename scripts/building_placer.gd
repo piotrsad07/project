@@ -6,6 +6,7 @@ extends Node3D
 ## R / Shift+R rotate it (Input Map actions build_rotate_cw / build_rotate_ccw).
 ## Pointing at a building and pressing Q (build_pick) chooses its type, turned the same way.
 ## The preview marks its door tile and shows the walk to the nearest storehouse.
+## In planning mode (`planning`) a click places a plan, which costs nothing until started.
 
 ## Sent with a short explanation when the building can't be afforded.
 signal placement_problem(message: String)
@@ -14,9 +15,13 @@ signal type_picked(type: BuildingDef)
 
 const VALID_COLOR := Color(0.2, 1.0, 0.3, 0.45)
 const BLOCKED_COLOR := Color(1.0, 0.2, 0.2, 0.45)
+const PLAN_COLOR := Color(0.55, 0.75, 1.0, 0.45)
 ## The door rules and the walk are path searches, so they are redone only when the preview
 ## moves or turns, or after this long (the village changes on its own).
 const RECHECK_MSEC := 250
+
+## Planning mode: set by Main from the build menu (or the plan_mode key).
+var planning: bool = false
 
 var _state: GameState
 var _map_view: MapView
@@ -145,14 +150,14 @@ func _try_place() -> void:
 ## Places the chosen building with its corner on this tile (a click does this for the tile
 ## under the mouse).
 func place_at(grid_position: Vector2i) -> void:
-	var command := PlaceBuildingCommand.new(_type, grid_position, _rotation)
+	var command := PlaceBuildingCommand.new(_type, grid_position, _rotation, planning)
 	if _state.execute(command):
 		_last_rotation[_type.id] = _rotation
 		if Input.is_action_pressed("build_repeat"):
 			_update_preview()
 		else:
 			cancel()
-	elif not _state.can_afford(_type):
+	elif not planning and not _state.can_afford(_type):
 		placement_problem.emit(_missing_text())
 
 
@@ -179,7 +184,7 @@ func preview_at(grid_position: Vector2i) -> void:
 	var size := Footprint.rotated_size(_type.footprint, _rotation)
 	_preview.position = _map_view.footprint_center(_grid_position, size)
 	_preview.set_rotation_degrees_cw(_rotation)
-	var affordable := _state.can_afford(_type)
+	var affordable := planning or _state.can_afford(_type)
 	if not affordable and not _warned_cost:
 		placement_problem.emit(_missing_text())
 	_warned_cost = not affordable
@@ -196,7 +201,8 @@ func preview_at(grid_position: Vector2i) -> void:
 	_warned_deposit = lacks
 	if recheck:
 		_check_doors()
-	_preview_material.albedo_color = VALID_COLOR if valid else BLOCKED_COLOR
+	var good := PLAN_COLOR if planning else VALID_COLOR
+	_preview_material.albedo_color = good if valid else BLOCKED_COLOR
 	_preview.visible = true
 	_radius.show_area(_type, _grid_position, _rotation)
 

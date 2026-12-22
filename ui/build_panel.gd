@@ -3,6 +3,8 @@ extends PanelContainer
 ## The build menu: tabs from the build category catalog, a grid of cards for the open tab,
 ## and the details of the chosen card.
 ## It only shows things and sends signals; the stockpile says what can be afforded.
+## The Planning toggle (or the plan_mode key) lets any building be chosen and placed as a plan;
+## "Start all planned" starts the plans.
 
 ## Sent when the player picks a building card they can afford.
 signal building_selected(type: BuildingDef)
@@ -10,6 +12,10 @@ signal building_selected(type: BuildingDef)
 signal road_selected(road: RoadDef)
 ## Sent when the player picks the Demolish card.
 signal demolish_selected
+## Planning mode was switched on or off.
+signal planning_toggled(on: bool)
+## "Start all planned" was pressed.
+signal start_all_requested
 
 const DEMOLISH_ID := &"demolish"
 ## Gap between the panel's bottom edge and the "Village needs" note under it.
@@ -40,15 +46,82 @@ var _note_label: Label
 var _refresh_queued: bool = false
 var _note_below: Control
 var _research: ResearchService
+var _planning := false
+var _plan_button: Button
+var _start_all_button: Button
+var _planned_state: GameState
 
 
 func _ready() -> void:
+	_add_plan_row()
 	minimum_size_changed.connect(_fit_height)
 	get_viewport().size_changed.connect(_fit_height)
 	visibility_changed.connect(_fit_height)
 	if _categories != null:
 		_build_tabs()
 	_fit_height.call_deferred()
+
+
+## The Planning toggle and "Start all planned", under the title.
+func _add_plan_row() -> void:
+	var row := HBoxContainer.new()
+	_plan_button = Button.new()
+	_plan_button.name = "Planning"
+	_plan_button.text = "Planning (Z)"
+	_plan_button.toggle_mode = true
+	_plan_button.focus_mode = Control.FOCUS_NONE
+	_plan_button.toggled.connect(set_planning)
+	row.add_child(_plan_button)
+	_start_all_button = Button.new()
+	_start_all_button.name = "StartAllPlanned"
+	_start_all_button.focus_mode = Control.FOCUS_NONE
+	_start_all_button.pressed.connect(func() -> void: start_all_requested.emit())
+	_start_all_button.visible = false
+	row.add_child(_start_all_button)
+	var content: VBoxContainer = $Margin/Content
+	content.add_child(row)
+	content.move_child(row, 1)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("plan_mode"):
+		set_planning(not _planning)
+		get_viewport().set_input_as_handled()
+
+
+func set_planning(on: bool) -> void:
+	if on == _planning:
+		return
+	_planning = on
+	_plan_button.set_pressed_no_signal(on)
+	_queue_refresh()
+	planning_toggled.emit(on)
+
+
+func is_planning() -> bool:
+	return _planning
+
+
+## Lets the panel count the planned buildings for "Start all planned".
+func watch_plans(state: GameState) -> void:
+	_planned_state = state
+	state.building_placed.connect(_update_start_all.unbind(1))
+	state.building_removed.connect(_update_start_all.unbind(1))
+	state.site_orders_changed.connect(_update_start_all.unbind(1))
+	_update_start_all()
+
+
+func _update_start_all() -> void:
+	var count := _planned_state.buildings.filter(func(b: PlacedBuilding) -> bool: return b.is_planned()).size()
+	_start_all_button.text = "Start all planned (%d)" % count
+	_start_all_button.visible = count > 0
+
+
+## A plan costs nothing yet, so in planning mode any unlocked building can be chosen.
+func _can_pick(entry: Dictionary) -> bool:
+	if _lock_of(entry) != null:
+		return false
+	return (_planning and entry["kind"] == &"building") or _stockpile.can_afford(entry["cost"])
 
 
 ## Stretches the panel down to just above the note set with set_note_below (or the window's bottom
@@ -302,7 +375,7 @@ func _queue_refresh() -> void:
 func _refresh() -> void:
 	_refresh_queued = false
 	for entry in _entries:
-		var ok := _stockpile.can_afford(entry["cost"]) and _lock_of(entry) == null
+		var ok := _can_pick(entry)
 		(entry["button"] as Button).theme_type_variation = &"BuildCard" if ok else &"BuildCardUnaffordable"
 		(entry["name"] as Label).theme_type_variation = &"CardNameLabel" if ok else &"CardNameBadLabel"
 		(entry["cost_label"] as Label).theme_type_variation = &"CardCostLabel" if ok else &"CardCostBadLabel"
@@ -316,7 +389,7 @@ func _on_card_pressed(id: StringName) -> void:
 	(entry["button"] as Button).button_pressed = true
 	_selected_id = id
 	_show_details(id)
-	if not _stockpile.can_afford(entry["cost"]) or _lock_of(entry) != null:
+	if not _can_pick(entry):
 		return
 	match entry["kind"]:
 		&"building":

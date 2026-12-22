@@ -29,6 +29,7 @@ func _init(state: GameState, catalog: TerrainCatalog) -> void:
 	_grid.update()
 	_refresh_all()
 	state.world_cell_merged.connect(_on_world_cell_merged)
+	state.site_orders_changed.connect(_on_building_placed)   # a started plan now blocks
 	state.building_placed.connect(_on_building_placed)
 	state.road_placed.connect(_on_road_placed)
 	state.road_removed.connect(_on_road_removed)
@@ -206,7 +207,7 @@ func _on_road_removed(cell: Vector2i, _road: RoadDef) -> void:
 ## Works out the weight and solidity of one tile from the current game state.
 func _refresh_tile(cell: Vector2i) -> void:
 	var building := _state.building_at(cell)
-	if building != null and building.type.solid:
+	if building != null and building.type.solid and not building.is_planned():
 		_grid.set_point_solid(cell, true)
 		return
 	var road := _state.road_at(cell)

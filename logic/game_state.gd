@@ -14,7 +14,7 @@ signal building_removed(building: PlacedBuilding)
 ## Sent after a construction site has turned into the real building (it now works normally).
 ## `site` is the finished ConstructionSite (its materials store is no longer used).
 signal construction_finished(building: PlacedBuilding, site: ConstructionSite)
-## Sent when a site is paused, resumed, or put (or taken off) first in line.
+## Sent when a site is started, paused, resumed, or put (or taken off) first in line.
 signal site_orders_changed(site: PlacedBuilding)
 ## Sent when a worker gets a workplace (`building`) or loses it (`building` is null).
 signal worker_assignment_changed(worker: Worker, building: PlacedBuilding)
@@ -215,6 +215,26 @@ func site_at(cell: Vector2i) -> PlacedBuilding:
 	return building.upgrade_site
 
 
+## Why this planned building can't be started right now, or "" if it can.
+func start_problem(site: PlacedBuilding) -> String:
+	var missing := stockpile.missing(site.type.cost)
+	if not missing.is_empty():
+		return "Needs %s more" % StockpileService.describe(missing)
+	if site.type.solid and site.cells().any(_has_unit_on):
+		return "Someone is standing there"
+	if lacks_door_route(site.type, site.grid_position, site.rotation_degrees):
+		return "Nobody can reach the door"
+	return ""
+
+
+## Turns a plan into an ordinary construction site, without checking: its materials are now
+## reserved and its tiles block. Use execute(StartBuildingCommand) instead.
+func start_site(site: PlacedBuilding) -> void:
+	site.construction.planned = false
+	stockpile.on_building_placed(site)
+	site_orders_changed.emit(site)
+
+
 ## The road on a tile, or null.
 func road_at(cell: Vector2i) -> RoadDef:
 	return _roads.get(cell)
@@ -262,9 +282,11 @@ func add_building(type: BuildingDef, grid_position: Vector2i, rotation_degrees: 
 ## Adds a construction site for a building, without checking. It blocks its tiles at once,
 ## but works only after its materials are delivered and a builder has finished it.
 ## Use execute(PlaceBuildingCommand) instead.
-func add_construction_site(type: BuildingDef, grid_position: Vector2i, rotation_degrees: int = 0) -> PlacedBuilding:
+func add_construction_site(type: BuildingDef, grid_position: Vector2i, rotation_degrees: int = 0,
+		planned: bool = false) -> PlacedBuilding:
 	var site := PlacedBuilding.new(type, grid_position, rotation_degrees)
 	site.construction = ConstructionSite.new(type)
+	site.construction.planned = planned
 	site.storage = site.construction.materials
 	return _insert(site)
 

@@ -14,7 +14,7 @@ func _init(target_cell: Vector2i, make_first: bool) -> void:
 
 func is_valid(state: GameState) -> bool:
 	var site := state.site_at(cell)
-	return site != null and site.construction.build_first != first
+	return site != null and not site.is_planned() and site.construction.build_first != first
 
 
 func apply(state: GameState) -> void:
