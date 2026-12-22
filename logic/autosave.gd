@@ -10,14 +10,15 @@ static func slot_name(def: AutosaveDef, number: int) -> String:
 	return "%s_%d" % [def.slot_prefix, number]
 
 
-## Writes a new autosave as number 1 and moves the older ones down, dropping the oldest.
+## Writes a new save as number 1 and moves the older ones down, dropping the oldest.
 ## The new file is written first, so a failed save leaves the old ones as they were.
-static func save(session: GameSession, ctx: SaveContext, def: AutosaveDef) -> bool:
+static func save(session: GameSession, ctx: SaveContext, def: AutosaveDef,
+		display_name: String = DISPLAY_NAME) -> bool:
 	if def.keep <= 0:
 		return false
 	# Not ".json", so the save list never shows a half-finished autosave.
 	var pending := "%s/%s.pending" % [SaveSlots.DIR, def.slot_prefix]
-	if not SaveLoadService.save_game(session, ctx, pending, DISPLAY_NAME):
+	if not SaveLoadService.save_game(session, ctx, pending, display_name):
 		return false
 	_shift_older(def)
 	return DirAccess.rename_absolute(pending, SaveSlots.slot_path(slot_name(def, 1))) == OK

@@ -31,6 +31,10 @@ const PRIORITIES_TEXT := "Job priorities: Coming later"
 const NO_STORY_TEXT := "Nothing has been written about them yet."
 ## Height of the scrolling Story page.
 const STORY_HEIGHT := 260.0
+## Gap between the panel and the bottom of the window.
+const BOTTOM_MARGIN := 18.0
+## The skill list never gets shorter than this, however small the window.
+const MIN_SKILLS_HEIGHT := 140.0
 
 var _state: GameState
 var _system: WorkerSystem
@@ -68,6 +72,7 @@ var _horse_choice: OptionButton
 ## The stable behind each horse drop-down item (null = on foot).
 var _horse_targets: Array[PlacedBuilding] = []
 var _skills_box: VBoxContainer
+var _skills_scroll: ScrollContainer
 var _home_picker: HomePicker
 var _story_box: VBoxContainer
 var _family_page: FamilyPage
@@ -316,6 +321,11 @@ func gender_marker() -> GenderMarker:
 	return _gender
 
 
+func _ready() -> void:
+	get_viewport().size_changed.connect(_fit_skills)
+	visibility_changed.connect(_fit_skills, CONNECT_DEFERRED)
+
+
 func _process(delta: float) -> void:
 	if not visible:
 		return
@@ -504,9 +514,30 @@ func _make_jobs() -> Control:
 
 
 func _make_skills() -> Control:
+	_skills_scroll = ScrollContainer.new()
+	_skills_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_skills_box = VBoxContainer.new()
+	_skills_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_skills_box.add_theme_constant_override("separation", 6)
-	return _skills_box
+	_skills_box.minimum_size_changed.connect(_fit_skills, CONNECT_DEFERRED)
+	_skills_scroll.add_child(_skills_box)
+	return _skills_scroll
+
+
+## As tall as the skills need, but never past the bottom of the window (the wheel scrolls the rest).
+func _fit_skills() -> void:
+	if not is_inside_tree() or not is_visible_in_tree() or not _skills_scroll.visible:
+		return
+	var rest := get_combined_minimum_size().y - _skills_scroll.custom_minimum_size.y
+	var room := get_viewport_rect().size.y - BOTTOM_MARGIN - global_position.y - rest
+	var needed := _skills_box.get_combined_minimum_size().y
+	_skills_scroll.custom_minimum_size.y = minf(needed, maxf(room, MIN_SKILLS_HEIGHT))
+	_shrink()
+
+
+## A Control keeps its old height: with both edges together it takes just what its contents need.
+func _shrink() -> void:
+	offset_bottom = offset_top
 
 
 func _make_story() -> Control:
@@ -669,6 +700,8 @@ func _on_job_chosen(index: int) -> void:
 func _on_tab_changed(tab: int) -> void:
 	for i in _pages.size():
 		_pages[i].visible = i == tab
+	_shrink()
+	_fit_skills.call_deferred()
 
 
 func _label(text: String, style: StringName) -> Label:

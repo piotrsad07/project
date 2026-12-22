@@ -14,6 +14,7 @@ func _initialize() -> void:
 	_cleanup()
 	await _test_esc_rules()
 	await _test_save_list_and_load()
+	await _test_save_on_quit()
 	_cleanup()
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
 	quit(1 if _failures > 0 else 0)
@@ -63,6 +64,35 @@ func _test_esc_rules() -> void:
 	_check(not menu.is_open() and not main._placer.is_placing(), "Esc while placing a building only cancels the placing")
 	await _press_esc()
 	_check(menu.is_open(), "the next Esc opens the menu")
+	menu.close()
+	var build: BuildPanel = main.get_node("UI/BuildPanel")
+	build.visible = true
+	await _press_esc()
+	_check(not build.visible and not menu.is_open(), "Esc closes the Build menu before the pause menu")
+	await _press_esc()
+	_check(menu.is_open(), "with the Build menu closed, Esc opens the pause menu")
+	menu.close()
+	main.queue_free()
+	await process_frame
+
+
+func _test_save_on_quit() -> void:
+	var main := await _make_main()
+	var menu: PauseMenu = main.get_node("UI/PauseMenu")
+	var def := AutosaveDef.new()
+	def.slot_prefix = PREFIX + "quit"
+	main.quit_save_def = def
+	var quits: Array[bool] = []
+	main.quit_game = func() -> void: quits.append(true)
+	var slot := Autosave.slot_name(def, 1)
+	menu.quit_requested.emit()
+	_check(SaveSlots.exists(slot) and quits.size() == 1, "Save and quit writes a save, then quits")
+	SaveSlots.delete(slot)
+	main.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+	_check(SaveSlots.exists(slot) and quits.size() == 2, "closing the window saves too")
+	def.keep = 0   # makes the save fail
+	main.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+	_check(quits.size() == 2 and menu.is_open(), "a failed save does not quit; the menu opens to ask")
 	menu.close()
 	main.queue_free()
 	await process_frame

@@ -2,6 +2,9 @@ extends Node3D
 ## Main scene: creates the game state and connects the map, camera,
 ## UI, building placer and building visuals.
 
+## The name the save list shows for the save made on quitting.
+const QUIT_SAVE_NAME := "Saved on quit"
+
 ## Every resource in the game. Add new resources to this list (a data file).
 @export var resource_catalog: ResourceCatalog
 ## Every profession in the game (the Jobs tab counts workers per profession).
@@ -50,6 +53,8 @@ extends Node3D
 
 ## When the game saves by itself.
 @export var autosave_def: AutosaveDef = load("res://data/autosave.tres")
+## The saves made when the player quits (the same rotating files as autosaves).
+@export var quit_save_def: AutosaveDef = load("res://data/quit_save.tres")
 
 ## A loaded game waiting for the next Main (set just before the scene reloads, used once).
 static var pending_session: GameSession
@@ -157,6 +162,8 @@ var _jumps: CameraJumps
 ## Only the running game autosaves, not a Main that a test adds by hand (that would push out
 ## the player's own autosaves).
 var autosave_enabled := false
+## What ends the program once the game is saved (tests swap it out).
+var quit_game: Callable
 ## The morning has come: save once this frame's simulation is done.
 var _autosave_due := false
 ## Was Esc free (no tool, no selection) when it was pressed? Set in _input.
@@ -250,7 +257,9 @@ func _ready() -> void:
 	_pause_menu.resume_requested.connect(close_menu)
 	_pause_menu.save_requested.connect(save_to_slot)
 	_pause_menu.load_requested.connect(load_from_slot)
-	_pause_menu.quit_requested.connect(get_tree().quit)
+	_pause_menu.quit_requested.connect(save_and_quit)
+	get_tree().set_auto_accept_quit(false)   # closing the window saves first (_notification)
+	quit_game = get_tree().quit
 	_pause_menu.new_game_requested.connect(start_new_game)
 	_pause_menu.set_map_seed(_map_view.settings.map_seed)
 	autosave_enabled = get_tree().current_scene == self
@@ -513,6 +522,23 @@ func autosave() -> void:
 		_message_label.show_message("Autosaved" if saved else "Could not autosave")
 
 
+## Saves, then ends the program. If the save fails the player is told and asked first.
+func save_and_quit() -> void:
+	var saved := _save_paused_free(func(session: GameSession) -> bool:
+		return Autosave.save(session, _make_save_context(), quit_save_def, QUIT_SAVE_NAME))
+	if saved:
+		quit_game.call()
+		return
+	if not _pause_menu.is_open():
+		open_menu()
+	_pause_menu.ask_quit_unsaved(quit_game)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		save_and_quit()
+
+
 ## Hands the running game to `write` for saving and returns its answer.
 func _save_paused_free(write: Callable) -> bool:
 	var session := GameSession.new()
@@ -574,7 +600,8 @@ func is_menu_open() -> bool:
 
 
 ## Esc opens the menu only when nothing else wants the key: a tool (placing, roads, demolish,
-## work area, debug path), a selected building or a selected settler is cancelled by Esc first.
+## work area, debug path), a selected building or a selected settler is cancelled by Esc first,
+## then an open Build menu closes.
 func _esc_is_free() -> bool:
 	return not _is_mouse_tool_active() and building_selector.selected() == null \
 		and worker_selector.selected() == null \
@@ -612,7 +639,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		_scroll_input(event)
 		return
 	if event.is_action_pressed("pause_menu"):
-		if _esc_was_free:
+		if _esc_was_free and _build_panel.visible:
+			_build_panel.visible = false
+		elif _esc_was_free:
 			open_menu()
 		get_viewport().set_input_as_handled()
 	elif _press_banner_key(event):

@@ -1,6 +1,6 @@
 class_name PauseMenu
 extends Control
-## The Esc menu: Resume, Save game, Load game, New game, Quit. It only draws and asks: Main does the
+## The Esc menu: Resume, Save game, Load game, New game, Save and quit. It only draws and asks: Main does the
 ## saving and loading (signals below). The game stands still while it is open (Main stops the
 ## simulation). The layout is built in code (_build).
 
@@ -184,6 +184,12 @@ func request_delete(slot_name: String, confirmed: bool = false) -> void:
 	refresh_list()
 
 
+## The save on quitting failed: quit anyway only if the player says so.
+func ask_quit_unsaved(quit_anyway: Callable) -> void:
+	show_status("Could not save.")
+	_ask("Could not save the game. Quit anyway? Progress since your last save is lost.", quit_anyway)
+
+
 func _ask(text: String, action: Callable) -> void:
 	_pending_action = action
 	_confirm.dialog_text = text
@@ -276,7 +282,7 @@ func _build_main_box(parent: Control) -> void:
 	_names_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_names_box.toggled.connect(func(on: bool) -> void: show_all_names_toggled.emit(on))
 	_main_box.add_child(_names_box)
-	_add_button(_main_box, "Quit to desktop", func() -> void: quit_requested.emit())
+	_add_button(_main_box, "Save and quit to desktop", func() -> void: quit_requested.emit())
 	_seed_label = Label.new()
 	_seed_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_main_box.add_child(_seed_label)

@@ -27,6 +27,9 @@ const NOTE_GAP := 14.0
 const BOTTOM_MARGIN := 18.0
 ## The card list never gets shorter than this, however small the window.
 const MIN_CARDS_HEIGHT := 140.0
+## A card's least height, and the space around what is on it.
+const CARD_HEIGHT := 66.0
+const CARD_PADDING := 10
 
 @onready var _tabs: HBoxContainer = $Margin/Content/Tabs
 @onready var _scroll: ScrollContainer = $Margin/Content/Scroll
@@ -352,11 +355,11 @@ func _add_card(id: StringName, title: String, cost_text: String, cost: Dictionar
 	button.toggle_mode = true
 	button.button_group = _card_group
 	button.focus_mode = Control.FOCUS_NONE
-	button.custom_minimum_size = Vector2(0.0, 66.0)
+	button.custom_minimum_size = Vector2(0.0, CARD_HEIGHT)
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 10)
+	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, CARD_PADDING)
 	row.add_theme_constant_override("separation", 10)
 	row.alignment = BoxContainer.ALIGNMENT_BEGIN
 	picture.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -366,14 +369,22 @@ func _add_card(id: StringName, title: String, cost_text: String, cost: Dictionar
 	texts.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var name_label := _make_label(title)
 	var cost_label := _make_label(cost_text)
+	cost_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	texts.add_child(name_label)
 	texts.add_child(cost_label)
 	row.add_child(texts)
 	button.add_child(row)
+	row.minimum_size_changed.connect(_grow_card.bind(button, row))
 	button.pressed.connect(_on_card_pressed.bind(id))
 	_cards.add_child(button)
 	_entries.append({"id": id, "button": button, "name": name_label, "cost_label": cost_label,
 		"cost": cost, "kind": kind, "def": def})
+
+
+## A button does not grow with its children: a card with a long, wrapped cost is made taller.
+func _grow_card(button: Button, row: Control) -> void:
+	button.custom_minimum_size.y = maxf(CARD_HEIGHT, row.get_combined_minimum_size().y + 2.0 * CARD_PADDING)
 
 
 func _make_label(text: String) -> Label:
