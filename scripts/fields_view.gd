@@ -2,8 +2,9 @@ class_name FieldsView
 extends Node3D
 ## Draws every farm field tile. A tile looks different for each crop state:
 ## UNPLOWED = rough light soil, PLOWED = dark soil with furrows, GROWING = sprouts that grow
-## taller, RIPE = golden wheat. A fruit tree is one tree per tile instead: it grows over the years
-## and hangs full of fruit when RIPE. It only draws, the rules live in FieldService.
+## taller, RIPE = golden wheat. Tired soil is paler. A fruit tree is one tree per tile instead: it
+## grows over the years and hangs full of fruit when RIPE. It only draws, the rules live in
+## FieldService.
 
 const UNPLOWED_COLOR := Color(0.62, 0.5, 0.34)
 const PLOWED_COLOR := Color(0.3, 0.2, 0.12)
@@ -15,6 +16,9 @@ const TRUNK_COLOR := Color(0.36, 0.24, 0.14)
 const TRUNK_HEIGHT := 0.4
 const CROWN_RADIUS := 0.36
 const FRUIT_RADIUS := 0.07
+## Tired soil is mixed with this dry colour.
+const TIRED_COLOR := Color(0.8, 0.76, 0.66)
+const TIRED_MIX := 0.5
 ## How many plants per row and column on a tile (3 x 3).
 const PLANTS_PER_SIDE := 3
 ## Tallest plant, as a share of the tile size, and the height of a fresh sprout.
@@ -29,6 +33,8 @@ var _map_view: MapView
 var _nodes: Dictionary[Vector2i, Node3D] = {}
 ## Field tile -> the CropState it is drawn as.
 var _shown_state: Dictionary[Vector2i, int] = {}
+## Field tiles drawn as tired.
+var _shown_tired: Dictionary[Vector2i, bool] = {}
 ## Field tile -> the node scaled by growth (only for GROWING tiles).
 var _plants: Dictionary[Vector2i, Node3D] = {}
 var _materials: Dictionary[Color, StandardMaterial3D] = {}
@@ -59,6 +65,11 @@ func stage_shown(cell: Vector2i) -> int:
 func plant_height(cell: Vector2i) -> float:
 	var plants: Node3D = _plants.get(cell)
 	return plants.scale.y if plants != null else 0.0
+
+
+## True if the tile is drawn as tired soil.
+func shows_tired(cell: Vector2i) -> bool:
+	return _shown_tired.get(cell, false)
 
 
 func field_count() -> int:
@@ -108,13 +119,15 @@ func _forget_cell(cell: Vector2i) -> void:
 		_nodes[cell].queue_free()
 	_nodes.erase(cell)
 	_shown_state.erase(cell)
+	_shown_tired.erase(cell)
 	_plants.erase(cell)
 
 
 ## Draws (or redraws) one tile for its current state; does nothing if it already looks right.
 func _draw_cell(cell: Vector2i) -> void:
 	var crop_state: int = _state.fields.crop_state(cell)
-	if _nodes.has(cell) and _shown_state[cell] == crop_state:
+	var tired := _state.fields.is_tired(cell)
+	if _nodes.has(cell) and _shown_state[cell] == crop_state and _shown_tired[cell] == tired:
 		return
 	_forget_cell(cell)
 	var node := Node3D.new()
@@ -123,6 +136,7 @@ func _draw_cell(cell: Vector2i) -> void:
 	add_child(node)
 	_nodes[cell] = node
 	_shown_state[cell] = crop_state
+	_shown_tired[cell] = tired
 	_fill_tile(node, cell, crop_state)
 
 
@@ -133,6 +147,8 @@ func _fill_tile(node: Node3D, cell: Vector2i, crop_state: int) -> void:
 		_fill_tree_tile(node, cell, t, crop, crop_state == FieldService.CropState.RIPE)
 		return
 	var soil_color := UNPLOWED_COLOR if crop_state == FieldService.CropState.UNPLOWED else PLOWED_COLOR
+	if _state.fields.is_tired(cell):
+		soil_color = soil_color.lerp(TIRED_COLOR, TIRED_MIX)
 	node.add_child(_box(Vector3(t, SOIL_HEIGHT, t), Vector3(0, SOIL_HEIGHT / 2.0, 0), soil_color))
 	match crop_state:
 		FieldService.CropState.UNPLOWED:

@@ -88,6 +88,8 @@ enum ModelShape { BOX, LOGS, WELL }
 @export_range(0, 50) var field_help_radius: int = 0
 ## How much faster they grow: 0.25 = 25% faster. Several helpers don't add up.
 @export_range(0.0, 2.0) var field_growth_bonus: float = 0.0
+## How much more fruit a tree in reach gives: 0.25 = a quarter more.
+@export_range(0.0, 2.0) var field_fruit_bonus: float = 0.0
 
 @export_group("Workers")
 ## How many workers can be assigned to work here (0 = nobody works here).

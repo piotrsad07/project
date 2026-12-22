@@ -1,7 +1,7 @@
 extends SceneTree
 ## Not a test (no pass or fail): plays whole years with the scripted village on several maps and
 ## prints season by season what was eaten, burned and lost. Run one setup or all of them:
-##   Godot_v4.8-stable_win64_console.exe --headless --path . -s res://tests/measure_year_balance.gd -- 12345 plain 1
+##   Godot_v4.8-stable_win64_console.exe --headless --path . -s res://tests/measure_year_balance.gd -- 12345 plain 1 [rotate]
 
 const YearVillage = preload("res://tests/year_village.gd")
 
@@ -12,6 +12,7 @@ func _initialize() -> void:
 	var style := args[1] if args.size() > 1 else "plain"   # plain, bread or careless
 	var years := int(args[2]) if args.size() > 2 else 1
 	var village := YearVillage.new()
+	village.rotates = args.size() > 3 and args[3] == "rotate"
 	await village.start(self, map_seed, style == "bread", style != "careless")
 	var clock := village.state.clock
 	var started := Time.get_ticks_msec()

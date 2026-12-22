@@ -25,6 +25,12 @@ func _initialize() -> void:
 	_check(view.shows_field(a) and view.shows_field(b) and view.field_count() == 2, "new field tiles are drawn")
 	_check(view.stage_shown(a) == FieldService.CropState.UNPLOWED, "a new tile is drawn unplowed")
 	_check(view.stage_shown(spot) == -1, "a tile that is no field is not drawn")
+	state.fields.import_soil([[b.x, b.y, "wheat", 2]])
+	state.fields.crop_changed.emit(b)
+	_check(view.shows_tired(b) and not view.shows_tired(a), "tired soil is drawn paler")
+	state.fields.import_soil([[b.x, b.y, "wheat", 0]])
+	state.fields.crop_changed.emit(b)
+	_check(not view.shows_tired(b), "and normal again once fresh")
 
 	state.fields.plow(a)
 	_check(view.stage_shown(a) == FieldService.CropState.PLOWED, "plowing changes the drawing")

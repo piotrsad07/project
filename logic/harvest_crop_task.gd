@@ -32,7 +32,7 @@ func season_allows() -> bool:
 func can_complete() -> bool:
 	var home := worker.workplace
 	var crop := _fields.crop_of(cell)
-	return home != null and home.storage.free_space(crop.yields) >= crop.yield_per_tile
+	return home != null and home.storage.free_space(crop.yields) >= _fields.yield_for(cell, crop)
 
 
 func complete() -> void:
@@ -48,14 +48,18 @@ func complete() -> void:
 
 ## Another harvest has to fit on the worker's back and in the farmhouse.
 func can_chain() -> bool:
-	var yield_amount := _picked.yield_per_tile
+	var yield_amount := _fields.yield_for(cell, _picked) if _picked.is_tree() else _picked.yield_per_tile
 	if worker.carried_amount + yield_amount > worker.carry_capacity():
 		return false
 	return worker.workplace.storage.free_space(_picked.yields) >= yield_amount
 
 
 func accepts_next(next_cell: Vector2i) -> bool:
-	return _fields.crop_of(next_cell) == _picked
+	if _fields.crop_of(next_cell) != _picked:
+		return false
+	# Trees near bees give more than others, so look at this very tree.
+	return not _picked.is_tree() \
+			or worker.carried_amount + _fields.yield_for(next_cell, _picked) <= worker.carry_capacity()
 
 
 func work_label() -> String:

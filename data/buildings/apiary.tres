@@ -38,6 +38,7 @@ rests_in = Array[ExtResource("season")]([ExtResource("winter")])
 rest_status = "Bees resting until spring"
 field_help_radius = 6
 field_growth_bonus = 0.25
+field_fruit_bonus = 0.25
 worker_slots = 1
 required_profession = ExtResource("job")
 storage = Dictionary[ExtResource("res_script"), int]({

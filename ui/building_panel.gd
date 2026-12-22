@@ -308,10 +308,10 @@ func _add_button(node_name: String, text: String, on_pressed: Callable) -> Butto
 	return item
 
 
-## "Crop: Wheat" on a farm with more than one crop; a press switches to the next one.
+## "Crop: Wheat" on a farm; a press goes to the next crop, and after the last one to "Rest".
 func _add_crop_button() -> void:
 	var work := _building.type.work as FarmWork
-	if work == null or work.next_crop(_building) == null:
+	if work == null or work.crops.is_empty() or not work.tires_soil():
 		return
 	var item := _add_button("Crop", "", _switch_crop)
 	_update_crop_button(item)
@@ -319,14 +319,16 @@ func _add_crop_button() -> void:
 
 func _update_crop_button(item: Button) -> void:
 	var work := _building.type.work as FarmWork
-	item.text = "Crop: %s" % work.crop_for(_building).display_name
-	item.tooltip_text = "Click to sow %s instead. What is planted stays and is harvested." \
-			% work.next_crop(_building).display_name.to_lower()
+	item.text = "Crop: %s" % ("Rest" if _building.fields_resting else work.crop_for(_building).display_name)
+	var next := work.next_choice(_building)
+	var does := "rest the fields" if next == null else "sow %s" % next.display_name.to_lower()
+	item.tooltip_text = "Click to %s instead. What is planted stays and is harvested.\n" % does \
+			+ "The same crop again and again tires the soil."
 
 
 func _switch_crop() -> void:
 	var work := _building.type.work as FarmWork
-	if _state.execute(SetCropCommand.new(_building, work.next_crop(_building))):
+	if _state.execute(SetCropCommand.new(_building, work.next_choice(_building))):
 		_update_crop_button(button("Crop"))
 
 

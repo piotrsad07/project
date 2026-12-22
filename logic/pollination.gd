@@ -31,6 +31,17 @@ static func factor_from(working: Array[PlacedBuilding], cell: Vector2i) -> float
 	return 1.0 + bonus
 
 
+## How much more fruit a tree on this tile gives: trees don't grow by the hour, so bees add to the
+## harvest instead. 1.0 = no help; the best helper counts.
+static func fruit_factor(state: GameState, cell: Vector2i) -> float:
+	var bonus := 0.0
+	var middle := Vector2(cell) + Vector2(0.5, 0.5)
+	for building in helpers(state):
+		if building.footprint_centre().distance_to(middle) <= building.type.field_help_radius:
+			bonus = maxf(bonus, building.type.field_fruit_bonus)
+	return 1.0 + bonus
+
+
 static func growth_factor(state: GameState, cell: Vector2i) -> float:
 	return factor_from(helpers(state), cell)
 
