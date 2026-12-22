@@ -113,6 +113,10 @@ var stranger_scroll: StrangerScroll
 ## The stranger standing at a door (made in code).
 var stranger_view: StrangerView
 
+## Market day's rules, and the scroll the Trade banner opens (made in code).
+var market: Market
+var market_panel: MarketPanel
+
 ## The parchment scroll that is open now (Jobs or Resources), or null. Only one at a time.
 var _open_scroll: ParchmentScroll = null
 
@@ -225,6 +229,7 @@ func _ready() -> void:
 	_add_letter_scroll()
 	_add_settler_list()
 	_add_stranger_scroll()
+	_add_market()
 	_setup_scrolls()
 	_add_hover_highlight()
 	_placer.placement_problem.connect(_message_label.show_message)
@@ -251,6 +256,24 @@ func _ready() -> void:
 		_message_label.show_message("Loaded")
 	else:
 		_place_starting_pile()
+
+
+## The market scroll, and the Trade banner that stays greyed out until there is a market.
+func _add_market() -> void:
+	market = Market.new(game_state.rules.market, hunger_def, resource_catalog, worker_system)
+	market_panel = (load("res://ui/MarketPanel.tscn") as PackedScene).instantiate() as MarketPanel
+	$UI.add_child(market_panel)
+	$UI.move_child(market_panel, _pause_menu.get_index())
+	market_panel.setup(game_state, market, resource_catalog)
+	_follow_panel(&"trade", market_panel)
+	game_state.building_removed.connect(func(_building: PlacedBuilding) -> void: _update_market_lock())
+	game_state.building_placed.connect(func(_building: PlacedBuilding) -> void: _update_market_lock())
+	game_state.construction_finished.connect(func(_building: PlacedBuilding, _site: ConstructionSite) -> void: _update_market_lock())
+	_update_market_lock()
+
+
+func _update_market_lock() -> void:
+	hud_banners.set_locked(&"trade", market.locked_reason(game_state))
 
 
 ## The stranger's parchment sits under the pause menu, like the letter.
@@ -454,6 +477,8 @@ func _save_paused_free(write: Callable) -> bool:
 func _on_hour_changed(hour: int) -> void:
 	if autosave_enabled and autosave_def.keep > 0 and hour == autosave_def.hour:
 		_autosave_due = true
+	if market != null and market.def != null and hour == market.def.arrive_hour and market.is_open(game_state):
+		_message_label.show_message("A merchant has come to trade. Open Trade before %d:00." % market.def.leave_hour)
 
 
 ## Throws the running village away and starts a new one on the map of `seed_value`.
@@ -724,6 +749,8 @@ func _on_banner_pressed(banner_id: StringName) -> void:
 			_research_panel.toggle()
 		&"happiness":
 			_village_panel.toggle()
+		&"trade":
+			market_panel.toggle()
 
 
 ## The parchment scrolls (Jobs, Resources): opening one pauses the game, dims the world and
@@ -738,7 +765,7 @@ func _setup_scrolls() -> void:
 	world_dim.gui_input.connect(_on_world_dim_input)
 	$UI.add_child(world_dim)
 	$UI.move_child(world_dim, 0)
-	for scroll: ParchmentScroll in [_jobs_panel, _resources_panel, _research_panel, _world_map_panel, letter_scroll, _chronicle_panel, _village_panel, settler_list, stranger_scroll]:
+	for scroll: ParchmentScroll in [_jobs_panel, _resources_panel, _research_panel, _world_map_panel, letter_scroll, _chronicle_panel, _village_panel, settler_list, stranger_scroll, market_panel]:
 		scroll.opened.connect(_on_scroll_opened.bind(scroll))
 		scroll.closed.connect(_on_scroll_closed.bind(scroll))
 

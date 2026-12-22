@@ -11,3 +11,6 @@ color = Color(0.95, 0.92, 0.8, 1)
 food_value = 1.5
 eat_order = 30
 icon = ExtResource("2_icon")
+silver_value = 1.5
+keep_default = 10
+trade_lot = 5

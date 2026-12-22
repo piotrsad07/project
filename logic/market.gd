@@ -1,0 +1,169 @@
+class_name Market
+extends RefCounted
+## The rules of market day (numbers: MarketDef): when the merchant is here, what may be sold,
+## what it is worth and whether a trade is allowed. Trade with TradeCommand. No nodes.
+
+const NEEDS_STOREHOUSE := "Needs a storehouse"
+
+var def: MarketDef
+var _hunger: HungerDef
+var _system: WorkerSystem
+var _foods: Array[ResourceDef] = []
+
+
+func _init(market_def: MarketDef, hunger_def: HungerDef, catalog: ResourceCatalog, system: WorkerSystem) -> void:
+	def = market_def
+	_hunger = hunger_def
+	_system = system
+	for resource in catalog.resources:
+		if resource.food_value > 0.0:
+			_foods.append(resource)
+
+
+## The one place that says whether the village has a market at all: "" or why not.
+func locked_reason(state: GameState) -> String:
+	if def == null:
+		return "No market"
+	# Stage 8 merge: add the village rank check here (state.ranks.has_reached(&"village")).
+	if state.stockpile.warehouses().is_empty():
+		return NEEDS_STOREHOUSE
+	return ""
+
+
+## True while the merchant stands in the village.
+func is_open(state: GameState) -> bool:
+	if not locked_reason(state).is_empty() or state.clock.day() % def.every_days != 0:
+		return false
+	return state.clock.hour() >= def.arrive_hour and state.clock.hour() < def.leave_hour
+
+
+## Today if the merchant is still to come or here, otherwise the next market day.
+func next_market_day(clock: GameClock) -> int:
+	var today := clock.day()
+	if today % def.every_days == 0 and clock.hour() < def.leave_hour:
+		return today
+	return (int(today / float(def.every_days)) + 1) * def.every_days
+
+
+static func can_trade(resource: ResourceDef) -> bool:
+	return resource != null and resource.silver_value > 0.0
+
+
+## Silver the merchant has left (a new visit starts full).
+func visitor_silver(state: GameState) -> int:
+	return state.market.purse if state.market.visit_day == state.clock.day() else def.visitor_silver
+
+
+## Goods the merchant has left to sell.
+func visitor_goods(state: GameState) -> Dictionary[ResourceDef, int]:
+	var source := state.market.stock if state.market.visit_day == state.clock.day() else def.visitor_goods
+	return source.duplicate()
+
+
+## What the stores hold above the "keep at least" amount (food is checked as a whole too).
+func sellable(state: GameState, resource: ResourceDef) -> int:
+	if not can_trade(resource):
+		return 0
+	return maxi(state.stockpile.total(resource) - state.market.keep_of(resource), 0)
+
+
+## Silver the merchant pays for these goods, rounded down.
+func sale_value(goods: Dictionary[ResourceDef, int]) -> int:
+	return int(floor(_value(goods) * def.sell_share + 0.0001))
+
+
+## Silver the merchant asks for these goods, rounded up.
+func purchase_value(goods: Dictionary[ResourceDef, int]) -> int:
+	return int(ceil(_value(goods) * def.buy_share - 0.0001))
+
+
+## Silver the village gets (below 0: pays) for giving `give` and taking `take`.
+func balance(give: Dictionary[ResourceDef, int], take: Dictionary[ResourceDef, int]) -> int:
+	return sale_value(give) - purchase_value(take)
+
+
+## Why this trade isn't possible, or "" if it is.
+func trade_problem(state: GameState, give: Dictionary[ResourceDef, int], take: Dictionary[ResourceDef, int]) -> String:
+	if not is_open(state):
+		return "The merchant isn't here"
+	if give.is_empty() and take.is_empty():
+		return "Nothing chosen"
+	var goods_problem := _give_problem(state, give)
+	if goods_problem.is_empty():
+		goods_problem = _take_problem(state, give, take)
+	if not goods_problem.is_empty():
+		return goods_problem
+	var silver := balance(give, take)
+	if silver > visitor_silver(state):
+		return "The merchant has only %d silver" % visitor_silver(state)
+	if silver < 0 and not state.treasury.can_pay(-silver):
+		return "Needs %d more silver" % (-silver - state.treasury.silver)
+	return ""
+
+
+## Carries out a trade without checking. Use execute(TradeCommand).
+func trade(state: GameState, give: Dictionary[ResourceDef, int], take: Dictionary[ResourceDef, int]) -> void:
+	var silver := balance(give, take)
+	var purse := visitor_silver(state) - silver
+	var left := visitor_goods(state)
+	for resource in take:
+		left[resource] -= take[resource]
+	state.market.visit_day = state.clock.day()
+	state.market.purse = purse
+	state.market.stock = left
+	state.stockpile.spend(give)
+	state.stockpile.add(take)
+	if silver >= 0:
+		state.treasury.add(silver)
+	else:
+		state.treasury.pay(-silver)
+	state.market.changed.emit()
+
+
+func _value(goods: Dictionary[ResourceDef, int]) -> float:
+	var total := 0.0
+	for resource in goods:
+		total += resource.silver_value * goods[resource]
+	return total
+
+
+func _give_problem(state: GameState, give: Dictionary[ResourceDef, int]) -> String:
+	var meals_given := 0.0
+	for resource in give:
+		if not can_trade(resource) or give[resource] <= 0:
+			return "That can't be traded"
+		if give[resource] > sellable(state, resource):
+			return "You want to keep your %s" % resource.display_name.to_lower()
+		meals_given += give[resource] * _meals_per_unit(resource)
+	if meals_given > 0.0 and _meals_stored(state) - meals_given < _meals_reserve(state) - 0.0001:
+		return "Keeping %s days of food for the village" % str(def.food_reserve_days).trim_suffix(".0")
+	return ""
+
+
+func _take_problem(state: GameState, give: Dictionary[ResourceDef, int], take: Dictionary[ResourceDef, int]) -> String:
+	var offered := visitor_goods(state)
+	for resource in take:
+		if not can_trade(resource) or take[resource] <= 0 or give.has(resource):
+			return "That can't be traded"
+		if take[resource] > offered.get(resource, 0):
+			return "The merchant hasn't that much %s" % resource.display_name.to_lower()
+	if not state.stockpile.can_store(take):
+		return "No room in the storehouses"
+	return ""
+
+
+func _meals_per_unit(resource: ResourceDef) -> float:
+	return resource.food_value * _hunger.hunger_per_food_value / _hunger.max_hunger
+
+
+func _meals_stored(state: GameState) -> float:
+	var total := 0.0
+	for food in _foods:
+		total += SettlementSummary.meals_from(state.stockpile, food, _hunger)
+	return total
+
+
+## The meals the village eats in `food_reserve_days`.
+func _meals_reserve(state: GameState) -> float:
+	var per_day: float = _system.workers.size() * _hunger.loss_per_game_hour * state.clock.def.hours_per_day / _hunger.max_hunger
+	return per_day * def.food_reserve_days

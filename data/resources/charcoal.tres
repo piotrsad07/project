@@ -10,3 +10,6 @@ display_name = "Charcoal"
 heat_value = 3
 color = Color(0.15, 0.13, 0.12, 1)
 icon = ExtResource("2_icon")
+silver_value = 1.0
+keep_default = 10
+trade_lot = 5

@@ -9,3 +9,6 @@ id = &"flour"
 display_name = "Flour"
 color = Color(0.93, 0.9, 0.8, 1)
 icon = ExtResource("2_icon")
+silver_value = 1.5
+keep_default = 10
+trade_lot = 5

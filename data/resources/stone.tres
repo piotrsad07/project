@@ -10,3 +10,6 @@ display_name = "Stone"
 color = Color(0.6, 0.6, 0.6, 1)
 icon = ExtResource("2_icon")
 pinned_by_default = true
+silver_value = 0.5
+keep_default = 40
+trade_lot = 10

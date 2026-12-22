@@ -30,6 +30,12 @@ func setup(state: GameState, system: WorkerSystem, resources: ResourceCatalog, h
 	state.construction_finished.connect(_on_construction_finished)
 	system.worker_spawned.connect(_on_worker_spawned)
 	system.happiness.changed.connect(_queue_change)
+	state.treasury.changed.connect(_queue_change)
+
+
+## The village's silver.
+func silver() -> int:
+	return _state.treasury.silver
 
 
 ## Every worker in the settlement.

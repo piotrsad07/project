@@ -9,3 +9,6 @@ id = &"glass"
 display_name = "Glass"
 color = Color(0.6, 0.85, 0.9, 1)
 icon = ExtResource("2_icon")
+silver_value = 2.0
+keep_default = 5
+trade_lot = 1

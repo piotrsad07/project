@@ -12,3 +12,6 @@ food_value = 1.0
 eat_order = 100
 adds_variety = false
 icon = ExtResource("2_icon")
+silver_value = 0.5
+keep_default = 30
+trade_lot = 10

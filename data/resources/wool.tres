@@ -10,3 +10,6 @@ display_name = "Wool"
 color = Color(0.85, 0.83, 0.78, 1)
 food_value = 0.0
 icon = ExtResource("2_icon")
+silver_value = 1.5
+keep_default = 4
+trade_lot = 5

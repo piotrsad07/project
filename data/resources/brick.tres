@@ -9,3 +9,6 @@ id = &"brick"
 display_name = "Bricks"
 color = Color(0.7, 0.3, 0.2, 1)
 icon = ExtResource("2_icon")
+silver_value = 1.5
+keep_default = 20
+trade_lot = 5
