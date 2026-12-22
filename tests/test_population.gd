@@ -84,15 +84,22 @@ func _test_newcomers() -> void:
 	_check(world.system.workers.is_empty(), "no house, no newcomer")
 	var house := world.state.add_building(_house, Vector2i(8, 4))
 	world.population.on_new_day()
+	_check(world.state.stranger != null and world.system.workers.is_empty(), "a stranger waits instead of joining")
+	_welcome(world)
 	world.population.on_new_day()
-	_check(world.system.workers_of(house).size() == 2, "a newcomer arrives each day until both adult beds are full (2)")
+	_welcome(world)
+	_check(world.system.workers_of(house).size() == 2, "welcomed strangers fill both adult beds (2)")
 	world.population.on_new_day()
-	_check(world.system.workers.size() == 2, "a full house gets no more newcomers")
+	_check(world.state.stranger == null and world.system.workers.size() == 2, "a full house gets no more strangers")
 	var hungry := _world(1.0, 0.0)
 	hungry.state.add_building(_house, Vector2i(8, 4))
 	hungry.meals = 0.0
 	hungry.population.on_new_day()
-	_check(hungry.system.workers.is_empty(), "no food, no newcomer")
+	_check(hungry.state.stranger == null, "no food, no stranger")
+
+
+func _welcome(world: World) -> void:
+	world.state.execute(WelcomeStrangerCommand.new(world.system))
 
 
 func _couple(world: World) -> Array[Worker]:
@@ -149,6 +156,7 @@ func _test_couples_sort_themselves() -> void:
 	var woman2 := _spawn(lone, Worker.Gender.FEMALE)
 	lone.system.settle_homeless()
 	lone.population.on_new_day()
+	_welcome(lone)
 	var partner: Worker = lone.system.workers_of(home).filter(func(w: Worker) -> bool: return w != woman2)[0]
 	_check(not partner.is_female(), "a newcomer joining a lone woman is a man")
 

@@ -13,6 +13,7 @@ func _init(chronicle_def: ChronicleDef, state: GameState, system: WorkerSystem, 
 	_state = state
 	population.child_born.connect(_on_child_born)
 	population.newcomer_arrived.connect(_on_newcomer)
+	state.stranger_left.connect(_on_stranger_left)
 	population.came_of_age.connect(_on_came_of_age)
 	state.fields.crop_harvested.connect(_on_harvest)
 	state.worker_assignment_changed.connect(_on_assignment)
@@ -75,6 +76,11 @@ func _on_child_born(child: Worker, mother: Worker, father: Worker) -> void:
 
 func _on_newcomer(worker: Worker) -> void:
 	_state.chronicle.add(&"newcomer", def.newcomer_text.format({"name": worker.display_name}), [worker])
+
+
+func _on_stranger_left(person: Worker, turned_away: bool) -> void:
+	var text := def.turned_away_text if turned_away else def.moved_on_text
+	_state.chronicle.add(&"stranger", text.format({"name": person.display_name}), [])
 
 
 func _on_came_of_age(worker: Worker) -> void:

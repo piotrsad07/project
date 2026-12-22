@@ -4,6 +4,8 @@ extends Resource
 
 @export var founding_text: String = "{names} founded the village."
 @export var newcomer_text: String = "{name} came to the village looking for a home."
+@export var turned_away_text: String = "{name} was turned away at the gate."
+@export var moved_on_text: String = "{name} waited at the gate and moved on."
 @export var birth_text: String = "{name} was born to {mother} and {father}."
 @export var of_age_text: String = "{name} came of age."
 ## Written for the first harvest of each crop in each year.

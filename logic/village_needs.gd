@@ -8,6 +8,7 @@ extends RefCounted
 enum Severity { RED, AMBER, GREEN }
 
 const MAX_TEXT := 40
+const STRANGER_KEY := "stranger"
 
 signal changed
 
@@ -45,6 +46,7 @@ func setup(state: GameState, system: WorkerSystem, def: VillageNeedsDef, hunger_
 	_def = def
 	_hunger = hunger_def
 	_resources = catalog.resources
+	state.stranger_changed.connect(_recompute)
 	for resource in catalog.resources:
 		if resource.food_value > 0.0:
 			_foods.append(resource)
@@ -159,6 +161,8 @@ func _collect_illness(found: Array[Line]) -> void:
 
 
 func _collect_amber(found: Array[Line]) -> void:
+	if _state.stranger != null:
+		found.append(_make_line(Severity.AMBER, "A stranger waits at the gate", STRANGER_KEY, _state.stranger.person.home))
 	for building in _state.buildings:
 		if building.status != "" and not _def.ignored_statuses.has(building.status):
 			var text := "%s: %s" % [building.display_name, building.status.left(1).to_lower() + building.status.substr(1)]

@@ -143,6 +143,7 @@ func play(hours: float) -> void:
 
 func _every_hour() -> void:
 	_answer_letter()
+	_welcome_stranger()
 	_hold_feast()
 	_build()
 	_fields()
@@ -161,6 +162,11 @@ func _answer_letter() -> void:
 		if state.execute(main._answer_command(i)):
 			_add("letters", 1)
 			return
+
+
+func _welcome_stranger() -> void:
+	if state.stranger != null:
+		state.execute(WelcomeStrangerCommand.new(system))
 
 
 func _hold_feast() -> void:

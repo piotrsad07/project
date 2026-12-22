@@ -87,6 +87,7 @@ static func to_dictionary(session: GameSession, _ctx: SaveContext, display_name:
 		"workers": SaveWorkerSerializer.write_workers(session.worker_system, session.state),
 		"fields": SaveFieldSerializer.write(session.state),
 		"letters": SaveLetterSerializer.write(session.state.letters),
+		"stranger": SaveStrangerSerializer.write(session.state),
 		"effects": session.state.effects.export_list(),
 		"production_limits": _write_limits(session.state.orders),
 		"next_settler_id": session.worker_system.next_settler_id,
@@ -135,6 +136,7 @@ static func from_dictionary(data: Dictionary, ctx: SaveContext) -> GameSession:
 	SaveWorldSerializer.apply_roads(data["world"], state, ctx)
 	var workers: Array[Worker] = SaveWorkerSerializer.apply_workers(data["workers"], system, state, buildings, ctx)
 	SaveBuildingSerializer.link_owners(data["buildings"], buildings, workers)
+	SaveStrangerSerializer.apply(data.get("stranger", {}), system, state, buildings, ctx)
 	system.next_settler_id = maxi(system.next_settler_id, int(data.get("next_settler_id", 1)))
 	system.family.load_departed(data.get("departed", []))
 	session.path_wear = PathWearSystem.new(state, session.pathfinding, ctx.path_wear_def)

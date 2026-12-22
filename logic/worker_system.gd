@@ -574,7 +574,35 @@ func spawn_worker_at(type: UnitDef, cell: Vector2i, gender: int = -1) -> Worker:
 	return _add_worker(Worker.new(type, null, cell), gender)
 
 
+## A rolled settler for this house who has not joined: not in `workers`, no number yet.
+func make_newcomer(type: UnitDef, house: PlacedBuilding, gender: int = -1) -> Worker:
+	return _roll_worker(Worker.new(type, house, house.entrance_cell()), gender)
+
+
+## Lets a settler from make_newcomer() join, at the door of this house.
+func take_in(worker: Worker, house: PlacedBuilding) -> void:
+	worker.home = house
+	worker.tile = house.entrance_cell()
+	worker.walker.position = Worker.tile_centre(worker.tile)
+	worker.walker.previous_position = worker.walker.position
+	_register_worker(worker)
+
+
+## A house with a free adult bed and an open door: `preferred` if it still is one, else any.
+func house_for_newcomer(preferred: PlacedBuilding) -> PlacedBuilding:
+	var options: Array[PlacedBuilding] = [preferred]
+	options.append_array(_state.buildings)
+	for house in options:
+		if house != null and _has_free_bed(house, false) and _service.is_entrance_open(house):
+			return house
+	return null
+
+
 func _add_worker(worker: Worker, gender: int = -1) -> Worker:
+	return _register_worker(_roll_worker(worker, gender))
+
+
+func _roll_worker(worker: Worker, gender: int) -> Worker:
 	WorkerProfiles.roll(worker, names.rng, _state.rules.passion_limit if _state.rules != null else 3)
 	if gender >= 0:
 		worker.gender = gender as Worker.Gender
@@ -582,7 +610,7 @@ func _add_worker(worker: Worker, gender: int = -1) -> Worker:
 	worker.display_name = names.next(list, worker.type.display_name)
 	worker.look_name = worker.first_name
 	worker.surname = family.pick_surname(worker.type)
-	return _register_worker(worker)
+	return worker
 
 
 func _register_worker(worker: Worker) -> Worker:
