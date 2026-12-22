@@ -149,6 +149,10 @@ var environment_multiplier: float = 1.0
 var tool_def: ToolDef
 ## Days of work left in the settler's tool (0 = worn out).
 var tool_left: int = 0
+## The clothing rules (null = no warm clothes). WorkerSystem sets it.
+var clothing_def: ClothingDef
+## Days the settler's warm clothes still last (0 = only plain clothes).
+var clothes_left: int = 0
 ## Learning speed for an apprentice beside a teacher (VillageLife sets it).
 var xp_multiplier: float = 1.0
 ## Game days lived since the last birthday (PopulationSystem counts it up).
@@ -335,6 +339,27 @@ func tool_text() -> String:
 	if has_worn_tool():
 		return "Worn out"
 	return "%d %s left" % [tool_left, "day" if tool_left == 1 else "days"]
+
+
+func has_warm_clothes() -> bool:
+	return clothes_left > 0
+
+
+## True for an adult in plain clothes. Children stay in what their family gives them.
+func needs_clothes() -> bool:
+	return clothing_def != null and not has_warm_clothes() and not is_child()
+
+
+func put_on_clothes() -> void:
+	clothes_left = clothing_def.wear_days
+	state_changed.emit()
+
+
+## "Warm, 8 days left" or "Plain".
+func clothes_text() -> String:
+	if not has_warm_clothes():
+		return "Plain"
+	return "Warm, %d %s left" % [clothes_left, "day" if clothes_left == 1 else "days"]
 
 
 ## The boost that makes up for nights off (1.0 without a daily routine).

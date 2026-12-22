@@ -73,6 +73,7 @@ static func _write_worker(worker: Worker, state: GameState) -> Dictionary:
 		"recent_meals": worker.recent_meals.map(func(food: ResourceDef) -> String: return String(food.id)),
 		"moments": worker.moments.duplicate(true),
 		"tool_left": worker.tool_left,
+		"clothes_left": worker.clothes_left,
 		"priorities": worker.priorities.to_dictionary(),
 	}
 
@@ -154,6 +155,7 @@ static func _restore_worker(entry: Dictionary, system: WorkerSystem, state: Game
 	_restore_profile(entry, worker, ctx)
 	_restore_mood(entry, worker, ctx)
 	worker.tool_left = int(entry.get("tool_left", worker.tool_left))   # older saves: a new tool
+	worker.clothes_left = maxi(int(entry.get("clothes_left", 0)), 0)
 	var saved_priorities: Variant = entry.get("priorities", {})   # older saves: the defaults
 	if saved_priorities is Dictionary:
 		worker.priorities.load_dictionary(saved_priorities)

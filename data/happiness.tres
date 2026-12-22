@@ -15,6 +15,7 @@ homeless_points = -20
 hungry_points = -20
 cold_points = -15
 ill_points = -10
+clothes_points = 10
 meals_remembered = 4
 one_food_points = -5
 two_foods_points = 5

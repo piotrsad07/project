@@ -48,6 +48,7 @@ func _initialize() -> void:
 	_test_generator_version(session, ctx)
 	_test_save_leaves_no_tmp_file(session, ctx)
 	_test_bonds(session, ctx)
+	_test_clothes(session, ctx)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_PATH))
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
 	quit(1 if _failures > 0 else 0)
@@ -65,6 +66,18 @@ func _test_bonds(session: GameSession, ctx: SaveContext) -> void:
 	var older := SaveLoadService.from_dictionary(JSON.parse_string(JSON.stringify(data)), ctx)
 	_check(older.social.to_array().is_empty(), "a save without bonds loads with none")
 	session.social = null
+
+
+func _test_clothes(session: GameSession, ctx: SaveContext) -> void:
+	session.worker_system.workers[0].clothes_left = 5
+	var data := SaveLoadService.to_dictionary(session, ctx)
+	var loaded := SaveLoadService.from_dictionary(JSON.parse_string(JSON.stringify(data)), ctx)
+	_check(loaded.worker_system.workers[0].clothes_left == 5, "warm clothes survive save and load")
+	for entry: Dictionary in data["workers"]:
+		entry.erase("clothes_left")
+	var older := SaveLoadService.from_dictionary(JSON.parse_string(JSON.stringify(data)), ctx)
+	_check(older.worker_system.workers[0].clothes_left == 0, "an older save loads in plain clothes")
+	session.worker_system.workers[0].clothes_left = 0
 
 
 func _check(condition: bool, message: String) -> void:

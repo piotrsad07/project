@@ -8,11 +8,12 @@
 [ext_resource type="Resource" path="res://data/seasons/spring.tres" id="3_spring"]
 [ext_resource type="Resource" path="res://data/seasons/summer.tres" id="4_summer"]
 [ext_resource type="Resource" path="res://data/seasons/autumn.tres" id="5_autumn"]
+[ext_resource type="Resource" path="res://data/crops/flax.tres" id="8_flax"]
 
 [resource]
 script = ExtResource("1_work")
 crop = ExtResource("2_wheat")
-crops = Array[ExtResource("6_def")]([ExtResource("2_wheat"), ExtResource("7_turnip")])
+crops = Array[ExtResource("6_def")]([ExtResource("2_wheat"), ExtResource("7_turnip"), ExtResource("8_flax")])
 plow_time_seconds = 4.0
 plow_seasons = Array[ExtResource("1_season")]([ExtResource("3_spring"), ExtResource("4_summer"), ExtResource("5_autumn")])
 out_of_season_status = "Waiting for spring"

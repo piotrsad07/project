@@ -38,6 +38,8 @@ extends Resource
 
 ## Tools that wear out (empty = nobody needs tools).
 @export var tools: ToolDef
+## Warm clothes (empty = nobody wears any).
+@export var clothing: ClothingDef
 
 ## Food rot, animals, people and the charter (empty = none of it happens).
 @export var life: LifeDef

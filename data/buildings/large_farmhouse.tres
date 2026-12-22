@@ -10,6 +10,7 @@
 [ext_resource type="Resource" path="res://data/resources/turnip.tres" id="7_turnip"]
 [ext_resource type="Resource" path="res://data/resources/plank.tres" id="r_plank"]
 [ext_resource type="Resource" path="res://data/resources/cut_stone.tres" id="r_cut_stone"]
+[ext_resource type="Resource" path="res://data/resources/flax.tres" id="8_flax"]
 
 [resource]
 script = ExtResource("4_def")
@@ -25,7 +26,7 @@ ExtResource("r_cut_stone"): 15
 })
 build_time_seconds = 15.0
 output = ExtResource("3_wheat")
-extra_outputs = Array[ExtResource("1_res")]([ExtResource("7_turnip")])
+extra_outputs = Array[ExtResource("1_res")]([ExtResource("7_turnip"), ExtResource("8_flax")])
 worker_slots = 3
 required_profession = ExtResource("5_prof")
 max_field_distance = 10
@@ -33,7 +34,8 @@ max_field_tiles = 36
 work = ExtResource("6_work")
 storage = Dictionary[ExtResource("1_res"), int]({
 ExtResource("3_wheat"): 40,
-ExtResource("7_turnip"): 40
+ExtResource("7_turnip"): 40,
+ExtResource("8_flax"): 40
 })
 description = "3 farmers, 36 field tiles and double storage."
 burns = true

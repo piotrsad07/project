@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://data/production_def.gd" id="5_prod"]
 [ext_resource type="Resource" path="res://data/professions/weaver.tres" id="6_prof"]
 [ext_resource type="Resource" path="res://data/build_categories/production.tres" id="cat_production"]
+[ext_resource type="Resource" path="res://data/resources/flax.tres" id="r_flax"]
 
 [sub_resource type="Resource" id="Resource_recipe"]
 script = ExtResource("5_prod")
@@ -37,8 +38,9 @@ worker_slots = 1
 required_profession = ExtResource("6_prof")
 storage = Dictionary[ExtResource("1_res"), int]({
 ExtResource("r_wool"): 20,
+ExtResource("r_flax"): 20,
 ExtResource("r_out"): 20
 })
 build_category = ExtResource("cat_production")
-description = "A weaver turns wool into cloth. Haulers bring the wool and take the cloth away."
+description = "A weaver turns wool or flax into cloth. Haulers bring the wool or flax and take the cloth away."
 burns = true

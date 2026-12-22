@@ -141,5 +141,7 @@ func _test_panel() -> void:
 	panel.button("Crop").pressed.emit()
 	_check(farm.crop == _turnip and panel.button("Crop").text == "Crop: Turnips", "a press switches to turnips")
 	panel.button("Crop").pressed.emit()
+	_check(panel.button("Crop").text == "Crop: Flax", "then flax")
+	panel.button("Crop").pressed.emit()
 	_check(panel.button("Crop").text == "Crop: Wheat", "and back to wheat")
 	panel.queue_free()

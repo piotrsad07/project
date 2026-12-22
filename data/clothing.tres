@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="ClothingDef" format=3]
+
+[ext_resource type="Script" path="res://data/clothing_def.gd" id="1_clothing"]
+[ext_resource type="Resource" path="res://data/resources/clothes.tres" id="2_res"]
+
+[resource]
+script = ExtResource("1_clothing")
+resource = ExtResource("2_res")
+wear_days = 12

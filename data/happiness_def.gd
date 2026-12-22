@@ -21,6 +21,8 @@ extends Resource
 @export var hungry_points: int = -20
 @export var cold_points: int = -15
 @export var ill_points: int = -10
+## Wearing warm clothes. Having none costs nothing.
+@export var clothes_points: int = 10
 
 @export_group("Meals")
 ## How many of the last meals are remembered.

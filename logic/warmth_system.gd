@@ -60,7 +60,8 @@ func apply() -> void:
 		building.set_status(def.cold_status if building.is_cold else "")
 	for worker in _system.workers:
 		var cold := heating and (worker.home == null or worker.home.is_cold)
-		worker.set_cold(cold, def.cold_work_multiplier if cold else 1.0, def.cold_walk_multiplier if cold else 1.0)
+		var work_factor := def.clothed_cold_work_multiplier if worker.has_warm_clothes() else def.cold_work_multiplier
+		worker.set_cold(cold, work_factor if cold else 1.0, def.cold_walk_multiplier if cold else 1.0)
 
 
 ## "3 wood or 1 charcoal": one day of fuel for this kind of house ("" if it needs none).

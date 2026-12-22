@@ -77,12 +77,17 @@ func start(tree: SceneTree, map_seed: int, with_bread: bool, is_careful: bool) -
 	if bread:
 		# Study counts as done: a scholar would need a season or more before the mill opens.
 		state.research.done.append_array([&"milling", &"baking"])
-		var after_farm := _plan.find("farmhouse") + 1
-		_plan.insert(after_farm, "bakery")
-		_plan.insert(after_farm, "mill")
+		# After the quarry and the next house: the starting stone only covers the storehouse, and
+		# a bigger village has a settler to spare for the quarry.
+		var after_house := _plan.find("house", _plan.find("quarry")) + 1
+		_plan.insert(after_house, "bakery")
+		_plan.insert(after_house, "mill")
+		# The quarry is staffed right after the first farmer, or the mill would wait for stone.
 		var after_first_farmer := _staff.find("farmhouse") + 1
 		_staff.insert(after_first_farmer, "bakery")
 		_staff.insert(after_first_farmer, "mill")
+		_staff.erase("quarry")
+		_staff.insert(after_first_farmer, "quarry")
 	if not careful:
 		_plan = _plan.filter(func(id: String) -> bool: return id != "well" and id != "healers_hut")
 	system.fire.building_burned.connect(func(where: PlacedBuilding) -> void: _count("burned", where.display_name))
