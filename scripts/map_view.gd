@@ -26,6 +26,7 @@ const SAND_COLOR := Color(0.88, 0.8, 0.5)
 const DEPOSIT_MARKER_COLOR := Color(0.12, 0.12, 0.15)
 const STUMP_COLOR := Color(0.5, 0.36, 0.22)
 const SAPLING_LEAVES_COLOR := Color(0.3, 0.62, 0.25)
+const GROVE_LEAVES_COLOR := Color(0.83, 0.68, 0.2)
 const BUSH_COLOR := Color(0.22, 0.5, 0.2)
 const BERRY_COLOR := Color(0.8, 0.1, 0.18)
 
@@ -79,6 +80,8 @@ var _watched: GameState
 var _ruins: Dictionary[Vector2i, Node3D] = {}
 ## Trees that grew from saplings during play (map trees are in the multimeshes instead).
 var _grown_trees: Dictionary[Vector2i, Node3D] = {}
+## The golden trees of the sacred grove.
+var _grove_trees: Dictionary[Vector2i, Node3D] = {}
 
 
 ## Set by Main right before it reloads the scene for a loaded save: the map and the settings
@@ -333,6 +336,8 @@ func watch(state: GameState) -> void:
 	state.world_cell_merged.connect(func(_cell: Vector2i) -> void: refresh_deposit_markers())
 	refresh_deposit_markers()
 	state.world_cell_merged.connect(_on_world_cell_merged)
+	state.grove.changed.connect(refresh_grove)
+	refresh_grove()
 	_set_ground_target(_season_tint(state.clock), false)
 	if state.clock.has_signal("season_changed"):
 		state.clock.connect("season_changed", _on_season_changed)
@@ -390,6 +395,7 @@ func refresh_tile(cell: Vector2i) -> void:
 	if tile != MapData.Tile.TREE:
 		_hide_map_tree(cell)
 		_remove_node(_grown_trees, cell)
+		_remove_node(_grove_trees, cell)
 	if tile != MapData.Tile.STUMP:
 		_remove_node(_stumps, cell)
 	if tile != MapData.Tile.SAPLING:
@@ -419,6 +425,27 @@ func refresh_tile(cell: Vector2i) -> void:
 			_add_patch(cell, CLAY_COLOR)
 		MapData.Tile.SAND:
 			_add_patch(cell, SAND_COLOR)
+
+
+## Draws the trees of the sacred grove with golden leaves instead of green ones.
+func refresh_grove() -> void:
+	for cell in _watched.grove.cells():
+		if _grove_trees.has(cell):
+			continue
+		_hide_map_tree(cell)
+		_remove_node(_grown_trees, cell)
+		var tree := Node3D.new()
+		tree.name = "GroveTree_%d_%d" % [cell.x, cell.y]
+		tree.position = _tile_center(cell.x, cell.y)
+		tree.add_child(_mesh_node(_tree_trunk_mesh(), TRUNK_HEIGHT / 2.0))
+		tree.add_child(_mesh_node(_box(Vector3.ONE * LEAVES_SIZE, GROVE_LEAVES_COLOR), LEAVES_HEIGHT))
+		add_child(tree)
+		_grove_trees[cell] = tree
+
+
+## True if a golden grove tree is drawn on this tile (used by tests).
+func shows_grove_tree(cell: Vector2i) -> bool:
+	return _grove_trees.has(cell)
 
 
 ## Two broken walls.
@@ -526,7 +553,7 @@ func _add_sapling(cell: Vector2i) -> void:
 
 ## Draws a tree that grew during play (generated trees are already in the multimeshes).
 func _add_grown_tree(cell: Vector2i) -> void:
-	if _tree_index.has(cell) or _grown_trees.has(cell):
+	if _tree_index.has(cell) or _grown_trees.has(cell) or _grove_trees.has(cell):
 		return
 	var tree := Node3D.new()
 	tree.name = "GrownTree_%d_%d" % [cell.x, cell.y]
@@ -547,7 +574,7 @@ func _mesh_node(mesh: Mesh, height: float) -> MeshInstance3D:
 
 ## True if a tree is drawn on this tile: a generated one or one grown from a sapling.
 func shows_tree(cell: Vector2i) -> bool:
-	return _tree_index.has(cell) or _grown_trees.has(cell)
+	return _tree_index.has(cell) or _grown_trees.has(cell) or _grove_trees.has(cell)
 
 
 ## True if a sapling is drawn on this tile (used by tests).

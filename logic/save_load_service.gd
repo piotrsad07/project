@@ -99,6 +99,7 @@ static func to_dictionary(session: GameSession, _ctx: SaveContext, display_name:
 		"chronicle": SaveChronicleSerializer.write(session.state.chronicle),
 		"research": session.state.research.write(),
 		"rank": session.state.ranks.write(),
+		"grove": session.state.grove.to_dictionary(),
 		"life": session.state.life.to_dictionary(),
 		"departed": session.worker_system.family.departed_to_array(),
 		"food_order": session.state.food_order.to_array(),
@@ -133,6 +134,7 @@ static func from_dictionary(data: Dictionary, ctx: SaveContext) -> GameSession:
 	state.research.read(data.get("research", {}))
 	state.ranks.catalog = ctx.rank_catalog
 	SaveWorldSerializer.apply_world(data["world"], state, session.settings)
+	state.grove.read(data.get("grove", {}))
 	var buildings: Array[PlacedBuilding] = SaveBuildingSerializer.apply(data["buildings"], state, ctx)
 	_read_limits(data.get("production_limits", {}), state.orders, ctx)
 	session.pathfinding = PathfindingService.new(state, ctx.terrain_catalog)

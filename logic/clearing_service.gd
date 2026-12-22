@@ -89,11 +89,13 @@ func work_needed(cell: Vector2i) -> float:
 ## Clears the tile; `stand` is where the worker stands (the log pile's door faces it).
 func clear(cell: Vector2i, stand: Vector2i, worker: Worker) -> void:
 	var tree := _trees.tree_at(cell)
+	var sacred := _state.grove.has(cell) and _state.grove.def() != null
+	var richness := _state.grove.def().wood_multiplier if sacred else 1.0
 	_claims.erase(cell)
 	_state.set_tile(cell, MapData.Tile.GRASS)   # also takes the mark off
 	if tree == null:
 		return
-	var amount := roundi(tree.wood_amount * worker.stat(Stats.YIELD))
+	var amount := roundi(tree.wood_amount * richness * worker.stat(Stats.YIELD))
 	var goods: Dictionary[ResourceDef, int] = {tree.yields: maxi(amount, 1)}
 	_state.ledger.record_all(DailyLedger.MADE, goods)
 	var pile := _state.add_pile(tree.pile_type, cell, 0, goods)

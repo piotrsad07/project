@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="GroveDef" format=3]
+
+[ext_resource type="Script" path="res://data/grove_def.gd" id="1_grove"]
+
+[resource]
+script = ExtResource("1_grove")
+distance_min = 12
+distance_max = 18
+peace_points = 8
+mature_points = 12
+mature_days = 12
+extra_heal_every_days = 4
+quiet_radius = 3
+wood_multiplier = 3.0
+felled_points = -15
+felled_days = 12

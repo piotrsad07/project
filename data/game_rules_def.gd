@@ -53,6 +53,9 @@ extends Resource
 ## Market day and silver (empty = no merchant ever comes).
 @export var market: MarketDef
 
+## The sacred grove (empty = a new game gets none).
+@export var grove: GroveDef
+
 ## Fire and wells (empty = nothing ever burns).
 @export var fire: FireDef
 

@@ -46,5 +46,5 @@ ExtResource("r_honey"): 20,
 ExtResource("r_wax"): 20
 })
 build_category = ExtResource("cat")
-description = "A beekeeper gets honey and beeswax from the hives. Fields within 6 tiles grow faster. The bees rest in winter."
+description = "A beekeeper gets honey and beeswax from the hives. Fields within 6 tiles grow faster and apple trees give more fruit. The bees rest in winter."
 burns = true

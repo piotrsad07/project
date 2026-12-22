@@ -200,6 +200,8 @@ func _ready() -> void:
 		_jumps.building_news("The fire at %s is out" % where.display_name, where))
 	worker_system.fire.building_burned.connect(func(where: PlacedBuilding) -> void:
 		_jumps.building_news("%s burned down" % where.display_name, where))
+	game_state.grove.felled.connect(func() -> void: _message_label.show_message("The sacred grove was felled. Its blessing is gone"))
+	game_state.grove.matured.connect(func() -> void: _message_label.show_message("The sacred grove has stood a year. The sick mend faster"))
 	var sky := SkyView.new()
 	add_child(sky)
 	sky.setup(game_state, $DirectionalLight3D, _camera_rig)

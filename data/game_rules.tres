@@ -18,6 +18,7 @@
 [ext_resource type="Resource" path="res://data/clothing.tres" id="9_clothing"]
 
 [ext_resource type="Resource" path="res://data/candles.tres" id="10_candles"]
+[ext_resource type="Resource" path="res://data/grove.tres" id="10_grove"]
 
 [resource]
 script = ExtResource("1_rules")
@@ -28,6 +29,7 @@ market = ExtResource("9_market")
 night_work_multiplier = 0.0
 life = ExtResource("6_life")
 fire = ExtResource("7_fire")
+grove = ExtResource("10_grove")
 tools = ExtResource("7_tools")
 clothing = ExtResource("9_clothing")
 candles = ExtResource("10_candles")

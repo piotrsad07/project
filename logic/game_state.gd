@@ -86,6 +86,8 @@ var research: ResearchService
 ## The village's rank (Hamlet, Village, Town).
 var ranks: RankService
 var buildings: Array[PlacedBuilding] = []
+## The sacred grove of this village (empty when it has none).
+var grove: SacredGrove
 ## Temporary village-wide bonuses and penalties (see VillageEffects).
 var effects: VillageEffects = VillageEffects.new()
 ## The year of the last harvest feast (0 = never held).
@@ -121,6 +123,7 @@ func _init(game_map: MapData) -> void:
 	stockpile.spent.connect(func(cost: Dictionary[ResourceDef, int]) -> void: ledger.record_all(DailyLedger.USED, cost))
 	research = ResearchService.new(self)
 	ranks = RankService.new(self)
+	grove = SacredGrove.new(self)
 	building_placed.connect(stockpile.on_building_placed)
 	building_removed.connect(stockpile.on_building_removed)
 	construction_finished.connect(stockpile.on_construction_finished)

@@ -28,6 +28,7 @@ func refresh() -> void:
 		_line("The Great Banner Hall stands. You have won!", &"ParchmentHeadingLabel")
 	_add_rank()
 	_add_happiness()
+	_add_grove()
 	_heading("Wishes")
 	if life.wishes.is_empty():
 		_line("Nobody is wishing for anything.")
@@ -85,6 +86,25 @@ func _add_happiness() -> void:
 	for reason in HappinessSystem.common_reasons(_system.workers):
 		var effect := HappinessReason.new(reason["text"], reason["points"])
 		_line("%s (%d %s)" % [effect.line(), reason["count"], "settler" if reason["count"] == 1 else "settlers"], &"ParchmentMutedLabel")
+
+
+func _add_grove() -> void:
+	var grove := _state.grove
+	var def := grove.def()
+	if def == null or not grove.exists():
+		return
+	_heading("Sacred grove")
+	match grove.mood():
+		SacredGrove.Mood.PEACE:
+			if grove.is_mature():
+				_line("At peace. Everyone is happier and the sick mend faster.")
+			else:
+				var left := def.mature_days - grove.days_at_peace
+				_line("At peace. %d more quiet %s until the sick mend faster." % [left, "day" if left == 1 else "days"])
+		SacredGrove.Mood.DISTURBED:
+			_line("Disturbed. Keep buildings, fields and roads %d tiles away." % def.quiet_radius)
+		SacredGrove.Mood.FELLED:
+			_line("Felled. Its blessing is gone for good.")
 
 
 func _list(title_text: String, lines: Array) -> void:
