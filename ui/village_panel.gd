@@ -1,6 +1,6 @@
 class_name VillagePanel
 extends ParchmentScroll
-## The Village scroll: wishes to grant, the charter, the village's beauty and animals, named
+## The Village scroll: happiness, wishes to grant, the charter, the village's beauty and animals, named
 ## places, masterworks and the memorial. Buttons run commands; rebuilt each time it opens.
 
 ## How many of the newest masterworks and memorials are listed.
@@ -26,6 +26,7 @@ func refresh() -> void:
 	var life := _state.life
 	if life.won:
 		_line("The Great Banner Hall stands. You have won!", &"ParchmentHeadingLabel")
+	_add_happiness()
 	_heading("Wishes")
 	if life.wishes.is_empty():
 		_line("Nobody is wishing for anything.")
@@ -45,6 +46,18 @@ func refresh() -> void:
 	_list("Named places (L names the spot under the mouse)", life.places.values())
 	_list("Masterworks", life.masterworks.slice(-LIST_LENGTH))
 	_list("Memorial", life.memorials.slice(-LIST_LENGTH))
+
+
+func _add_happiness() -> void:
+	if _system.happiness.def() == null or _system.workers.is_empty():
+		return
+	_system.happiness.refresh()
+	_heading("Happiness")
+	_line("Village average %d of 100. %d happy, %d unhappy." % [HappinessSystem.average_of(_system.workers),
+			_system.happiness.happy_count(), _system.happiness.unhappy_count()])
+	for reason in HappinessSystem.common_reasons(_system.workers):
+		var effect := HappinessReason.new(reason["text"], reason["points"])
+		_line("%s (%d %s)" % [effect.line(), reason["count"], "settler" if reason["count"] == 1 else "settlers"], &"ParchmentMutedLabel")
 
 
 func _list(title_text: String, lines: Array) -> void:

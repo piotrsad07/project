@@ -23,8 +23,9 @@ func has_food() -> bool:
 
 
 ## The food highest in the player's eating order that can be reached, taken from the source
-## that is cheapest to walk to. Skips owned piles, sites, unreachable.
-func find_nearest(from: Vector2i) -> Dictionary:
+## that is cheapest to walk to. Skips owned piles, sites, unreachable. `recent` = the eater's
+## last meals, for the "Mix foods" switch.
+func find_nearest(from: Vector2i, recent: Array[ResourceDef] = []) -> Dictionary:
 	var sources := _sources()
 	var foods: Array[ResourceDef] = []
 	for source in sources:
@@ -32,7 +33,7 @@ func find_nearest(from: Vector2i) -> Dictionary:
 			if not foods.has(resource):
 				foods.append(resource)
 	var paths: Dictionary = {}   # source -> path, so each is planned once
-	for resource in _state.food_order.ordered(foods):
+	for resource in _state.food_order.for_settler(foods, recent):
 		var choice := _nearest_with(resource, sources, from, paths)
 		if not choice.is_empty():
 			return choice

@@ -8,6 +8,7 @@ extends RefCounted
 ## Building index = position in GameState.buildings. Profile fields are optional: a save without
 ## them guesses the gender from the name and rolls a fresh age and traits.
 ## "priorities" ({"build", "haul", "clear"}: int) is optional (missing = the defaults).
+## "recent_meals" ([resource id]) and "moments" ([{"text", "points", "until_hours"}]) are optional.
 ## "ill_days" and "untreated_days" are optional (missing = healthy).
 ## Clock entry: {"total_hours": float, "speed": int, "paused": bool}.
 ## Jobs and tasks are NOT saved: restored workers are IDLE (assigned ones walk to work on their own).
@@ -63,6 +64,8 @@ static func _write_worker(worker: Worker, state: GameState) -> Dictionary:
 		"traits": _trait_ids(worker),
 		"last_meal": String(worker.last_meal.id) if worker.last_meal != null else "",
 		"hours_since_meal": worker.hours_since_meal,
+		"recent_meals": worker.recent_meals.map(func(food: ResourceDef) -> String: return String(food.id)),
+		"moments": worker.moments.duplicate(true),
 		"tool_left": worker.tool_left,
 		"priorities": worker.priorities.to_dictionary(),
 	}
@@ -122,6 +125,7 @@ static func _restore_worker(entry: Dictionary, system: WorkerSystem, state: Game
 	if saved_skills is Dictionary:
 		worker.skills.load_dictionary(saved_skills)
 	_restore_profile(entry, worker, ctx)
+	_restore_mood(entry, worker, ctx)
 	worker.tool_left = int(entry.get("tool_left", worker.tool_left))   # older saves: a new tool
 	var saved_priorities: Variant = entry.get("priorities", {})   # older saves: the defaults
 	if saved_priorities is Dictionary:
@@ -139,6 +143,19 @@ static func _restore_worker(entry: Dictionary, system: WorkerSystem, state: Game
 	# After the job, so taking it doesn't empty the hands; SaveLoadService puts the goods away.
 	_restore_carried(entry, worker, ctx)
 	return worker
+
+
+## Older saves have neither: no remembered meals or moments.
+static func _restore_mood(entry: Dictionary, worker: Worker, ctx: SaveContext) -> void:
+	worker.recent_meals.clear()
+	for id in entry.get("recent_meals", []):
+		var food := ctx.find_resource(StringName(str(id)))
+		if food != null:
+			worker.recent_meals.append(food)
+	worker.moments.clear()
+	for moment in entry.get("moments", []):
+		worker.moments.append({"text": str(moment.get("text", "")), "points": int(moment.get("points", 0)),
+				"until_hours": float(moment.get("until_hours", 0.0))})
 
 
 ## A save without "hunger" (version 1) gives a full worker, not an empty one.

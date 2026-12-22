@@ -17,8 +17,10 @@ func is_valid(state: GameState) -> bool:
 
 
 func apply(state: GameState) -> void:
+	var who: String = state.life.wishes[index]["who"]
 	state.stockpile.spend(_cost(state))
 	state.life.wishes.remove_at(index)
+	state.wish_granted.emit(who)
 
 
 func _cost(state: GameState) -> Dictionary[ResourceDef, int]:

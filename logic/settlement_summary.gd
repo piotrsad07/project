@@ -29,6 +29,7 @@ func setup(state: GameState, system: WorkerSystem, resources: ResourceCatalog, h
 	state.building_removed.connect(_on_building_event)
 	state.construction_finished.connect(_on_construction_finished)
 	system.worker_spawned.connect(_on_worker_spawned)
+	system.happiness.changed.connect(_queue_change)
 
 
 ## Every worker in the settlement.
@@ -92,6 +93,24 @@ func beds_used() -> int:
 
 func homeless() -> int:
 	return settlers() - beds_used()
+
+
+## False when the game has no happiness rules (or nobody lives here).
+func has_happiness() -> bool:
+	return _system.happiness.def() != null and not _system.workers.is_empty()
+
+
+## The village average, 0 to 100.
+func average_happiness() -> int:
+	return HappinessSystem.average_of(_system.workers)
+
+
+func unhappy() -> int:
+	return _system.happiness.unhappy_count()
+
+
+func happiness_reasons() -> Array[Dictionary]:
+	return HappinessSystem.common_reasons(_system.workers)
 
 
 func food_types() -> Array[ResourceDef]:

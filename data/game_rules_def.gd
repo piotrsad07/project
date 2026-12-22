@@ -22,7 +22,7 @@ extends Resource
 ## Most skills one settler can have a passion for.
 @export_range(0, 10) var passion_limit: int = 3
 
-## Work speed of a settler with no home (0.8 = 20% slower; 1.0 here so tests stay exact, game_rules.tres sets 0.8).
+## Work speed of a settler with no home (0.8 = 20% slower). 1.0 = no penalty: being homeless lowers happiness instead.
 @export_range(0.1, 1.0) var homeless_work_multiplier: float = 1.0
 
 @export_group("Day and weather")
@@ -41,6 +41,9 @@ extends Resource
 
 ## Food rot, animals, people and the charter (empty = none of it happens).
 @export var life: LifeDef
+
+## Settler happiness (empty = nobody has moods; tests stay exact).
+@export var happiness: HappinessDef
 
 ## Fire and wells (empty = nothing ever burns).
 @export var fire: FireDef

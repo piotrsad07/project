@@ -29,6 +29,8 @@ var job_size: int = 10
 var board: JobBoard = JobBoard.new()
 ## Animals, food rot, wishes and the rest of village life.
 var life: VillageLife
+## Every settler's mood (does nothing without GameRulesDef.happiness).
+var happiness: HappinessSystem
 ## Fires and the bucket carriers.
 var fire: FireSystem
 ## Pens and their animals.
@@ -81,6 +83,9 @@ func _init(state: GameState, service: PathfindingService) -> void:
 	workplaces.board = board
 	state.clock.day_changed.connect(func(_day: int) -> void: ToolSystem.wear_day(workers))
 	life = VillageLife.new(state, self)
+	happiness = HappinessSystem.new(state, self)
+	state.wish_granted.connect(_on_wish_granted)
+	state.feast_held.connect(_on_feast_held)
 	fire = FireSystem.new(state, self, service)
 	herds = HerdSystem.new(state, self)
 
@@ -168,6 +173,7 @@ func tick(delta: float) -> void:
 		_claim_timer = 0.0
 		_update_hunger_status()
 		ToolSystem.replace_worn(workers, _state.stockpile)
+		happiness.refresh()
 		for worker in workers:
 			if worker.is_building() and worker.try_start_meal():
 				continue   # building takes long: a hungry builder leaves the site to eat
@@ -181,6 +187,18 @@ func tick(delta: float) -> void:
 				continue   # hungry and food exists: eat before taking a job
 			elif worker.environment_multiplier > 0.0:
 				worker.try_help(board, _service, workplaces.clearing)
+
+
+func _on_wish_granted(who: String) -> void:
+	for worker in workers:
+		if worker.display_name == who and happiness.def() != null:
+			happiness.add_moment(worker, "Wish granted", happiness.def().wish_points)
+
+
+func _on_feast_held(settlers: Array[Worker]) -> void:
+	for worker in settlers:
+		if happiness.def() != null:
+			happiness.add_moment(worker, "Feast", happiness.def().feast_points)
 
 
 ## A village effect started or ended: walking speeds are stored, so set them again.
@@ -570,6 +588,8 @@ func _register_worker(worker: Worker) -> Worker:
 	worker.homeless_work_multiplier = _state.rules.homeless_work_multiplier if _state.rules != null else 1.0
 	_apply_hunger_def(worker, true)
 	worker.routine = routine
+	if happiness.def() != null:
+		worker.meals_remembered = happiness.def().meals_remembered
 	worker.tool_def = _state.rules.tools if _state.rules != null else null
 	if worker.tool_def != null:
 		worker.tool_left = worker.tool_def.work_days   # everyone starts with a new tool

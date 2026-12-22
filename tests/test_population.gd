@@ -56,7 +56,7 @@ func _spawn(world: World, gender: Worker.Gender, age: int = 20) -> Worker:
 
 
 func _test_data() -> void:
-	_check(is_equal_approx(_rules.homeless_work_multiplier, 0.8), "game rules: homeless settlers work 20% slower")
+	_check(_rules.happiness != null and _rules.happiness.homeless_points < 0, "game rules: being homeless lowers happiness")
 	_check(_def.days_per_year > 0 and _def.birth_chance_per_day > 0.0, "population data is set")
 
 
@@ -71,6 +71,8 @@ func _test_counter() -> void:
 
 func _test_homeless_penalty() -> void:
 	var world := _world(0.0, 0.0)
+	world.state.rules = _rules.duplicate() as GameRulesDef   # the work penalty, if rules ask for one
+	world.state.rules.homeless_work_multiplier = 0.8
 	var worker := _spawn(world, Worker.Gender.MALE)
 	world.system.settle_homeless()
 	_check(is_equal_approx(worker.work_speed_multiplier(), 0.8), "a homeless worker works at 0.8x")

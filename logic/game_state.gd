@@ -33,6 +33,8 @@ signal world_cell_merged(cell: Vector2i)
 ## Sent after the player answered a letter. `choice.story` says what happened in one line;
 ## `arrived` are the settlers who joined because of the answer.
 signal letter_answered(letter: LetterDef, choice: LetterChoiceDef, arrived: Array[Worker])
+## Sent after the player gave the settler named `who` what they wished for.
+signal wish_granted(who: String)
 ## Sent after a harvest feast was held, with the settlers who took part.
 signal feast_held(settlers: Array[Worker])
 

@@ -24,7 +24,7 @@ func _init(path_service: PathfindingService, food_finder: FoodFinder, def: Hunge
 
 
 func start() -> bool:
-	_choice = finder.find_nearest(worker.tile)
+	_choice = finder.find_nearest(worker.tile, worker.recent_meals)
 	if _choice.is_empty():
 		return false
 	var resource: ResourceDef = _choice["resource"]

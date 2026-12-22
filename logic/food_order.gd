@@ -5,6 +5,12 @@ extends RefCounted
 
 signal changed
 
+## How many of the last meals the "Mix foods" switch avoids repeating.
+const AVOID_MEALS := 2
+
+## True = a settler skips what they just ate, if another kind of food is there.
+var mix: bool = true
+
 ## Food ids as the player arranged them, first eaten first. Empty = never changed.
 var _ids: Array[StringName] = []
 
@@ -28,6 +34,28 @@ func ordered(foods: Array[ResourceDef]) -> Array[ResourceDef]:
 			at += 1
 		result.insert(at, food)
 	return result
+
+
+## `ordered` for one settler: with "Mix foods" on, when the first food was in their last
+## meals, the first other kind (that counts as variety) goes in front of it.
+func for_settler(foods: Array[ResourceDef], recent: Array[ResourceDef]) -> Array[ResourceDef]:
+	var result := ordered(foods)
+	if not mix or result.is_empty():
+		return result
+	var just_eaten := recent.slice(-AVOID_MEALS)
+	if not just_eaten.has(result[0]):
+		return result
+	for food in result:
+		if food.adds_variety and not just_eaten.has(food):
+			result.erase(food)
+			result.push_front(food)
+			break
+	return result
+
+
+func set_mix(on: bool) -> void:
+	mix = on
+	changed.emit()
 
 
 ## Remembers the player's list. Use execute(SetFoodOrderCommand).
