@@ -71,6 +71,7 @@ func _init(state: GameState, service: PathfindingService) -> void:
 	state.work_area_changed.connect(_on_work_area_changed)
 	state.unit_tile_check = _has_worker_at
 	state.door_reach_check = _can_reach_door
+	state.walk_length_check = service.walk_length_around
 	_remember_solid_tiles()
 	workplaces = WorkplaceSystem.new(state, service)
 	workplaces.board = board

@@ -4,12 +4,19 @@ extends Node3D
 ## Left-click asks the game state to place it; right-click or Escape cancels;
 ## holding Shift (build_repeat) while clicking keeps the building chosen, to place another;
 ## R / Shift+R rotate it (Input Map actions build_rotate_cw / build_rotate_ccw).
+## Pointing at a building and pressing Q (build_pick) chooses its type, turned the same way.
+## The preview marks its door tile and shows the walk to the nearest storehouse.
 
 ## Sent with a short explanation when the building can't be afforded.
 signal placement_problem(message: String)
+## Sent when the player picked a type from a building on the map (Main starts placing it).
+signal type_picked(type: BuildingDef)
 
 const VALID_COLOR := Color(0.2, 1.0, 0.3, 0.45)
 const BLOCKED_COLOR := Color(1.0, 0.2, 0.2, 0.45)
+## The door rules and the walk are path searches, so they are redone only when the preview
+## moves or turns, or after this long (the village changes on its own).
+const RECHECK_MSEC := 250
 
 var _state: GameState
 var _map_view: MapView
@@ -25,6 +32,11 @@ var _preview_material: StandardMaterial3D
 var _warned_cost: bool = false
 var _warned_deposit: bool = false
 var _warned_door := false
+var _warned_cut_off := false
+var _marker: PlacementMarker
+var _checked_key: Array = []
+var _checked_at: int = 0
+var _spot_ok: bool = false
 ## Tints the work radius while placing a building that has one (woodcutter).
 var _radius: WorkRadiusView
 
@@ -40,6 +52,26 @@ func setup(state: GameState, map_view: MapView, camera_rig: CameraController) ->
 	_radius.name = "PreviewWorkRadius"
 	add_child(_radius)
 	_radius.setup(map_view)
+	_marker = PlacementMarker.new()
+	_marker.name = "PlacementMarker"
+	add_child(_marker)
+	_marker.setup(map_view)
+
+
+## The door tile and distance text of the preview. Used by tests.
+func marker() -> PlacementMarker:
+	return _marker
+
+
+## Picks up the type of the building (or construction site) on this tile, with its rotation.
+## False if there is none or the build menu doesn't offer it.
+func pick_at(cell: Vector2i) -> bool:
+	var building := _state.building_at(cell)
+	if building == null or building.type.build_category == null or _state.research.lock_for(building.type) != null:
+		return false
+	_last_rotation[building.type.id] = building.rotation_degrees
+	type_picked.emit(building.type)
+	return true
 
 
 ## Starts placement mode for a building type (called by the build panel).
@@ -48,6 +80,7 @@ func start_placing(type: BuildingDef) -> void:
 	_type = type
 	_rotation = _last_rotation.get(type.id, 0)
 	_warned_cost = false
+	_checked_key = []
 	_preview = BuildingModel.create(type, _map_view.settings.tile_size, _preview_material)
 	_preview.name = "Preview"
 	add_child(_preview)
@@ -76,6 +109,11 @@ func _process(_delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("build_pick"):
+		var hit: Variant = _camera_rig.ground_point_at(get_viewport().get_mouse_position())
+		if hit != null and pick_at(_map_view.world_to_grid(hit as Vector3)):
+			get_viewport().set_input_as_handled()
+		return
 	if not is_placing():
 		return
 	# exact_match = true so Shift+R doesn't also count as plain R.
@@ -118,12 +156,13 @@ func place_at(grid_position: Vector2i) -> void:
 		placement_problem.emit(_missing_text())
 
 
-## Moves the preview to the tile under the mouse, turns it, and colours it green or red.
+## Moves the preview to the tile under the mouse.
 func _update_preview() -> void:
 	var hit: Variant = _camera_rig.ground_point_at(get_viewport().get_mouse_position())
 	if hit == null:
 		_preview.visible = false
 		_radius.hide_area()
+		_marker.hide_marker()
 		return
 	var size := Footprint.rotated_size(_type.footprint, _rotation)
 	var mouse_cell := _map_view.world_to_grid(hit as Vector3)
@@ -131,24 +170,61 @@ func _update_preview() -> void:
 	# Whole tiles on purpose: a 3-wide building shifts 1 tile, a 2-wide one shifts 0.
 	var centre_offset := Vector2i(int((size.x - 1) / 2.0), int((size.y - 1) / 2.0))
 	_grid_position = mouse_cell - centre_offset
+	preview_at(_grid_position)
+
+
+## Shows the preview with its corner on this tile: green or red, the door and the distance.
+func preview_at(grid_position: Vector2i) -> void:
+	_grid_position = grid_position
+	var size := Footprint.rotated_size(_type.footprint, _rotation)
 	_preview.position = _map_view.footprint_center(_grid_position, size)
 	_preview.set_rotation_degrees_cw(_rotation)
 	var affordable := _state.can_afford(_type)
 	if not affordable and not _warned_cost:
 		placement_problem.emit(_missing_text())
 	_warned_cost = not affordable
-	var valid := affordable and _state.can_place(_type, _grid_position, _rotation)
+	var key := [_type, _grid_position, _rotation]
+	var recheck := key != _checked_key or Time.get_ticks_msec() - _checked_at >= RECHECK_MSEC
+	if recheck:
+		_checked_key = key
+		_checked_at = Time.get_ticks_msec()
+		_spot_ok = _state.can_place(_type, _grid_position, _rotation)
+	var valid := affordable and _spot_ok
 	var lacks := _type.requires_deposit != null and _state.lacks_deposit(_type, _grid_position, _rotation)
 	if lacks and not _warned_deposit:
 		placement_problem.emit(GameState.deposit_message(_type))
 	_warned_deposit = lacks
-	var cut_off := _state.lacks_door_route(_type, _grid_position, _rotation)
-	if cut_off and not _warned_door:
-		placement_problem.emit("Nobody can reach the door")
-	_warned_door = cut_off
+	if recheck:
+		_check_doors()
 	_preview_material.albedo_color = VALID_COLOR if valid else BLOCKED_COLOR
 	_preview.visible = true
 	_radius.show_area(_type, _grid_position, _rotation)
+
+
+## Warns about its own or another building's door and redraws the door mark and distance.
+func _check_doors() -> void:
+	var no_way := _state.lacks_door_route(_type, _grid_position, _rotation)
+	if no_way and not _warned_door:
+		placement_problem.emit("Nobody can reach the door")
+	_warned_door = no_way
+	var walled_in := _state.doors_cut_off(_type, _grid_position, _rotation)
+	if not walled_in.is_empty() and not _warned_cut_off:
+		placement_problem.emit("This would wall in the door of %s" % walled_in[0].display_name)
+	_warned_cut_off = not walled_in.is_empty()
+	var entrance := PlacedBuilding.new(_type, _grid_position, _rotation).entrance_cell()
+	_marker.show_at(entrance, not no_way, _walk_text())
+
+
+## "14 tiles to Storehouse 1", "No storehouse yet" or "No way to a storehouse".
+func _walk_text() -> String:
+	if _state.stockpile.warehouses().is_empty():
+		return "No storehouse yet"
+	var walk := _state.nearest_storehouse_walk(_type, _grid_position, _rotation)
+	if walk.is_empty():
+		return "No way to a storehouse"
+	var tiles := roundi(walk["tiles"])
+	var unit := "tile" if tiles == 1 else "tiles"
+	return "%d %s to %s" % [tiles, unit, (walk["building"] as PlacedBuilding).display_name]
 
 
 ## E.g. "Not enough resources: need 30 more wood, 10 more stone".
@@ -163,6 +239,8 @@ func _missing_text() -> String:
 func _remove_preview() -> void:
 	if _radius != null:
 		_radius.hide_area()
+	if _marker != null:
+		_marker.hide_marker()
 	if _preview != null:
 		_preview.queue_free()
 		_preview = null
