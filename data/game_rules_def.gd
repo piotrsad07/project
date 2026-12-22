@@ -45,6 +45,9 @@ extends Resource
 ## Settler happiness (empty = nobody has moods; tests stay exact).
 @export var happiness: HappinessDef
 
+## Market day and silver (empty = no merchant ever comes).
+@export var market: MarketDef
+
 ## Fire and wells (empty = nothing ever burns).
 @export var fire: FireDef
 

@@ -38,7 +38,7 @@ func refresh() -> void:
 	_show_homes()
 	_show_happiness()
 	_show_meals()
-	_show_dash(&"coins", "coins")
+	_show_silver()
 
 
 func tag_number(tag_id: StringName) -> String:
@@ -123,6 +123,12 @@ func _show_dash(tag_id: StringName, caption: String) -> void:
 	var tag := _tags[tag_id]
 	tag.set_texts(DASH, caption)
 	tag.tooltip_text = COMING_LATER
+
+
+func _show_silver() -> void:
+	var tag := _tags[&"coins"]
+	tag.set_texts(str(_summary.silver()), "silver")
+	tag.tooltip_text = "The village treasury. Sell spare goods on market day to earn silver."
 
 
 func _show_meals() -> void:

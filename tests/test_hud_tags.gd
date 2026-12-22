@@ -48,8 +48,8 @@ func _test_tags() -> void:
 	var bed_word := "bed" if beds == 1 else "beds"
 	_check(tags.tooltip_of(&"homes") == "1 house, %d %s each\nBuild a house to give every settler a bed" % [beds, bed_word], "homes tooltip: %s" % tags.tooltip_of(&"homes"))
 	_check(tags.tag_number(&"happiness") == "—" and tags.tooltip_of(&"happiness") == "Coming later", "happiness is a dash")
-	_check(tags.tag_number(&"coins") == "—" and tags.tooltip_of(&"coins") == "Coming later", "coins is a dash")
-	_check(tags.tag_caption(&"happiness") == "happiness" and tags.tag_caption(&"coins") == "coins", "dash captions")
+	_check(tags.tag_number(&"coins") == "0", "a new village has 0 silver")
+	_check(tags.tag_caption(&"happiness") == "happiness" and tags.tag_caption(&"coins") == "silver", "captions")
 	var meals := summary.food_meals()
 	_check(tags.tag_number(&"meals") == str(int(floor(meals))) and tags.tag_caption(&"meals") == "meals", "meals number: %s" % tags.tag_number(&"meals"))
 	var berry_line := "Berries %d" % int(floor(summary.meals_of(_berries)))

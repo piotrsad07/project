@@ -101,6 +101,8 @@ static func to_dictionary(session: GameSession, _ctx: SaveContext, display_name:
 		"food_order": session.state.food_order.to_array(),
 		"mix_foods": session.state.food_order.mix,
 		"day_tally": session.state.ledger.to_dictionary(),
+		"treasury": session.state.treasury.to_dictionary(),
+		"market": session.state.market.to_dictionary(),
 	}
 
 
@@ -150,6 +152,9 @@ static func from_dictionary(data: Dictionary, ctx: SaveContext) -> GameSession:
 	state.food_order.read(data.get("food_order", []))
 	state.food_order.set_mix(bool(data.get("mix_foods", true)))
 	state.ledger.read(data.get("day_tally", {}))
+	# Older saves have neither: no silver, default keep amounts.
+	state.treasury.read(data.get("treasury", {}))
+	state.market.read(data.get("market", {}), ctx.find_resource)
 	# Delivery orders aren't saved. Last, so a ground pile can't land on a field or sapling.
 	for worker in system.workers:
 		if worker.carried_amount > 0:

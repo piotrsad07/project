@@ -13,12 +13,14 @@
 [ext_resource type="Resource" path="res://data/fire.tres" id="7_fire"]
 [ext_resource type="Resource" path="res://data/tools.tres" id="7_tools"]
 [ext_resource type="Resource" path="res://data/happiness.tres" id="8_happiness"]
+[ext_resource type="Resource" path="res://data/market.tres" id="9_market"]
 
 [resource]
 script = ExtResource("1_rules")
 pile_type = ExtResource("2_pile")
 homeless_work_multiplier = 1.0
 happiness = ExtResource("8_happiness")
+market = ExtResource("9_market")
 night_work_multiplier = 0.0
 life = ExtResource("6_life")
 fire = ExtResource("7_fire")

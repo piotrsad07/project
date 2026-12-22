@@ -10,3 +10,6 @@ display_name = "Cloth"
 color = Color(0.45, 0.55, 0.75, 1)
 food_value = 0.0
 icon = ExtResource("2_icon")
+silver_value = 4.0
+keep_default = 4
+trade_lot = 1

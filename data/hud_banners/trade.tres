@@ -10,4 +10,3 @@ display_name = "Trade"
 input_action = &"toggle_trade"
 colour = Color(0.6275, 0.4941, 0.1333, 1)
 icon = ExtResource("2_icon")
-enabled = false

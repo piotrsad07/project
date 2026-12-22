@@ -317,7 +317,7 @@ func _test_hud_banners() -> void:
 			_check(false, "banner '%s' has no key but only build may" % def.id)
 	_check(catalog.find(&"nothing") == null, "find() of an unknown id is null")
 	for def in catalog.banners:
-		_check(def.enabled == (def.id in [&"build", &"jobs", &"stores", &"chronicle", &"research", &"happiness"]), "banner '%s' enabled state" % def.id)
+		_check(def.enabled == (def.id in [&"build", &"jobs", &"stores", &"chronicle", &"research", &"happiness", &"trade"]), "banner '%s' enabled state" % def.id)
 
 
 ## Build menu: tabs, building descriptions and categories, road descriptions.

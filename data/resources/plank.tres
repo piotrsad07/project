@@ -9,3 +9,6 @@ id = &"plank"
 display_name = "Planks"
 color = Color(0.85, 0.65, 0.4, 1)
 icon = ExtResource("2_icon")
+silver_value = 1.5
+keep_default = 20
+trade_lot = 5

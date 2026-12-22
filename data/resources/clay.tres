@@ -10,3 +10,6 @@ display_name = "Clay"
 color = Color(0.72, 0.45, 0.3, 1)
 icon = ExtResource("2_icon")
 pinned_by_default = false
+silver_value = 0.5
+keep_default = 10
+trade_lot = 10

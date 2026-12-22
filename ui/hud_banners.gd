@@ -68,6 +68,18 @@ func banner_height(banner_id: StringName) -> float:
 	return OPEN_HEIGHT if is_open(banner_id) else CLOSED_HEIGHT
 
 
+## Greys a banner out with a reason as its tooltip, or with "" lets it be pressed again.
+## Banners that their data file disables stay disabled.
+func set_locked(banner_id: StringName, reason: String) -> void:
+	var button: BaseButton = _buttons.get(banner_id)
+	if button == null:
+		return
+	for def in _catalog.banners:
+		if def.id == banner_id and def.enabled:
+			button.disabled = not reason.is_empty()
+			button.tooltip_text = reason
+
+
 ## The letter of the first key bound to the action, or "" if there is none.
 static func key_letter(action: StringName) -> String:
 	if action == &"" or not InputMap.has_action(action):

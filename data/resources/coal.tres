@@ -12,3 +12,6 @@ color = Color(0.2, 0.2, 0.22, 1)
 icon = ExtResource("2_icon")
 pinned_by_default = false
 substitutes = Array[ExtResource("1_res")]([ExtResource("3_charcoal")])
+silver_value = 1.0
+keep_default = 10
+trade_lot = 5

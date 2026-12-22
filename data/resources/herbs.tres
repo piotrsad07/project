@@ -9,3 +9,6 @@ id = &"herbs"
 display_name = "Herbs"
 color = Color(0.35, 0.6, 0.3, 1)
 icon = ExtResource("2_icon")
+silver_value = 1.0
+keep_default = 10
+trade_lot = 5

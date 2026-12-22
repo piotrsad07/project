@@ -48,6 +48,10 @@ var map: MapData
 var life: VillageLifeState = VillageLifeState.new()
 ## The player's resources: what their warehouses hold (see StockpileService).
 var stockpile: StockpileService = StockpileService.new()
+## The village's silver (hiring will spend from here too).
+var treasury: Treasury = Treasury.new()
+## What market day remembers: keep amounts and what is left of this visit.
+var market: MarketState = MarketState.new()
 ## Which food settlers eat first (the player sets it in the Stores scroll).
 var food_order: FoodOrder = FoodOrder.new()
 ## How much of each resource was made and used per day (see DailyLedger).

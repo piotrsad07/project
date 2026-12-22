@@ -12,3 +12,6 @@ food_value = 1.0
 eat_order = 10
 icon = ExtResource("2_icon")
 pinned_by_default = true
+silver_value = 0.5
+keep_default = 10
+trade_lot = 5
