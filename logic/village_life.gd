@@ -43,6 +43,8 @@ func tick(delta: float) -> void:
 	if _second >= 1.0:
 		_second = 0.0
 		_apply_apprentices(life)
+		_retire_elders()
+		_apply_elder_help(life)
 	while state_life.last_day < _state.clock.day():
 		state_life.last_day += 1
 		_on_new_day(life, state_life.last_day)
@@ -121,6 +123,29 @@ func _apply_apprentices(life: LifeDef) -> void:
 					and other.skills.level(skill) >= worker.skills.level(skill) + life.teacher_level_gap:
 				worker.xp_multiplier = life.apprentice_xp_multiplier
 				break
+
+
+## An elder leaves a heavy job (a haul or build job already taken is finished first).
+func _retire_elders() -> void:
+	for worker in _system.workers:
+		var job := worker.profession()
+		if worker.workplace == null or not worker.is_elder() or job == null or not job.heavy_work:
+			continue
+		_state.unassign_worker(worker)
+		news.emit("%s is now an elder and leaves heavy work" % worker.display_name)
+
+
+## Grown-ups near an elder who is up and about work faster. Elders don't add up.
+func _apply_elder_help(life: LifeDef) -> void:
+	for worker in _system.workers:
+		worker.elder_help_factor = 1.0
+	for elder in _system.workers:
+		if not elder.is_elder() or elder.task is HomeTask or elder.task is TavernTask:
+			continue
+		for other in _system.workers:
+			if other != elder and not other.is_child() \
+					and Vector2(other.tile - elder.tile).length() <= life.elder_reach:
+				other.elder_help_factor = life.elder_help_multiplier
 
 
 func _maybe_wish(life: LifeDef, day: int) -> void:

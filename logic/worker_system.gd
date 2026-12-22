@@ -186,8 +186,19 @@ func tick(delta: float) -> void:
 				worker.retry_walk_to_work(_service)
 			elif worker.state == Worker.State.IDLE and worker.try_start_meal():
 				continue   # hungry and food exists: eat before taking a job
+			elif worker.environment_multiplier > 0.0 and worker.is_elder():
+				_send_elder_to_help(worker)
 			elif worker.environment_multiplier > 0.0:
 				worker.try_help(board, _service, workplaces.clearing)
+
+
+## An idle elder walks over to the nearest working settler, unless one is already close.
+func _send_elder_to_help(elder: Worker) -> void:
+	if elder.state != Worker.State.IDLE or elder.carried_amount > 0:
+		return
+	var target := ElderHelpTask.nearest_working(elder, workers)
+	if target != null:
+		elder.begin(ElderHelpTask.new(target, self, _service))
 
 
 ## A village effect started or ended: walking speeds are stored, so set them again.
@@ -579,6 +590,7 @@ func _register_worker(worker: Worker) -> Worker:
 	next_settler_id += 1
 	worker.use_service(_service)
 	worker.village_effects = _state.effects
+	worker.life_def = life.def()
 	worker.refresh_move_speed()
 	worker.homeless_work_multiplier = _state.rules.homeless_work_multiplier if _state.rules != null else 1.0
 	_apply_hunger_def(worker, true)

@@ -15,9 +15,9 @@ extends RefCounted
 ## HaulTask: TO_PICKUP -> TO_TARGET. BuildTask: TO_PICKUP -> WORKING. GoToWorkTask:
 ## TO_WORKPLACE -> AT_WORKPLACE. ChopTreeTask: TO_TREE -> CHOPPING. FetchLogsTask: TO_LOGS -> AT_LOGS.
 ## PlantTreeTask: TO_SPOT -> PLANTING. PickBerriesTask: TO_BUSH -> PICKING.
-## ClearTileTask: TO_CLEAR -> CLEARING. GatherHerbsTask: TO_HERBS -> GATHERING_HERBS. HomeTask: TO_HOME -> AT_HOME. TavernTask: TO_TAVERN -> AT_TAVERN.
+## ClearTileTask: TO_CLEAR -> CLEARING. ElderHelpTask: TO_HELP -> HELPING. GatherHerbsTask: TO_HERBS -> GATHERING_HERBS. HomeTask: TO_HOME -> AT_HOME. TavernTask: TO_TAVERN -> AT_TAVERN.
 enum Gender { MALE, FEMALE }
-enum State { IDLE, TO_PICKUP, TO_TARGET, WORKING, TO_WORKPLACE, AT_WORKPLACE, TO_TREE, CHOPPING, TO_LOGS, AT_LOGS, TO_SPOT, PLANTING, TO_BUSH, PICKING, TO_EAT, EATING, TO_FIELD, PLOWING, SOWING, HARVESTING, TO_ROCK, MINING, TO_HOME, AT_HOME, TO_TAVERN, AT_TAVERN, TO_WATER, FILLING_BUCKET, TO_FIRE, DOUSING, TO_HERBS, GATHERING_HERBS, TO_CLEAR, CLEARING }
+enum State { IDLE, TO_PICKUP, TO_TARGET, WORKING, TO_WORKPLACE, AT_WORKPLACE, TO_TREE, CHOPPING, TO_LOGS, AT_LOGS, TO_SPOT, PLANTING, TO_BUSH, PICKING, TO_EAT, EATING, TO_FIELD, PLOWING, SOWING, HARVESTING, TO_ROCK, MINING, TO_HOME, AT_HOME, TO_TAVERN, AT_TAVERN, TO_WATER, FILLING_BUCKET, TO_FIRE, DOUSING, TO_HERBS, GATHERING_HERBS, TO_CLEAR, CLEARING, TO_HELP, HELPING }
 
 ## Sent when there is a new route to walk (after claiming, after pickup, or after re-planning).
 signal route_changed
@@ -113,6 +113,10 @@ var village_effects: VillageEffects
 var mount: PlacedBuilding
 ## Work speed from friends and rivals at the workplace (SocialSystem sets it).
 var social_work_factor: float = 1.0
+## Village life numbers, for the elder age (WorkerSystem sets it; null = no elders).
+var life_def: LifeDef
+## Work speed from an elder nearby (VillageLife sets it).
+var elder_help_factor: float = 1.0
 ## True while this settler is cold in winter (WarmthSystem sets it and the two factors below).
 var is_cold: bool = false
 var cold_work_multiplier: float = 1.0
@@ -283,6 +287,7 @@ func work_speed_multiplier() -> float:
 	if hunger_def != null and hunger < hunger_def.eat_below:
 		speed *= hunger_def.hungry_work_multiplier
 	speed *= social_work_factor
+	speed *= elder_help_factor
 	speed *= tool_work_multiplier()
 	return speed
 
@@ -333,7 +338,7 @@ func try_off_duty() -> bool:
 ## True if the worker can stop right now: between tasks, at or walking to work, or building.
 ## Other work is finished first.
 func can_stop_work() -> bool:
-	return carried_amount == 0 and (task == null or task is GoToWorkTask or is_building())
+	return carried_amount == 0 and (task == null or task is GoToWorkTask or task is ElderHelpTask or is_building())
 
 
 ## True at home during the night.
@@ -449,9 +454,9 @@ func set_sick_factors(work_factor: float, walk_factor: float) -> void:
 	state_changed.emit()
 
 
-## True unless the worker is a child or one of their traits refuses this profession.
+## True unless the worker is a child, an elder (for heavy work) or one of their traits refuses it.
 func can_work_as(profession_def: ProfessionDef) -> bool:
-	if is_child():
+	if is_child() or (is_elder() and profession_def != null and profession_def.heavy_work):
 		return false
 	for item in traits:
 		if profession_def in item.blocked_professions:
@@ -533,8 +538,22 @@ func is_child() -> bool:
 	return age < type.adult_age
 
 
-## E.g. "Woodcutter, age 21".
+## Old enough to leave heavy work (LifeDef.elder_age).
+func is_elder() -> bool:
+	return life_def != null and life_def.elder_age > 0 and age >= life_def.elder_age
+
+
+## True while doing a job on the spot (not walking there).
+func is_working() -> bool:
+	return state in [State.WORKING, State.AT_WORKPLACE, State.CHOPPING, State.PLANTING, State.PICKING,
+			State.PLOWING, State.SOWING, State.HARVESTING, State.MINING, State.CLEARING, State.GATHERING_HERBS]
+
+
+## E.g. "Woodcutter, age 21", "Farmer, elder, age 41" or "Elder, age 45".
 func job_and_age_text() -> String:
+	if is_elder():
+		var job_name := "Elder" if workplace == null else profession_name() + ", elder"
+		return "%s, age %d" % [job_name, age]
 	return "%s, age %d" % [profession_name(), age]
 
 
@@ -652,7 +671,7 @@ func retry_walk_to_work(_service: PathfindingService) -> bool:
 
 
 ## True while the settler has a job of their own to do. Everyone else helps out by their
-## priorities, also those whose workplace is paused or at its limit.
+## priorities, also those whose workplace is paused or at its limit (elders don't: see ElderHelpTask).
 func has_own_work() -> bool:
 	return workplace != null and workplace.stop_reason == ""
 
@@ -660,7 +679,7 @@ func has_own_work() -> bool:
 ## True if the settler can take on helping work right now: a grown-up with no work of their own
 ## who is idle (or only waiting at a workplace that has nothing for them).
 func can_help() -> bool:
-	if is_child() or has_own_work():
+	if is_child() or is_elder() or has_own_work():
 		return false
 	return state == State.IDLE or task is GoToWorkTask
 

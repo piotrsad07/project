@@ -12,3 +12,5 @@ extends Resource
 @export_range(0.1, 5.0) var work_speed: float = 1.0
 ## True for jobs without tools (hauler, scholar, bard): nothing wears out and no penalty.
 @export var needs_no_tool: bool = false
+## Heavy work: elders (LifeDef.elder_age) leave this job and can't take it again.
+@export var heavy_work: bool = false

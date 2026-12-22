@@ -244,7 +244,7 @@ func _collect_green(found: Array[Line], now: float) -> void:
 func _idle_free_workers() -> int:
 	var count := 0
 	for worker in _system.workers:
-		if worker.state == Worker.State.IDLE and _state.workplace_of(worker) == null:
+		if worker.state == Worker.State.IDLE and _state.workplace_of(worker) == null and not worker.is_elder():
 			count += 1
 	return count
 
