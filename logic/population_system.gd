@@ -1,10 +1,12 @@
 class_name PopulationSystem
 extends RefCounted
 ## Once per game day: everyone gets older (children grow up and move into an adult bed), a
-## newcomer may arrive if a house has a free adult bed, and a couple may have a child if their
+## stranger may come to the door of a house with a free adult bed, and a couple may have a child if their
 ## house has a free child bed. Both need enough food. Numbers: PopulationDef. No nodes.
 
 signal newcomer_arrived(worker: Worker)
+## Someone waits to be let in (see GameState.stranger).
+signal stranger_arrived(person: Worker)
 signal child_born(child: Worker, mother: Worker, father: Worker)
 ## A child has had the birthday that makes them an adult.
 signal came_of_age(worker: Worker)
@@ -26,12 +28,17 @@ func _init(population_def: PopulationDef, state: GameState, system: WorkerSystem
 	_unit = unit
 	_meals = meals
 	rng.randomize()
+	state.stranger_welcomed.connect(_on_stranger_welcomed)
+	state.building_removed.connect(_on_building_removed)
 
 
 ## Call when a new game day starts.
 func on_new_day() -> void:
 	_age_everyone()
-	_maybe_newcomer()
+	if _state.stranger == null:
+		_maybe_stranger()
+	else:
+		_wait_another_day()
 	_maybe_births()
 
 
@@ -53,23 +60,49 @@ func _enough_food() -> bool:
 	return _meals.is_valid() and float(_meals.call()) >= (_system.workers.size() + 1) * def.meals_per_settler
 
 
-func _maybe_newcomer() -> void:
+func _wait_another_day() -> void:
+	_state.stranger.days_left -= 1
+	if _state.stranger.days_left <= 0:
+		_state.end_stranger(false)
+
+
+func _maybe_stranger() -> void:
 	if rng.randf() >= def.newcomer_chance_per_day or not _enough_food():
 		return
-	var house := _system.house_with_free_bed(false)
+	var house := _system.house_for_newcomer(null)
 	if house == null:
 		return
 	# Prefer a house with one lone adult and give it a partner of the other gender.
 	var gender := -1
 	for building in _state.buildings:
 		var lone := _system.workers_of(building).filter(func(w: Worker) -> bool: return not w.is_child())
-		if lone.size() == 1 and _system.has_free_bed(building, false):
+		if lone.size() == 1 and _system.has_free_bed(building, false) and _system.house_for_newcomer(building) == building:
 			house = building
 			gender = Worker.Gender.MALE if lone[0].is_female() else Worker.Gender.FEMALE
 			break
-	var worker := _system.spawn_worker(_unit, house, gender)
-	if worker != null:
-		newcomer_arrived.emit(worker)
+	var person := _system.make_newcomer(_unit, house, gender)
+	_state.stranger = Stranger.new(person, def.stranger_wait_days)
+	_state.stranger_changed.emit()
+	stranger_arrived.emit(person)
+
+
+func _on_stranger_welcomed(worker: Worker) -> void:
+	newcomer_arrived.emit(worker)
+
+
+## The house the stranger waits at is gone: they move to another door, or leave.
+func _on_building_removed(building: PlacedBuilding) -> void:
+	if _state.stranger == null or _state.stranger.person.home != building:
+		return
+	var house := _system.house_for_newcomer(null)
+	for other in _state.buildings:
+		if house == null and other.type.is_house() and not other.is_under_construction():
+			house = other
+	if house == null:
+		_state.end_stranger(false)
+		return
+	_state.stranger.person.home = house
+	_state.stranger_changed.emit()
 
 
 func _maybe_births() -> void:

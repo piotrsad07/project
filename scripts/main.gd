@@ -104,6 +104,10 @@ var clock_hold := ClockHold.new()
 var world_dim: ColorRect
 ## The parchment that shows a waiting letter (made in code).
 var letter_scroll: LetterScroll
+## The parchment about the stranger at the gate (made in code).
+var stranger_scroll: StrangerScroll
+## The stranger standing at a door (made in code).
+var stranger_view: StrangerView
 
 ## The parchment scroll that is open now (Jobs or Resources), or null. Only one at a time.
 var _open_scroll: ParchmentScroll = null
@@ -212,6 +216,7 @@ func _ready() -> void:
 	_world_map_panel.setup(game_state, func() -> int: return settlement_summary.settlers())
 	_world_map_panel.merged.connect(_message_label.show_message)
 	_add_letter_scroll()
+	_add_stranger_scroll()
 	_setup_scrolls()
 	_add_hover_highlight()
 	_placer.placement_problem.connect(_message_label.show_message)
@@ -222,6 +227,7 @@ func _ready() -> void:
 	_add_clearing_tool()
 	_add_building_selector()
 	_add_worker_selector()
+	_add_stranger_view()
 	_add_building_panel()
 	building_selector.selection_changed.connect(_on_selection_changed)
 	_pause_menu.resume_requested.connect(close_menu)
@@ -236,6 +242,36 @@ func _ready() -> void:
 		_message_label.show_message("Loaded")
 	else:
 		_place_starting_pile()
+
+
+## The stranger's parchment sits under the pause menu, like the letter.
+func _add_stranger_scroll() -> void:
+	stranger_scroll = (load("res://ui/StrangerScroll.tscn") as PackedScene).instantiate() as StrangerScroll
+	$UI.add_child(stranger_scroll)
+	$UI.move_child(stranger_scroll, _pause_menu.get_index())
+	stranger_scroll.welcome_pressed.connect(_answer_stranger.bind(WelcomeStrangerCommand.new(worker_system)))
+	stranger_scroll.turn_away_pressed.connect(_answer_stranger.bind(TurnAwayStrangerCommand.new()))
+
+
+## The stranger's figure. Added after the selectors, so a click on it reaches it first.
+func _add_stranger_view() -> void:
+	stranger_view = StrangerView.new()
+	stranger_view.name = "StrangerView"
+	add_child(stranger_view)
+	stranger_view.setup(game_state, _map_view, _camera_rig, _is_mouse_tool_active)
+	stranger_view.clicked.connect(show_stranger)
+
+
+## Unrolls the parchment about the waiting stranger, if there is one.
+func show_stranger() -> void:
+	if game_state.stranger == null or _open_scroll != null or is_menu_open():
+		return
+	stranger_scroll.show_stranger(game_state.stranger, WelcomeStrangerCommand.new(worker_system).is_valid(game_state))
+
+
+func _answer_stranger(command: Command) -> void:
+	if game_state.execute(command):
+		stranger_scroll.close()
 
 
 ## The letter parchment sits under the pause menu, so Esc can open the menu over a letter.
@@ -588,6 +624,7 @@ func _setup_hud() -> void:
 	village_needs.set_illness(illness)
 	# After the population, so newcomers and newly grown adults are counted the same day.
 	game_state.clock.day_changed.connect(func(_day: int) -> void: social.on_new_day())
+	population.stranger_arrived.connect(func(who: Worker) -> void: _message_label.show_message("%s waits at the gate" % who.display_name))
 	population.newcomer_arrived.connect(func(who: Worker) -> void: _message_label.show_message("%s has arrived" % who.display_name))
 	population.child_born.connect(func(who: Worker, _mother: Worker, _father: Worker) -> void: _message_label.show_message("%s was born" % who.display_name))
 	chronicle_recorder = ChronicleRecorder.new(chronicle_def, game_state, worker_system, population)
@@ -651,7 +688,7 @@ func _setup_scrolls() -> void:
 	world_dim.gui_input.connect(_on_world_dim_input)
 	$UI.add_child(world_dim)
 	$UI.move_child(world_dim, 0)
-	for scroll: ParchmentScroll in [_jobs_panel, _resources_panel, _research_panel, _world_map_panel, letter_scroll, _chronicle_panel, _village_panel]:
+	for scroll: ParchmentScroll in [_jobs_panel, _resources_panel, _research_panel, _world_map_panel, letter_scroll, stranger_scroll, _chronicle_panel, _village_panel]:
 		scroll.opened.connect(_on_scroll_opened.bind(scroll))
 		scroll.closed.connect(_on_scroll_closed.bind(scroll))
 
@@ -1006,7 +1043,10 @@ func _add_building_panel() -> void:
 
 ## A click on a Village needs line moves the camera to what it is about.
 func _on_need_clicked(line: VillageNeeds.Line) -> void:
-	if line.building != null:
+	if line.key == VillageNeeds.STRANGER_KEY:
+		focus_camera_on_building(line.building)
+		show_stranger()
+	elif line.building != null:
 		focus_camera_on_building(line.building)
 	elif line.has_cell:
 		focus_camera_on_cell(line.cell)

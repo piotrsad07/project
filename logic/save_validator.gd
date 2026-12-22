@@ -41,6 +41,11 @@ const SHAPE: Dictionary = {
 	}],
 	"fields": [["num", "num", "num", "num", "str", "num"]],
 	"letters": {"waiting": "str", "next_day": "num", "seen": ["str"]},
+	"stranger": {
+		"unit": "str", "name": "str", "home": "num", "gender": "str", "age": "num",
+		"year_days": "num", "traits": ["str"], "days_left": "num", "hours_since_meal": "num",
+		"last_meal": "str",
+	},
 	"effects": [{"id": "str", "stat": "str", "amount": "any_num", "until_hours": "any_num"}],
 	"production_limits": {"*": "num"},
 	"next_settler_id": "num",

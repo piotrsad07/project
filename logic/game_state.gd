@@ -35,6 +35,11 @@ signal world_cell_merged(cell: Vector2i)
 signal letter_answered(letter: LetterDef, choice: LetterChoiceDef, arrived: Array[Worker])
 ## Sent after a harvest feast was held, with the settlers who took part.
 signal feast_held(settlers: Array[Worker])
+## A stranger started or stopped waiting.
+signal stranger_changed
+signal stranger_welcomed(worker: Worker)
+## A stranger left without joining: turned away, or tired of waiting.
+signal stranger_left(person: Worker, turned_away: bool)
 
 var map: MapData
 ## Wishes, the charter, place names, memorials, animals and pets (see VillageLife).
@@ -71,6 +76,8 @@ var buildings: Array[PlacedBuilding] = []
 var effects: VillageEffects = VillageEffects.new()
 ## The year of the last harvest feast (0 = never held).
 var last_feast_year: int = 0
+## Who waits to be let in (null = nobody).
+var stranger: Stranger
 ## The day the last fire broke out (see FireSystem).
 var last_fire_day: int = 0
 ## The village's history (see Chronicle).
@@ -113,6 +120,13 @@ func execute(command: Command) -> bool:
 
 
 ## Starts (or restarts) a village-wide effect that lasts `duration_hours` game hours from now.
+func end_stranger(turned_away: bool) -> void:
+	var person := stranger.person
+	stranger = null
+	stranger_changed.emit()
+	stranger_left.emit(person, turned_away)
+
+
 func add_village_effect(id: StringName, stat: StringName, amount: float, duration_hours: float) -> bool:
 	return effects.add(id, stat, amount, clock.total_hours + duration_hours)
 
