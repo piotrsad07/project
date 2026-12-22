@@ -88,6 +88,7 @@ func _init(state: GameState, service: PathfindingService) -> void:
 	workplaces = WorkplaceSystem.new(state, service)
 	workplaces.board = board
 	state.clock.day_changed.connect(func(_day: int) -> void: ToolSystem.wear_day(workers))
+	state.clock.day_changed.connect(func(_day: int) -> void: ClothingSystem.wear_day(workers))
 	life = VillageLife.new(state, self)
 	happiness = HappinessSystem.new(state, self)
 	state.wish_granted.connect(_on_wish_granted)
@@ -180,6 +181,7 @@ func tick(delta: float) -> void:
 		_claim_timer = 0.0
 		_update_hunger_status()
 		ToolSystem.replace_worn(workers, _state.stockpile)
+		ClothingSystem.dress(workers, _state.stockpile)
 		happiness.refresh()
 		for worker in workers:
 			if worker.is_building() and worker.try_start_meal():
@@ -643,6 +645,7 @@ func _register_worker(worker: Worker) -> Worker:
 	worker.routine = routine
 	if happiness.def() != null:
 		worker.meals_remembered = happiness.def().meals_remembered
+	worker.clothing_def = _state.rules.clothing if _state.rules != null else null
 	worker.tool_def = _state.rules.tools if _state.rules != null else null
 	if worker.tool_def != null:
 		worker.tool_left = worker.tool_def.work_days   # everyone starts with a new tool

@@ -165,6 +165,7 @@ func refresh() -> void:
 	_values["doing_now"].text = _worker.state_text()
 	_values["last_meal"].text = _worker.last_meal_text()
 	_values["tool"].text = _worker.tool_text()
+	_values["clothes"].text = _worker.clothes_text()
 	var max_hunger := _worker.hunger_def.max_hunger if _worker.hunger_def != null else 100.0
 	_hunger_bar.max_value = max_hunger
 	_hunger_bar.value = _worker.hunger
@@ -400,6 +401,7 @@ func _make_overview() -> Control:
 	grid.add_child(_make_card("doing_now", "Doing now", "DetailNoteGoodLabel"))
 	grid.add_child(_make_card("last_meal", "Last meal", "CardNameLabel"))
 	grid.add_child(_make_card("tool", "Tool", "CardNameLabel"))
+	grid.add_child(_make_card("clothes", "Clothes", "CardNameLabel"))
 	page.add_child(grid)
 	_home_picker = HomePicker.new()
 	_home_picker.name = "HomeChoice"

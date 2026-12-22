@@ -4,3 +4,4 @@
 
 [resource]
 script = ExtResource("1_warmth")
+clothed_cold_work_multiplier = 0.85

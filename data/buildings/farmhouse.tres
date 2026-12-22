@@ -10,6 +10,7 @@
 
 [ext_resource type="Resource" path="res://data/build_categories/food.tres" id="cat_food"]
 [ext_resource type="Resource" path="res://data/buildings/large_farmhouse.tres" id="next"]
+[ext_resource type="Resource" path="res://data/resources/flax.tres" id="8_flax"]
 
 [resource]
 script = ExtResource("4_def")
@@ -24,7 +25,7 @@ ExtResource("2_wood"): 30
 })
 build_time_seconds = 15.0
 output = ExtResource("3_wheat")
-extra_outputs = Array[ExtResource("1_res")]([ExtResource("7_turnip")])
+extra_outputs = Array[ExtResource("1_res")]([ExtResource("7_turnip"), ExtResource("8_flax")])
 worker_slots = 2
 required_profession = ExtResource("5_prof")
 max_field_distance = 10
@@ -32,9 +33,10 @@ max_field_tiles = 24
 work = ExtResource("6_work")
 storage = Dictionary[ExtResource("1_res"), int]({
 ExtResource("3_wheat"): 20,
-ExtResource("7_turnip"): 20
+ExtResource("7_turnip"): 20,
+ExtResource("8_flax"): 20
 })
 build_category = ExtResource("cat_food")
-description = "Farmers plow, sow and harvest wheat or turnips on the fields you mark."
+description = "Farmers plow, sow and harvest wheat, turnips or flax on the fields you mark."
 burns = true
 upgrade_to = ExtResource("next")
