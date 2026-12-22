@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="CropDef" format=3]
+
+[ext_resource type="Script" path="res://data/crop_def.gd" id="1_crop"]
+[ext_resource type="Resource" path="res://data/resources/apple.tres" id="2_apple"]
+[ext_resource type="Resource" path="res://data/seasons/spring.tres" id="3_spring"]
+[ext_resource type="Resource" path="res://data/seasons/summer.tres" id="4_summer"]
+[ext_resource type="Resource" path="res://data/seasons/autumn.tres" id="5_autumn"]
+
+[resource]
+script = ExtResource("1_crop")
+id = &"apple"
+display_name = "Apple trees"
+yields = ExtResource("2_apple")
+plant_seasons = [ExtResource("3_spring"), ExtResource("4_summer")]
+yield_per_tile = 8
+plant_time_seconds = 6.0
+harvest_time_seconds = 4.0
+fruit_season = ExtResource("5_autumn")
+barren_seasons = 2
+bearing_seasons = 10
+growing_color = Color(0.25, 0.5, 0.2, 1)
+ripe_color = Color(0.82, 0.16, 0.12, 1)

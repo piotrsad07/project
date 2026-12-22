@@ -1,6 +1,6 @@
 class_name CropDef
 extends Resource
-## A crop farmers grow on fields (wheat). One file per crop in data/crops/, listed in
+## A crop farmers grow on fields (wheat), or a fruit tree (apples: `fruit_season` set). One file per crop in data/crops/, listed in
 ## data/crop_catalog.tres. A field tile goes UNPLOWED -> PLOWED -> GROWING -> RIPE (FieldService).
 ## OWNER: teammate "crops".
 
@@ -21,6 +21,15 @@ extends Resource
 @export_range(0.1, 60.0) var plant_time_seconds: float = 3.0
 ## Seconds a farmer needs to harvest one tile.
 @export_range(0.1, 60.0) var harvest_time_seconds: float = 3.0
+@export_group("Fruit tree")
+## Set for a fruit tree: it is planted once and fruits when this season starts (compared by id).
+## Empty = an ordinary crop. A tree ignores `grow_game_hours` and `dies_in`.
+@export var fruit_season: SeasonDef
+## How many of those seasons pass without fruit after planting.
+@export_range(0, 20) var barren_seasons: int = 2
+## How many seasons it then gives fruit before it dies.
+@export_range(1, 100) var bearing_seasons: int = 10
+@export_group("Look")
 ## Colour of young plants (the field view).
 @export var growing_color: Color = Color(0.45, 0.75, 0.3)
 ## Colour of the ripe crop (the field view).
@@ -32,6 +41,21 @@ func can_plant_in(season: SeasonDef) -> bool:
 	if season == null or plant_seasons.is_empty():
 		return true
 	return _has_season(plant_seasons, season)
+
+
+## True for a fruit tree.
+func is_tree() -> bool:
+	return fruit_season != null
+
+
+## True if a planted tree has seen enough fruit seasons to give fruit.
+func bears_at(age: int) -> bool:
+	return age > barren_seasons
+
+
+## True if a tree of this age has had its last fruit season.
+func is_worn_out(age: int) -> bool:
+	return age >= barren_seasons + bearing_seasons
 
 
 ## True if planted crops die in this season (null = no seasons = no).

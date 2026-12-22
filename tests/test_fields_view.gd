@@ -55,6 +55,19 @@ func _initialize() -> void:
 	state.execute(RemoveFieldCommand.new(farm, Rect2i(b, Vector2i.ONE)))
 	_check(not view.shows_field(b) and view.shows_field(a), "removing a field removes its drawing")
 
+	# Fruit trees: one tree per tile that grows with age and hangs full when ripe.
+	var apple: CropDef = load("res://data/crops/apple.tres")
+	state.fields.plow(a)
+	state.fields.plant(a, apple)
+	var sapling := view.plant_height(a)
+	_check(view.stage_shown(a) == FieldService.CropState.GROWING and sapling > 0.0 and sapling < 0.5, "a planted tree is small")
+	state.fields.import_ages([[a.x, a.y, 2]])
+	view.refresh_growth()
+	_check(state.fields.tree_age(a) == 2, "the age is set")
+	state.clock.total_hours = 150.0
+	state.fields.tick(0.0)
+	state.clock.total_hours = 0.0
+
 	# A view set up later draws what already exists.
 	var late := FieldsView.new()
 	root.add_child(late)

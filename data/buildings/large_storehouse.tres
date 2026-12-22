@@ -33,6 +33,7 @@
 [ext_resource type="Resource" path="res://data/resources/flax.tres" id="r_flax"]
 [ext_resource type="Resource" path="res://data/resources/clothes.tres" id="r_clothes"]
 
+[ext_resource type="Resource" path="res://data/resources/apple.tres" id="r_apple"]
 [ext_resource type="Resource" path="res://data/resources/honey.tres" id="r_honey"]
 [ext_resource type="Resource" path="res://data/resources/beeswax.tres" id="r_beeswax"]
 [ext_resource type="Resource" path="res://data/resources/candles.tres" id="r_candles"]
@@ -58,6 +59,7 @@ ExtResource("5_qlp4m"): 200,
 ExtResource("6_berries"): 200,
 ExtResource("7_wheat"): 200,
 ExtResource("r_turnip"): 200,
+ExtResource("r_apple"): 200,
 ExtResource("r_herbs"): 200,
 ExtResource("20_clay"): 200,
 ExtResource("21_sand"): 200,

@@ -6,6 +6,8 @@
 [ext_resource type="Resource" path="res://data/crops/turnip.tres" id="4_turnip"]
 [ext_resource type="Resource" path="res://data/crops/flax.tres" id="5_flax"]
 
+[ext_resource type="Resource" path="res://data/crops/apple.tres" id="6_apple"]
+
 [resource]
 script = ExtResource("1_cat")
-crops = Array[ExtResource("2_def")]([ExtResource("3_wheat"), ExtResource("4_turnip"), ExtResource("5_flax")])
+crops = Array[ExtResource("2_def")]([ExtResource("3_wheat"), ExtResource("4_turnip"), ExtResource("5_flax"), ExtResource("6_apple")])

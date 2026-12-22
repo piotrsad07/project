@@ -29,10 +29,11 @@
 [ext_resource type="Resource" path="res://data/resources/flax.tres" id="r_flax"]
 [ext_resource type="Resource" path="res://data/resources/clothes.tres" id="r_clothes"]
 
+[ext_resource type="Resource" path="res://data/resources/apple.tres" id="r_apple"]
 [ext_resource type="Resource" path="res://data/resources/honey.tres" id="r_honey"]
 [ext_resource type="Resource" path="res://data/resources/beeswax.tres" id="r_beeswax"]
 [ext_resource type="Resource" path="res://data/resources/candles.tres" id="r_candles"]
 
 [resource]
 script = ExtResource("5_8bq64")
-resources = Array[ExtResource("1_lt5hi")]([ExtResource("2_dd5lk"), ExtResource("3_p23fd"), ExtResource("4_l5lcg"), ExtResource("6_berries"), ExtResource("7_wheat"), ExtResource("r_turnip"), ExtResource("8_clay"), ExtResource("9_sand"), ExtResource("10_coal"), ExtResource("11_plank"), ExtResource("31_flour"), ExtResource("32_bread"), ExtResource("33_brick"), ExtResource("34_glass"), ExtResource("35_cut_stone"), ExtResource("36_charcoal"), ExtResource("r_meat"), ExtResource("r_fish"), ExtResource("r_herbs"), ExtResource("r_tools"), ExtResource("r_eggs"), ExtResource("r_milk"), ExtResource("r_wool"), ExtResource("r_cloth"), ExtResource("r_flax"), ExtResource("r_clothes"), ExtResource("r_honey"), ExtResource("r_beeswax"), ExtResource("r_candles")])
+resources = Array[ExtResource("1_lt5hi")]([ExtResource("2_dd5lk"), ExtResource("3_p23fd"), ExtResource("4_l5lcg"), ExtResource("6_berries"), ExtResource("7_wheat"), ExtResource("r_turnip"), ExtResource("r_apple"), ExtResource("8_clay"), ExtResource("9_sand"), ExtResource("10_coal"), ExtResource("11_plank"), ExtResource("31_flour"), ExtResource("32_bread"), ExtResource("33_brick"), ExtResource("34_glass"), ExtResource("35_cut_stone"), ExtResource("36_charcoal"), ExtResource("r_meat"), ExtResource("r_fish"), ExtResource("r_herbs"), ExtResource("r_tools"), ExtResource("r_eggs"), ExtResource("r_milk"), ExtResource("r_wool"), ExtResource("r_cloth"), ExtResource("r_flax"), ExtResource("r_clothes"), ExtResource("r_honey"), ExtResource("r_beeswax"), ExtResource("r_candles")])

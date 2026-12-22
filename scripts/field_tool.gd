@@ -139,7 +139,8 @@ func _refusal_text(rect: Rect2i) -> String:
 	if _mode == Mode.REMOVE:
 		return "No fields of this farmhouse there"
 	if not _state.fields.is_rect_in_reach(_building, rect):
-		return "Too far from the farmhouse (at most %d tiles)" % _building.type.max_field_distance
+		return "Too far from the %s (at most %d tiles)" % [
+				_building.type.display_name.to_lower(), _building.type.max_field_distance]
 	return "Can't make fields there"
 
 
