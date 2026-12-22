@@ -18,6 +18,8 @@ var bushes: BushService
 ## The map's deposits (stone, clay, sand), one service per material, and who has claimed which
 ## (used by MineDepositWork and its task). Ask for one with deposits_for(material).
 var deposits: Dictionary[ResourceDef, DepositService] = {}
+## The marked trees and stumps, for builders with no site and idle settlers.
+var clearing: ClearingService
 ## Saplings growing into trees, and the planting spots foresters claim (`growth.spots`).
 ## It is also in the context for PlantTreesWork.
 var growth: TileGrowthService
@@ -34,6 +36,7 @@ func _init(game_state: GameState, pathfinding: PathfindingService) -> void:
 	service = pathfinding
 	trees = TreeService.new(state, service)
 	bushes = BushService.new(state, service)
+	clearing = ClearingService.new(state, service, trees)
 	growth = TileGrowthService.new(state, service)
 
 
@@ -44,6 +47,7 @@ func tick(delta: float, workers: Array[Worker]) -> void:
 	state.fields.tick(delta)
 	state.fields.release_stale()
 	trees.release_stale()
+	clearing.release_stale(workers)
 	bushes.release_stale()
 	for deposit_service in deposits.values():
 		deposit_service.release_stale()

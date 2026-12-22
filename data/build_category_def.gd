@@ -3,15 +3,15 @@ extends Resource
 ## One tab of the build menu (e.g. Housing). Buildings name their tab with BuildingDef.build_category.
 
 ## What the tab holds.
-enum Kind { BUILDINGS, ROADS, DEMOLISH }
+enum Kind { BUILDINGS, ROADS, DEMOLISH, CLEAR }
 
 ## Short unique name used in code, e.g. "housing".
 @export var id: StringName = &""
 ## Name shown on the tab.
 @export var display_name: String = ""
-## BUILDINGS = the buildings that name this tab, ROADS = the roads, DEMOLISH = the demolish card.
+## BUILDINGS = the buildings that name this tab, ROADS = the roads, DEMOLISH = the demolish card, CLEAR = the clear land card.
 @export var kind: Kind = Kind.BUILDINGS
-## Text shown in the details of the Demolish card.
+## Text shown in the details of the Demolish or Clear land card.
 @export_multiline var description: String = ""
-## Line shown where a building card shows its cost (Demolish card only), e.g. "Half the cost back".
+## Line shown where a building card shows its cost (Demolish and Clear land cards), e.g. "Half the cost back".
 @export var card_note: String = ""

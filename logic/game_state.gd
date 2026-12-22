@@ -33,6 +33,8 @@ var map: MapData
 var life: VillageLifeState = VillageLifeState.new()
 ## The player's resources: what their warehouses hold (see StockpileService).
 var stockpile: StockpileService = StockpileService.new()
+## Trees and stumps the player marked to be cleared.
+var clearing: ClearingMarks = ClearingMarks.new()
 ## The rules of this game (refund ratio and so on). Main gives it the chosen set.
 var rules: GameRulesDef = GameRulesDef.new()
 ## The game's time, pause and speed. Main gives it the chosen GameClockDef.

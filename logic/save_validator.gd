@@ -20,6 +20,7 @@ const SHAPE: Dictionary = {
 		"roads": [["num", "num", "str"]],
 		"wear": [TRIPLE],
 		"growth": [TRIPLE],
+		"clearing": [CELL],
 		"deposits": [TRIPLE],
 		"prospected": ["str"],
 	},

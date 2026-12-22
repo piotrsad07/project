@@ -10,8 +10,11 @@ signal building_selected(type: BuildingDef)
 signal road_selected(road: RoadDef)
 ## Sent when the player picks the Demolish card.
 signal demolish_selected
+## Sent when the player picks the Clear land card.
+signal clear_selected
 
 const DEMOLISH_ID := &"demolish"
+const CLEAR_ID := &"clear_land"
 ## Gap between the panel's bottom edge and the "Village needs" note under it.
 const NOTE_GAP := 14.0
 ## Gap to the bottom of the window when the note is hidden.
@@ -173,6 +176,8 @@ func _on_tab_pressed(id: StringName) -> void:
 	var category := _categories.find(id)
 	if category != null and category.kind == BuildCategoryDef.Kind.DEMOLISH:
 		_on_card_pressed(DEMOLISH_ID)
+	elif category != null and category.kind == BuildCategoryDef.Kind.CLEAR:
+		_on_card_pressed(CLEAR_ID)
 
 
 func _open_tab(id: StringName) -> void:
@@ -193,12 +198,16 @@ func _open_tab(id: StringName) -> void:
 				_add_road_card(road)
 		BuildCategoryDef.Kind.DEMOLISH:
 			_add_demolish_card(category)
+		BuildCategoryDef.Kind.CLEAR:
+			_add_clear_card(category)
 	_refresh()
 
 
 func _tab_holding(id: StringName) -> StringName:
 	if id == DEMOLISH_ID:
 		return _first_tab_of_kind(BuildCategoryDef.Kind.DEMOLISH)
+	if id == CLEAR_ID:
+		return _first_tab_of_kind(BuildCategoryDef.Kind.CLEAR)
 	if _roads != null and _roads.find(id) != null:
 		return _first_tab_of_kind(BuildCategoryDef.Kind.ROADS)
 	var type := _buildings.find(id) if _buildings != null else null
@@ -238,6 +247,12 @@ func _add_demolish_card(category: BuildCategoryDef) -> void:
 	var picture := _make_picture(HousePicture.Shape.DEMOLISH)
 	var no_cost: Dictionary[ResourceDef, int] = {}
 	_add_card(DEMOLISH_ID, category.display_name, category.card_note, no_cost, picture, &"demolish", category)
+
+
+func _add_clear_card(category: BuildCategoryDef) -> void:
+	var picture := _make_picture(HousePicture.Shape.STUMP)
+	var no_cost: Dictionary[ResourceDef, int] = {}
+	_add_card(CLEAR_ID, category.display_name, category.card_note, no_cost, picture, &"clear", category)
 
 
 func _make_picture(shape: HousePicture.Shape, tint: Color = Color.WHITE) -> HousePicture:
@@ -325,6 +340,8 @@ func _on_card_pressed(id: StringName) -> void:
 			road_selected.emit(entry["def"])
 		&"demolish":
 			demolish_selected.emit()
+		&"clear":
+			clear_selected.emit()
 
 
 # --- details ---
@@ -380,6 +397,8 @@ func _good_note(kind: StringName) -> String:
 			return "You can afford it. Click or drag on the map to lay it."
 		&"demolish":
 			return "Click a building to tear it down."
+		&"clear":
+			return "Drag a rectangle over trees and stumps."
 	return "You can afford it. Click on the map to place it."
 
 

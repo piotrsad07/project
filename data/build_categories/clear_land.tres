@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BuildCategoryDef" format=3]
+
+[ext_resource type="Script" path="res://data/build_category_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"clear_land"
+display_name = "Clear land"
+kind = 3
+description = "Marks trees and stumps to be cleared (drag a rectangle; drag over marked ones to unmark). Idle settlers, and builders with no site ready, do the work. A tree gives its wood; a stump gives nothing."
+card_note = "Trees and stumps"

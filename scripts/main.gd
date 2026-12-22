@@ -77,6 +77,8 @@ var worker_selector: WorkerSelector
 var work_area_tool: WorkAreaTool
 ## Drag a rectangle to add or remove the selected farmhouse's fields (made in code).
 var field_tool: FieldTool
+## Marks trees and stumps to be cleared (made in code).
+var clearing_tool: ClearingTool
 ## Draws the farm field tiles (made in code).
 var fields_view: FieldsView
 ## Gold box or ring over whatever the mouse is over in the Jobs tab (made in code).
@@ -195,6 +197,7 @@ func _ready() -> void:
 	_demolish_tool.setup(game_state, _map_view, _camera_rig)
 	_demolish_tool.demolished.connect(_message_label.show_message)
 	_build_panel.demolish_selected.connect(_on_demolish_selected)
+	_build_panel.clear_selected.connect(_on_clear_selected)
 	_build_panel.building_selected.connect(_on_building_selected)
 	_build_panel.road_selected.connect(_on_road_selected)
 	_build_panel.setup(game_state.stockpile, building_catalog, road_catalog, build_category_catalog)
@@ -212,6 +215,7 @@ func _ready() -> void:
 	_road_placer.placement_problem.connect(_message_label.show_message)
 	_add_work_area_tool()
 	_add_field_tool()
+	_add_clearing_tool()
 	_add_building_selector()
 	_add_worker_selector()
 	_add_building_panel()
@@ -724,6 +728,7 @@ func _stop_tools() -> void:
 	_road_placer.cancel()
 	_demolish_tool.cancel()
 	work_area_tool.cancel()
+	clearing_tool.cancel()
 	field_tool.cancel()
 	building_selector.deselect()
 	worker_selector.deselect()
@@ -753,6 +758,7 @@ func _on_building_selected(type: BuildingDef) -> void:
 	_road_placer.cancel()
 	_demolish_tool.cancel()
 	work_area_tool.cancel()
+	clearing_tool.cancel()
 	field_tool.cancel()
 	building_selector.deselect()
 	worker_selector.deselect()
@@ -763,6 +769,7 @@ func _on_road_selected(road: RoadDef) -> void:
 	_placer.cancel()
 	_demolish_tool.cancel()
 	work_area_tool.cancel()
+	clearing_tool.cancel()
 	field_tool.cancel()
 	building_selector.deselect()
 	worker_selector.deselect()
@@ -777,10 +784,21 @@ func _on_demolish_selected() -> void:
 	_placer.cancel()
 	_road_placer.cancel()
 	work_area_tool.cancel()
+	clearing_tool.cancel()
 	field_tool.cancel()
 	building_selector.deselect()
 	worker_selector.deselect()
 	_demolish_tool.start()
+
+
+## The Clear land tab or card toggles clearing mode.
+func _on_clear_selected() -> void:
+	if clearing_tool.is_active():
+		clearing_tool.cancel()
+		return
+	_stop_tools()
+	clearing_tool.start()
+	_message_label.show_message("Drag over trees and stumps. Right-click or Esc to cancel")
 
 
 ## "Set work area" (button or G): works on the selected building, if it has a work radius.
@@ -791,6 +809,7 @@ func _on_work_area_selected() -> void:
 	_placer.cancel()
 	_road_placer.cancel()
 	_demolish_tool.cancel()
+	clearing_tool.cancel()
 	field_tool.cancel()
 	if work_area_tool.start(building):
 		_message_label.show_message("Drag a rectangle on the map. Right-click or Esc to cancel")
@@ -804,6 +823,7 @@ func _on_field_tool_selected(mode: FieldTool.Mode) -> void:
 	_placer.cancel()
 	_road_placer.cancel()
 	_demolish_tool.cancel()
+	clearing_tool.cancel()
 	work_area_tool.cancel()
 	if field_tool.start(building, mode):
 		_message_label.show_message("Drag a rectangle on the map. Right-click or Esc to cancel")
@@ -823,6 +843,18 @@ func _add_work_area_tool() -> void:
 	add_child(work_area_tool)
 	work_area_tool.setup(game_state, _map_view, _camera_rig)
 	work_area_tool.message.connect(_message_label.show_message)
+
+
+func _add_clearing_tool() -> void:
+	var marks_view := ClearingMarksView.new()
+	marks_view.name = "ClearingMarksView"
+	add_child(marks_view)
+	marks_view.setup(game_state, _map_view)
+	clearing_tool = ClearingTool.new()
+	clearing_tool.name = "ClearingTool"
+	add_child(clearing_tool)
+	clearing_tool.setup(game_state, _map_view, _camera_rig)
+	clearing_tool.message.connect(_message_label.show_message)
 
 
 func _add_field_tool() -> void:
@@ -965,4 +997,4 @@ func focus_camera_on_worker(worker: Worker) -> void:
 func _is_mouse_tool_active() -> bool:
 	return _placer.is_placing() or _road_placer.is_placing() or _demolish_tool.is_active() \
 		or _debug_path.is_active() or work_area_tool.is_active() \
-		or field_tool.is_active()
+		or field_tool.is_active() or clearing_tool.is_active()
