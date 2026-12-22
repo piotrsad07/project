@@ -7,14 +7,18 @@
 [ext_resource type="Resource" path="res://data/buildings/timber_house.tres" id="b_timber_house"]
 [ext_resource type="Resource" path="res://data/research/stonemasonry.tres" id="n_stonemasonry"]
 [ext_resource type="Resource" path="res://data/resources/plank.tres" id="r_plank"]
+[ext_resource type="Resource" path="res://data/buildings/lumber_camp.tres" id="b_lumber_camp"]
+[ext_resource type="Resource" path="res://data/buildings/large_quarry.tres" id="b_large_quarry"]
+[ext_resource type="Resource" path="res://data/buildings/large_sawmill.tres" id="b_large_sawmill"]
+[ext_resource type="Resource" path="res://data/buildings/large_farmhouse.tres" id="b_large_farmhouse"]
 
 [resource]
 script = ExtResource("1_def")
 id = &"timber_framing"
 display_name = "Timber framing"
-description = "Upgrade houses into timber houses."
+description = "Upgrade houses into timber houses, and the woodcutter, quarry, sawmill and farmhouse into bigger ones."
 prerequisites = Array[ExtResource("2_node")]([ExtResource("n_stonemasonry")])
-unlocks_buildings = Array[ExtResource("3_bdef")]([ExtResource("b_timber_house")])
+unlocks_buildings = Array[ExtResource("3_bdef")]([ExtResource("b_timber_house"), ExtResource("b_lumber_camp"), ExtResource("b_large_quarry"), ExtResource("b_large_sawmill"), ExtResource("b_large_farmhouse")])
 points = 240.0
 cost = Dictionary[ExtResource("4_rdef"), int]({
 ExtResource("r_plank"): 10

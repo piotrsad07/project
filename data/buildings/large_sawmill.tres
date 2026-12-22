@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3]
+
+[ext_resource type="Script" path="res://data/resource_def.gd" id="1_res"]
+[ext_resource type="Resource" path="res://data/resources/wood.tres" id="2_wood"]
+[ext_resource type="Resource" path="res://data/resources/plank.tres" id="3_out"]
+[ext_resource type="Script" path="res://data/building_def.gd" id="4_def"]
+[ext_resource type="Script" path="res://data/production_def.gd" id="5_prod"]
+[ext_resource type="Resource" path="res://data/professions/sawyer.tres" id="6_prof"]
+[ext_resource type="Resource" path="res://data/resources/cut_stone.tres" id="r_cut_stone"]
+
+[sub_resource type="Resource" id="Resource_recipe"]
+script = ExtResource("5_prod")
+amount = 1
+interval_seconds = 10.0
+inputs = Dictionary[ExtResource("1_res"), int]({
+ExtResource("2_wood"): 2
+})
+
+[resource]
+script = ExtResource("4_def")
+id = &"large_sawmill"
+display_name = "Large sawmill"
+footprint = Vector2i(2, 2)
+height = 2.0
+entrance_offset = Vector2i(0, 2)
+color = Color(0.7, 0.5, 0.3, 1)
+cost = Dictionary[ExtResource("1_res"), int]({
+ExtResource("3_out"): 30,
+ExtResource("r_cut_stone"): 15
+})
+build_time_seconds = 20.0
+output = ExtResource("3_out")
+production = SubResource("Resource_recipe")
+worker_slots = 3
+required_profession = ExtResource("6_prof")
+storage = Dictionary[ExtResource("1_res"), int]({
+ExtResource("2_wood"): 40,
+ExtResource("3_out"): 40
+})
+description = "3 sawyers, so planks are made faster, and double storage."
+burns = true

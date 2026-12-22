@@ -32,6 +32,7 @@ func _initialize() -> void:
 	_test_storehouse_upgrade_from_itself()
 	_test_demolish_during_upgrade()
 	_test_save_load()
+	_test_workplace_upgrades()
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
 	quit(1 if _failures > 0 else 0)
 
@@ -93,7 +94,7 @@ func _test_data() -> void:
 			_check(next.storage.get(resource, 0) >= type.storage[resource], "%s can hold what %s held" % [next.id, type.id])
 		for resource in next.cost:
 			used.append(resource)
-	_check(tiers == 3, "three upgrades (%d)" % tiers)
+	_check(tiers == 7, "seven upgrades (%d)" % tiers)
 	_check(_plank in used and _cut_stone in used and _brick in used and _glass in used, "planks, cut stone, bricks and glass are all spent")
 
 
@@ -106,7 +107,7 @@ func _test_refusals() -> void:
 	_check(world.state.building_at(world.house.grid_position) == world.house, "the house keeps its tile")
 	_check(_upgrade(world, world.house) == null, "refused while one is running")
 	_check(world.state.stockpile.total(_plank) == 40, "the planks are reserved")
-	var other := world.state.add_building(load("res://data/buildings/woodcutter.tres"), Vector2i(20, 5))
+	var other := world.state.add_building(load("res://data/buildings/mill.tres"), Vector2i(20, 5))
 	_check(_upgrade(world, other) == null, "refused without a next tier")
 
 
@@ -176,3 +177,35 @@ func _test_save_load() -> void:
 	_check(house.upgrade_site.storage.get_amount(_plank) == site.storage.get_amount(_plank), "with its delivered materials")
 	loaded.finish_construction(house.upgrade_site)
 	_check(house.type.id == &"timber_house", "and it can finish")
+
+
+## Every workplace tier: one more worker, same crew and work area after the swap.
+func _test_workplace_upgrades() -> void:
+	for id in ["woodcutter", "quarry", "sawmill", "farmhouse"]:
+		var type: BuildingDef = load("res://data/buildings/%s.tres" % id)
+		var next := type.upgrade_to
+		_check(next.worker_slots == type.worker_slots + 1 and next.required_profession == type.required_profession
+			and next.output == type.output and next.work == type.work, "%s: one more worker, same job" % next.id)
+		var world := _make_world()
+		_stock(world)
+		var building := world.state.add_building(type, Vector2i(20, 5))
+		var worker := world.system.spawn_worker_at(_worker, Vector2i(8, 8))
+		world.state.execute(AssignWorkerCommand.new(worker, building))
+		var area := Rect2i(17, 3, 3, 3)
+		if type.max_work_distance > 0:
+			building.set_work_area(area)
+		world.state.research.catalog = load("res://data/research_catalog.tres")
+		var lock := world.state.research.lock_for(next)
+		_check(lock != null and lock.id == &"timber_framing", "%s needs Timber framing" % next.id)
+		_check(_upgrade(world, building) == null, "%s: refused before the research" % next.id)
+		world.state.research.done.append(lock.id)
+		var site := _upgrade(world, building)
+		_check(site != null, "%s: starts after the research" % next.id)
+		if site == null:
+			continue
+		world.state.finish_construction(site)
+		_check(building.type == next and world.state.workplace_of(worker) == building, "%s: the worker stays" % next.id)
+		_check(not building.has_custom_work_area or building.work_area == area, "%s: keeps its work area" % next.id)
+		var ctx := SaveContext.new()
+		ctx.building_catalog = load("res://data/building_catalog.tres")
+		_check(ctx.building_catalog.find(next.id) == next, "%s can be loaded from a save" % next.id)
