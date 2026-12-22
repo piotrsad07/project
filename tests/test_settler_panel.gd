@@ -120,6 +120,8 @@ func _test_social_line(panel: SettlerPanel, worker: Worker, state: GameState, sy
 
 
 func _test_rename_and_family(panel: SettlerPanel, worker: Worker, _state: GameState) -> void:
+	worker.partner_id = 0   # random genders may have married them to the settler above
+	panel.refresh()
 	_check(panel.family_texts() == ["No family yet."], "no family yet (%s)" % [panel.family_texts()])
 	panel.open_rename()
 	_check(panel.rename_row().visible, "Rename opens the boxes")
