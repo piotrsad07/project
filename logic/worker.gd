@@ -28,8 +28,10 @@ signal state_changed
 ## Sent after the worker walked its whole route and its task has dealt with the arrival.
 signal arrived
 ## The worker picked, mined or cut goods (not goods fetched from a store or pile).
+@warning_ignore("unused_signal")
 signal gathered(resource: ResourceDef, amount: int)
 ## The worker did something that counts towards an earned name (see EarnedNameDef.Deed).
+@warning_ignore("unused_signal")
 signal deed_done(deed: int, amount: int)
 
 var type: UnitDef

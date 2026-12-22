@@ -210,10 +210,10 @@ func _send_elder_to_help(elder: Worker) -> void:
 		elder.begin(ElderHelpTask.new(target, self, _service))
 
 
-func _on_wish_granted(who: String) -> void:
-	for worker in workers:
-		if worker.display_name == who and happiness.def() != null:
-			happiness.add_moment(worker, "Wish granted", happiness.def().wish_points)
+func _on_wish_granted(settler_id: int) -> void:
+	var worker := worker_by_id(settler_id)
+	if worker != null and happiness.def() != null:
+		happiness.add_moment(worker, "Wish granted", happiness.def().wish_points)
 
 
 func _on_feast_held(settlers: Array[Worker]) -> void:

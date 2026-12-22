@@ -32,7 +32,7 @@ func _init() -> void:
 	state.map.set_tile(18, 15, MapData.Tile.WATER)
 	_check(state.can_place(fisher, Vector2i(15, 15)), "a fisher's hut beside water")
 
-	state.life.wishes.append({"who": "Odette", "resource": "berries", "amount": 10})
+	state.life.wishes.append({"id": 0, "who": "Odette", "resource": "berries", "amount": 10})
 	_check(not state.execute(GrantWishCommand.new(0)), "no berries, no wish")
 	store.storage.deposit(berries, 12)
 	_check(state.execute(GrantWishCommand.new(0)) and state.life.wishes.is_empty(), "the wish is granted")

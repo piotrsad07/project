@@ -148,8 +148,8 @@ func ground_height(world_position: Vector3) -> float:
 ## tile, leaning with the slope so neighbouring tiles meet.
 func ground_transform(cell: Vector2i) -> Transform3D:
 	var lean := heights.slope(cell) / settings.tile_size
-	var basis := Basis(Vector3(1, lean.x, 0), Vector3.UP, Vector3(0, lean.y, 1))
-	return Transform3D(basis, _tile_center(cell.x, cell.y))
+	var slope := Basis(Vector3(1, lean.x, 0), Vector3.UP, Vector3(0, lean.y, 1))
+	return Transform3D(slope, _tile_center(cell.x, cell.y))
 
 
 ## World position of the middle of a building footprint whose corner is on `corner`. On a
@@ -222,10 +222,10 @@ func _mountain_transform(cell: Vector2i) -> Transform3D:
 		if map.in_bounds(next.x, next.y) and map.get_tile(next.x, next.y) != MapData.Tile.MOUNTAIN:
 			height = MOUNTAIN_EDGE_HEIGHT
 	height += (posmod(hash(cell), 100) / 100.0 - 0.5) * MOUNTAIN_HEIGHT_SPREAD
-	var basis := Basis.from_scale(Vector3(1.0, height, 1.0))
+	var stretch := Basis.from_scale(Vector3(1.0, height, 1.0))
 	var foot := _tile_center(cell.x, cell.y)
 	foot.y = heights.lowest(Rect2i(cell, Vector2i.ONE))
-	return Transform3D(basis, foot + Vector3(0, height / 2.0, 0))
+	return Transform3D(stretch, foot + Vector3(0, height / 2.0, 0))
 
 
 ## A world cell was merged: draws the tiles the map gained (the cell's own tiles).

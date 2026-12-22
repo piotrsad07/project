@@ -35,13 +35,13 @@ func fill() -> void:
 
 ## One line, with the flame of their passion for this work at its left.
 func _add_worker(worker: Worker) -> void:
-	var text := line(_state, worker, _building)
+	var row := line(_state, worker, _building)
 	var skill := WorkerRanking.skill_for(worker, _building)
 	var passion := worker.skills.special_passion(skill) if skill != null else null
 	if passion == null or passion.icon == null:
-		add_item(text)
+		add_item(row)
 		return
-	add_icon_item(passion.icon, text)
+	add_icon_item(passion.icon, row)
 	set_item_tooltip(item_count - 1, "%s: %s" % [skill.display_name, PassionIcon.describe(passion)])
 
 

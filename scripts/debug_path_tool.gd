@@ -80,14 +80,13 @@ func show_path(from: Vector2i, to: Vector2i) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("debug_path"):
+	if DebugKeys.pressed(event, &"debug_path"):
 		set_active(not _is_active)
 	elif not _is_active:
 		return
 	elif event.is_action_pressed("build_cancel"):
 		set_active(false)
-	elif event is InputEventMouseButton and event.pressed \
-			and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+	elif event is InputEventMouseButton and event.is_action_pressed("build_place"):
 		_on_click((event as InputEventMouseButton).position)
 	else:
 		return

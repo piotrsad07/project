@@ -21,6 +21,6 @@ func _initialize() -> void:
 		print(village.summary())
 	print("  stuck: %s" % str(village.stuck_reports.slice(0, 5)))
 	print("  hungry with food stored: %d %s" % [village.hungry_reports.size(), str(village.hungry_reports.slice(0, 5))])
-	print("  took %d s" % ((Time.get_ticks_msec() - started) / 1000))
+	print("  took %d s" % (int((Time.get_ticks_msec() - started) / 1000.0)))
 	village.close()
 	quit(0)

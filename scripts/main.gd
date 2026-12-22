@@ -598,16 +598,16 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("quick_load"):
 		quick_load()
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("debug_reveal_deposits"):
+	elif DebugKeys.pressed(event, &"debug_reveal_deposits"):
 		if game_state.execute(RevealDepositsCommand.new(&"coal")):
 			_message_label.show_message("Debug: coal deposits revealed")
 		else:
 			_message_label.show_message("Debug: coal deposits already revealed")
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("debug_start_fire"):
+	elif DebugKeys.pressed(event, &"debug_start_fire"):
 		_start_debug_fire()
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("debug_add_resources"):
+	elif DebugKeys.pressed(event, &"debug_add_resources"):
 		var command := AddResourcesCommand.new(_each_resource(DEBUG_RESOURCE_AMOUNT))
 		if game_state.execute(command):
 			_message_label.show_message("Debug: added %s" % StockpileService.describe(command.stored))

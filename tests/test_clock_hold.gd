@@ -82,7 +82,7 @@ func _test_signals() -> void:
 	var state := _make_state()
 	var hold := ClockHold.new()
 	var pauses: Array[bool] = []
-	state.clock.paused_changed.connect(func(is_paused: bool) -> void: pauses.append(is_paused))
+	state.clock.paused_changed.connect(func(now_paused: bool) -> void: pauses.append(now_paused))
 	hold.hold(state)
 	hold.release(state)
 	_check(pauses == ([true, false] as Array[bool]), "paused_changed fires on hold and on release (%s)" % [pauses])

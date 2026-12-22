@@ -19,8 +19,10 @@ signal construction_finished(building: PlacedBuilding, site: ConstructionSite)
 ## Sent when a site is started, paused, resumed, or put (or taken off) first in line.
 signal site_orders_changed(site: PlacedBuilding)
 ## Sent when a workplace is paused or resumed, or a production limit changes.
+@warning_ignore("unused_signal")
 signal work_orders_changed
 ## Sent after goods were switched on or off for a storehouse.
+@warning_ignore("unused_signal")
 signal storage_filter_changed(building: PlacedBuilding, resources: Array[ResourceDef], accepted: bool)
 ## Sent when a worker gets a workplace (`building`) or loses it (`building` is null).
 signal worker_assignment_changed(worker: Worker, building: PlacedBuilding)
@@ -32,13 +34,17 @@ signal work_area_changed(building: PlacedBuilding)
 signal world_cell_merged(cell: Vector2i)
 ## Sent after the player answered a letter. `choice.story` says what happened in one line;
 ## `arrived` are the settlers who joined because of the answer.
+@warning_ignore("unused_signal")
 signal letter_answered(letter: LetterDef, choice: LetterChoiceDef, arrived: Array[Worker])
-## Sent after the player gave the settler named `who` what they wished for.
-signal wish_granted(who: String)
+## Sent after the player gave this settler what they wished for.
+@warning_ignore("unused_signal")
+signal wish_granted(settler_id: int)
 ## Sent after a harvest feast was held, with the settlers who took part.
+@warning_ignore("unused_signal")
 signal feast_held(settlers: Array[Worker])
 ## A stranger started or stopped waiting.
 signal stranger_changed
+@warning_ignore("unused_signal")
 signal stranger_welcomed(worker: Worker)
 ## A stranger left without joining: turned away, or tired of waiting.
 signal stranger_left(person: Worker, turned_away: bool)

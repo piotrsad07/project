@@ -154,14 +154,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		rotate_preview(1)
 	elif event.is_action_pressed("build_cancel"):
 		cancel()
-	elif event is InputEventMouseButton and event.pressed:
-		var button := (event as InputEventMouseButton).button_index
-		if button == MOUSE_BUTTON_LEFT:
-			_try_place()
-		elif button == MOUSE_BUTTON_RIGHT:
-			cancel()
-		else:
-			return
+	elif event.is_action_pressed("build_place"):
+		_try_place()
+	elif event.is_action_pressed("build_cancel_click"):
+		cancel()
 	else:
 		return
 	get_viewport().set_input_as_handled()

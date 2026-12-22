@@ -599,7 +599,10 @@ func _tick_box(line: String, resource: ResourceDef) -> CheckBox:
 ## A line like "14 / 20 wood" with its bar.
 func _add_amount(line: String, amount: int, maximum: int, tickable: ResourceDef = null) -> void:
 	_storage_texts.append(line)
-	_body.add_child(_label(line, "CardNameLabel") if tickable == null else _tick_box(line, tickable))
+	if tickable == null:
+		_body.add_child(_label(line, "CardNameLabel"))
+	else:
+		_body.add_child(_tick_box(line, tickable))
 	var bar := ProgressBar.new()
 	bar.theme_type_variation = &"StorageBar"
 	bar.show_percentage = false

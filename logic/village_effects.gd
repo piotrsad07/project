@@ -25,14 +25,14 @@ var _effects: Dictionary[StringName, Effect] = {}
 
 
 ## Returns false (and adds nothing) for an empty id or a stat workers don't use.
-func add(id: StringName, stat: StringName, amount: float, until_hours: float) -> bool:
+func add(id: StringName, stat: StringName, amount: float, ends_at: float) -> bool:
 	if id == &"" or not SUPPORTED_STATS.has(stat):
 		return false
 	var effect := Effect.new()
 	effect.id = id
 	effect.stat = stat
 	effect.amount = amount
-	effect.until_hours = until_hours
+	effect.until_hours = ends_at
 	_effects[id] = effect
 	changed.emit()
 	return true
@@ -89,6 +89,6 @@ func export_list() -> Array:
 func import_list(entries: Array) -> void:
 	for entry in entries:
 		var amount := float(entry.get("amount", 0.0))
-		var until_hours := float(entry.get("until_hours", 0.0))
-		if is_finite(amount) and is_finite(until_hours):
-			add(StringName(entry.get("id", "")), StringName(entry.get("stat", "")), amount, until_hours)
+		var ends_at := float(entry.get("until_hours", 0.0))
+		if is_finite(amount) and is_finite(ends_at):
+			add(StringName(entry.get("id", "")), StringName(entry.get("stat", "")), amount, ends_at)

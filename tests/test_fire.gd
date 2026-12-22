@@ -39,6 +39,7 @@ func _initialize() -> void:
 	_test_warehouse_salvage()
 	_test_spread()
 	_test_who_fights()
+	_test_carriers_eat()
 	_test_save()
 	_test_warning()
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
@@ -188,6 +189,32 @@ func _test_who_fights() -> void:
 	world.fire.ignite(house)
 	world.fire.call_fighters(house)
 	_check(world.fire.fighters_of(house).size() == 1, "only the free adult goes")
+
+
+func _test_carriers_eat() -> void:
+	var world := _world()
+	var house := world.state.add_building(_house, Vector2i(8, 8))
+	world.state.add_building(_well, Vector2i(12, 8))
+	var store := world.state.add_building(_store, Vector2i(16, 12))
+	store.storage.deposit(load("res://data/resources/berries.tres"), 20)
+	world.system.set_hunger_def(load("res://data/hunger.tres"))
+	_people(world, 1)
+	var carrier := world.system.workers[0]
+	world.fire.ignite(house)
+	world.fire.call_fighters(house)
+	_check(carrier.task is BucketTask, "goes to the fire")
+	carrier.hunger = 5.0
+	var ate := false
+	for i in 1200:
+		house.flames = 0.5   # keep it burning, but never burn down
+		house.fire_damage = 0.0
+		_run(world, 0.05)
+		if carrier.task is EatTask:
+			ate = true
+			break
+	_check(ate, "a hungry carrier stops to eat")
+	world.fire.call_fighters(house)
+	_check(carrier.task is EatTask, "and is not called away from the meal")
 
 
 func _test_save() -> void:

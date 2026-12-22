@@ -166,7 +166,7 @@ func _show_count() -> void:
 		for x in range(rect.position.x, rect.end.x):
 			cells.append(Vector2i(x, y))
 	_count.text = WorkAreaCount.line(_building.type, cells, workplaces)
-	var middle := rect.position + rect.size / 2
+	var middle := rect.position + Vector2i(int(rect.size.x / 2.0), int(rect.size.y / 2.0))
 	_count.position = _map_view.ground_transform(middle).origin + Vector3(0, TEXT_HEIGHT, 0)
 	_count.visible = _count.text != ""
 

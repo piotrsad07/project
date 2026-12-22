@@ -27,7 +27,7 @@ func _worker() -> Worker:
 	_state = GameState.new(MapData.new(20, 20))
 	_state.rules = _rules
 	_system = WorkerSystem.new(_state, PathfindingService.new(_state, _terrain))
-	_system.earned.name_earned.connect(func(worker: Worker, _old: String) -> void: _earned.append(worker.epithet))
+	_system.earned.name_earned.connect(func(named: Worker, _old: String) -> void: _earned.append(named.epithet))
 	var worker := _system.spawn_worker_at(_unit, Vector2i(2, 2), Worker.Gender.MALE)
 	worker.age = 20
 	return worker

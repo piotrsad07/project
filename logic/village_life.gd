@@ -148,11 +148,11 @@ func _maybe_wish(life: LifeDef, day: int) -> void:
 	if day % life.wish_every_days != 0 or life.wish_goods.is_empty() or _system.workers.is_empty():
 		return
 	var worker := _system.workers[rng.randi() % _system.workers.size()]
-	if _state.life.wishes.any(func(wish: Dictionary) -> bool: return wish["who"] == worker.display_name):
+	if _state.life.has_wish(worker.settler_id):
 		return
 	var goods: Array = life.wish_goods.keys()
 	var resource: ResourceDef = goods[rng.randi() % goods.size()]
-	_state.life.wishes.append({"who": worker.display_name, "resource": String(resource.id), "amount": life.wish_goods[resource]})
+	_state.life.wishes.append({"id": worker.settler_id, "who": worker.display_name, "resource": String(resource.id), "amount": life.wish_goods[resource]})
 	news.emit("%s wishes for %d %s" % [worker.display_name, life.wish_goods[resource], resource.display_name.to_lower()], worker)
 
 

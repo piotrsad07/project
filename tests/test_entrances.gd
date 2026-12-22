@@ -98,18 +98,18 @@ func _test_four_quarter_turns_make_a_full_turn() -> void:
 
 func _test_path_ends_on_the_entrance() -> void:
 	for rotation in ROTATIONS:
-		var state := GameState.new(MapData.new(24, 24))
-		var building := state.add_building(_store, Vector2i(10, 10), rotation)
-		var service := PathfindingService.new(state, _terrain)
-		var entrance := building.entrance_cell()
+		var each_state := GameState.new(MapData.new(24, 24))
+		var each_building := each_state.add_building(_store, Vector2i(10, 10), rotation)
+		var each_service := PathfindingService.new(each_state, _terrain)
+		var entrance := each_building.entrance_cell()
 		var starts: Array[Vector2i] = [Vector2i(1, 1), Vector2i(22, 3), Vector2i(2, 20), Vector2i(21, 21), Vector2i(10, 8), Vector2i(12, 11)]
 		var all_end_on_the_door := true
 		for start in starts:
-			var path := service.find_path_to_building(start, building)
+			var path := each_service.find_path_to_building(start, each_building)
 			if path.is_empty() or path[-1] != entrance:
 				all_end_on_the_door = false
 		_check(all_end_on_the_door, "turned %d: routes from every side end on the entrance %s" % [rotation, entrance])
-		_check(service.find_path_to_building(entrance, building) == [entrance], "turned %d: standing on the entrance, the route is just that tile" % rotation)
+		_check(each_service.find_path_to_building(entrance, each_building) == [entrance], "turned %d: standing on the entrance, the route is just that tile" % rotation)
 	# Even right next to a wall of the building, the worker walks round to the door.
 	var state := GameState.new(MapData.new(24, 24))
 	var building := state.add_building(_store, Vector2i(10, 10))

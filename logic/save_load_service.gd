@@ -151,6 +151,7 @@ static func from_dictionary(data: Dictionary, ctx: SaveContext) -> GameSession:
 	SaveFieldSerializer.apply(data.get("fields", []), state, ctx)
 	SaveChronicleSerializer.apply(data.get("chronicle", {}), state.chronicle)
 	state.life.read(data.get("life", {}))
+	state.life.find_wisher_ids(system.workers)
 	state.food_order.read(data.get("food_order", []))
 	state.food_order.set_mix(bool(data.get("mix_foods", true)))
 	state.ledger.read(data.get("day_tally", {}))

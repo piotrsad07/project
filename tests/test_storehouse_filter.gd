@@ -118,7 +118,7 @@ func _test_move_out_comes_last_and_hides_nothing() -> void:
 	var pile := world.state.add_pile(_pile, Vector2i(24, 14), 0, {_stone: 10} as Dictionary[ResourceDef, int])
 	_switch(world, world.a, _wood, false)
 	var board := world.system.board
-	_check(board.open_jobs().any(func(job: Job) -> bool: return job.moves_out), "a moving-out trip was posted")
+	_check(board.open_jobs().any(func(open_job: Job) -> bool: return open_job.moves_out), "a moving-out trip was posted")
 	_check(board.unrequested_goods(world.a, _wood) == 10, "it does not keep the wood away from other jobs")
 	var job := board.claim_nearest(RefCounted.new(), world.a.entrance_cell(), world.service, 10)
 	_check(job != null and job.source == pile, "a far pile is hauled before a near moving-out trip")
@@ -141,7 +141,7 @@ func _test_unclaimed_and_claimed_trips_are_dropped() -> void:
 	_check(worker.carried_amount == 0 and pile.storage.is_empty(), "nothing is left on the way")
 	_switch(world, other, _wood, false)
 	_switch(world, target, _wood, true)
-	_check(world.system.board.open_jobs().any(func(job: Job) -> bool: return job.moves_out), "a new moving-out trip")
+	_check(world.system.board.open_jobs().any(func(open_job: Job) -> bool: return open_job.moves_out), "a new moving-out trip")
 	_switch(world, other, _wood, true)
 	_check(world.system.board.open_jobs().is_empty(), "accepting it again drops the trip")
 

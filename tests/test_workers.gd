@@ -74,7 +74,7 @@ func _walk(worker: Worker, world: World) -> void:
 func _test_homeless_move_into_a_house() -> void:
 	var world := _make_world()
 	var spawned: Array[Worker] = []
-	world.system.worker_spawned.connect(func(worker: Worker) -> void: spawned.append(worker))
+	world.system.worker_spawned.connect(func(newcomer: Worker) -> void: spawned.append(newcomer))
 	var house := world.state.add_building(_house, Vector2i(8, 8))
 	_check(world.system.workers.is_empty() and spawned.is_empty(), "placing a house spawns nobody")
 	var worker := world.system.spawn_worker_at(_unit, Vector2i(10, 10))

@@ -32,7 +32,7 @@ func setup(wear: PathWearSystem, map_view: MapView) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("debug_wear"):
+	if DebugKeys.pressed(event, &"debug_wear"):
 		set_debug(not _debug_on)
 
 

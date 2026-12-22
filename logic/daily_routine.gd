@@ -6,6 +6,7 @@ extends RefCounted
 enum Phase { WORK, EVENING, NIGHT }
 
 ## Sent when a worker sits down in a tavern.
+@warning_ignore("unused_signal")
 signal tavern_visited(worker: Worker, tavern: PlacedBuilding)
 
 var def: DailyRoutineDef

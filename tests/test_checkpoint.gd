@@ -18,7 +18,6 @@ const MIN_HUNGER_FLOOR := 0.0  ## the lowest hunger seen must stay above this
 var _failures: int = 0
 var _wood: ResourceDef = load("res://data/resources/wood.tres")
 var _berries: ResourceDef = load("res://data/resources/berries.tres")
-var _food: ResourceDef = load("res://data/resources/food.tres")
 var _start: StartSettings = load("res://data/start_settings.tres")
 var _hunger_def: HungerDef = load("res://data/hunger.tres")
 var _clock_def: GameClockDef = load("res://data/game_clock.tres")
@@ -221,10 +220,10 @@ func _run(session: GameSession, seconds: float) -> void:
 			session.path_wear.tick(step)
 			session.hunger_system.tick(session.worker_system.workers, step)
 			_game_time += step
-			_observe(session, step)
+			_observe(session)
 
 
-func _observe(session: GameSession, step: float) -> void:
+func _observe(session: GameSession) -> void:
 	var food_in_storage := _food_in_storage(session)
 	var index := 0
 	for worker in session.worker_system.workers:

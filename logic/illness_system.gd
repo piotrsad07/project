@@ -131,7 +131,7 @@ func _dies(worker: Worker) -> bool:
 func _bury(worker: Worker) -> void:
 	var line := def.death_text.format({"name": worker.display_name, "age": worker.age, "day": _state.clock.day()})
 	_state.life.memorials.append(line)
-	_state.life.wishes = _state.life.wishes.filter(func(wish: Dictionary) -> bool: return wish["who"] != worker.display_name)
+	_state.life.drop_wishes_of(worker.settler_id)
 	_system.remove_worker(worker)
 	died.emit(worker, line)
 

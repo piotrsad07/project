@@ -69,7 +69,7 @@ const SHAPE: Dictionary = {
 	"research": {"done": ["str"], "progress": {"*": "num"}, "active": "str"},
 	"life": {
 		"animals": [CELL], "cats": "num", "dogs": "num",
-		"wishes": [{"who": "str", "resource": "str", "amount": "num"}],
+		"wishes": [{"id": "num", "who": "str", "resource": "str", "amount": "num"}],
 		"charter": ["str"], "places": [["num", "num", "str"]], "memorials": ["str"],
 		"masterworks": ["str"], "won": "bool", "last_day": "num",
 	},

@@ -28,7 +28,7 @@ func _initialize() -> void:
 
 	_test_tabs(panel, categories)
 	_test_tab_contents(panel, buildings, categories)
-	await _test_affordable_and_not(panel, state, buildings, wood, stone)
+	await _test_affordable_and_not(panel, state, buildings, stone)
 	_test_road_and_demolish(panel, roads)
 	await _test_stays_above_note(panel)
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
@@ -63,7 +63,7 @@ func _test_tab_contents(panel: BuildPanel, buildings: BuildingCatalog, categorie
 	_check(panel.card_for(&"woodcutter") != null and panel.current_tab() == &"production", "card_for opens the tab that holds the card")
 
 
-func _test_affordable_and_not(panel: BuildPanel, state: GameState, buildings: BuildingCatalog, wood: ResourceDef, stone: ResourceDef) -> void:
+func _test_affordable_and_not(panel: BuildPanel, state: GameState, buildings: BuildingCatalog, stone: ResourceDef) -> void:
 	var house := buildings.find(&"house")
 	var card := panel.card_for(&"house")
 	_check(card.name == "Card_house", "cards are named Card_<id>")

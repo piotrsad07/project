@@ -34,11 +34,11 @@ func _init(type: BuildingDef, cost_ratio: float = 1.0, time_ratio: float = 1.0) 
 
 
 ## ceil(amount x ratio) of each resource; resources that come to 0 are left out.
-static func share_of(cost: Dictionary[ResourceDef, int], ratio: float) -> Dictionary[ResourceDef, int]:
+static func share_of(full_cost: Dictionary[ResourceDef, int], ratio: float) -> Dictionary[ResourceDef, int]:
 	var result: Dictionary[ResourceDef, int] = {}
-	for resource in cost:
+	for resource in full_cost:
 		# The small subtraction allows for floating point error (10 x 0.3 = 3.0000000001).
-		var amount := ceili(cost[resource] * ratio - 0.000001)
+		var amount := ceili(full_cost[resource] * ratio - 0.000001)
 		if amount > 0:
 			result[resource] = amount
 	return result

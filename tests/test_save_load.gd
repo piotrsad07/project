@@ -18,7 +18,6 @@ var _road: RoadDef = load("res://data/roads/dirt_road.tres")
 var _wood: ResourceDef = load("res://data/resources/wood.tres")
 var _stone: ResourceDef = load("res://data/resources/stone.tres")
 var _berries: ResourceDef = load("res://data/resources/berries.tres")
-var _terrain: TerrainCatalog = load("res://data/terrain_catalog.tres")
 var _farmhouse: BuildingDef = load("res://data/buildings/farmhouse.tres")
 var _wheat: CropDef = load("res://data/crops/wheat.tres")
 var _field_cells: Array[Vector2i] = []
@@ -226,7 +225,7 @@ func _building_text(building: PlacedBuilding, ctx: SaveContext) -> String:
 func _worker_text(worker: Worker) -> String:
 	var home := str(worker.home.grid_position) if worker.home != null else "none"
 	var work := str(worker.workplace.grid_position) if worker.workplace != null else "none"
-	var carried := "%s x%d" % [worker.carried_resource.id if worker.carried_resource != null else "-", worker.carried_amount]
+	var carried := "%s x%d" % [String(worker.carried_resource.id) if worker.carried_resource != null else "-", worker.carried_amount]
 	return "%s tile=%s home=%s work=%s carry=%s hunger=%.2f skills=%s %s" % [worker.display_name, worker.tile, home, work, carried, worker.hunger, _skills_text(worker), _profile_text(worker)]
 
 
@@ -534,8 +533,8 @@ func _field_text(session: GameSession, cell: Vector2i) -> String:
 	var fields := session.state.fields
 	var field_owner := fields.owner_of(cell)
 	var crop := fields.crop_of(cell)
-	return "%s field=%s owner=%s state=%d crop=%s growth=%.3f" % [cell, fields.is_field(cell), field_owner.grid_position if field_owner != null else "none",
-			fields.crop_state(cell), crop.id if crop != null else "-", fields.growth(cell)]
+	return "%s field=%s owner=%s state=%d crop=%s growth=%.3f" % [cell, fields.is_field(cell), str(field_owner.grid_position) if field_owner != null else "none",
+			fields.crop_state(cell), String(crop.id) if crop != null else "-", fields.growth(cell)]
 
 
 func _compare_fields(original: GameSession, loaded: GameSession, label: String) -> void:

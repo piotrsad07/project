@@ -33,13 +33,13 @@ func setup(map_view: MapView) -> void:
 
 
 ## Marks this door tile and writes the text above it.
-func show_at(door: Vector2i, reachable: bool, text: String) -> void:
-	var colour := UiPalette.GOOD if reachable else UiPalette.BAD
-	colour.a = ALPHA
-	_material.albedo_color = colour
+func show_at(door: Vector2i, reachable: bool, message: String) -> void:
+	var tint := UiPalette.GOOD if reachable else UiPalette.BAD
+	tint.a = ALPHA
+	_material.albedo_color = tint
 	_tile.transform = _map_view.ground_transform(door).translated(Vector3(0, LIFT, 0))
 	_label.position = _tile.position + Vector3(0, TEXT_HEIGHT, 0)
-	_label.text = text
+	_label.text = message
 	visible = true
 
 

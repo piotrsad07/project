@@ -103,8 +103,8 @@ func _test_company() -> void:
 func _test_moments() -> void:
 	var system := _system()
 	var worker := _spawn(system)
-	system._state.wish_granted.emit(worker.display_name)
-	system._state.wish_granted.emit(worker.display_name)
+	system._state.wish_granted.emit(worker.settler_id)
+	system._state.wish_granted.emit(worker.settler_id)
 	_check(_score(system, worker) == 40, "a granted wish: +10, once")
 	system._state.clock.total_hours += _def.moment_hours + 1.0
 	_check(_score(system, worker) == 30, "and it is forgotten after a while")

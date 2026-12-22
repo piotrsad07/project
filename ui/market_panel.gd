@@ -94,20 +94,20 @@ func _add_header(open_now: bool) -> void:
 
 func _add_good(resource: ResourceDef, open_now: bool) -> void:
 	content().add_child(HSeparator.new())
-	var title := _row()
+	var heading := _row()
 	var icon := TextureRect.new()
 	icon.texture = resource.icon
 	icon.custom_minimum_size = Vector2(ICON_SIZE, ICON_SIZE)
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	title.add_child(icon)
+	heading.add_child(icon)
 	var name_text := "%s: you have %d" % [resource.display_name, _state.stockpile.total(resource)]
 	var offered: int = _market.visitor_goods(_state).get(resource, 0)
 	if open_now and offered > 0:
 		name_text += ", merchant has %d" % offered
 	var name_label := _label(name_text, &"ParchmentLabel")
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.add_child(name_label)
+	heading.add_child(name_label)
 	var price := "Silver for one: sell %.2f, buy %.2f" % [resource.silver_value * _market.def.sell_share,
 			resource.silver_value * _market.def.buy_share]
 	name_label.tooltip_text = price

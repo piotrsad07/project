@@ -59,10 +59,10 @@ func _action(action: StringName) -> void:
 	_main._unhandled_input(event)
 
 
-func _set_clock(step: int, paused: bool) -> void:
+func _set_clock(step: int, want_paused: bool) -> void:
 	var state: GameState = _main.game_state
 	state.execute(SetGameSpeedCommand.new(step))
-	if _clock.paused != paused:
+	if _clock.paused != want_paused:
 		state.execute(TogglePauseCommand.new())
 
 

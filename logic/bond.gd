@@ -10,9 +10,9 @@ var chemistry: float = 0.0
 var score: float = 0.0
 
 
-func _init(one_id: int, other_id: int) -> void:
-	first_id = mini(one_id, other_id)
-	second_id = maxi(one_id, other_id)
+func _init(one_id: int, two_id: int) -> void:
+	first_id = mini(one_id, two_id)
+	second_id = maxi(one_id, two_id)
 
 
 func other_id(settler_id: int) -> int:

@@ -85,7 +85,7 @@ func _rich_save() -> Dictionary:
 	state.research.progress = {&"milling": 12.5}
 	state.research.active = state.research.catalog.find(&"milling")
 	state.life.cats = 1
-	state.life.wishes = [{"who": "Odette", "resource": "bread", "amount": 4}]
+	state.life.wishes = [{"id": 0, "who": "Odette", "resource": "bread", "amount": 4}]
 	state.life.places = {Vector2i(3, 4): "The Oak"}
 	state.life.memorials = ["Someone"]
 	state.life.won = true
@@ -224,7 +224,7 @@ func _zero_map() -> void:
 	data["world"]["settings"] = {"width": 0, "height": 0}
 	var session := _load(data)
 	expect(session == null, "null with a reason for a 0 x 0 map",
-			"a session with a %s map" % (session.state.map.rect() if session != null else "?"))
+			"a session with a %s map" % (str(session.state.map.rect()) if session != null else "?"))
 
 
 func _infinite_clock() -> void:

@@ -5,7 +5,8 @@ extends RefCounted
 var animals: Array[Vector2i] = []
 var cats: int = 0
 var dogs: int = 0
-## Open wishes: {"who": name, "resource": id, "amount": int}.
+## Open wishes: {"id": settler_id, "who": name, "resource": id, "amount": int}.
+## "id" says whose wish it is (two settlers can share a name); "who" is the name shown.
 var wishes: Array[Dictionary] = []
 ## Ids of the charter rules switched on.
 var charter: Array[StringName] = []
@@ -19,11 +20,30 @@ var won: bool = false
 var last_day: int = 0
 
 
-## A settler's name changed: their open wishes follow.
-func rename_wisher(old_name: String, new_name: String) -> void:
+## A settler's name changed: their open wishes show the new one.
+func rename_wisher(settler_id: int, new_name: String) -> void:
 	for wish in wishes:
-		if wish["who"] == old_name:
+		if wish["id"] == settler_id:
 			wish["who"] = new_name
+
+
+func has_wish(settler_id: int) -> bool:
+	return wishes.any(func(wish: Dictionary) -> bool: return wish["id"] == settler_id)
+
+
+func drop_wishes_of(settler_id: int) -> void:
+	wishes = wishes.filter(func(wish: Dictionary) -> bool: return wish["id"] != settler_id)
+
+
+## Older saves only wrote the name: gives each such wish the first settler called that.
+func find_wisher_ids(workers: Array[Worker]) -> void:
+	for wish in wishes:
+		if wish["id"] != 0:
+			continue
+		for worker in workers:
+			if worker.display_name == wish["who"]:
+				wish["id"] = worker.settler_id
+				break
 
 
 func to_dictionary() -> Dictionary:
@@ -45,7 +65,7 @@ func read(data: Dictionary) -> void:
 	cats = int(data.get("cats", 0))
 	dogs = int(data.get("dogs", 0))
 	for wish in data.get("wishes", []):
-		wishes.append({"who": str(wish["who"]), "resource": str(wish["resource"]), "amount": int(wish["amount"])})
+		wishes.append({"id": int(wish.get("id", 0)), "who": str(wish["who"]), "resource": str(wish["resource"]), "amount": int(wish["amount"])})
 	for id in data.get("charter", []):
 		charter.append(StringName(id))
 	for entry in data.get("places", []):

@@ -111,24 +111,23 @@ func _glide(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton:
-		_handle_mouse_button(event as InputEventMouseButton)
-	elif event is InputEventMouseMotion and _is_dragging:
-		_drag(event as InputEventMouseMotion)
+	if event is InputEventMouseMotion:
+		if _is_dragging:
+			_drag(event as InputEventMouseMotion)
+	else:
+		_handle_button(event)
 
 
-func _handle_mouse_button(event: InputEventMouseButton) -> void:
-	match event.button_index:
-		MOUSE_BUTTON_MIDDLE:
-			_is_dragging = event.pressed
-			if event.pressed:
-				cancel_focus()
-		MOUSE_BUTTON_WHEEL_UP:
-			if event.pressed:
-				zoom_by(-zoom_step)
-		MOUSE_BUTTON_WHEEL_DOWN:
-			if event.pressed:
-				zoom_by(zoom_step)
+func _handle_button(event: InputEvent) -> void:
+	if event.is_action_pressed("camera_drag"):
+		_is_dragging = true
+		cancel_focus()
+	elif event.is_action_released("camera_drag"):
+		_is_dragging = false
+	elif event.is_action_pressed("camera_zoom_in"):
+		zoom_by(-zoom_step)
+	elif event.is_action_pressed("camera_zoom_out"):
+		zoom_by(zoom_step)
 
 
 ## Sets the area the camera may move in and moves it back inside if needed.

@@ -40,7 +40,6 @@ func _test_in_the_scene() -> void:
 	root.add_child(main)
 	await process_frame
 	main.set_process(false)
-	var system: WorkerSystem = main.get("worker_system")
 	var service: PathfindingService = main.get("pathfinding")
 	var map_view: MapView = main.get_node("MapView")
 	var view: WorkersView = main.get_node("WorkersView")

@@ -27,8 +27,8 @@ func pick_surname(type: UnitDef) -> String:
 	var taken := {}
 	for worker in _system.workers:
 		taken[worker.surname] = true
-	for record in _departed.values():
-		taken[record["surname"]] = true
+	for gone in _departed.values():
+		taken[gone["surname"]] = true
 	var pool: Array[String] = []
 	for surname in type.surname_list.names:
 		if not taken.has(surname):
@@ -40,11 +40,10 @@ func pick_surname(type: UnitDef) -> String:
 
 ## Changes any part of a settler's name. Open wishes follow the new name.
 func change_name(worker: Worker, first_name: String, surname: String, epithet: String) -> void:
-	var old_name := worker.display_name
 	worker.first_name = first_name
 	worker.surname = surname
 	worker.epithet = epithet
-	_state.life.rename_wisher(old_name, worker.display_name)
+	_state.life.rename_wisher(worker.settler_id, worker.display_name)
 	worker.state_changed.emit()
 
 

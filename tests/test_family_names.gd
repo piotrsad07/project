@@ -91,11 +91,21 @@ func _test_rename() -> void:
 	_new_world()
 	var worker := _spawn(Worker.Gender.MALE)
 	var face := worker.look_name
-	_state.life.wishes.append({"who": worker.display_name, "resource": "bread", "amount": 1})
+	_state.life.wishes.append({"id": worker.settler_id, "who": worker.display_name, "resource": "bread", "amount": 1})
 	_check(not _state.execute(RenameSettlerCommand.new(_system, worker, "  ", "X")), "no empty first name")
 	_check(_state.execute(RenameSettlerCommand.new(_system, worker, " Tom ", "Hill")), "renamed")
 	_check(worker.display_name == "Tom Hill" and worker.look_name == face, "new name, same face")
 	_check(_state.life.wishes[0]["who"] == "Tom Hill", "the wish follows")
+	var namesake := _spawn(Worker.Gender.MALE)
+	namesake.first_name = "Tom"
+	namesake.surname = "Hill"
+	_check(not _state.life.has_wish(namesake.settler_id), "a namesake has no wish of their own")
+	_state.life.drop_wishes_of(namesake.settler_id)
+	_check(_state.life.wishes.size() == 1, "and takes nobody else's away")
+	_state.life.wishes[0]["id"] = 0   # as an older save wrote it
+	_state.life.find_wisher_ids([worker] as Array[Worker])
+	_check(_state.life.wishes[0]["id"] == worker.settler_id, "an old wish finds its settler by name")
+	_system.remove_worker(namesake)
 	worker.epithet = "the Builder"
 	_state.execute(RenameSettlerCommand.new(_system, worker, "Tim", "Hill"))
 	_check(worker.display_name == "Tim the Builder", "an earned name stays")

@@ -42,7 +42,11 @@ func tick(delta: float) -> void:
 		if _timer < fire.def().throw_seconds:
 			return
 		fire.douse(target)
-		if not target.is_burning() or not _go_for_water():
+		if not target.is_burning():
+			worker.finish_task()
+		elif worker.try_start_meal():
+			return   # hungry: eat between two buckets (FireSystem calls them back later)
+		elif worker.task == self and not _go_for_water():
 			worker.finish_task()
 
 
