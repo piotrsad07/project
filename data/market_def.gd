@@ -2,6 +2,8 @@ class_name MarketDef
 extends Resource
 ## The numbers of market day. The game uses the one in GameRulesDef.market (none = no market).
 
+## The village rank from which merchants come ("" = from the start). See data/ranks.
+@export var opens_at_rank: StringName = &"village"
 ## A merchant comes on every day that divides by this (3 = days 3, 6, 9...).
 @export_range(1, 60) var every_days: int = 3
 ## The merchant arrives at this hour and leaves at `leave_hour`.

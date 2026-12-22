@@ -28,6 +28,7 @@ func _initialize() -> void:
 	_test_green_finished()
 	_test_order_newest_first_and_max()
 	_test_recompute_throttle_and_changed()
+	_test_miller_without_baker()
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
 	quit(1 if _failures > 0 else 0)
 
@@ -219,6 +220,28 @@ func _test_recompute_throttle_and_changed() -> void:
 	world.state.add_building(_storehouse, Vector2i(14, 2))
 	world.needs.tick(0.5)
 	_check(changes[0] == 2, "a changed list fires changed again")
+
+
+func _test_miller_without_baker() -> void:
+	var text := "No baker: flour is piling up"
+	var world := _make_world()
+	var unit: UnitDef = load("res://data/units/worker.tres")
+	var mill := world.state.add_building(load("res://data/buildings/mill.tres") as BuildingDef, Vector2i(3, 3))
+	_refresh(world)
+	_check(not _has(world, text), "an empty mill says nothing about bakers")
+	var miller := world.system.spawn_worker_at(unit, Vector2i(3, 10))
+	world.state.execute(AssignWorkerCommand.new(miller, mill))
+	_refresh(world)
+	_check(_has(world, text), "a miller and no baker: warned (%s)" % str(_texts(world)))
+	mill.work_paused = true
+	_refresh(world)
+	_check(not _has(world, text), "a paused mill makes nothing")
+	mill.work_paused = false
+	var bakery := world.state.add_building(load("res://data/buildings/bakery.tres") as BuildingDef, Vector2i(10, 3))
+	var baker := world.system.spawn_worker_at(unit, Vector2i(10, 10))
+	world.state.execute(AssignWorkerCommand.new(baker, bakery))
+	_refresh(world)
+	_check(not _has(world, text), "with a baker the line goes")
 
 
 func _check(condition: bool, label: String) -> void:

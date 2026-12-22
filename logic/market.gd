@@ -4,6 +4,7 @@ extends RefCounted
 ## what it is worth and whether a trade is allowed. Trade with TradeCommand. No nodes.
 
 const NEEDS_STOREHOUSE := "Needs a storehouse"
+const NEEDS_RANK := "Needs a Village"
 
 var def: MarketDef
 var _hunger: HungerDef
@@ -24,7 +25,8 @@ func _init(market_def: MarketDef, hunger_def: HungerDef, catalog: ResourceCatalo
 func locked_reason(state: GameState) -> String:
 	if def == null:
 		return "No market"
-	# Stage 8 merge: add the village rank check here (state.ranks.has_reached(&"village")).
+	if not state.ranks.has_reached(def.opens_at_rank):
+		return NEEDS_RANK
 	if state.stockpile.warehouses().is_empty():
 		return NEEDS_STOREHOUSE
 	return ""

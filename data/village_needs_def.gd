@@ -12,5 +12,8 @@ extends Resource
 @export var recompute_seconds: float = 0.5
 ## Shown for goods waiting somewhere that every storehouse has switched off (%s = the good).
 @export var no_store_text: String = "No storehouse takes %s"
+## A good nobody can use as it is -> the line shown while somebody makes it and nobody works
+## where it is used (flour: a mill has a miller, but no bakery has a baker).
+@export var unused_goods_text: Dictionary[ResourceDef, String] = {}
 ## Building statuses that are normal and never listed.
 @export var ignored_statuses: PackedStringArray = ["Waiting for spring"]

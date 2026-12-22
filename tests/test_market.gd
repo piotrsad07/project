@@ -28,7 +28,7 @@ func _initialize() -> void:
 	_main.set_process(false)
 	_state = _main.game_state
 	_market = _main.market
-	_test_locked_without_storehouse()
+	_test_locked_until_village()
 	_add_storehouse()
 	_test_market_days()
 	_test_protection()
@@ -41,9 +41,11 @@ func _initialize() -> void:
 	quit(1 if _failures > 0 else 0)
 
 
-func _test_locked_without_storehouse() -> void:
+func _test_locked_until_village() -> void:
 	var banner: BaseButton = _main.hud_banners.banner(&"trade")
-	_check(banner.disabled and banner.tooltip_text == Market.NEEDS_STOREHOUSE, "Trade says it needs a storehouse")
+	_check(banner.disabled and banner.tooltip_text == Market.NEEDS_RANK, "a Hamlet: Trade says it needs a Village")
+	_state.ranks.read("village")
+	_check(banner.disabled and banner.tooltip_text == Market.NEEDS_STOREHOUSE, "a Village without a storehouse needs one")
 	_set_time(3, 10)
 	_check(not _market.is_open(_state), "no merchant without a storehouse")
 
@@ -65,6 +67,9 @@ func _test_market_days() -> void:
 	_set_time(3, 20)
 	_check(not _market.is_open(_state) and _market.next_market_day(_state.clock) == 6, "at 20:00 they have left")
 	_set_time(3, 10)
+	_state.clock.seasons.start_in(&"winter")
+	_check(_market.is_open(_state) and _market.next_market_day(_state.clock) == 3, "a winter start doesn't move market days")
+	_state.clock.seasons.start_in(&"spring")
 
 
 func _test_protection() -> void:

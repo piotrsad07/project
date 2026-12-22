@@ -189,9 +189,26 @@ func _collect_amber(found: Array[Line]) -> void:
 		found.append(_make_line(Severity.AMBER, "%d unhappy %s" % [unhappy, _settlers_word(unhappy)], "unhappy"))
 	_collect_dry(found)
 	_collect_refused(found)
+	_collect_unused(found)
 	var idle := _idle_free_workers()
 	if idle > 0 and _has_free_job_slot():
 		found.append(_make_line(Severity.AMBER, "%d idle %s, jobs open" % [idle, "settler" if idle == 1 else "settlers"], "idle"))
+
+
+## A good is being made but nobody works where it is used up.
+func _collect_unused(found: Array[Line]) -> void:
+	for resource in _def.unused_goods_text:
+		var maker: PlacedBuilding = null
+		var used := false
+		for building in _state.buildings:
+			if _state.assigned_workers(building).is_empty():
+				continue
+			if building.type.output == resource and not building.work_paused:
+				maker = building
+			if building.type.production != null and building.type.production.inputs.has(resource):
+				used = true
+		if maker != null and not used:
+			found.append(_make_line(Severity.AMBER, _def.unused_goods_text[resource], "unused:%s" % resource.id, maker))
 
 
 ## Goods waiting in a pile or a workshop that no storehouse accepts any more.

@@ -273,7 +273,11 @@ func trait_texts() -> Array[String]:
 func skill_texts() -> Array[String]:
 	var texts: Array[String] = []
 	for row in _skills_box.get_children():
-		texts.append("%s|%s" % [(row.get_child(0).get_child(0) as Label).text, (row.get_child(0).get_child(2) as Label).text])
+		if not row.has_meta("level"):
+			continue
+		# By name, not by position: a passion's flame sits between the two.
+		var title := row.get_child(0).get_child(0) as Label
+		texts.append("%s|%s" % [title.text, (row.get_meta("level") as Label).text])
 	return texts
 
 

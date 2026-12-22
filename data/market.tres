@@ -16,6 +16,7 @@
 
 [resource]
 script = ExtResource("1_def")
+opens_at_rank = &"village"
 visitor_goods = {
 ExtResource("wood"): 40,
 ExtResource("stone"): 40,

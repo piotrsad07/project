@@ -269,6 +269,7 @@ func _add_market() -> void:
 	game_state.building_removed.connect(func(_building: PlacedBuilding) -> void: _update_market_lock())
 	game_state.building_placed.connect(func(_building: PlacedBuilding) -> void: _update_market_lock())
 	game_state.construction_finished.connect(func(_building: PlacedBuilding, _site: ConstructionSite) -> void: _update_market_lock())
+	game_state.ranks.changed.connect(_update_market_lock)
 	_update_market_lock()
 
 
