@@ -1,12 +1,13 @@
 class_name JobsPanel
 extends ParchmentScroll
 ## The Jobs tab: every worker with its profession and what it is doing, and every building
-## with worker slots, where workers can be assigned (nearest free one, or picked by name)
-## and unassigned. Open and close it with the Jobs button or the J key.
-## Changes go through AssignWorkerCommand and UnassignWorkerCommand. The list is rebuilt when
+## with worker slots, where workers can be assigned (nearest free one, or picked from a list
+## sorted by skill) and unassigned. Each grown settler has buttons for their helping priorities. Open and close it with the Jobs button or the J key.
+## Changes go through AssignWorkerCommand, UnassignWorkerCommand
+## and SetWorkPriorityCommand. The list is rebuilt when
 ## workers or buildings come and go; a worker's line just changes text when its state changes.
 
-const PICK_PROMPT := "Pick worker..."
+const PRIORITY_NAMES: Array[String] = ["Build", "Haul", "Clear"]
 
 ## The mouse is over a workplace name (null = no longer over one).
 signal building_hovered(building: PlacedBuilding)
@@ -27,6 +28,8 @@ var _system: WorkerSystem
 var _professions: ProfessionCatalog
 ## The label showing each worker's line, so it can be updated without a rebuild.
 var _worker_labels: Dictionary[Worker, Label] = {}
+## Each settler's priority buttons, in WorkPriorities.Kind order.
+var _priority_buttons: Dictionary[Worker, Array] = {}
 
 
 func _ready() -> void:
@@ -61,13 +64,17 @@ func refresh() -> void:
 		content().remove_child(child)
 		child.queue_free()
 	_worker_labels.clear()
+	_priority_buttons.clear()
 	_add_heading("Workers (%d)" % _system.workers.size())
 	if _professions != null:
 		_add_label(profession_counts(_system.workers, _professions), &"ParchmentMutedLabel")
+	_add_label("Free settlers help out in this order: 1 is first. Click to change.", &"ParchmentMutedLabel")
 	for worker in _system.workers:
 		var label := _add_label("")
 		_make_worker_hoverable(label, worker)
 		_worker_labels[worker] = label
+		if not worker.is_child():
+			_add_priority_row(worker)
 		_update_worker_label(worker)
 	_add_heading("Workplaces")
 	var any := false
@@ -118,7 +125,31 @@ func _add_building_rows(building: PlacedBuilding) -> void:
 	for i in _state.free_slots(building):
 		var row := _add_row()
 		_make_button(row, "Auto-assign").pressed.connect(_auto_assign.bind(building))
-		row.add_child(_make_picker(building))
+		var picker := WorkerPicker.new(_state, _system, building)
+		picker.theme_type_variation = &"ParchmentOptionButton"
+		row.add_child(picker)
+
+
+## E.g. "Haul 2" or "Haul Off".
+static func priority_text(worker: Worker, kind: WorkPriorities.Kind) -> String:
+	var level := worker.priorities.level_of(kind)
+	return "%s %s" % [PRIORITY_NAMES[kind], "Off" if level == WorkPriorities.OFF else str(level)]
+
+
+func _add_priority_row(worker: Worker) -> void:
+	var row := _add_row()
+	var buttons: Array = []
+	for kind: int in WorkPriorities.Kind.values():
+		var button := _make_button(row, "")
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.pressed.connect(_cycle_priority.bind(worker, kind))
+		buttons.append(button)
+	_priority_buttons[worker] = buttons
+
+
+func _cycle_priority(worker: Worker, kind: WorkPriorities.Kind) -> void:
+	_state.execute(SetWorkPriorityCommand.new(worker, kind, worker.priorities.next_level(kind)))
+	_update_worker_label(worker)
 
 
 func _make_worker_hoverable(label: Label, worker: Worker) -> void:
@@ -161,40 +192,10 @@ func _clear_hover() -> void:
 		worker_hovered.emit(null)
 
 
-## A drop-down of free workers by name; choosing one assigns it.
-func _make_picker(building: PlacedBuilding) -> OptionButton:
-	var picker := OptionButton.new()
-	picker.theme_type_variation = &"ParchmentOptionButton"
-	picker.focus_mode = Control.FOCUS_NONE
-	picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	picker.add_item(PICK_PROMPT)
-	var free := _free_workers()
-	for worker in free:
-		picker.add_item(worker.display_name)
-		picker.set_item_metadata(picker.item_count - 1, worker)
-	picker.disabled = free.is_empty()
-	picker.item_selected.connect(_on_picked.bind(picker, building))
-	return picker
-
-
-## Workers with no workplace, sorted by name.
-func _free_workers() -> Array[Worker]:
-	var free: Array[Worker] = _system.workers.filter(func(w: Worker) -> bool: return _state.workplace_of(w) == null)
-	free.sort_custom(func(a: Worker, b: Worker) -> bool: return a.display_name < b.display_name)
-	return free
-
-
 func _auto_assign(building: PlacedBuilding) -> void:
 	var worker := _system.best_free_worker(building)
 	if worker != null:
 		_state.execute(AssignWorkerCommand.new(worker, building))
-
-
-func _on_picked(index: int, picker: OptionButton, building: PlacedBuilding) -> void:
-	if index <= 0:
-		return
-	var worker := picker.get_item_metadata(index) as Worker
-	_state.execute(AssignWorkerCommand.new(worker, building))
 
 
 func _unassign(worker: Worker) -> void:
@@ -216,6 +217,10 @@ func _update_worker_label(worker: Worker) -> void:
 	var label: Label = _worker_labels.get(worker)
 	if label != null and is_instance_valid(label):
 		label.text = worker_line(worker)
+	var buttons: Array = _priority_buttons.get(worker, [])
+	for kind in buttons.size():
+		if is_instance_valid(buttons[kind]):
+			(buttons[kind] as Button).text = priority_text(worker, kind)
 
 
 func _add_heading(text: String) -> void:

@@ -175,13 +175,12 @@ func tick(delta: float) -> void:
 				if not worker.try_start_meal():
 					worker.try_off_duty()
 				continue
-			if worker.workplace != null:
+			if worker.has_own_work():
 				worker.retry_walk_to_work(_service)
 			elif worker.state == Worker.State.IDLE and worker.try_start_meal():
 				continue   # hungry and food exists: eat before taking a job
 			elif worker.environment_multiplier > 0.0:
-				if not worker.try_claim(board, _service):
-					workplaces.clearing.try_give(worker)   # hauling and building come first
+				worker.try_help(board, _service, workplaces.clearing)
 
 
 ## A village effect started or ended: walking speeds are stored, so set them again.
@@ -655,20 +654,13 @@ func best_free_worker(building: PlacedBuilding) -> Worker:
 		var path := _service.find_path_to_building(worker.tile, building)
 		if path.is_empty() and worker.tile != building.entrance_cell():
 			continue
-		var level := worker.skills.level(_skill_for(worker, building))
+		var level := worker.skills.level(WorkerRanking.skill_for(worker, building))
 		var cost := _service.path_cost(path)
 		if level > best_level or (level == best_level and cost < best_cost):
 			best_level = level
 			best_cost = cost
 			best = worker
 	return best
-
-
-## The skill this worker would train working in this building (null if none).
-static func _skill_for(worker: Worker, building: PlacedBuilding) -> SkillDef:
-	if worker.type.skills == null:
-		return null
-	return worker.type.skills.for_profession(building.type.required_profession)
 
 
 ## Buildings with a `production` make `amount` of their `output` every `interval_seconds`.

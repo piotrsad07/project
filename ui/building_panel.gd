@@ -1,7 +1,7 @@
 class_name BuildingPanel
 extends PanelContainer
 ## The building panel on the right (docs/ui_spec.md, piece 8): the building's name and what it is,
-## its workers (or residents for a house) with Unassign / Auto-assign, its storage with a bar per
+## its workers (or residents for a house) with Unassign / Auto-assign / Pick worker, its storage with a bar per
 ## resource, and buttons for the work area, fields, Move and Demolish. A construction site (or
 ## a running upgrade or move) shows its materials, with Build this first and Pause; a plan has Start building.
 ## A workplace has Pause work, and a "stop at" limit row for each good it makes.
@@ -52,6 +52,7 @@ var _worker_rows: Array[String] = []
 var _storage_texts: Array[String] = []
 var _storage_bars: Array[ProgressBar] = []
 var _unassign_buttons: Array[Button] = []
+var _picker: WorkerPicker
 
 
 func _init() -> void:
@@ -130,7 +131,9 @@ func refresh() -> void:
 	everyone.append_array(residents)
 	_watch(everyone)
 	var signature := _signature_of(workers, residents)
-	if signature != _signature:
+	# Not while the list of workers is open: rebuilding the rows would close it.
+	var picking := is_instance_valid(_picker) and _picker.get_popup().visible
+	if signature != _signature and not picking:
 		_signature = signature
 		_rebuild_body(workers, residents)
 	_fit_height()
@@ -485,6 +488,13 @@ func _add_auto_assign() -> void:
 	item.text = "Auto-assign"
 	item.pressed.connect(_auto_assign)
 	_body.add_child(item)
+	_picker = WorkerPicker.new(_state, _system, _building)
+	_body.add_child(_picker)
+
+
+## The drop-down of workers by skill (null when there is no free slot). Used by tests.
+func picker() -> WorkerPicker:
+	return _picker if is_instance_valid(_picker) and not _picker.is_queued_for_deletion() else null
 
 
 ## "Stop making at (whole village)" with a row and − / + for each good made here.
@@ -726,6 +736,7 @@ func _release() -> void:
 	if _building != null and _building.status_changed.is_connected(_request_refresh):
 		_building.status_changed.disconnect(_request_refresh)
 	_watch([] as Array[Worker])
+	_picker = null
 	_building = null
 
 

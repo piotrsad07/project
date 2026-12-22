@@ -111,11 +111,11 @@ func claimed_jobs() -> Array[Job]:
 ## switched-off good out of a storehouse come last. Cheapest walk decides among equals.
 ## Skips jobs bigger than `max_amount`, jobs whose pickup can't be reached, and
 ## jobs whose target can't be reached from the pickup (and BUILD jobs if `include_build` is
-## false). A claimer that can carry more tops the job up from matching jobs (see _top_up).
+## false, HAUL jobs if `include_haul` is false). A claimer that can carry more tops the job up from matching jobs (see _top_up).
 ## Returns null if none fits.
 ## A job can only be claimed once: after this it is no longer open.
 func claim_nearest(claimer: RefCounted, from_tile: Vector2i, service: PathfindingService,
-		max_amount: int, include_build: bool = true) -> Job:
+		max_amount: int, include_build: bool = true, include_haul: bool = true) -> Job:
 	var best: Job = null
 	var best_cost := INF
 	var best_rank := -1
@@ -123,6 +123,8 @@ func claim_nearest(claimer: RefCounted, from_tile: Vector2i, service: Pathfindin
 		if job.amount > max_amount:
 			continue
 		if job.type == Job.Type.BUILD and not include_build:
+			continue
+		if job.type == Job.Type.HAUL and not include_haul:
 			continue
 		if _claimable_amount(job) <= 0:
 			continue   # the goods were used up or the room is gone: not worth a walk
