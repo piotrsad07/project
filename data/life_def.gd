@@ -39,6 +39,13 @@ extends Resource
 @export_range(1, 100) var masterwork_level: int = 10
 @export_range(0.0, 1.0) var masterwork_chance: float = 0.05
 
+@export_group("Elders")
+## From this age a settler is an elder: no heavy work (see ProfessionDef.heavy_work) (0 = never).
+@export_range(0, 200) var elder_age: int = 40
+## Grown-ups this close (tiles) to an elder work faster, by this much. Elders don't add up.
+@export_range(1, 30) var elder_reach: int = 5
+@export_range(1.0, 3.0) var elder_help_multiplier: float = 1.15
+
 @export_group("Charter")
 ## The rules the player can switch on.
 @export var charter: Array[CharterRuleDef] = []

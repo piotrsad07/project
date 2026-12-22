@@ -7,3 +7,4 @@ script = ExtResource("1_prof")
 id = &"builder"
 display_name = "Builder"
 work_speed = 1.5
+heavy_work = true

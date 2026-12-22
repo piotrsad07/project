@@ -6,3 +6,4 @@
 script = ExtResource("1_prof")
 id = &"woodcutter"
 display_name = "Woodcutter"
+heavy_work = true

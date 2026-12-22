@@ -17,4 +17,7 @@ ExtResource("3_berries"): 10,
 ExtResource("4_bread"): 8,
 ExtResource("5_fish"): 8
 })
+elder_age = 40
+elder_reach = 5
+elder_help_multiplier = 1.15
 charter = Array[ExtResource("6_rule")]([ExtResource("7_long"), ExtResource("8_thrift"), ExtResource("9_rest")])
