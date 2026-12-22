@@ -24,7 +24,8 @@
 [ext_resource type="Resource" path="res://data/resources/eggs.tres" id="r_eggs"]
 [ext_resource type="Resource" path="res://data/resources/milk.tres" id="r_milk"]
 [ext_resource type="Resource" path="res://data/resources/wool.tres" id="r_wool"]
+[ext_resource type="Resource" path="res://data/resources/cloth.tres" id="r_cloth"]
 
 [resource]
 script = ExtResource("5_8bq64")
-resources = Array[ExtResource("1_lt5hi")]([ExtResource("2_dd5lk"), ExtResource("3_p23fd"), ExtResource("4_l5lcg"), ExtResource("6_berries"), ExtResource("7_wheat"), ExtResource("8_clay"), ExtResource("9_sand"), ExtResource("10_coal"), ExtResource("11_plank"), ExtResource("31_flour"), ExtResource("32_bread"), ExtResource("33_brick"), ExtResource("34_glass"), ExtResource("35_cut_stone"), ExtResource("36_charcoal"), ExtResource("r_meat"), ExtResource("r_fish"), ExtResource("r_herbs"), ExtResource("r_tools"), ExtResource("r_eggs"), ExtResource("r_milk"), ExtResource("r_wool")])
+resources = Array[ExtResource("1_lt5hi")]([ExtResource("2_dd5lk"), ExtResource("3_p23fd"), ExtResource("4_l5lcg"), ExtResource("6_berries"), ExtResource("7_wheat"), ExtResource("8_clay"), ExtResource("9_sand"), ExtResource("10_coal"), ExtResource("11_plank"), ExtResource("31_flour"), ExtResource("32_bread"), ExtResource("33_brick"), ExtResource("34_glass"), ExtResource("35_cut_stone"), ExtResource("36_charcoal"), ExtResource("r_meat"), ExtResource("r_fish"), ExtResource("r_herbs"), ExtResource("r_tools"), ExtResource("r_eggs"), ExtResource("r_milk"), ExtResource("r_wool"), ExtResource("r_cloth")])
