@@ -11,9 +11,13 @@ signal road_placed(cell: Vector2i, road: RoadDef)
 signal road_removed(cell: Vector2i, road: RoadDef)
 ## Sent after a building has been removed (demolished), so visuals and workers can react.
 signal building_removed(building: PlacedBuilding)
+## Sent after a building was moved to a new spot; `old_cells` are the tiles it left.
+signal building_moved(building: PlacedBuilding, old_cells: Array[Vector2i])
 ## Sent after a construction site has turned into the real building (it now works normally).
 ## `site` is the finished ConstructionSite (its materials store is no longer used).
 signal construction_finished(building: PlacedBuilding, site: ConstructionSite)
+## Sent when a site is started, paused, resumed, or put (or taken off) first in line.
+signal site_orders_changed(site: PlacedBuilding)
 ## Sent when a worker gets a workplace (`building`) or loses it (`building` is null).
 signal worker_assignment_changed(worker: Worker, building: PlacedBuilding)
 ## Sent after a map tile changed kind during play (a tree was chopped into a stump).
@@ -71,6 +75,9 @@ var unit_tile_check: Callable = Callable()
 ## func(cells: Array[Vector2i], entrance: Vector2i) -> bool: could someone walk to `entrance`
 ## once a building covers `cells`? Set by WorkerSystem; without it every door counts as reachable.
 var door_reach_check: Callable = Callable()
+## func(from: Vector2i, to: Vector2i, blocked: Array[Vector2i]) -> float: walking distance in
+## tiles with `blocked` built over, -1.0 if there is no way. Set by WorkerSystem.
+var walk_length_check: Callable = Callable()
 
 
 func _init(game_map: MapData) -> void:
@@ -109,6 +116,8 @@ func can_place(type: BuildingDef, grid_position: Vector2i, rotation_degrees: int
 		return false
 	if lacks_door_route(type, grid_position, rotation_degrees):
 		return false
+	if not doors_cut_off(type, grid_position, rotation_degrees).is_empty():
+		return false
 	return not lacks_deposit(type, grid_position, rotation_degrees)
 
 
@@ -119,6 +128,43 @@ func lacks_door_route(type: BuildingDef, grid_position: Vector2i, rotation_degre
 	var cells := Footprint.cells(type.footprint, grid_position, rotation_degrees)
 	var entrance := PlacedBuilding.new(type, grid_position, rotation_degrees).entrance_cell()
 	return not door_reach_check.call(cells, entrance)
+
+
+## The other buildings whose door can be reached now, but not once this one stands here.
+func doors_cut_off(type: BuildingDef, grid_position: Vector2i, rotation_degrees: int = 0) -> Array[PlacedBuilding]:
+	var result: Array[PlacedBuilding] = []
+	if not type.solid or not door_reach_check.is_valid():
+		return result
+	var cells := Footprint.cells(type.footprint, grid_position, rotation_degrees)
+	var nothing: Array[Vector2i] = []
+	for building in buildings:
+		if not building.type.solid or building.upgrade_of != null:
+			continue
+		var entrance := building.entrance_cell()
+		if not door_reach_check.call(cells, entrance) and door_reach_check.call(nothing, entrance):
+			result.append(building)
+	return result
+
+
+## The finished storehouse with the shortest walk from this spot's door, as
+## {"building": PlacedBuilding, "tiles": float}. Empty if none can be walked to.
+## `except` is left out of the search (a storehouse being moved).
+func nearest_storehouse_walk(type: BuildingDef, grid_position: Vector2i, rotation_degrees: int = 0,
+		except: PlacedBuilding = null) -> Dictionary:
+	var best: Dictionary = {}
+	if not walk_length_check.is_valid():
+		return best
+	var entrance := PlacedBuilding.new(type, grid_position, rotation_degrees).entrance_cell()
+	var blocked: Array[Vector2i] = []
+	if type.solid:
+		blocked = Footprint.cells(type.footprint, grid_position, rotation_degrees)
+	for warehouse in stockpile.warehouses():
+		if warehouse == except:
+			continue
+		var tiles: float = walk_length_check.call(entrance, warehouse.entrance_cell(), blocked)
+		if tiles >= 0.0 and (best.is_empty() or tiles < best["tiles"]):
+			best = {"building": warehouse, "tiles": tiles}
+	return best
 
 
 ## True if the type needs a revealed deep deposit under it and the spot has none.
@@ -164,6 +210,35 @@ func is_on_map(cell: Vector2i) -> bool:
 ## The building on a tile, or null.
 func building_at(cell: Vector2i) -> PlacedBuilding:
 	return _occupied.get(cell)
+
+
+## The construction site on this tile: the unfinished building, or the upgrade site of the
+## finished one. Null if there is neither.
+func site_at(cell: Vector2i) -> PlacedBuilding:
+	var building := building_at(cell)
+	if building == null or building.is_under_construction():
+		return building
+	return building.upgrade_site if building.upgrade_site != null else building.move_site
+
+
+## Why this planned building can't be started right now, or "" if it can.
+func start_problem(site: PlacedBuilding) -> String:
+	var missing := stockpile.missing(site.type.cost)
+	if not missing.is_empty():
+		return "Needs %s more" % StockpileService.describe(missing)
+	if site.type.solid and site.cells().any(_has_unit_on):
+		return "Someone is standing there"
+	if lacks_door_route(site.type, site.grid_position, site.rotation_degrees):
+		return "Nobody can reach the door"
+	return ""
+
+
+## Turns a plan into an ordinary construction site, without checking: its materials are now
+## reserved and its tiles block. Use execute(StartBuildingCommand) instead.
+func start_site(site: PlacedBuilding) -> void:
+	site.construction.planned = false
+	stockpile.on_building_placed(site)
+	site_orders_changed.emit(site)
 
 
 ## The road on a tile, or null.
@@ -213,9 +288,11 @@ func add_building(type: BuildingDef, grid_position: Vector2i, rotation_degrees: 
 ## Adds a construction site for a building, without checking. It blocks its tiles at once,
 ## but works only after its materials are delivered and a builder has finished it.
 ## Use execute(PlaceBuildingCommand) instead.
-func add_construction_site(type: BuildingDef, grid_position: Vector2i, rotation_degrees: int = 0) -> PlacedBuilding:
+func add_construction_site(type: BuildingDef, grid_position: Vector2i, rotation_degrees: int = 0,
+		planned: bool = false) -> PlacedBuilding:
 	var site := PlacedBuilding.new(type, grid_position, rotation_degrees)
 	site.construction = ConstructionSite.new(type)
+	site.construction.planned = planned
 	site.storage = site.construction.materials
 	return _insert(site)
 
@@ -224,6 +301,7 @@ func add_construction_site(type: BuildingDef, grid_position: Vector2i, rotation_
 func can_upgrade(building: PlacedBuilding) -> bool:
 	return building != null and buildings.has(building) and building.type.upgrade_to != null \
 		and not building.is_under_construction() and building.upgrade_site == null \
+		and building.move_site == null \
 		and research.lock_for(building.type.upgrade_to) == null
 
 
@@ -238,6 +316,38 @@ func add_upgrade_site(building: PlacedBuilding) -> PlacedBuilding:
 	return _insert(site)
 
 
+## Why this building can't be moved now, or "" if it can (the new spot is checked apart).
+func move_problem(building: PlacedBuilding) -> String:
+	if building == null or not buildings.has(building) or building.type.is_pile:
+		return "Nothing to move"
+	if building.is_under_construction():
+		return "Finish building it first"
+	if building.upgrade_site != null:
+		return "It is being upgraded"
+	if building.move_site != null:
+		return "It is already being moved"
+	if building.is_burning():
+		return "It is on fire"
+	return ""
+
+
+## The materials a move of this building takes.
+func move_cost(building: PlacedBuilding) -> Dictionary[ResourceDef, int]:
+	return ConstructionSite.share_of(building.type.cost, rules.move_cost_ratio)
+
+
+## Adds the construction site at a building's new spot, without checking. The building stays
+## where it is and keeps working until the site is built. Use execute(MoveBuildingCommand) instead.
+func add_move_site(building: PlacedBuilding, grid_position: Vector2i, rotation_degrees: int = 0) -> PlacedBuilding:
+	var site := PlacedBuilding.new(building.type, grid_position, rotation_degrees)
+	site.move_of = building
+	site.herd = null   # the animals stay with the building until it arrives
+	site.construction = ConstructionSite.new(building.type, rules.move_cost_ratio, rules.move_time_ratio)
+	site.storage = site.construction.materials
+	building.move_site = site
+	return _insert(site)
+
+
 ## Turns a construction site into the real building: the delivered materials are used up,
 ## it gets its real (empty) storage, and `construction_finished` is sent.
 func finish_construction(building: PlacedBuilding) -> void:
@@ -245,6 +355,9 @@ func finish_construction(building: PlacedBuilding) -> void:
 		return
 	if building.upgrade_of != null:
 		_finish_upgrade(building)
+		return
+	if building.move_of != null:
+		_finish_move(building)
 		return
 	var site := building.construction
 	building.construction = null
@@ -261,6 +374,38 @@ func _finish_upgrade(site: PlacedBuilding) -> void:
 	base.storage.set_capacity(base.type.storage)
 	base.display_name = next_name_for(base.type, base)
 	construction_finished.emit(base, site.construction)
+
+
+## The move site goes away and the building it was for jumps to its tiles. It stays the same
+## object, so its workers, residents, goods, animals, level and name come with it.
+func _finish_move(site: PlacedBuilding) -> void:
+	var building := site.move_of
+	var old_cells := building.cells()
+	remove_building(site)
+	for cell in old_cells:
+		_occupied.erase(cell)
+	building.grid_position = site.grid_position
+	building.rotation_degrees = site.rotation_degrees
+	for cell in building.cells():
+		_occupied[cell] = building
+	if building.has_custom_work_area and not building.is_area_in_reach(building.work_area):
+		building.has_custom_work_area = false
+		building.work_area = Rect2i()
+	building_moved.emit(building, old_cells)
+
+
+## The building of a running move is gone (it burned down): the site is removed and what was
+## brought to it goes to the warehouses, the rest onto a pile.
+func _drop_move_site(building: PlacedBuilding) -> void:
+	var site := building.move_site
+	var delivered := site.construction.delivered()
+	remove_building(site)
+	var left := stockpile.add_near(delivered, site.entrance_cell())
+	if left.is_empty() or rules.pile_type == null:
+		return
+	var spot: Variant = find_building_spot(rules.pile_type, site.entrance_cell())
+	if spot != null:
+		add_pile(rules.pile_type, spot, 0, left)
 
 
 ## Changes what a map tile is (e.g. a chopped tree becomes a stump) and sends `tile_changed`,
@@ -358,10 +503,14 @@ func remove_building(building: PlacedBuilding) -> void:
 	buildings.erase(building)
 	if building.upgrade_of != null:
 		building.upgrade_of.upgrade_site = null
+	if building.move_of != null:
+		building.move_of.move_site = null
 	for cell in building.cells():
 		if _occupied.get(cell) == building:
 			_occupied.erase(cell)
 	building_removed.emit(building)
+	if building.move_site != null:
+		_drop_move_site(building)
 
 
 ## True if this tile is the entrance (the tile outside the door) of some building.

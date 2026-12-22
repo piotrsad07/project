@@ -199,6 +199,9 @@ func _ready() -> void:
 	_build_panel.road_selected.connect(_on_road_selected)
 	_build_panel.setup(game_state.stockpile, building_catalog, road_catalog, build_category_catalog)
 	_build_panel.set_research(game_state.research)
+	_build_panel.watch_plans(game_state)
+	_build_panel.planning_toggled.connect(_on_planning_toggled)
+	_build_panel.start_all_requested.connect(_on_start_all_requested)
 	_research_panel.setup(game_state)
 	_jobs_panel.setup(game_state, worker_system, profession_catalog)
 	worker_system.worker_levelled_up.connect(_on_worker_levelled_up)
@@ -209,6 +212,7 @@ func _ready() -> void:
 	_setup_scrolls()
 	_add_hover_highlight()
 	_placer.placement_problem.connect(_message_label.show_message)
+	_placer.type_picked.connect(_on_building_selected)
 	_road_placer.placement_problem.connect(_message_label.show_message)
 	_add_work_area_tool()
 	_add_field_tool()
@@ -498,6 +502,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("toggle_world_map"):
 		_world_map_panel.toggle()
 		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("move_building"):
+		_on_move_selected()
+		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("set_work_area"):
 		_on_work_area_selected()
 		get_viewport().set_input_as_handled()
@@ -783,6 +790,36 @@ func _on_demolish_selected() -> void:
 	_demolish_tool.start()
 
 
+func _on_planning_toggled(on: bool) -> void:
+	_placer.planning = on
+	_message_label.show_message("Planning mode on: buildings wait until you start them" if on else "Planning mode off")
+
+
+func _on_start_all_requested() -> void:
+	var command := StartAllPlannedCommand.new()
+	game_state.execute(command)
+	_message_label.show_message(command.summary(game_state))
+
+
+## "Move" (button or X): picks a new spot for the selected building.
+func _on_move_selected() -> void:
+	var building := building_selector.selected()
+	if building == null or building.type.is_pile:
+		return
+	var problem := game_state.move_problem(building)
+	if problem != "":
+		_message_label.show_message("Can't move %s: %s" % [building.display_name, problem.to_lower()])
+		return
+	_road_placer.cancel()
+	_demolish_tool.cancel()
+	work_area_tool.cancel()
+	field_tool.cancel()
+	building_selector.deselect()
+	worker_selector.deselect()
+	_placer.start_moving(building)
+	_message_label.show_message("Click the new spot for %s. Right-click or Esc to cancel" % building.display_name)
+
+
 ## "Set work area" (button or G): works on the selected building, if it has a work radius.
 func _on_work_area_selected() -> void:
 	var building := building_selector.selected()
@@ -930,6 +967,7 @@ func _add_building_panel() -> void:
 	building_selector.selection_changed.connect(_building_panel.show_building)
 	_building_panel.close_requested.connect(building_selector.deselect)
 	_building_panel.work_area_requested.connect(_on_work_area_selected)
+	_building_panel.move_requested.connect(_on_move_selected)
 	_building_panel.add_field_requested.connect(_on_field_tool_selected.bind(FieldTool.Mode.ADD))
 	_building_panel.remove_field_requested.connect(_on_field_tool_selected.bind(FieldTool.Mode.REMOVE))
 	_building_panel.demolished.connect(_message_label.show_message)

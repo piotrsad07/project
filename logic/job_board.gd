@@ -79,7 +79,8 @@ func claimed_jobs() -> Array[Job]:
 
 
 ## Gives the claimer the open job whose pickup is cheapest to walk to from `from_tile`.
-## Jobs that pick up from a pile of goods come first: any reachable pile job beats every
+## Jobs for the site the player wants first beat everything else. After those,
+## jobs that pick up from a pile of goods come first: any reachable pile job beats every
 ## other job, however close (piles are only temporary storage). Cheapest walk decides among equals.
 ## Skips jobs bigger than `max_amount`, jobs whose pickup can't be reached, and
 ## jobs whose target can't be reached from the pickup (and BUILD jobs if `include_build` is
@@ -90,7 +91,7 @@ func claim_nearest(claimer: RefCounted, from_tile: Vector2i, service: Pathfindin
 		max_amount: int, include_build: bool = true) -> Job:
 	var best: Job = null
 	var best_cost := INF
-	var best_is_pile := false
+	var best_rank := -1
 	for job in open_jobs():
 		if job.amount > max_amount:
 			continue
@@ -103,16 +104,14 @@ func claim_nearest(claimer: RefCounted, from_tile: Vector2i, service: Pathfindin
 			continue
 		var cost := service.path_cost(to_pickup)
 		# Equal cost: the older job (lower id) wins, because open_jobs() is oldest first.
-		var is_pile := job.source.type.is_pile
-		if is_pile == best_is_pile and cost >= best_cost:
-			continue
-		if best_is_pile and not is_pile:
+		var rank := _rank(job)
+		if rank < best_rank or (rank == best_rank and cost >= best_cost):
 			continue
 		if service.find_path_to_building(to_pickup[-1], job.target).is_empty():
 			continue
 		best = job
 		best_cost = cost
-		best_is_pile = is_pile
+		best_rank = rank
 	if best != null and best.type == Job.Type.BUILD:
 		best.state = Job.State.CLAIMED   # building work promises no goods or room
 		best.claimed_by = claimer
@@ -126,6 +125,13 @@ func claim_nearest(claimer: RefCounted, from_tile: Vector2i, service: Pathfindin
 		best.claimed_by = claimer
 		_top_up(best, max_amount)
 	return best
+
+
+## Higher ranks are claimed first, whatever the walk.
+static func _rank(job: Job) -> int:
+	if job.target.is_first_in_line():
+		return 2
+	return 1 if job.source.type.is_pile else 0
 
 
 ## A claimer that carries more than one load (a cart) also takes the same goods from other open

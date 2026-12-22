@@ -29,10 +29,12 @@ func _init(state: GameState, catalog: TerrainCatalog) -> void:
 	_grid.update()
 	_refresh_all()
 	state.world_cell_merged.connect(_on_world_cell_merged)
+	state.site_orders_changed.connect(_on_building_placed)   # a started plan now blocks
 	state.building_placed.connect(_on_building_placed)
 	state.road_placed.connect(_on_road_placed)
 	state.road_removed.connect(_on_road_removed)
 	state.building_removed.connect(_on_building_removed)
+	state.building_moved.connect(_on_building_moved)
 	state.tile_changed.connect(_refresh_tile)
 
 
@@ -195,6 +197,11 @@ func _on_building_removed(building: PlacedBuilding) -> void:
 		_refresh_tile(cell)
 
 
+func _on_building_moved(building: PlacedBuilding, old_cells: Array[Vector2i]) -> void:
+	for cell in old_cells + building.cells():
+		_refresh_tile(cell)
+
+
 func _on_road_placed(cell: Vector2i, _road: RoadDef) -> void:
 	_refresh_tile(cell)
 
@@ -206,7 +213,7 @@ func _on_road_removed(cell: Vector2i, _road: RoadDef) -> void:
 ## Works out the weight and solidity of one tile from the current game state.
 func _refresh_tile(cell: Vector2i) -> void:
 	var building := _state.building_at(cell)
-	if building != null and building.type.solid:
+	if building != null and building.type.solid and not building.is_planned():
 		_grid.set_point_solid(cell, true)
 		return
 	var road := _state.road_at(cell)
@@ -281,15 +288,31 @@ func find_path_next_to(from: Vector2i, cell: Vector2i) -> Array[Vector2i]:
 ## True if there would be a route from `from` to `to` with the `blocked` tiles solid too (would
 ## a new building cut this route?). The grid is put back as it was.
 func has_path_around(from: Vector2i, to: Vector2i, blocked: Array[Vector2i]) -> bool:
+	return not _path_around(from, to, blocked).is_empty()
+
+
+## The length in tiles of the route from `from` to `to` with the `blocked` tiles solid too
+## (a diagonal step counts as 1.41). -1.0 if there is no way. The grid is put back as it was.
+func walk_length_around(from: Vector2i, to: Vector2i, blocked: Array[Vector2i]) -> float:
+	var path := _path_around(from, to, blocked)
+	if path.is_empty():
+		return -1.0
+	var total := 0.0
+	for i in range(1, path.size()):
+		total += Vector2(path[i] - path[i - 1]).length()
+	return total
+
+
+func _path_around(from: Vector2i, to: Vector2i, blocked: Array[Vector2i]) -> Array[Vector2i]:
 	var closed: Array[Vector2i] = []
 	for cell in blocked:
 		if is_walkable(cell):
 			_grid.set_point_solid(cell, true)
 			closed.append(cell)
-	var found := not find_path(from, to).is_empty()
+	var path := find_path(from, to)
 	for cell in closed:
 		_grid.set_point_solid(cell, false)
-	return found
+	return path
 
 
 ## The lowest weight any tile can have (no route step is cheaper than this per tile).

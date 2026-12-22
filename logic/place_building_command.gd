@@ -9,20 +9,23 @@ var building_type: BuildingDef
 var grid_position: Vector2i
 ## Clockwise rotation in degrees: 0, 90, 180 or 270.
 var rotation_degrees: int
+## Only plan it (see ConstructionSite.planned): no need to afford it yet.
+var planned: bool
 ## The construction site this command created, filled in by apply().
 var site: PlacedBuilding = null
 
 
-func _init(type: BuildingDef, position_on_grid: Vector2i, rotation: int = 0) -> void:
+func _init(type: BuildingDef, position_on_grid: Vector2i, rotation: int = 0, as_plan: bool = false) -> void:
 	building_type = type
 	grid_position = position_on_grid
 	rotation_degrees = rotation
+	planned = as_plan
 
 
 func is_valid(state: GameState) -> bool:
 	return state.can_place(building_type, grid_position, rotation_degrees) \
-		and state.can_afford(building_type)
+		and (planned or state.can_afford(building_type))
 
 
 func apply(state: GameState) -> void:
-	site = state.add_construction_site(building_type, grid_position, rotation_degrees)
+	site = state.add_construction_site(building_type, grid_position, rotation_degrees, planned)

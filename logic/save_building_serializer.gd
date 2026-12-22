@@ -5,6 +5,7 @@ extends RefCounted
 ## "site": bool, "progress": float, "storage": {resource_id: amount}, "has_custom_work_area": bool,
 ## "work_area": [x, y, w, h], "owner_worker": int (index in WorkerSystem.workers, -1 none)}.
 ## "upgrade": true for an upgrade site (see GameState.add_upgrade_site).
+## "move_of": index of the building this move site is for, -1 none (missing in old saves).
 ## "flames", "fire_damage": a burning building (missing in old saves = not burning).
 ## "herd": the animals of a pen (see Herd.to_dictionary; missing = a new herd).
 ## "cold": true for a house that got no fuel today (missing in old saves = warm).
@@ -18,7 +19,7 @@ extends RefCounted
 static func write(state: GameState, worker_system: WorkerSystem) -> Array:
 	var result: Array = []
 	for building in state.buildings:
-		result.append(_write_one(building, worker_system))
+		result.append(_write_one(building, state, worker_system))
 	return result
 
 
@@ -28,7 +29,7 @@ static func apply(data: Array, state: GameState, ctx: SaveContext) -> Array[Plac
 	var result: Array[PlacedBuilding] = []
 	var unnamed: Array[PlacedBuilding] = []
 	for entry in data:
-		var building := _apply_one(entry, state, ctx)
+		var building := _apply_one(entry, state, ctx, result)
 		result.append(building)
 		if building != null and not _apply_name(building, entry):
 			unnamed.append(building)
@@ -51,7 +52,8 @@ static func link_owners(data: Array, buildings: Array[PlacedBuilding], workers: 
 				workers[index].log_pile = buildings[i]
 
 
-static func _write_one(building: PlacedBuilding, worker_system: WorkerSystem) -> Dictionary:
+static func _write_one(building: PlacedBuilding, state: GameState,
+		worker_system: WorkerSystem) -> Dictionary:
 	var entry := {
 		"type": String(building.type.id),
 		"x": building.grid_position.x,
@@ -59,12 +61,16 @@ static func _write_one(building: PlacedBuilding, worker_system: WorkerSystem) ->
 		"rotation": building.rotation_degrees,
 		"site": building.is_under_construction(),
 		"progress": building.construction.progress if building.construction != null else 0.0,
+		"paused": building.construction != null and building.construction.paused,
+		"build_first": building.is_first_in_line(),
+		"planned": building.is_planned(),
 		"storage": _write_storage(building.storage),
 		"has_custom_work_area": building.has_custom_work_area,
 		"work_area": [building.work_area.position.x, building.work_area.position.y, building.work_area.size.x, building.work_area.size.y],
 		"owner_worker": -1,
 		"name": building.display_name,
 		"upgrade": building.upgrade_of != null,
+		"move_of": state.buildings.find(building.move_of) if building.move_of != null else -1,
 		"cold": building.is_cold,
 		"flames": building.flames,
 		"fire_damage": building.fire_damage,
@@ -92,7 +98,9 @@ static func _write_storage(storage: BuildingStorage) -> Dictionary:
 	return result
 
 
-static func _apply_one(entry: Dictionary, state: GameState, ctx: SaveContext) -> PlacedBuilding:
+## `earlier` holds the buildings restored so far (a move site points at one of them).
+static func _apply_one(entry: Dictionary, state: GameState, ctx: SaveContext,
+		earlier: Array[PlacedBuilding]) -> PlacedBuilding:
 	var type := ctx.find_building(StringName(str(entry.get("type", ""))))
 	if type == null:
 		return null
@@ -103,15 +111,24 @@ static func _apply_one(entry: Dictionary, state: GameState, ctx: SaveContext) ->
 	if type.is_pile and not bool(entry.get("site", false)):
 		building = state.add_pile(type, cell, rotation, goods)
 	elif bool(entry.get("site", false)):
-		if bool(entry.get("upgrade", false)):
+		var moved := int(entry.get("move_of", -1))
+		if moved >= 0:
+			var from: PlacedBuilding = earlier[moved] if moved < earlier.size() else null
+			if from == null or from.type != type or from.is_under_construction() \
+					or from.move_site != null or from.upgrade_site != null:
+				return null
+			building = state.add_move_site(from, cell, rotation)
+		elif bool(entry.get("upgrade", false)):
 			# The building under it comes earlier in the list, so it already exists.
 			var base := state.building_at(cell)
 			if not state.can_upgrade(base) or base.type.upgrade_to != type:
 				return null
 			building = state.add_upgrade_site(base)
 		else:
-			building = state.add_construction_site(type, cell, rotation)
+			building = state.add_construction_site(type, cell, rotation, bool(entry.get("planned", false)))
 		building.construction.progress = float(entry.get("progress", 0.0))
+		building.construction.paused = bool(entry.get("paused", false))
+		building.construction.build_first = bool(entry.get("build_first", false))
 		_fill(building.storage, goods)
 	else:
 		building = state.add_building(type, cell, rotation)

@@ -147,6 +147,8 @@ static func remove_road_message(road: RoadDef, command: RemoveRoadCommand) -> St
 static func demolish_message(building: PlacedBuilding, was_site: bool, command: DemolishBuildingCommand) -> String:
 	var refund := command.refund
 	var refund_text := "refunded %s" % StockpileService.describe(refund) if not refund.is_empty() else "no refund"
+	if was_site and building.move_of != null:
+		return "Cancelled the move of %s, %s" % [building.move_of.display_name, refund_text]
 	var pile_text := ", goods fell on the ground" if command.pile != null else ""
 	var what := "%s site" % building.type.display_name if was_site else building.type.display_name
 	return "Demolished %s, %s%s" % [what, refund_text, pile_text]

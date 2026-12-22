@@ -14,14 +14,15 @@ func next_task(worker: Worker, context: WorkplaceSystem) -> WorkerTask:
 	var best: PlacedBuilding = null
 	var best_cost := INF
 	for site in context.state.buildings:
-		if not site.is_under_construction() or not site.construction.has_all_materials():
+		if not site.can_be_worked_on() or not site.construction.has_all_materials():
 			continue
 		if WorkerSystem.builders_at(context.all_workers, site) >= site.type.max_builders:
 			continue
 		var path := context.service.find_path_to_building(worker.tile, site)
 		if path.is_empty() and worker.tile != site.entrance_cell():
 			continue
-		var cost := context.service.path_cost(path)
+		# The site the player wants first beats any walk.
+		var cost := -1.0 if site.is_first_in_line() else context.service.path_cost(path)
 		if cost < best_cost:
 			best_cost = cost
 			best = site

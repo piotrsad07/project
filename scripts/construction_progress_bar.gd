@@ -2,6 +2,7 @@ class_name ConstructionProgressBar
 extends Node3D
 ## A small bar floating above a construction site. Amber while materials are being
 ## delivered (share delivered), green while a builder works (share of build time done).
+## Blue instead on the site to be built first, grey while paused.
 
 const WIDTH := 1.2
 const HEIGHT := 0.15
@@ -9,6 +10,8 @@ const DEPTH := 0.05
 const BACK_COLOR := Color(0.1, 0.1, 0.1)
 const DELIVERY_COLOR := Color(0.95, 0.7, 0.2)
 const BUILD_COLOR := Color(0.3, 0.85, 0.3)
+const FIRST_COLOR := Color(0.3, 0.6, 1.0)
+const PAUSED_COLOR := Color(0.55, 0.55, 0.55)
 ## Smallest fill width (as a scale), used for an empty bar.
 const MIN_SCALE := 0.001
 
@@ -38,6 +41,15 @@ func show_site(site: ConstructionSite) -> void:
 		show_progress(site.build_ratio(), true)
 	else:
 		show_progress(site.delivery_ratio(), false)
+	if site.paused:
+		_fill_material.albedo_color = PAUSED_COLOR
+	elif site.build_first:
+		_fill_material.albedo_color = FIRST_COLOR
+
+
+## The fill colour now (for tests).
+func fill_color() -> Color:
+	return _fill_material.albedo_color
 
 
 ## Current fill, 0.0 to 1.0 (for tests).

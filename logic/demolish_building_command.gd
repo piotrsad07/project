@@ -8,6 +8,7 @@ extends Command
 ## type is `GameRulesDef.pile_type`), together with any refund that no warehouse has room for.
 ## Goods stored in other buildings (such as a woodcutter) are lost.
 ## A building with a running upgrade also gives back 100% of the upgrade materials delivered.
+## A building being moved cancels the move and gives back 100% of the move materials.
 ## A construction site gives back 100% of the materials delivered to it, into the nearest
 ## warehouse first (what doesn't fit becomes a pile), and its jobs are cancelled.
 
@@ -45,6 +46,9 @@ func apply(state: GameState) -> void:
 		if building.upgrade_site != null:
 			delivered = building.upgrade_site.construction.delivered()
 			state.remove_building(building.upgrade_site)
+		if building.move_site != null:
+			_merge(delivered, building.move_site.construction.delivered())
+			state.remove_building(building.move_site)
 		# Removing first: cancelled hauls put their goods back before we count.
 		state.remove_building(building)
 		goods = _stored_goods(building)

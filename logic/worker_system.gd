@@ -63,7 +63,9 @@ func _init(state: GameState, service: PathfindingService) -> void:
 	state.road_placed.connect(_on_road_placed)
 	state.road_removed.connect(_on_road_removed)
 	state.building_removed.connect(_on_building_removed)
+	state.building_moved.connect(_on_building_moved)
 	state.construction_finished.connect(_on_construction_finished)
+	state.site_orders_changed.connect(_on_site_orders_changed)
 	state.worker_assignment_changed.connect(_on_worker_assignment_changed)
 	state.tile_changed.connect(_on_tile_changed)
 	state.effects.changed.connect(_on_village_effects_changed)
@@ -71,6 +73,7 @@ func _init(state: GameState, service: PathfindingService) -> void:
 	state.work_area_changed.connect(_on_work_area_changed)
 	state.unit_tile_check = _has_worker_at
 	state.door_reach_check = _can_reach_door
+	state.walk_length_check = service.walk_length_around
 	_remember_solid_tiles()
 	workplaces = WorkplaceSystem.new(state, service)
 	workplaces.board = board
@@ -81,14 +84,22 @@ func _init(state: GameState, service: PathfindingService) -> void:
 
 
 ## True if the door tile is free to walk on (and no sapling will grow there) and some worker
-## could still walk to it with `cells` built over. With no workers yet, only the tile counts.
+## could still walk to it with `cells` built over. Planned buildings count as built, though
+## settlers still walk across them. With no workers yet, only the tile counts.
 func _can_reach_door(cells: Array[Vector2i], entrance: Vector2i) -> bool:
 	if cells.has(entrance) or not _service.is_walkable(entrance):
 		return false
 	if _state.map.get_tile(entrance.x, entrance.y) == MapData.Tile.SAPLING:
 		return false
+	var blocked := cells.duplicate()
+	for building in _state.buildings:
+		if building.is_planned() and building.type.solid:
+			blocked.append_array(building.cells())
 	for worker in workers:
-		if _service.has_path_around(worker.tile, entrance, cells):
+		var around := blocked.duplicate()
+		if not cells.has(worker.tile):
+			around.erase(worker.tile)   # standing on a plan: they can still walk off it
+		if _service.has_path_around(worker.tile, entrance, around):
 			return true
 	return workers.is_empty()
 
@@ -229,7 +240,7 @@ func set_render_blend(blend: float) -> void:
 ## skipping warehouses that can't be reached. When a warehouse is full the next one is tried.
 ## Construction sites ask for their missing materials, and for a builder once all are in.
 func plan_jobs() -> void:
-	for source in _state.buildings:
+	for source in _buildings_first_in_line_first():
 		if source.herd != null and not source.is_under_construction():
 			_request_feed(source)
 		if source.is_under_construction():
@@ -245,14 +256,81 @@ func plan_jobs() -> void:
 			_request_inputs(source)
 
 
+## All buildings, with the site the player wants first moved to the front, so it asks for
+## goods before anyone else.
+func _buildings_first_in_line_first() -> Array[PlacedBuilding]:
+	var result := _state.buildings.duplicate()
+	for i in result.size():
+		if result[i].is_first_in_line():
+			result.push_front(result.pop_at(i))
+			break
+	return result
+
+
+## A site was started, paused, resumed or put first. Carriers already holding goods finish their trip.
+func _on_site_orders_changed(site: PlacedBuilding) -> void:
+	_revalidate_all()   # a started plan blocks tiles now
+	if not site.can_be_worked_on():
+		_drop_deliveries(func(job: Job) -> bool: return job.target == site)
+		_stop_builders_of(site)
+		var build := site.construction.build_job
+		if build != null:
+			board.cancel(build)
+			site.construction.build_job = null
+	elif site.is_first_in_line():
+		# Deliveries to other sites that haven't picked up goods this site needs make way.
+		_drop_deliveries(func(job: Job) -> bool: return job.target != site \
+				and job.target.is_under_construction() and site.construction.still_needed(job.resource) > 0)
+	plan_jobs()
+
+
+## Cancels the matching haul jobs, unless the goods are already being carried.
+func _drop_deliveries(matches: Callable) -> void:
+	for job in board.open_jobs() + board.claimed_jobs():
+		if job.type != Job.Type.HAUL or not matches.call(job):
+			continue
+		var carrier := job.claimed_by as Worker
+		if carrier != null:
+			if carrier.state != Worker.State.TO_PICKUP:
+				continue
+			if carrier.workplace != null:
+				carrier.begin(GoToWorkTask.new(_service))   # a storehouse hauler walks back
+			else:
+				carrier.drop_task()
+		board.cancel(job)
+
+
+## Builders working elsewhere switch to the first site, as long as it has room for them.
+## A free hauler building elsewhere only leaves if the site's BUILD job is still unclaimed
+## (otherwise it would have nothing to do there and go straight back).
+func _call_builders_to(site: PlacedBuilding) -> void:
+	var job := site.construction.build_job
+	var job_free := job != null and job.state == Job.State.OPEN
+	for worker in workers:
+		var other := worker.building_site()
+		if other == null or other == site or builders_at(workers, site) >= site.type.max_builders:
+			continue
+		if _service.find_path_to_building(worker.tile, site).is_empty() and worker.tile != site.entrance_cell():
+			continue
+		if worker.task is SiteBuildTask:
+			worker.begin(SiteBuildTask.new(site, _service))
+		elif job_free:
+			worker.finish_building(board)   # a free hauler claims the first site's job next
+			job_free = false
+
+
 ## A construction site: haul jobs for each missing material (from the warehouses and piles
 ## cheapest to walk from, up to `job_size` per load), or one BUILD job when everything is in.
 func _plan_site(site: PlacedBuilding) -> void:
+	if not site.can_be_worked_on():
+		return
 	var construction := site.construction
 	if construction.has_all_materials():
 		var job := construction.build_job
 		if job == null or job.state == Job.State.CANCELLED or job.state == Job.State.DONE:
 			construction.build_job = board.post_build(site)
+		if construction.build_first:
+			_call_builders_to(site)
 		return
 	for resource in construction.cost():
 		_request_goods(site, resource)
@@ -317,8 +395,8 @@ func _build(delta: float) -> void:
 		if not worker.is_building():
 			continue
 		var site := worker.building_site()
-		if site == null or not site.is_under_construction():
-			worker.finish_building(board)   # another builder finished it this frame
+		if site == null or not site.can_be_worked_on():
+			worker.finish_building(board)   # finished by another builder this frame, or paused
 			continue
 		site.construction.progress += worker.work_progress(delta)
 		if site.construction.is_built():
@@ -820,6 +898,24 @@ func _on_building_removed(building: PlacedBuilding) -> void:
 	for worker in workers_of(building):
 		worker.home = null
 	_revalidate_all()
+
+
+## A building arrived at its new spot: hauls to and from it are dropped (they are planned
+## again), and whoever is inside or walking to the old door sets off for the new one.
+func _on_building_moved(building: PlacedBuilding, _old_cells: Array[Vector2i]) -> void:
+	_cancel_jobs_of(building)
+	for worker in workers:
+		if worker.task is GoToWorkTask and worker.workplace == building:
+			worker.begin(GoToWorkTask.new(_service))
+		elif worker.task is HomeTask and worker.destination_building() == building:
+			worker.begin(HomeTask.new(routine, _service))
+		elif worker.task is TavernTask and worker.destination_building() == building:
+			worker.begin(TavernTask.new(building, routine, _service))
+	workplaces.apply_work_area(building)
+	_revalidate_all()
+	settle_homeless()
+	if building.is_warehouse():
+		plan_pile_jobs()
 
 
 ## The player chose a new work area: workers heading for a tree or spot outside it turn back.

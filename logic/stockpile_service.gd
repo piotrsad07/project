@@ -31,6 +31,8 @@ var _changed_while_batching: bool = false
 func on_building_placed(building: PlacedBuilding) -> void:
 	if _warehouses.has(building):
 		return   # an upgraded warehouse is already counted
+	if building.is_planned():
+		return   # a plan reserves nothing until it is started
 	if building.is_under_construction():
 		_sites.append(building)
 	elif building.type.is_warehouse:

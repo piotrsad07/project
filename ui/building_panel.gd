@@ -2,7 +2,8 @@ class_name BuildingPanel
 extends PanelContainer
 ## The building panel on the right (docs/ui_spec.md, piece 8): the building's name and what it is,
 ## its workers (or residents for a house) with Unassign / Auto-assign, its storage with a bar per
-## resource, and buttons for the work area, fields and Demolish.
+## resource, and buttons for the work area, fields, Move and Demolish. A construction site (or
+## a running upgrade or move) shows its materials, with Build this first and Pause; a plan has Start building.
 ## Only shows the game; changes go through commands. Texts refresh twice a second while open and
 ## at once when workers, the status or the building list change. The rows are only rebuilt when
 ## their content changed, so nothing flickers. Styles come from the theme by name.
@@ -15,6 +16,8 @@ signal work_area_requested
 signal add_field_requested
 ## "Remove field" was pressed.
 signal remove_field_requested
+## "Move" was pressed (main.gd starts choosing the new spot).
+signal move_requested
 ## The building was demolished through the panel; `message` says what it refunded.
 signal demolished(message: String)
 
@@ -78,6 +81,10 @@ func setup(state: GameState, system: WorkerSystem) -> void:
 	state.building_removed.connect(_on_building_removed)
 	state.building_placed.connect(_on_building_placed)
 	state.construction_finished.connect(_on_construction_finished)
+	state.site_orders_changed.connect(_on_site_orders_changed)
+	state.building_moved.connect(func(building: PlacedBuilding, _old_cells: Array[Vector2i]) -> void:
+		if building == _building:
+			_reshow.call_deferred())
 	state.research.completed.connect(func(_done: ResearchDef) -> void: _update_upgrade_button())
 
 
@@ -112,6 +119,8 @@ func refresh() -> void:
 	_title.text = _building.display_name
 	_subtitle.text = _subtitle_text()
 	_update_upgrade_button()
+	_update_start_button()
+	_update_move_button()
 	var workers := _state.assigned_workers(_building)
 	var residents := _residents()
 	var everyone: Array[Worker] = []
@@ -157,7 +166,7 @@ func unassign_buttons() -> Array[Button]:
 
 
 ## A button of the panel by its node name: Close, AutoAssign, WorkArea, AddField, RemoveField,
-## Upgrade, Demolish (null if there is none). Used by tests.
+## Upgrade, BuildFirst, Pause, Start, Move, CancelMove, Demolish (null if there is none). Used by tests.
 func button(button_name: String) -> Button:
 	return find_child(button_name, true, false) as Button
 
@@ -203,18 +212,53 @@ func _make_header() -> Control:
 
 ## "Woodcutter, No trees, work area 8 tiles": the type, what is wrong, and the work area.
 func _subtitle_text() -> String:
+	if _building.is_under_construction():
+		if _building.move_of != null:
+			return "New spot of %s" % _building.move_of.display_name + _orders_text(_building)
+		return "Construction site" + _orders_text(_building)
 	var text := _building.type.display_name
 	if _building.status != "":
 		text += ", " + _building.status
 	if _building.type.work_radius > 0:
 		text += ", work area %d tiles" % _building.type.work_radius
 	if _building.upgrade_site != null:
-		text += ", upgrading"
+		text += ", upgrading" + _orders_text(_building.upgrade_site)
+	if _building.move_site != null:
+		text += ", moving" + _orders_text(_building.move_site)
 	return text
+
+
+## ", paused" or ", built first" for a site, "" otherwise.
+func _orders_text(site: PlacedBuilding) -> String:
+	if site.is_planned():
+		return ", planned"
+	if site.construction.paused:
+		return ", paused"
+	return ", built first" if site.construction.build_first else ""
+
+
+## The site the panel's site buttons act on: this building, its upgrade or its move (null if
+## none).
+func _shown_site() -> PlacedBuilding:
+	if _building.is_under_construction():
+		return _building
+	return _building.upgrade_site if _building.upgrade_site != null else _building.move_site
 
 
 func _build_buttons() -> void:
 	_clear(_buttons)
+	var site := _shown_site()
+	if site != null and site.is_planned():
+		_add_button("Start", "Start building", _start)
+		_update_start_button()
+	elif site != null:
+		var first := site.construction.build_first
+		_add_button("BuildFirst", "No longer first" if first else "Build this first", _toggle_build_first)
+		_add_button("Pause", "Resume" if site.construction.paused else "Pause", _toggle_pause)
+	if _building.is_under_construction():
+		var cancel_text := "Demolish" if _building.move_of == null else "Cancel move"
+		_add_button("Demolish", cancel_text, _demolish).theme_type_variation = &"DangerButton"
+		return
 	var type := _building.type
 	if type.work_radius > 0:
 		_add_button("WorkArea", "Set work area (G)", work_area_requested.emit)
@@ -222,6 +266,7 @@ func _build_buttons() -> void:
 		_add_button("AddField", "Add field (F)", add_field_requested.emit)
 		_add_button("RemoveField", "Remove field (Shift+F)", remove_field_requested.emit)
 	_add_upgrade_button()
+	_add_move_button()
 	_add_button("Demolish", "Demolish", _demolish).theme_type_variation = &"DangerButton"
 
 
@@ -264,11 +309,44 @@ func _update_upgrade_button() -> void:
 	item.tooltip_text = "Needs %s more" % StockpileService.describe(missing) if item.disabled else ""
 
 
+## "Move (X): 9 Wood", or "Cancel move" while one is running. Greyed out, saying why, while
+## it can't be done.
+func _add_move_button() -> void:
+	if _building.move_site != null:
+		_add_button("CancelMove", "Cancel move", _cancel_move)
+		return
+	if _building.type.is_pile:
+		return
+	var cost := _state.move_cost(_building)
+	var price := StockpileService.describe(cost) if not cost.is_empty() else "free"
+	_add_button("Move", "Move (X): %s" % price, move_requested.emit)
+	_update_move_button()
+
+
+func _update_move_button() -> void:
+	var item := _buttons.get_node_or_null("Move") as Button
+	if item == null or _building == null or _building.move_site != null:
+		return
+	var problem := _state.move_problem(_building)
+	var missing := _state.stockpile.missing(_state.move_cost(_building))
+	if problem == "" and not missing.is_empty():
+		problem = "Needs %s more" % StockpileService.describe(missing)
+	item.disabled = problem != ""
+	item.tooltip_text = problem
+
+
 func _signature_of(workers: Array[Worker], residents: Array[Worker]) -> String:
 	var parts: PackedStringArray = [str(_state.free_slots(_building))]
 	for worker in workers + residents:
 		parts.append("%s|%s" % [worker.display_name, worker.state_text()])
-	parts.append_array(_storage_lines())
+	if _building.is_under_construction():
+		parts.append_array(_site_lines(_building.construction))
+	else:
+		parts.append_array(_storage_lines())
+		if _building.upgrade_site != null:
+			parts.append_array(_site_lines(_building.upgrade_site.construction))
+		if _building.move_site != null:
+			parts.append_array(_site_lines(_building.move_site.construction))
 	if _building.herd != null:
 		parts.append(_herd_line())
 	return "\n".join(parts)
@@ -281,6 +359,9 @@ func _rebuild_body(workers: Array[Worker], residents: Array[Worker]) -> void:
 	_storage_texts.clear()
 	_storage_bars.clear()
 	_unassign_buttons.clear()
+	if _building.is_under_construction():
+		_add_site(_building.construction, "Will need" if _building.is_planned() else "Materials")
+		return
 	var type := _building.type
 	if type.worker_slots > 0:
 		_add_heading("Workers %d of %d" % [workers.size(), type.worker_slots])
@@ -294,13 +375,42 @@ func _rebuild_body(workers: Array[Worker], residents: Array[Worker]) -> void:
 			_add_worker_row(worker, false)
 		if warmth != null and type.heat_per_day > 0:
 			_body.add_child(_label("Winter fuel: %s a day" % warmth.fuel_text(type), "MutedLabel"))
-	if type.burns and _system.fire.def() != null and not _building.is_under_construction():
+	if type.burns and _system.fire.def() != null:
 		_body.add_child(_label(_fire_text(), "MutedLabel"))
-	if _building.herd != null and not _building.is_under_construction():
+	if _building.herd != null:
 		_add_heading(_herd_line())
 	if not type.storage.is_empty():
 		_add_heading("Storage")
 		_add_storage()
+	if _building.upgrade_site != null:
+		_add_site(_building.upgrade_site.construction, "Upgrade materials")
+	if _building.move_site != null:
+		_add_site(_building.move_site.construction, "Move materials")
+
+
+## The materials of a site with a bar each, then how far the building work is.
+func _add_site(site: ConstructionSite, heading: String) -> void:
+	_add_heading(heading)
+	var cost := site.cost()
+	for resource in cost:
+		_add_amount(_material_line(site, resource), site.materials.get_amount(resource), cost[resource])
+	_body.add_child(_label(_work_line(site), "MutedLabel"))
+
+
+func _site_lines(site: ConstructionSite) -> PackedStringArray:
+	var lines: PackedStringArray = []
+	for resource in site.cost():
+		lines.append(_material_line(site, resource))
+	lines.append(_work_line(site))
+	return lines
+
+
+func _material_line(site: ConstructionSite, resource: ResourceDef) -> String:
+	return "%d / %d %s" % [site.materials.get_amount(resource), site.cost()[resource], resource.display_name.to_lower()]
+
+
+func _work_line(site: ConstructionSite) -> String:
+	return "Building work %d%%" % floori(site.build_ratio() * 100.0)
 
 
 func _fire_text() -> String:
@@ -341,17 +451,21 @@ func _add_auto_assign() -> void:
 
 func _add_storage() -> void:
 	for resource in _building.type.storage:
-		var line := _storage_line(resource)
-		_storage_texts.append(line)
-		_body.add_child(_label(line, "CardNameLabel"))
-		var bar := ProgressBar.new()
-		bar.theme_type_variation = &"StorageBar"
-		bar.show_percentage = false
-		bar.custom_minimum_size = Vector2(0, 6)
-		bar.max_value = _building.storage.capacity_of(resource)
-		bar.value = _building.storage.get_amount(resource)
-		_storage_bars.append(bar)
-		_body.add_child(bar)
+		_add_amount(_storage_line(resource), _building.storage.get_amount(resource), _building.storage.capacity_of(resource))
+
+
+## A line like "14 / 20 wood" with its bar.
+func _add_amount(line: String, amount: int, maximum: int) -> void:
+	_storage_texts.append(line)
+	_body.add_child(_label(line, "CardNameLabel"))
+	var bar := ProgressBar.new()
+	bar.theme_type_variation = &"StorageBar"
+	bar.show_percentage = false
+	bar.custom_minimum_size = Vector2(0, 6)
+	bar.max_value = maximum
+	bar.value = amount
+	_storage_bars.append(bar)
+	_body.add_child(bar)
 
 
 ## "Chickens 3 of 6".
@@ -399,9 +513,48 @@ func _upgrade() -> void:
 	_state.execute(UpgradeBuildingCommand.new(_building.grid_position))
 
 
-## An upgrade of the shown building started: the Upgrade button goes away.
+## Removes the move site: the building stays, and what was delivered comes back.
+func _cancel_move() -> void:
+	var site := _building.move_site
+	var command := DemolishBuildingCommand.new(site.grid_position)
+	if _state.execute(command):
+		demolished.emit(DemolishTool.demolish_message(site, true, command))
+
+
+## Start building is greyed out, saying why, while it can't be done.
+func _update_start_button() -> void:
+	var item := _buttons.get_node_or_null("Start") as Button
+	if item == null or _building == null or not _building.is_planned():
+		return
+	var problem := _state.start_problem(_building)
+	item.disabled = problem != ""
+	item.tooltip_text = problem
+
+
+func _start() -> void:
+	_state.execute(StartBuildingCommand.new(_building.grid_position))
+
+
+func _toggle_build_first() -> void:
+	var site := _shown_site()
+	_state.execute(BuildFirstCommand.new(_building.grid_position, not site.construction.build_first))
+
+
+func _toggle_pause() -> void:
+	var site := _shown_site()
+	_state.execute(PauseSiteCommand.new(_building.grid_position, not site.construction.paused))
+
+
+## The buttons' texts change (deferred: one of them is being pressed).
+func _on_site_orders_changed(site: PlacedBuilding) -> void:
+	if _building != null and (site == _building or site == _building.upgrade_site
+			or site == _building.move_site):
+		_reshow.call_deferred()
+
+
+## An upgrade or move of the shown building started: the buttons change.
 func _on_building_placed(building: PlacedBuilding) -> void:
-	if _building != null and building.upgrade_of == _building:
+	if _building != null and (building.upgrade_of == _building or building.move_of == _building):
 		_reshow.call_deferred()
 
 
@@ -428,6 +581,8 @@ func _demolish() -> void:
 func _on_building_removed(building: PlacedBuilding) -> void:
 	if building == _building:
 		close()
+	elif _building != null and building.move_of == _building:
+		_reshow.call_deferred()   # the move was cancelled or has arrived
 
 
 ## Refreshes at the end of the frame, so several changes cause one refresh (and a button is never

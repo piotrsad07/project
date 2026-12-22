@@ -39,6 +39,9 @@ func _init(state: GameState, system: WorkerSystem, service: PathfindingService) 
 	state.building_removed.connect(func(building: PlacedBuilding) -> void:
 		_lake_distances.erase(building)
 		_shores.erase(building))
+	state.building_moved.connect(func(building: PlacedBuilding, _old_cells: Array[Vector2i]) -> void:
+		_lake_distances.erase(building)
+		_shores.erase(building))
 	state.world_cell_merged.connect(func(_cell: Vector2i) -> void:
 		_lake_distances.clear()
 		_shores.clear())

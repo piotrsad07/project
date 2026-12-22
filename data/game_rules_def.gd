@@ -6,6 +6,12 @@ extends Resource
 ## Share of a building's cost paid back when it is demolished (0.5 = half, rounded down).
 @export_range(0.0, 1.0) var refund_ratio: float = 0.5
 
+## Share of a building's cost needed to move it (0.3 = 30%, rounded up).
+@export_range(0.0, 1.0) var move_cost_ratio: float = 0.3
+
+## Share of a building's build time needed to move it (0.5 = half).
+@export_range(0.0, 1.0) var move_time_ratio: float = 0.5
+
 ## What is left on the ground when a warehouse is demolished: a small pile holding its goods.
 ## Workers carry the goods back to warehouses.
 @export var pile_type: BuildingDef
