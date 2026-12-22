@@ -51,11 +51,11 @@ extends Node3D
 
 ## A loaded game waiting for the next Main (set just before the scene reloads, used once).
 static var pending_session: GameSession
+## Set right before the scene is reloaded for a new game with a chosen start (null = the default).
+static var pending_start: StartSettings
 
 ## How much of each resource the B debug key adds.
 const DEBUG_RESOURCE_AMOUNT := 100
-## How many tiles apart the starting workers stand at least.
-const STARTING_WORKER_SPACING := 2
 ## Top-left corner of the banner menu (the crest), just under the pole (screen pixels at 1440x810).
 const HUD_BANNERS_POSITION := Vector2(22.0, 12.0)
 ## Top-left corner of the first rope tag, to the right of the banners.
@@ -245,7 +245,7 @@ func _ready() -> void:
 	if loaded != null:
 		_message_label.show_message("Loaded")
 	else:
-		_place_starting_pile()
+		_place_start()
 
 
 ## The stranger's parchment sits under the pause menu, like the letter.
@@ -352,6 +352,10 @@ func _create_new_game() -> void:
 	game_state = GameState.new(_map_view.map)
 	game_state.rules = game_rules
 	game_state.clock = GameClock.new(game_clock_def)
+	if pending_start != null:
+		start_settings = pending_start
+		pending_start = null
+	StartSetup.set_season(game_state.clock, start_settings)
 	pathfinding = PathfindingService.new(game_state, terrain_catalog)
 	worker_system = WorkerSystem.new(game_state, pathfinding)
 	worker_system.set_hunger_def(hunger_def)
@@ -443,8 +447,9 @@ func _on_hour_changed(hour: int) -> void:
 
 
 ## Throws the running village away and starts a new one on the map of `seed_value`.
-func start_new_game(seed_value: int) -> void:
+func start_new_game(seed_value: int, start: StartSettings = null) -> void:
 	pending_session = null
+	pending_start = start
 	MapView.pending_seed = seed_value
 	get_tree().reload_current_scene()
 
@@ -492,59 +497,11 @@ func close_menu() -> void:
 	_camera_rig.set_process(_open_scroll == null)
 
 
-## The game starts with a free pile of goods near the middle of the map holding the starting
-## amounts. Piles count as resources, so the player can build from it; workers carry its goods
-## into the first warehouse that gets built.
-func _place_starting_pile() -> void:
-	var type := start_settings.starting_pile
-	if type == null:
-		return
-	var middle := Vector2i(int(_map_view.map.width / 2.0), int(_map_view.map.height / 2.0))
-	var spot: Variant = game_state.find_building_spot(type, middle)
-	if spot == null:
-		push_warning("No room for the starting pile.")
-		return
-	var pile := game_state.add_pile(type, spot as Vector2i, 0, start_settings.starting_amounts)
-	_spawn_starting_workers(pile.entrance_cell())
-
-
-## The starting workers (adults, no home, men and women alternating) stand at the starting pile, so the first buildings can be
-## built. They are spread out near the pile's entrance (see STARTING_WORKER_SPACING), so
-## they don't stand or walk on top of each other.
-func _spawn_starting_workers(cell: Vector2i) -> void:
-	if start_settings.starting_worker_unit == null:
-		return
-	var tiles := _spread_tiles_near(cell, start_settings.starting_workers, STARTING_WORKER_SPACING)
-	for i in tiles.size():
-		# Alternate man, woman, man, woman: every starting house can fill with a couple.
-		var gender := Worker.Gender.MALE if i % 2 == 0 else Worker.Gender.FEMALE
-		worker_system.spawn_worker_at(start_settings.starting_worker_unit, tiles[i], gender)
-	chronicle_recorder.record_founding(worker_system.workers)
-
-
-## Up to `count` walkable tiles that are each at least `spacing` tiles from one another
-## (counting diagonal steps as 1), the given tile first, then outward ring by ring. Only
-## tiles from which the given tile can be walked to are used.
-func _spread_tiles_near(cell: Vector2i, count: int, spacing: int) -> Array[Vector2i]:
-	var result: Array[Vector2i] = []
-	for radius in range(0, spacing * count + 3):
-		for dy in range(-radius, radius + 1):
-			for dx in range(-radius, radius + 1):
-				if maxi(absi(dx), absi(dy)) != radius or result.size() >= count:
-					continue
-				var tile := cell + Vector2i(dx, dy)
-				if _is_spread_spot(tile, cell, result, spacing):
-					result.append(tile)
-	return result
-
-
-func _is_spread_spot(tile: Vector2i, cell: Vector2i, taken: Array[Vector2i], spacing: int) -> bool:
-	if not pathfinding.is_walkable(tile):
-		return false
-	for other in taken:
-		if maxi(absi(tile.x - other.x), absi(tile.y - other.y)) < spacing:
-			return false
-	return tile == cell or not pathfinding.find_path(tile, cell).is_empty()
+## Puts the chosen start on the fresh map and writes the chronicle's first line.
+func _place_start() -> void:
+	StartSetup.place(game_state, worker_system, pathfinding, start_settings)
+	warmth_system.apply()
+	chronicle_recorder.record_founding(worker_system.workers, start_settings.founding_text)
 
 
 ## Runs before any tool sees the key: remember whether Esc was free, because a tool may

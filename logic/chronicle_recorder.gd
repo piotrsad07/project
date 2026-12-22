@@ -39,7 +39,7 @@ func connect_features(social: SocialSystem, warmth: WarmthSystem, routine: Daily
 
 
 ## The one line a new game starts with, about all the first settlers.
-func record_founding(founders: Array[Worker]) -> void:
+func record_founding(founders: Array[Worker], text: String = "") -> void:
 	if founders.is_empty():
 		return
 	var names := PackedStringArray()
@@ -48,7 +48,7 @@ func record_founding(founders: Array[Worker]) -> void:
 	var listed := names[0]
 	if names.size() > 1:
 		listed = "%s and %s" % [", ".join(names.slice(0, -1)), names[-1]]
-	_state.chronicle.add(&"founding", def.founding_text.format({"names": listed}), founders)
+	_state.chronicle.add(&"founding", (def.founding_text if text.is_empty() else text).format({"names": listed}), founders)
 
 
 ## Writes down when sickness comes and whom it takes.

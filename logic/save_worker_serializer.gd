@@ -10,7 +10,8 @@ extends RefCounted
 ## "priorities" ({"build", "haul", "clear"}: int) is optional (missing = the defaults).
 ## "recent_meals" ([resource id]) and "moments" ([{"text", "points", "until_hours"}]) are optional.
 ## "ill_days" and "untreated_days" are optional (missing = healthy).
-## Clock entry: {"total_hours": float, "speed": int, "paused": bool}.
+## Clock entry: {"total_hours": float, "speed": int, "paused": bool, "season_offset": int (days;
+## missing = 0, a game that began in spring)}.
 ## Jobs and tasks are NOT saved: restored workers are IDLE (assigned ones walk to work on their own).
 ## Carried goods are restored as they were (carried_resource / carried_amount), nothing is moved.
 
@@ -20,6 +21,7 @@ static func write_clock(clock: GameClock) -> Dictionary:
 		"total_hours": clock.total_hours,
 		"speed": clock.speed,
 		"paused": clock.paused,
+		"season_offset": clock.seasons.offset_days,
 	}
 
 
@@ -27,6 +29,7 @@ static func apply_clock(data: Dictionary, clock: GameClock) -> void:
 	clock.total_hours = float(data.get("total_hours", 0.0))
 	clock.set_speed(int(data.get("speed", 1)))
 	clock.set_paused(bool(data.get("paused", false)))
+	clock.seasons.offset_days = maxi(int(data.get("season_offset", 0)), 0)
 
 
 static func write_workers(system: WorkerSystem, state: GameState) -> Array:

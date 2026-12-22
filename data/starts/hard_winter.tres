@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="StartSettings" format=3]
+
+[ext_resource type="Script" path="res://data/start_settings.gd" id="1_start"]
+[ext_resource type="Script" path="res://data/resource_def.gd" id="2_res"]
+[ext_resource type="Resource" path="res://data/resources/wood.tres" id="3_wood"]
+[ext_resource type="Resource" path="res://data/resources/stone.tres" id="4_stone"]
+[ext_resource type="Resource" path="res://data/resources/food.tres" id="5_food"]
+[ext_resource type="Resource" path="res://data/buildings/pile.tres" id="6_pile"]
+[ext_resource type="Resource" path="res://data/units/worker.tres" id="7_worker"]
+
+[resource]
+script = ExtResource("1_start")
+id = &"hard_winter"
+display_name = "A hard winter"
+description = "You arrive as winter begins. Nothing grows until spring, and settlers are slow until a heated house stands."
+founding_text = "{names} arrived as the first snow fell."
+start_season = &"winter"
+starting_amounts = Dictionary[ExtResource("2_res"), int]({
+ExtResource("3_wood"): 120,
+ExtResource("4_stone"): 40,
+ExtResource("5_food"): 80
+})
+starting_pile = ExtResource("6_pile")
+starting_workers = 4
+starting_worker_unit = ExtResource("7_worker")
