@@ -88,5 +88,7 @@ func export_list() -> Array:
 
 func import_list(entries: Array) -> void:
 	for entry in entries:
-		add(StringName(entry.get("id", "")), StringName(entry.get("stat", "")),
-				float(entry.get("amount", 0.0)), float(entry.get("until_hours", 0.0)))
+		var amount := float(entry.get("amount", 0.0))
+		var until_hours := float(entry.get("until_hours", 0.0))
+		if is_finite(amount) and is_finite(until_hours):
+			add(StringName(entry.get("id", "")), StringName(entry.get("stat", "")), amount, until_hours)

@@ -75,7 +75,7 @@ func _test_generation() -> void:
 	state.generate_underground()
 	_check(state.underground.amounts.size() == cells.size() and state.underground.amount_at(cells[0]) == 200, "the game state holds them with 200 each")
 	_check(state.underground.visible_cells().is_empty(), "hidden deposits are not visible")
-	_check(MapGenerator.GENERATOR_VERSION == 5, "the generator version is 5")
+	_check(MapGenerator.GENERATOR_VERSION == 6, "the generator version is 6")
 
 
 func _test_placement_needs_revealed_deposit() -> void:
@@ -139,7 +139,7 @@ func _test_save_data() -> void:
 	SaveWorldSerializer.apply_world({}, old, _settings)
 	_check(not old.underground.is_revealed(_deposit) and old.underground.amount_at(cell) == 200, "a save without the keys starts hidden, with full deposits")
 	_check(SaveWorldSerializer.read_map({"generator_version": 4}, _settings) == null, "a save from generator version 4 is refused")
-	_check(SaveWorldSerializer.read_map({"generator_version": 5}, _settings) != null, "a version 5 save loads")
+	_check(SaveWorldSerializer.read_map({"generator_version": MapGenerator.GENERATOR_VERSION}, _settings) != null, "a save from this generator version loads")
 
 
 func _test_map_markers() -> void:

@@ -168,7 +168,7 @@ static func version_error(version: int) -> String:
 
 
 static func _is_valid(data: Dictionary) -> bool:
-	last_error = version_error(int(data.get("version", -1)))
+	last_error = version_error(read_version(data))
 	if not last_error.is_empty():
 		return false
 	if not (data.get("world") is Dictionary) or not (data.get("clock") is Dictionary):
@@ -177,4 +177,15 @@ static func _is_valid(data: Dictionary) -> bool:
 	if not (data.get("buildings") is Array and data.get("workers") is Array):
 		last_error = "This save file is damaged."
 		return false
+	if not SaveValidator.is_well_formed(data):
+		last_error = "This save file is damaged."
+		return false
 	return true
+
+
+## The version number written in a save (-1 if there is none or it is not a number).
+static func read_version(data: Dictionary) -> int:
+	var version: Variant = data.get("version", -1)
+	if version is int or version is float or version is String:
+		return int(version)
+	return -1

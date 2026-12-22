@@ -87,9 +87,16 @@ func read(data: Dictionary) -> void:
 	progress.clear()
 	active = null
 	for id in data.get("done", []):
-		done.append(StringName(id))
+		if _is_known(StringName(id)):
+			done.append(StringName(id))
 	var points: Dictionary = data.get("progress", {})
 	for id: String in points:
-		progress[StringName(id)] = float(points[id])
+		if _is_known(StringName(id)):
+			progress[StringName(id)] = float(points[id])
 	if catalog != null:
 		active = catalog.find(StringName(data.get("active", "")))
+
+
+## Without a catalog there is nothing to compare with, so every id is kept.
+func _is_known(id: StringName) -> bool:
+	return catalog == null or catalog.find(id) != null

@@ -59,13 +59,15 @@ static func _read_entry(slot_name: String) -> Dictionary:
 	var entry := {"slot": slot_name, "name": slot_name, "when": "", "saved_at": FileAccess.get_modified_time(path), "valid": false}
 	var json := JSON.new()
 	var parsed: Variant = json.data if json.parse(FileAccess.get_file_as_string(path)) == OK else null   # no error spam for damaged files
-	if not (parsed is Dictionary) or not SaveLoadService.is_supported_version(int(parsed.get("version", -1))):
+	if not (parsed is Dictionary) or not SaveLoadService.is_supported_version(SaveLoadService.read_version(parsed)):
 		return entry
 	entry["valid"] = true
 	var meta: Variant = parsed.get("meta", {})
 	if meta is Dictionary:
-		var shown := String(meta.get("name", "")).strip_edges()
+		var shown := str(meta.get("name", "")).strip_edges()
 		entry["name"] = shown if not shown.is_empty() else slot_name
-		entry["when"] = String(meta.get("when", ""))
-		entry["saved_at"] = int(meta.get("saved_at", entry["saved_at"]))
+		entry["when"] = str(meta.get("when", ""))
+		var saved_at: Variant = meta.get("saved_at")
+		if saved_at is int or saved_at is float:
+			entry["saved_at"] = int(saved_at)
 	return entry

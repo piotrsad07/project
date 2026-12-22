@@ -5,6 +5,9 @@ extends RefCounted
 ## and PathWearSystem.import_counts(entries) (import calls _update_stage so pathfinding and views refresh).
 ## Dictionary is JSON-safe: only ints, floats, strings, arrays, dictionaries.
 
+## The largest width or height of one world cell a save may ask for.
+const MAX_MAP_SIDE: int = 1024
+
 ## {"settings": {all MapSettings exports}, "cells": [[cell_x, cell_y], ...] (the owned world cells;
 ## older saves have none = just the start cell), "tiles": [[x, y, tile_int], ...]  (only tiles that differ
 ## from MapGenerator.generate_world(settings, cells)), "roads": [[x, y, road_id], ...],
@@ -40,7 +43,15 @@ static func read_settings(data: Dictionary) -> MapSettings:
 			settings.set(key, int(saved[key]))
 		else:
 			settings.set(key, float(saved[key]))
+	if not _has_usable_size(settings):
+		SaveLoadService.last_error = "This save file is damaged."
+		return null
 	return settings
+
+
+static func _has_usable_size(settings: MapSettings) -> bool:
+	return settings.width > 0 and settings.width <= MAX_MAP_SIDE \
+			and settings.height > 0 and settings.height <= MAX_MAP_SIDE
 
 
 ## Regenerates the map from the saved settings and applies the changed tiles (MapData.set_tile).
@@ -52,7 +63,11 @@ static func read_map(data: Dictionary, settings: MapSettings) -> MapData:
 		return null
 	var map := MapGenerator.generate_world(settings, read_cells(data))
 	for entry in data.get("tiles", []):
-		map.set_tile(int(entry[0]), int(entry[1]), int(entry[2]) as MapData.Tile)
+		var x := int(entry[0])
+		var y := int(entry[1])
+		var tile := int(entry[2])
+		if map.in_bounds(x, y) and MapData.Tile.values().has(tile):   # others are skipped
+			map.set_tile(x, y, tile as MapData.Tile)
 	return map
 
 

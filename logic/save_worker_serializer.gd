@@ -108,12 +108,14 @@ static func _restore_worker(entry: Dictionary, system: WorkerSystem, state: Game
 	if unit == null:
 		push_warning("Save: unknown unit '%s', worker skipped" % entry.get("unit", ""))
 		return null
-	var tile := Vector2i(int(entry.get("x", 0)), int(entry.get("y", 0)))
+	var area := state.map.rect()
+	var tile := Vector2i(int(entry.get("x", 0)), int(entry.get("y", 0))) \
+			.clamp(area.position, area.end - Vector2i.ONE)
 	var home := _building_at(buildings, int(entry.get("home", -1)))
 	var worker := system.add_restored_worker(unit, String(entry.get("name", "")), tile, home)
-	worker.hunger = float(entry.get("hunger", _full_hunger(ctx)))
-	worker.ill_days = int(entry.get("ill_days", 0))
-	worker.untreated_days = int(entry.get("untreated_days", 0))
+	worker.hunger = clampf(float(entry.get("hunger", _full_hunger(ctx))), 0.0, _full_hunger(ctx))
+	worker.ill_days = maxi(int(entry.get("ill_days", 0)), 0)
+	worker.untreated_days = maxi(int(entry.get("untreated_days", 0)), 0)
 	var saved_skills: Variant = entry.get("skills", {})   # older saves have none: a fresh worker
 	if saved_skills is Dictionary:
 		worker.skills.load_dictionary(saved_skills)
@@ -144,10 +146,11 @@ static func _restore_carried(entry: Dictionary, worker: Worker, ctx: SaveContext
 	if id == "":
 		return
 	var resource := ctx.find_resource(StringName(id))
-	if resource == null:
+	var amount := int(entry.get("carried_amount", 0))
+	if resource == null or amount <= 0:
 		return
 	worker.carried_resource = resource
-	worker.carried_amount = int(entry.get("carried_amount", 0))
+	worker.carried_amount = amount
 
 
 static func _trait_ids(worker: Worker) -> Array:

@@ -103,3 +103,8 @@ extends Resource
 ## No water this close (in tiles) to the middle of the map, so the starting pile and
 ## the first workers always have dry land.
 @export_range(0, 64) var lake_keep_clear: int = 10
+
+@export_group("Start")
+## Settlers at the middle of the start cell must be able to walk to at least this many tiles.
+## If they can't, trees, bushes, stone and ruins there are cleared (0 = never).
+@export_range(0, 1000) var start_min_open_tiles: int = 0

@@ -10,3 +10,4 @@ ridge_count = 1
 massif_threshold = 0.45
 hill_height = 2.4
 ruin_density = 0.001
+start_min_open_tiles = 200

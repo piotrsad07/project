@@ -1,0 +1,105 @@
+class_name SaveValidator
+extends RefCounted
+## Checks that every part of a save has the right shape before anything is built from it, so a
+## damaged or hand-edited file is refused instead of half loading.
+##
+## How SHAPE reads: "num" = a finite number, "any_num" = a number (the reader drops infinite
+## ones), "str" = text, "bool" = true/false. [x] = a list of x. [a, b, ...] = a fixed row with
+## at least those entries. {key: x} = a dictionary whose `key`, if present, is x ("*" = every value).
+## Keys not listed are not checked.
+
+const CELL: Array = ["num", "num"]
+const TRIPLE: Array = ["num", "num", "num"]
+
+const SHAPE: Dictionary = {
+	"world": {
+		"generator_version": "num",
+		"settings": {"*": "num"},
+		"cells": [CELL],
+		"tiles": [TRIPLE],
+		"roads": [["num", "num", "str"]],
+		"wear": [TRIPLE],
+		"growth": [TRIPLE],
+		"deposits": [TRIPLE],
+		"prospected": ["str"],
+	},
+	"clock": {"total_hours": "num", "speed": "num", "paused": "bool"},
+	"buildings": [{
+		"type": "str", "x": "num", "y": "num", "rotation": "num", "site": "bool", "upgrade": "bool",
+		"progress": "num", "storage": {"*": "num"}, "has_custom_work_area": "bool",
+		"work_area": ["num"], "owner_worker": "num", "name": "str", "cold": "bool",
+		"flames": "num", "fire_damage": "num",
+		"herd": {"count": "num", "hungry_days": "num", "care": "num", "care_yield": "num", "pending": "num"},
+	}],
+	"workers": [{
+		"id": "num", "mother": "num", "father": "num", "unit": "str", "name": "str", "x": "num",
+		"y": "num", "home": "num", "workplace": "num", "mount": "num", "carried_resource": "str",
+		"carried_amount": "num", "hunger": "num", "ill_days": "num", "untreated_days": "num",
+		"tool_left": "num", "gender": "str", "age": "num", "year_days": "num", "traits": ["str"],
+		"last_meal": "str", "hours_since_meal": "num",
+	}],
+	"fields": [["num", "num", "num", "num", "str", "num"]],
+	"letters": {"waiting": "str", "next_day": "num", "seen": ["str"]},
+	"effects": [{"id": "str", "stat": "str", "amount": "any_num", "until_hours": "any_num"}],
+	"next_settler_id": "num",
+	"bonds": [{"a": "num", "b": "num", "chemistry": "num", "score": "num"}],
+	"feast": {"last_year": "num"},
+	"fire": {"last_day": "num"},
+	"chronicle": {
+		"entries": [{"day": "num", "kind": "str", "text": "str", "people": ["num"]}],
+		"harvests": ["str"],
+	},
+	"research": {"done": ["str"], "progress": {"*": "num"}, "active": "str"},
+	"life": {
+		"animals": [CELL], "cats": "num", "dogs": "num",
+		"wishes": [{"who": "str", "resource": "str", "amount": "num"}],
+		"charter": ["str"], "places": [["num", "num", "str"]], "memorials": ["str"],
+		"masterworks": ["str"], "won": "bool", "last_day": "num",
+	},
+}
+
+
+static func is_well_formed(data: Dictionary) -> bool:
+	return _matches(data, SHAPE)
+
+
+static func _matches(value: Variant, shape: Variant) -> bool:
+	if shape is Dictionary:
+		return _matches_dictionary(value, shape)
+	if shape is Array:
+		return _matches_array(value, shape)
+	match shape:
+		"num":
+			return _is_number(value) and is_finite(value)
+		"any_num":
+			return _is_number(value)
+		"str":
+			return value is String or value is StringName
+	return value is bool
+
+
+static func _is_number(value: Variant) -> bool:
+	return value is int or value is float
+
+
+static func _matches_dictionary(value: Variant, shape: Dictionary) -> bool:
+	if not value is Dictionary:
+		return false
+	for key in value:
+		var wanted: Variant = shape.get(key, shape.get("*"))
+		if wanted != null and not _matches(value[key], wanted):
+			return false
+	return true
+
+
+static func _matches_array(value: Variant, shape: Array) -> bool:
+	if not value is Array:
+		return false
+	if shape.size() == 1:
+		return value.all(func(item: Variant) -> bool: return _matches(item, shape[0]))
+	if value.size() < shape.size():
+		return false
+	for i in shape.size():
+		if not _matches(value[i], shape[i]):
+			return false
+	return true

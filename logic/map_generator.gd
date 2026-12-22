@@ -12,12 +12,22 @@ extends RefCounted
 ## 3: clay and sand patches on grass.
 ## 4: deep deposits (coal) under the map (saves made before it are refused).
 ## 5: mountain clumps, and ridge passes are always cleared.
-const GENERATOR_VERSION: int = 5
+## 6: tiles sealed inside mountains are filled, and a boxed-in start is opened.
+const GENERATOR_VERSION: int = 6
 
 ## Tiles cleared on each side of the ridge's middle line inside a pass.
 const PASS_REACH: int = 4
 ## No mountain clump starts this close to the ridge, so clumps never wall off a pass.
 const MASSIF_RIDGE_GAP: int = 8
+## A piece of land cut off inside a cell is kept only if it reaches the cell's edge (so it may go
+## on in the next cell) and has at least this many tiles.
+const MIN_CUT_OFF_TILES: int = 16
+## What a settler can walk on in a freshly made map.
+const OPEN_GROUND: Array[MapData.Tile] = [MapData.Tile.GRASS, MapData.Tile.CLAY, MapData.Tile.SAND]
+## What may be cleared to grass to open a boxed-in start.
+const CLEARABLE: Array[MapData.Tile] = [MapData.Tile.TREE, MapData.Tile.BERRY_BUSH,
+		MapData.Tile.STONE, MapData.Tile.RUIN]
+const SIDES: Array[Vector2i] = [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]
 
 
 ## What the generator needs while it works out tiles: the settings, the two noises and one
@@ -50,7 +60,10 @@ static func generate(settings: MapSettings) -> MapData:
 	_place_massifs(map, ctx, origin)
 	_place_ridge(map, ctx, origin)
 	_place_river(map, ctx, origin)
+	_seal_pockets(map)
 	_place_ruins(map, ctx, origin)
+	if settings.world_cell == WorldMap.START_CELL:
+		_open_start(map, settings)
 	return map
 
 
@@ -291,6 +304,89 @@ static func _place_ridge(map: MapData, ctx: Ctx, origin: Vector2i) -> void:
 		for wy in range(centre - reach, centre + reach + 1):
 			if map.in_bounds(x, wy - origin.y):
 				map.set_tile(x, wy - origin.y, MapData.Tile.GRASS if is_pass else MapData.Tile.MOUNTAIN)
+
+
+## Fills small or fully enclosed pieces of land that mountains cut off from the rest of the cell.
+## Only the cell's own tiles are looked at, so neighbouring cells still fit together.
+static func _seal_pockets(map: MapData) -> void:
+	var is_land := func(tile: MapData.Tile) -> bool: return tile != MapData.Tile.MOUNTAIN
+	var seen := {}
+	var pieces: Array[Dictionary] = []
+	var largest := {}
+	for y in map.height:
+		for x in map.width:
+			var cell := Vector2i(x, y)
+			if seen.has(cell) or map.get_tile(x, y) == MapData.Tile.MOUNTAIN:
+				continue
+			var start: Array[Vector2i] = [cell]
+			var piece := _flood_land(map, start, is_land)
+			seen.merge(piece)
+			pieces.append(piece)
+			if piece.size() > largest.size():
+				largest = piece
+	for piece in pieces:
+		if not is_same(piece, largest) and not (piece.size() >= MIN_CUT_OFF_TILES and _reaches_edge(map, piece)):
+			_fill_with_mountain(map, piece)
+
+
+static func _reaches_edge(map: MapData, piece: Dictionary) -> bool:
+	return piece.keys().any(func(cell: Vector2i) -> bool:
+		return cell.x == 0 or cell.y == 0 or cell.x == map.width - 1 or cell.y == map.height - 1)
+
+
+## Water stays water: water_map() must agree with this map about it.
+static func _fill_with_mountain(map: MapData, piece: Dictionary) -> void:
+	for cell: Vector2i in piece:
+		if map.get_tile(cell.x, cell.y) != MapData.Tile.WATER:
+			map.set_tile(cell.x, cell.y, MapData.Tile.MOUNTAIN)
+
+
+## If settlers at the middle could walk to fewer than `start_min_open_tiles` tiles, clears
+## trees, bushes, stone and ruins in a growing circle there until they can.
+static func _open_start(map: MapData, settings: MapSettings) -> void:
+	var middle := Vector2i(int(map.width / 2.0), int(map.height / 2.0))
+	for radius in range(1, maxi(map.width, map.height)):
+		if _open_area(map, middle) >= settings.start_min_open_tiles:
+			return
+		_clear_circle(map, middle, radius)
+
+
+## How many tiles can be walked to from the open tile nearest `middle`.
+static func _open_area(map: MapData, middle: Vector2i) -> int:
+	var is_open := func(tile: MapData.Tile) -> bool: return OPEN_GROUND.has(tile)
+	for radius in 10:
+		for dy in range(-radius, radius + 1):
+			for dx in range(-radius, radius + 1):
+				var cell := middle + Vector2i(dx, dy)
+				if map.in_bounds(cell.x, cell.y) and OPEN_GROUND.has(map.get_tile(cell.x, cell.y)):
+					var start: Array[Vector2i] = [cell]
+					return _flood_land(map, start, is_open).size()
+	return 0
+
+
+static func _clear_circle(map: MapData, middle: Vector2i, radius: int) -> void:
+	for dy in range(-radius, radius + 1):
+		for dx in range(-radius, radius + 1):
+			var cell := middle + Vector2i(dx, dy)
+			if dx * dx + dy * dy <= radius * radius and map.in_bounds(cell.x, cell.y) \
+					and CLEARABLE.has(map.get_tile(cell.x, cell.y)):
+				map.set_tile(cell.x, cell.y, MapData.Tile.GRASS)
+
+
+## The cells joined (4 ways) to any of `from`, passing only tiles `passes` accepts.
+static func _flood_land(map: MapData, from: Array[Vector2i], passes: Callable) -> Dictionary:
+	var seen := {}
+	for cell in from:
+		seen[cell] = true
+	var queue := from.duplicate()
+	while not queue.is_empty():
+		var cell: Vector2i = queue.pop_back()
+		for side in SIDES:
+			var next: Vector2i = cell + side
+			if not seen.has(next) and map.in_bounds(next.x, next.y) and passes.call(map.get_tile(next.x, next.y)):
+				seen[next] = true
+				queue.append(next)
+	return seen
 
 
 ## A river two tiles wide from north to south.
