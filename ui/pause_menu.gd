@@ -9,11 +9,18 @@ signal resume_requested
 signal save_requested(slot_name: String, display_name: String)
 signal load_requested(slot_name: String)
 signal quit_requested
-signal new_game_requested(seed_value: int)
+signal new_game_requested(seed_value: int, start: StartSettings)
 ## The "Show all names" box was ticked or unticked.
 signal show_all_names_toggled(on: bool)
 
 enum Mode { MAIN, SAVE, LOAD, NEW_GAME }
+
+const STARTS: StartCatalog = preload("res://data/start_catalog.tres")
+
+## The start picked in the New game box.
+var selected_start: StartSettings = STARTS.starts[0]
+var _start_buttons: Dictionary[StringName, Button] = {}
+var _start_note: Label
 
 var _mode: Mode = Mode.MAIN
 var _pending_action: Callable
@@ -103,6 +110,18 @@ func show_new_game() -> void:
 	_new_box.visible = true
 	_seed_edit.text = ""
 	_status.text = ""
+	select_start(STARTS.starts[0].id)
+
+
+## Picks which start the next new game uses.
+func select_start(start_id: StringName) -> void:
+	var start := STARTS.find(start_id)
+	if start == null:
+		return
+	selected_start = start
+	for other in _start_buttons:
+		_start_buttons[other].set_pressed_no_signal(other == start_id)
+	_start_note.text = start.description
 
 
 ## Ticks the "Show all names" box without sending the signal.
@@ -115,7 +134,7 @@ func request_new_game(seed_text: String, confirmed: bool = false) -> void:
 	if not confirmed:
 		_ask("Start a new village? Anything not saved is lost.", request_new_game.bind(seed_text, true))
 		return
-	new_game_requested.emit(MapSeed.from_text(seed_text))
+	new_game_requested.emit(MapSeed.from_text(seed_text), selected_start)
 
 
 ## Rebuilds the list of save files (newest first).
@@ -297,6 +316,7 @@ func _build_new_box(parent: Control) -> void:
 	title.text = "New game"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_new_box.add_child(title)
+	_build_start_buttons(_new_box)
 	var row := HBoxContainer.new()
 	_new_box.add_child(row)
 	_seed_edit = LineEdit.new()
@@ -308,6 +328,26 @@ func _build_new_box(parent: Control) -> void:
 	_add_button(row, "Random", func() -> void: _seed_edit.text = str(MapSeed.random()))
 	_add_button(_new_box, "Start", func() -> void: request_new_game(_seed_edit.text))
 	_add_button(_new_box, "Back", _show_main)
+
+
+## One toggle button per start, with the picked one's description under them.
+func _build_start_buttons(parent: Control) -> void:
+	var group := ButtonGroup.new()
+	var row := HBoxContainer.new()
+	parent.add_child(row)
+	for start in STARTS.starts:
+		var button := Button.new()
+		button.text = start.display_name
+		button.toggle_mode = true
+		button.button_group = group
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.pressed.connect(select_start.bind(start.id))
+		row.add_child(button)
+		_start_buttons[start.id] = button
+	_start_note = Label.new()
+	_start_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_start_note.custom_minimum_size = Vector2(360, 66)
+	parent.add_child(_start_note)
 
 
 func _add_button(parent: Control, text: String, action: Callable) -> void:

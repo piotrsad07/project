@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="StartCatalog" format=3]
+
+[ext_resource type="Script" path="res://data/start_catalog.gd" id="1_cat"]
+[ext_resource type="Script" path="res://data/start_settings.gd" id="1_start"]
+[ext_resource type="Resource" path="res://data/start_settings.tres" id="2_default"]
+[ext_resource type="Resource" path="res://data/starts/hard_winter.tres" id="3_winter"]
+[ext_resource type="Resource" path="res://data/starts/ruined_hamlet.tres" id="4_ruined"]
+
+[resource]
+script = ExtResource("1_cat")
+starts = Array[ExtResource("1_start")]([ExtResource("2_default"), ExtResource("3_winter"), ExtResource("4_ruined")])

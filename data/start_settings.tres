@@ -10,6 +10,9 @@
 
 [resource]
 script = ExtResource("1_5kpu1")
+id = &"settlers"
+display_name = "Settlers"
+description = "Four settlers arrive in spring with a good pile of goods."
 starting_amounts = Dictionary[ExtResource("2_6hgyu"), int]({
 ExtResource("3_3x5ni"): 160,
 ExtResource("4_33k5t"): 50,

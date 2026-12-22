@@ -7,6 +7,9 @@ extends RefCounted
 
 var catalog: SeasonCatalog
 var hours_per_day: int = 24
+## Days of the year already over when the game began (0 = it began with the first season).
+## Saved with the clock. Day numbers don't move: only the season and the year do.
+var offset_days: int = 0
 
 
 func _init(season_catalog: SeasonCatalog = null, day_hours: int = 24) -> void:
@@ -17,6 +20,21 @@ func _init(season_catalog: SeasonCatalog = null, day_hours: int = 24) -> void:
 ## True if there is at least one season.
 func has_seasons() -> bool:
 	return catalog != null and catalog.days_per_year() > 0
+
+
+## Makes day 1 the first day of this season. An empty or unknown id means the first season.
+func start_in(season_id: StringName) -> void:
+	offset_days = 0
+	if not has_seasons() or season_id == &"":
+		return
+	var days := 0
+	for season in catalog.seasons:
+		if season == null:
+			continue
+		if season.id == season_id:
+			offset_days = days
+			return
+		days += season.length_days
 
 
 ## Index (0 = first season) of the season at that time, or -1 with no seasons.
@@ -43,7 +61,7 @@ func day_in_season_at(total_hours: float) -> int:
 func year_at(total_hours: float) -> int:
 	if not has_seasons():
 		return 1
-	return int(float(_day_number(total_hours) - 1) / float(catalog.days_per_year())) + 1
+	return int(float(_day_number(total_hours) - 1 + offset_days) / float(catalog.days_per_year())) + 1
 
 
 ## The season's growth multiplier (1.0 with no seasons).
@@ -59,7 +77,7 @@ func _day_number(total_hours: float) -> int:
 
 ## [season index, zero-based day inside the season] for the day at that time.
 func _locate(total_hours: float) -> Array[int]:
-	var day_of_year := (_day_number(total_hours) - 1) % catalog.days_per_year()
+	var day_of_year := (_day_number(total_hours) - 1 + offset_days) % catalog.days_per_year()
 	for i in range(catalog.seasons.size()):
 		var season := catalog.seasons[i]
 		if season == null:
