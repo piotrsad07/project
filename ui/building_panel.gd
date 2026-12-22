@@ -166,6 +166,7 @@ func unassign_buttons() -> Array[Button]:
 
 
 ## A button of the panel by its node name: Close, AutoAssign, WorkArea, AddField, RemoveField,
+## Crop,
 ## Upgrade, BuildFirst, Pause, Start, Move, CancelMove, Demolish (null if there is none). Used by tests.
 func button(button_name: String) -> Button:
 	return find_child(button_name, true, false) as Button
@@ -265,6 +266,7 @@ func _build_buttons() -> void:
 	if type.max_field_distance > 0:
 		_add_button("AddField", "Add field (F)", add_field_requested.emit)
 		_add_button("RemoveField", "Remove field (Shift+F)", remove_field_requested.emit)
+	_add_crop_button()
 	_add_upgrade_button()
 	_add_move_button()
 	_add_button("Demolish", "Demolish", _demolish).theme_type_variation = &"DangerButton"
@@ -279,6 +281,28 @@ func _add_button(node_name: String, text: String, on_pressed: Callable) -> Butto
 	item.pressed.connect(on_pressed)
 	_buttons.add_child(item)
 	return item
+
+
+## "Crop: Wheat" on a farm with more than one crop; a press switches to the next one.
+func _add_crop_button() -> void:
+	var work := _building.type.work as FarmWork
+	if work == null or work.next_crop(_building) == null:
+		return
+	var item := _add_button("Crop", "", _switch_crop)
+	_update_crop_button(item)
+
+
+func _update_crop_button(item: Button) -> void:
+	var work := _building.type.work as FarmWork
+	item.text = "Crop: %s" % work.crop_for(_building).display_name
+	item.tooltip_text = "Click to sow %s instead. What is planted stays and is harvested." \
+			% work.next_crop(_building).display_name.to_lower()
+
+
+func _switch_crop() -> void:
+	var work := _building.type.work as FarmWork
+	if _state.execute(SetCropCommand.new(_building, work.next_crop(_building))):
+		_update_crop_button(button("Crop"))
 
 
 ## "Upgrade to Timber house: 20 plank, 10 cut stone"; only when there is a next tier and no

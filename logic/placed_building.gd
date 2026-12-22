@@ -33,6 +33,8 @@ var move_site: PlacedBuilding = null
 var owner_worker: Worker = null
 ## What is wrong right now, e.g. "No trees" ("" = nothing). Set by the rules, shown by the view.
 var status: String = ""
+## Farms only: the crop the player picked (null = the farm's default, see FarmWork.crop_for).
+var crop: CropDef
 ## The animals of a pen (null for other buildings).
 var herd: Herd = null
 ## A house that got no fuel today in a heating season (see WarmthSystem).

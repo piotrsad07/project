@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="CropDef" format=3]
+
+[ext_resource type="Script" path="res://data/crop_def.gd" id="1_crop"]
+[ext_resource type="Resource" path="res://data/resources/turnip.tres" id="2_turnip"]
+[ext_resource type="Resource" path="res://data/seasons/spring.tres" id="3_spring"]
+[ext_resource type="Resource" path="res://data/seasons/summer.tres" id="4_summer"]
+[ext_resource type="Resource" path="res://data/seasons/autumn.tres" id="5_autumn"]
+
+[resource]
+script = ExtResource("1_crop")
+id = &"turnip"
+display_name = "Turnips"
+yields = ExtResource("2_turnip")
+plant_seasons = [ExtResource("3_spring"), ExtResource("4_summer"), ExtResource("5_autumn")]
+grow_game_hours = 54.0
+yield_per_tile = 4
+plant_time_seconds = 3.0
+harvest_time_seconds = 3.0
+growing_color = Color(0.3, 0.62, 0.32, 1)
+ripe_color = Color(0.72, 0.42, 0.66, 1)

@@ -29,7 +29,7 @@ const SHAPE: Dictionary = {
 		"type": "str", "x": "num", "y": "num", "rotation": "num", "site": "bool", "upgrade": "bool", "move_of": "num",
 		"progress": "num", "storage": {"*": "num"}, "has_custom_work_area": "bool",
 		"work_area": ["num"], "owner_worker": "num", "name": "str", "cold": "bool",
-		"flames": "num", "fire_damage": "num",
+		"flames": "num", "fire_damage": "num", "crop": "str",
 		"herd": {"count": "num", "hungry_days": "num", "care": "num", "care_yield": "num", "pending": "num"},
 	}],
 	"workers": [{
