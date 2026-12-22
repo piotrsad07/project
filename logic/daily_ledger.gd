@@ -36,6 +36,11 @@ func record(kind: String, resource: ResourceDef, amount: int) -> void:
 	changed.emit()
 
 
+func record_all(kind: String, amounts: Dictionary[ResourceDef, int]) -> void:
+	for resource in amounts:
+		record(kind, resource, amounts[resource])
+
+
 ## True once a whole day has passed, so figures shown are yesterday's.
 func has_yesterday() -> bool:
 	_sync()

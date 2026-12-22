@@ -554,6 +554,8 @@ func _register_worker(worker: Worker) -> Worker:
 	worker.skills.level_up.connect(func(skill: SkillDef, reached: int) -> void:
 		worker.refresh_move_speed()
 		worker_levelled_up.emit(worker, skill, reached))
+	worker.gathered.connect(func(resource: ResourceDef, amount: int) -> void:
+		_state.ledger.record(DailyLedger.MADE, resource, amount))
 	worker_spawned.emit(worker)
 	return worker
 
@@ -691,7 +693,7 @@ func _produce(delta: float) -> void:
 			if def.requires_deposit != null:
 				amount = _state.underground.draw(building.cells(), def.requires_deposit, mini(amount, building.storage.free_space(def.output)))
 				building.set_status("" if amount > 0 else "Deposit empty")
-			building.storage.add_produced(def.output, amount)
+			_state.ledger.record(DailyLedger.MADE, def.output, building.storage.add_produced(def.output, amount))
 		# If the store is full or the inputs ran out, don't save up time for a burst later.
 		if building.storage.free_space(def.output) == 0 or (has_recipe and recipe_status(building) != ""):
 			timer = minf(timer, production.interval_seconds)
@@ -735,7 +737,9 @@ func _use_inputs(building: PlacedBuilding) -> bool:
 	for resource in inputs:
 		var left := inputs[resource]
 		for accepted in [resource] + resource.substitutes:   # the real input first, then stand-ins
-			left -= building.storage.remove_available(accepted, left)
+			var taken := building.storage.remove_available(accepted, left)
+			_state.ledger.record(DailyLedger.USED, accepted, taken)
+			left -= taken
 	return true
 
 

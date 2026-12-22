@@ -95,6 +95,7 @@ func _init(game_map: MapData) -> void:
 	fields = FieldService.new(self)
 	chronicle = Chronicle.new(self)
 	ledger = DailyLedger.new(self)
+	stockpile.spent.connect(func(cost: Dictionary[ResourceDef, int]) -> void: ledger.record_all(DailyLedger.USED, cost))
 	research = ResearchService.new(self)
 	building_placed.connect(stockpile.on_building_placed)
 	building_removed.connect(stockpile.on_building_removed)
@@ -364,6 +365,7 @@ func add_move_site(building: PlacedBuilding, grid_position: Vector2i, rotation_d
 func finish_construction(building: PlacedBuilding) -> void:
 	if building.construction == null:
 		return
+	ledger.record_all(DailyLedger.USED, building.construction.delivered())   # built with
 	if building.upgrade_of != null:
 		_finish_upgrade(building)
 		return

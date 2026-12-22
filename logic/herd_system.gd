@@ -65,7 +65,8 @@ func _feed_and_grow(building: PlacedBuilding) -> void:
 	var fed := herd.count
 	if def.feed != null and def.feed_per_day > 0:
 		fed = mini(herd.count, int(float(building.storage.available_to_take(def.feed)) / def.feed_per_day))
-		building.storage.remove_available(def.feed, fed * def.feed_per_day)
+		var eaten := building.storage.remove_available(def.feed, fed * def.feed_per_day)
+		_state.ledger.record(DailyLedger.USED, def.feed, eaten)
 	var stopped := _state.orders.is_stopped(building)
 	if not stopped:
 		_give_product(building, fed)
@@ -94,7 +95,7 @@ func _give_product(building: PlacedBuilding, fed: int) -> void:
 	herd.pending += fed * def.product_per_day * tended * herd.care_yield
 	var whole := floori(herd.pending)
 	herd.pending -= whole
-	building.storage.add_produced(def.product, whole)
+	_state.ledger.record(DailyLedger.MADE, def.product, building.storage.add_produced(def.product, whole))
 
 
 ## What is wrong with a pen, shown above it.

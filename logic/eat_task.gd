@@ -102,6 +102,7 @@ func _finish_meal() -> void:
 	var gained := _units * resource.food_value * hunger_def.hunger_per_food_value
 	worker.hunger = minf(worker.hunger + gained, hunger_def.max_hunger)
 	worker.record_meal(resource)
+	finder.count_eaten(resource, _units)
 	_taken = false
 	_units = 0
 	worker.state_changed.emit()

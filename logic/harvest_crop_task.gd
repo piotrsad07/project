@@ -42,6 +42,7 @@ func complete() -> void:
 	worker.workplace.storage.reserve_space(_picked.yields, amount)
 	worker.carried_resource = _picked.yields
 	worker.carried_amount += amount
+	worker.gathered.emit(_picked.yields, amount)
 
 
 ## Another harvest has to fit on the worker's back and in the farmhouse.

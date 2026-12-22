@@ -21,4 +21,4 @@ static func on_new_day(state: GameState, def: LifeDef) -> void:
 		for resource in building.storage.resources_inside():
 			if resource.food_value > 0.0:
 				var rotten := int(building.storage.available_to_take(resource) * share)
-				building.storage.remove_available(resource, rotten)
+				state.ledger.record(DailyLedger.ROTTED, resource, building.storage.remove_available(resource, rotten))

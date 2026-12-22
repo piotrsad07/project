@@ -58,6 +58,7 @@ func tick(delta: float) -> void:
 	home.storage.reserve_space(bush.yields, amount)
 	worker.carried_resource = bush.yields
 	worker.carried_amount = amount
+	worker.gathered.emit(bush.yields, amount)
 	worker.finish_task()   # home (GoToWorkTask), carrying the berries
 
 

@@ -15,6 +15,8 @@ extends RefCounted
 ## released, or a warehouse placed or removed. One command sends it once, however many
 ## warehouses it touches.
 signal changed
+## Goods were paid out of the stores (building costs, fuel, tools, feasts and so on).
+signal spent(cost: Dictionary[ResourceDef, int])
 
 var _warehouses: Array[PlacedBuilding] = []
 ## Piles of goods on the ground (demolished warehouses, the starting pile, log piles).
@@ -139,6 +141,7 @@ func spend(cost: Dictionary[ResourceDef, int]) -> bool:
 				break
 			left -= warehouse.storage.remove_available(resource, left)
 	_end()
+	spent.emit(cost)
 	return true
 
 

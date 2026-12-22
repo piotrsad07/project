@@ -15,6 +15,7 @@ var _catalog: ResourceCatalog = load("res://data/resource_catalog.tres")
 func _initialize() -> void:
 	_test_days()
 	_test_save_round_trip()
+	_test_counting_in_the_game()
 	await _test_panel()
 	DirAccess.remove_absolute(TEMP_PATH)
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
@@ -53,6 +54,32 @@ func _test_save_round_trip() -> void:
 	_check(loaded.ledger.shown(DailyLedger.USED, _bread) == 2, "yesterday survives saving")
 	_next_day(loaded)
 	_check(loaded.ledger.shown(DailyLedger.ROTTED, _bread) == 1, "today survives saving")
+
+
+## The game's own rules count: paying, a recipe, gathering, building and rot.
+func _test_counting_in_the_game() -> void:
+	var wood: ResourceDef = load("res://data/resources/wood.tres")
+	var state := StateFactory.with_goods(MapData.new(30, 20), {wood: 50, _berries: 40} as Dictionary[ResourceDef, int])
+	state.stockpile.spend({wood: 4} as Dictionary[ResourceDef, int])
+	_check(state.ledger.shown(DailyLedger.USED, wood) == 4, "paying from the stores counts as used")
+	var store := state.add_building(load("res://data/buildings/storehouse.tres"), Vector2i(14, 2))
+	store.storage.deposit(_berries, 20)
+	var life: LifeDef = load("res://data/life.tres")
+	var before := store.storage.get_amount(_berries)
+	Spoilage.on_new_day(state, life)
+	var rotten := state.ledger.shown(DailyLedger.ROTTED, _berries)
+	_check(rotten > 0 and rotten >= before - store.storage.get_amount(_berries), "rot counts as rotted")
+	var system := WorkerSystem.new(state, PathfindingService.new(state, load("res://data/terrain_catalog.tres")))
+	var worker := system.spawn_worker_at(load("res://data/units/worker.tres"), Vector2i(2, 2))
+	worker.gathered.emit(_berries, 3)
+	_check(state.ledger.shown(DailyLedger.MADE, _berries) == 3, "gathered goods count as made")
+	var site := state.add_construction_site(load("res://data/buildings/woodcutter.tres"), Vector2i(2, 8))
+	var needed := site.construction.cost()
+	for resource in needed:
+		site.construction.materials.deposit(resource, needed[resource])
+	var used_before := state.ledger.shown(DailyLedger.USED, wood)
+	state.finish_construction(site)
+	_check(state.ledger.shown(DailyLedger.USED, wood) == used_before + needed.get(wood, 0), "building materials count as used")
 
 
 func _test_panel() -> void:

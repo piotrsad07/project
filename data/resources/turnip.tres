@@ -9,4 +9,5 @@ id = &"turnip"
 display_name = "Turnips"
 color = Color(0.72, 0.42, 0.66, 1)
 food_value = 1.0
+eat_order = 35
 icon = ExtResource("2_icon")

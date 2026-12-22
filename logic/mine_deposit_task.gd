@@ -63,6 +63,7 @@ func tick(delta: float) -> void:
 	home.storage.reserve_space(deposit.yields, amount)
 	worker.carried_resource = deposit.yields
 	worker.carried_amount = amount
+	worker.gathered.emit(deposit.yields, amount)
 	worker.finish_task()   # home (GoToWorkTask), carrying the stone
 
 

@@ -95,6 +95,7 @@ func clear(cell: Vector2i, stand: Vector2i, worker: Worker) -> void:
 		return
 	var amount := roundi(tree.wood_amount * worker.stat(Stats.YIELD))
 	var goods: Dictionary[ResourceDef, int] = {tree.yields: maxi(amount, 1)}
+	_state.ledger.record_all(DailyLedger.MADE, goods)
 	var pile := _state.add_pile(tree.pile_type, cell, 0, goods)
 	_trees.open_pile_door(pile, stand)
 

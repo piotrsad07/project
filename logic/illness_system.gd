@@ -155,7 +155,9 @@ func _use_remedy() -> bool:
 		return false
 	var left := def.remedy_per_patient
 	for building in _healer_huts():
-		left -= building.storage.remove_available(def.remedy, left)
+		var taken: int = building.storage.remove_available(def.remedy, left)
+		_state.ledger.record(DailyLedger.USED, def.remedy, taken)
+		left -= taken
 	if left > 0:
 		var cost: Dictionary[ResourceDef, int] = {def.remedy: left}
 		return _state.stockpile.spend(cost)

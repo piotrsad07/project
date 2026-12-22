@@ -27,6 +27,8 @@ signal tile_entered(cell: Vector2i)
 signal state_changed
 ## Sent after the worker walked its whole route and its task has dealt with the arrival.
 signal arrived
+## The worker picked, mined or cut goods (not goods fetched from a store or pile).
+signal gathered(resource: ResourceDef, amount: int)
 
 var type: UnitDef
 ## Permanent number of this settler, never reused (the WorkerSystem gives it; 0 = none yet).

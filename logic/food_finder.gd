@@ -71,6 +71,11 @@ func is_still_there(choice: Dictionary) -> bool:
 	return not choice.is_empty() and _state.buildings.has(choice["building"])
 
 
+## A meal was finished: count it as used.
+func count_eaten(resource: ResourceDef, amount: int) -> void:
+	_state.ledger.record(DailyLedger.USED, resource, amount)
+
+
 ## Give a claim back (cancel_reserved_take).
 func release(choice: Dictionary, amount: int) -> void:
 	if choice.is_empty():
