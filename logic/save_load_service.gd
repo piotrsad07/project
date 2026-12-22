@@ -96,6 +96,7 @@ static func to_dictionary(session: GameSession, _ctx: SaveContext, display_name:
 		"fire": {"last_day": session.state.last_fire_day},
 		"chronicle": SaveChronicleSerializer.write(session.state.chronicle),
 		"research": session.state.research.write(),
+		"rank": session.state.ranks.write(),
 		"life": session.state.life.to_dictionary(),
 		"departed": session.worker_system.family.departed_to_array(),
 		"food_order": session.state.food_order.to_array(),
@@ -126,6 +127,7 @@ static func from_dictionary(data: Dictionary, ctx: SaveContext) -> GameSession:
 	state.last_fire_day = int(data.get("fire", {}).get("last_day", 0))
 	state.research.catalog = ctx.research_catalog
 	state.research.read(data.get("research", {}))
+	state.ranks.catalog = ctx.rank_catalog
 	SaveWorldSerializer.apply_world(data["world"], state, session.settings)
 	var buildings: Array[PlacedBuilding] = SaveBuildingSerializer.apply(data["buildings"], state, ctx)
 	_read_limits(data.get("production_limits", {}), state.orders, ctx)
@@ -163,6 +165,10 @@ static func from_dictionary(data: Dictionary, ctx: SaveContext) -> GameSession:
 	session.warmth_system = WarmthSystem.new(ctx.warmth_def, state, system, ctx.resource_catalog)
 	session.warmth_system.apply()
 	system.happiness.refresh()
+	if data.has("rank"):
+		state.ranks.read(str(data["rank"]))
+	else:
+		state.ranks.adopt(system)
 	return session
 
 

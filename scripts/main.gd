@@ -38,6 +38,8 @@ extends Node3D
 @export var hud_banner_catalog: HudBannerCatalog
 ## The Build menu tabs (Housing, Production, ...), in order.
 @export var build_category_catalog: BuildCategoryCatalog
+## The village ranks and what each one opens.
+@export var rank_catalog: RankCatalog = load("res://data/rank_catalog.tres")
 ## Every research (what is locked until it is studied).
 @export var research_catalog: ResearchCatalog = load("res://data/research_catalog.tres")
 
@@ -166,6 +168,8 @@ func _ready() -> void:
 	_camera_rig.ground_height = _map_view.ground_height
 	game_state.research.catalog = research_catalog
 	game_state.research.completed.connect(_on_research_completed)
+	if game_state.ranks.catalog == null:
+		game_state.ranks.catalog = rank_catalog
 	if loaded == null:
 		game_state.generate_underground()
 	game_state.world_cell_merged.connect(_on_world_cell_merged)
@@ -208,6 +212,7 @@ func _ready() -> void:
 	_build_panel.road_selected.connect(_on_road_selected)
 	_build_panel.setup(game_state.stockpile, building_catalog, road_catalog, build_category_catalog)
 	_build_panel.set_research(game_state.research)
+	_build_panel.set_ranks(game_state.ranks)
 	_build_panel.watch_plans(game_state)
 	_build_panel.planning_toggled.connect(_on_planning_toggled)
 	_build_panel.start_all_requested.connect(_on_start_all_requested)
@@ -342,6 +347,14 @@ func _on_research_completed(research: ResearchDef) -> void:
 	_message_label.show_message("Research done: %s" % research.display_name)
 
 
+func _show_rank() -> void:
+	hud_banners.set_rank(game_state.ranks.current().display_name)
+
+
+func _on_promoted(rank: RankDef) -> void:
+	_message_label.show_message("Thornvale is now a %s! See the Village scroll." % rank.display_name)
+
+
 ## A fresh game: a new state on the generated map, with all the rule systems.
 ## A worker got better at its work: say so in the message label.
 func _on_worker_levelled_up(worker: Worker, skill: SkillDef, reached: int) -> void:
@@ -382,6 +395,7 @@ func _make_save_context() -> SaveContext:
 	ctx.unit_catalog = unit_catalog
 	ctx.crop_catalog = crop_catalog
 	ctx.research_catalog = research_catalog
+	ctx.rank_catalog = rank_catalog
 	ctx.terrain_catalog = terrain_catalog
 	ctx.path_wear_def = path_wear_def
 	ctx.game_rules = game_rules
@@ -668,6 +682,9 @@ func _setup_hud() -> void:
 	hud_banners.position = HUD_BANNERS_POSITION
 	hud_banners.setup(hud_banner_catalog)
 	hud_banners.banner_pressed.connect(_on_banner_pressed)
+	_show_rank()
+	game_state.ranks.changed.connect(_show_rank)
+	game_state.ranks.promoted.connect(_on_promoted)
 	_build_panel.visible = false
 	resource_pins = ResourcePins.new(resource_catalog)
 	resource_pins.load_or_default()

@@ -73,6 +73,8 @@ var map_settings: MapSettings
 var underground: UndergroundDeposits = UndergroundDeposits.new()
 ## Researched and locked things. Main gives it the catalog (see ResearchService).
 var research: ResearchService
+## The village's rank (Hamlet, Village, Town).
+var ranks: RankService
 var buildings: Array[PlacedBuilding] = []
 ## Temporary village-wide bonuses and penalties (see VillageEffects).
 var effects: VillageEffects = VillageEffects.new()
@@ -108,6 +110,7 @@ func _init(game_map: MapData) -> void:
 	ledger = DailyLedger.new(self)
 	stockpile.spent.connect(func(cost: Dictionary[ResourceDef, int]) -> void: ledger.record_all(DailyLedger.USED, cost))
 	research = ResearchService.new(self)
+	ranks = RankService.new(self)
 	building_placed.connect(stockpile.on_building_placed)
 	building_removed.connect(stockpile.on_building_removed)
 	construction_finished.connect(stockpile.on_construction_finished)
@@ -137,7 +140,8 @@ func add_village_effect(id: StringName, stat: StringName, amount: float, duratio
 ## building is on the map, grass, free, has no unit standing on it, and is not the entrance
 ## tile of another building (roads may be laid on entrances, buildings may not).
 func can_place(type: BuildingDef, grid_position: Vector2i, rotation_degrees: int = 0) -> bool:
-	if not Footprint.is_valid_rotation(rotation_degrees) or research.lock_for(type) != null:
+	if not Footprint.is_valid_rotation(rotation_degrees) or research.lock_for(type) != null \
+			or ranks.lock_for(type) != null:
 		return false
 	for cell in Footprint.cells(type.footprint, grid_position, rotation_degrees):
 		if not is_tile_buildable(cell) or _has_unit_on(cell) or is_entrance_tile(cell):

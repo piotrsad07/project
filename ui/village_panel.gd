@@ -26,6 +26,7 @@ func refresh() -> void:
 	var life := _state.life
 	if life.won:
 		_line("The Great Banner Hall stands. You have won!", &"ParchmentHeadingLabel")
+	_add_rank()
 	_add_happiness()
 	_heading("Wishes")
 	if life.wishes.is_empty():
@@ -36,7 +37,9 @@ func refresh() -> void:
 		var button := _button("%s: %d %s (give)" % [wish["who"], wish["amount"], wish["resource"]], command)
 		button.disabled = not command.is_valid(_state)
 	_heading("Charter")
-	for rule in rules.charter:
+	if not _state.ranks.has_reached(rules.charter_rank):
+		_line("Opens when you are a %s." % _state.ranks.catalog.ranks[_state.ranks.catalog.index_of(rules.charter_rank)].display_name)
+	for rule in rules.charter if _state.ranks.has_reached(rules.charter_rank) else []:
 		var button := _button("%s: %s" % [rule.display_name, "on" if life.charter.has(rule.id) else "off"],
 				ToggleCharterCommand.new(rule.id))
 		button.tooltip_text = rule.description
@@ -46,6 +49,30 @@ func refresh() -> void:
 	_list("Named places (L names the spot under the mouse)", life.places.values())
 	_list("Masterworks", life.masterworks.slice(-LIST_LENGTH))
 	_list("Memorial", life.memorials.slice(-LIST_LENGTH))
+
+
+## The rank now, what the next one asks for and what it opens.
+func _add_rank() -> void:
+	var rank := _state.ranks.current()
+	if rank == null:
+		return
+	_heading("Rank: %s" % rank.display_name)
+	var next := _state.ranks.next()
+	if next == null:
+		if not _state.life.won:
+			_line(_state.ranks.catalog.final_goal_text)
+		return
+	_line("To become a %s:" % next.display_name)
+	for need in _state.ranks.requirements(next, _system):
+		if need["met"]:
+			_line("%s: done" % need["text"], &"ParchmentMutedLabel")
+		else:
+			_line(need["text"])
+	var opens: PackedStringArray = []
+	for type in next.unlocks_buildings:
+		opens.append(type.display_name)
+	opens.append_array(next.also_opens)
+	_line("It opens: %s." % ", ".join(opens), &"ParchmentMutedLabel")
 
 
 func _add_happiness() -> void:

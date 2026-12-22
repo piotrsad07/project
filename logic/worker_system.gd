@@ -159,6 +159,7 @@ func worker_by_id(settler_id: int) -> Worker:
 func tick(delta: float) -> void:
 	_state.effects.expire(_state.clock.total_hours)
 	life.tick(delta)
+	_state.ranks.tick(delta, self)
 	_apply_environment()
 	_produce(delta)
 	_study(delta)

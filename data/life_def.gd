@@ -48,4 +48,6 @@ extends Resource
 
 @export_group("Charter")
 ## The rules the player can switch on.
+## The village rank that opens the charter ("" = open from the start).
+@export var charter_rank: StringName = &""
 @export var charter: Array[CharterRuleDef] = []

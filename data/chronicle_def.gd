@@ -2,6 +2,7 @@ class_name ChronicleDef
 extends Resource
 ## The sentences of the village chronicle. Words in {braces} are filled in by the game.
 
+@export var rank_text: String = "Thornvale is now a {rank}."
 @export var founding_text: String = "{names} founded the village."
 @export var newcomer_text: String = "{name} came to the village looking for a home."
 @export var turned_away_text: String = "{name} was turned away at the gate."

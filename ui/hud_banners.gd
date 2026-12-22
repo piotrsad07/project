@@ -18,6 +18,7 @@ const CREST_ICON: Texture2D = preload("res://ui/icons/banners/crest.svg")
 var _catalog: HudBannerCatalog
 var _buttons: Dictionary[StringName, BaseButton] = {}
 var _open: Dictionary[StringName, bool] = {}
+var _rank_label: Label
 
 
 func setup(catalog: HudBannerCatalog) -> void:
@@ -35,6 +36,15 @@ func setup(catalog: HudBannerCatalog) -> void:
 		_buttons[def.id] = button
 		_open[def.id] = false
 		x += BANNER_WIDTH + GAP
+
+
+## The rank under the settlement's name on the crest.
+func set_rank(rank_name: String) -> void:
+	_rank_label.text = rank_name
+
+
+func rank_text() -> String:
+	return _rank_label.text
 
 
 ## Same as a click: emits `banner_pressed` only for an enabled banner. Returns whether it did.
@@ -97,7 +107,8 @@ func _build_crest() -> void:
 	column.add_child(_make_icon(CREST_ICON, CREST_ICON_SIZE))
 	var title := _make_label(_catalog.crest_title, &"CrestTitleLabel")
 	column.add_child(title)
-	column.add_child(_make_label(_catalog.crest_subtitle, &"MutedLabel"))
+	_rank_label = _make_label(_catalog.crest_subtitle, &"MutedLabel")
+	column.add_child(_rank_label)
 	crest.add_child(column)
 	add_child(crest)
 

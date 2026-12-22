@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="RankCatalog" format=3]
+
+[ext_resource type="Script" path="res://data/rank_catalog.gd" id="1_cat"]
+[ext_resource type="Script" path="res://data/rank_def.gd" id="2_def"]
+[ext_resource type="Resource" path="res://data/ranks/hamlet.tres" id="3_hamlet"]
+[ext_resource type="Resource" path="res://data/ranks/village.tres" id="4_village"]
+[ext_resource type="Resource" path="res://data/ranks/town.tres" id="5_town"]
+[ext_resource type="Resource" path="res://data/resource_catalog.tres" id="6_res"]
+
+[resource]
+script = ExtResource("1_cat")
+ranks = Array[ExtResource("2_def")]([ExtResource("3_hamlet"), ExtResource("4_village"), ExtResource("5_town")])
+resources = ExtResource("6_res")
