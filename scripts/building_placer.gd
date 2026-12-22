@@ -78,7 +78,8 @@ func marker() -> PlacementMarker:
 ## False if there is none or the build menu doesn't offer it.
 func pick_at(cell: Vector2i) -> bool:
 	var building := _state.building_at(cell)
-	if building == null or building.type.build_category == null or _state.research.lock_for(building.type) != null:
+	if building == null or building.type.build_category == null or _state.research.lock_for(building.type) != null \
+			or _state.ranks.lock_for(building.type) != null:
 		return false
 	_last_rotation[building.type.id] = building.rotation_degrees
 	type_picked.emit(building.type)

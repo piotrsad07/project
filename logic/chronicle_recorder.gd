@@ -23,6 +23,7 @@ func _init(chronicle_def: ChronicleDef, state: GameState, system: WorkerSystem, 
 	system.earned.name_earned.connect(_on_name_earned)
 	state.feast_held.connect(_on_feast)
 	state.letter_answered.connect(_on_letter)
+	state.ranks.promoted.connect(_on_promoted)
 	system.fire.fire_started.connect(_on_fire)
 	system.fire.fire_put_out.connect(_on_fire_out)
 	system.fire.building_burned.connect(_on_burned)
@@ -119,6 +120,10 @@ func _on_death(worker: Worker, line: String) -> void:
 
 func _on_feast(settlers: Array[Worker]) -> void:
 	_state.chronicle.add(&"feast", def.feast_text, settlers)
+
+
+func _on_promoted(rank: RankDef) -> void:
+	_state.chronicle.add(&"rank", def.rank_text.format({"rank": rank.display_name}))
 
 
 func _on_letter(_letter: LetterDef, choice: LetterChoiceDef, arrived: Array[Worker]) -> void:

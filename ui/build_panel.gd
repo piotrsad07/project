@@ -49,6 +49,7 @@ var _note_label: Label
 var _refresh_queued: bool = false
 var _note_below: Control
 var _research: ResearchService
+var _ranks: RankService
 var _planning := false
 var _plan_button: Button
 var _start_all_button: Button
@@ -122,7 +123,7 @@ func _update_start_all() -> void:
 
 ## A plan costs nothing yet, so in planning mode any unlocked building can be chosen.
 func _can_pick(entry: Dictionary) -> bool:
-	if _lock_of(entry) != null:
+	if _lock_text(entry) != "":
 		return false
 	return (_planning and entry["kind"] == &"building") or _stockpile.can_afford(entry["cost"])
 
@@ -166,11 +167,21 @@ func set_research(research: ResearchService) -> void:
 	research.completed.connect(func(_done: ResearchDef) -> void: _queue_refresh())
 
 
-## The research this card waits for, or null.
-func _lock_of(entry: Dictionary) -> ResearchDef:
-	if _research == null or entry["kind"] != &"building":
-		return null
-	return _research.lock_for(entry["def"])
+## Buildings the village rank doesn't open yet are greyed out too.
+func set_ranks(ranks: RankService) -> void:
+	_ranks = ranks
+	ranks.changed.connect(_queue_refresh)
+
+
+## Why this card can't be picked yet (rank or research), or "".
+func _lock_text(entry: Dictionary) -> String:
+	if entry["kind"] != &"building":
+		return ""
+	var rank := _ranks.lock_for(entry["def"]) if _ranks != null else null
+	if rank != null:
+		return "Needs a %s" % rank.display_name
+	var research := _research.lock_for(entry["def"]) if _research != null else null
+	return "Research %s first" % research.display_name if research != null else ""
 
 
 ## Opens the tab with this id (clears the chosen card).
@@ -452,10 +463,10 @@ func _update_note() -> void:
 	if entry.is_empty():
 		return
 	var cost: Dictionary[ResourceDef, int] = entry["cost"]
-	var lock := _lock_of(entry)
-	if lock != null:
+	var lock := _lock_text(entry)
+	if lock != "":
 		_note_label.theme_type_variation = &"DetailNoteBadLabel"
-		_note_label.text = "Research %s first" % lock.display_name
+		_note_label.text = lock
 	elif _stockpile.can_afford(cost):
 		_note_label.theme_type_variation = &"DetailNoteGoodLabel"
 		_note_label.text = _good_note(entry["kind"])

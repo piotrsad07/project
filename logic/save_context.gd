@@ -51,3 +51,4 @@ func find_unit(id: StringName) -> UnitDef:
 		return null
 	return unit_catalog.find(id)
 var research_catalog: ResearchCatalog
+var rank_catalog: RankCatalog

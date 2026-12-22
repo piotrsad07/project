@@ -10,7 +10,8 @@ func _init(id: StringName) -> void:
 
 
 func is_valid(state: GameState) -> bool:
-	return state.rules.life != null and state.rules.life.charter.any(
+	return state.rules.life != null and state.ranks.has_reached(state.rules.life.charter_rank) \
+			and state.rules.life.charter.any(
 			func(rule: CharterRuleDef) -> bool: return rule.id == rule_id)
 
 

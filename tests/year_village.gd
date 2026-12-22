@@ -189,7 +189,7 @@ func _build() -> void:
 	if _next >= _plan.size():
 		return
 	var type := _type(_plan[_next])
-	if state.research.lock_for(type) != null:
+	if state.research.lock_for(type) != null or state.ranks.lock_for(type) != null:
 		_plan.append(_plan.pop_at(_next))   # come back to it when it is researched
 		return
 	if _place(_plan[_next]):
