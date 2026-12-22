@@ -7,6 +7,7 @@
 [ext_resource type="Resource" path="res://data/professions/stonecutter.tres" id="4_prof"]
 [ext_resource type="Resource" path="res://data/work/mine_stone.tres" id="5_work"]
 [ext_resource type="Resource" path="res://data/build_categories/production.tres" id="cat_production"]
+[ext_resource type="Resource" path="res://data/buildings/large_quarry.tres" id="next"]
 
 [resource]
 script = ExtResource("3_def")
@@ -31,3 +32,4 @@ ExtResource("2_stone"): 20
 })
 build_category = ExtResource("cat_production")
 description = "Workers mine stone in its work area and carry it home."
+upgrade_to = ExtResource("next")

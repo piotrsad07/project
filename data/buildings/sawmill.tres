@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://data/production_def.gd" id="5_prod"]
 [ext_resource type="Resource" path="res://data/professions/sawyer.tres" id="6_prof"]
 [ext_resource type="Resource" path="res://data/build_categories/production.tres" id="cat_production"]
+[ext_resource type="Resource" path="res://data/buildings/large_sawmill.tres" id="next"]
 
 [sub_resource type="Resource" id="Resource_recipe"]
 script = ExtResource("5_prod")
@@ -39,3 +40,4 @@ ExtResource("3_out"): 20
 build_category = ExtResource("cat_production")
 description = "Sawyers saw wood into planks. Haulers bring the wood and take the planks away."
 burns = true
+upgrade_to = ExtResource("next")

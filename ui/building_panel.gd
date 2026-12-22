@@ -327,14 +327,16 @@ func _update_upgrade_button() -> void:
 	var item := _buttons.get_node_or_null("Upgrade") as Button
 	if item == null:
 		return
-	var lock := _state.research.lock_for(_building.type.upgrade_to)
+	var next := _building.type.upgrade_to
+	var lock := _state.research.lock_for(next)
+	var missing := _state.stockpile.missing(next.cost)
+	item.disabled = lock != null or not missing.is_empty()
+	var problem := ""
 	if lock != null:
-		item.disabled = true
-		item.tooltip_text = "Research %s first" % lock.display_name
-		return
-	var missing := _state.stockpile.missing(_building.type.upgrade_to.cost)
-	item.disabled = not missing.is_empty()
-	item.tooltip_text = "Needs %s more" % StockpileService.describe(missing) if item.disabled else ""
+		problem = "Research %s first" % lock.display_name
+	elif item.disabled:
+		problem = "Needs %s more" % StockpileService.describe(missing)
+	item.tooltip_text = next.description if problem == "" else "%s\n%s" % [problem, next.description]
 
 
 ## "Move (X): 9 Wood", or "Cancel move" while one is running. Greyed out, saying why, while

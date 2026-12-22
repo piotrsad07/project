@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3]
+
+[ext_resource type="Script" path="res://data/resource_def.gd" id="1_16caj"]
+[ext_resource type="Resource" path="res://data/resources/wood.tres" id="2_whhrf"]
+[ext_resource type="Script" path="res://data/building_def.gd" id="3_oqk2a"]
+[ext_resource type="Resource" path="res://data/professions/woodcutter.tres" id="4_prof"]
+[ext_resource type="Resource" path="res://data/work/chop_trees.tres" id="5_work"]
+
+[ext_resource type="Resource" path="res://data/resources/plank.tres" id="r_plank"]
+[ext_resource type="Resource" path="res://data/resources/cut_stone.tres" id="r_cut_stone"]
+
+[resource]
+script = ExtResource("3_oqk2a")
+id = &"lumber_camp"
+display_name = "Lumber camp"
+footprint = Vector2i(2, 2)
+height = 2.0
+entrance_offset = Vector2i(0, 2)
+color = Color(0.4, 0.55, 0.3, 1)
+cost = Dictionary[ExtResource("1_16caj"), int]({
+ExtResource("r_plank"): 30,
+ExtResource("r_cut_stone"): 15
+})
+build_time_seconds = 20.0
+output = ExtResource("2_whhrf")
+worker_slots = 3
+required_profession = ExtResource("4_prof")
+work_radius = 10
+max_work_distance = 20
+work = ExtResource("5_work")
+storage = Dictionary[ExtResource("1_16caj"), int]({
+ExtResource("2_whhrf"): 40
+})
+description = "3 woodcutters, a wider work area (10 tiles) and double storage."
+burns = true

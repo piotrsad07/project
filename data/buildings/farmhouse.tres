@@ -9,6 +9,7 @@
 [ext_resource type="Resource" path="res://data/resources/turnip.tres" id="7_turnip"]
 
 [ext_resource type="Resource" path="res://data/build_categories/food.tres" id="cat_food"]
+[ext_resource type="Resource" path="res://data/buildings/large_farmhouse.tres" id="next"]
 
 [resource]
 script = ExtResource("4_def")
@@ -36,3 +37,4 @@ ExtResource("7_turnip"): 20
 build_category = ExtResource("cat_food")
 description = "Farmers plow, sow and harvest wheat or turnips on the fields you mark."
 burns = true
+upgrade_to = ExtResource("next")

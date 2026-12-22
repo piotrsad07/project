@@ -7,6 +7,7 @@
 [ext_resource type="Resource" path="res://data/work/chop_trees.tres" id="5_work"]
 
 [ext_resource type="Resource" path="res://data/build_categories/production.tres" id="cat_production"]
+[ext_resource type="Resource" path="res://data/buildings/lumber_camp.tres" id="next"]
 
 [resource]
 script = ExtResource("3_oqk2a")
@@ -32,3 +33,4 @@ ExtResource("2_whhrf"): 20
 build_category = ExtResource("cat_production")
 description = "Workers chop trees in its work area and carry the logs home."
 burns = true
+upgrade_to = ExtResource("next")
