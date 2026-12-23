@@ -13,6 +13,7 @@ var _action: Callable
 
 func _init() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	title = "Are you sure?"
 	dialog_autowrap = true
 	min_size = Vector2i(WIDTH, 0)
 	confirmed.connect(_on_confirmed)

@@ -15,6 +15,7 @@ signal show_all_names_toggled(on: bool)
 
 enum Mode { MAIN, SAVE, LOAD, NEW_GAME }
 
+const PICTURE_SIZE := Vector2(128, 72)
 const STARTS: StartCatalog = preload("res://data/start_catalog.tres")
 
 ## The start picked in the New game box.
@@ -35,6 +36,8 @@ var _new_box: VBoxContainer
 var _seed_edit: LineEdit
 var _seed_label: Label
 var _names_box: CheckBox
+## Opens a folder in the computer's file browser (tests swap it out).
+var open_folder: Callable = OS.shell_open
 
 
 func _ready() -> void:
@@ -171,8 +174,22 @@ func request_save(raw_name: String, confirmed: bool = false) -> void:
 	save_requested.emit(slot, raw_name.strip_edges())
 
 
-func request_load(slot_name: String) -> void:
+## Loading throws the running village away, so it asks first (`confirmed` skips that).
+func request_load(slot_name: String, shown_name: String = "", confirmed: bool = false) -> void:
+	if not confirmed:
+		var shown := shown_name if not shown_name.is_empty() else slot_name
+		_ask("Load '%s'? Your current village is replaced, and anything not saved is lost." % shown,
+				request_load.bind(slot_name, shown_name, true))
+		return
 	load_requested.emit(slot_name)
+
+
+## Shows the folder with the save files (to back them up or send one to a friend).
+func open_saves_folder() -> void:
+	DirAccess.make_dir_recursive_absolute(SaveSlots.DIR)
+	var path := ProjectSettings.globalize_path(SaveSlots.DIR)
+	if open_folder.call(path) != OK:
+		show_status("Could not open %s" % path)
 
 
 func request_delete(slot_name: String, confirmed: bool = false) -> void:
@@ -197,14 +214,16 @@ func _on_slot_pressed(entry: Dictionary) -> void:
 	if _mode == Mode.SAVE:
 		request_save(String(entry["slot"]))
 	elif entry["valid"]:
-		request_load(String(entry["slot"]))
+		request_load(String(entry["slot"]), String(entry["name"]))
 
 
 func _make_row(entry: Dictionary) -> HBoxContainer:
 	var row := HBoxContainer.new()
+	row.add_child(_make_picture(entry))
 	var slot_button := Button.new()
 	slot_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	slot_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	slot_button.clip_text = true   # a long name must not widen the menu
 	slot_button.text = _row_text(entry)
 	slot_button.disabled = _mode == Mode.LOAD and not entry["valid"]
 	slot_button.pressed.connect(_on_slot_pressed.bind(entry))
@@ -220,7 +239,23 @@ func _row_text(entry: Dictionary) -> String:
 	if not entry["valid"]:
 		return "%s  (damaged or from another version)" % entry["slot"]
 	var real_time := Time.get_datetime_string_from_unix_time(int(entry["saved_at"]), true)
-	return "%s   ·   %s   ·   %s" % [entry["name"], entry["when"], real_time]
+	var village := PackedStringArray()
+	if entry["people"] >= 0:
+		village.append("%d %s" % [entry["people"], "person" if entry["people"] == 1 else "people"])
+	if not String(entry["rank"]).is_empty():
+		village.append(entry["rank"])
+	village.append(entry["when"])
+	return "%s\n%s\n%s" % [entry["name"], "   ·   ".join(village), real_time]
+
+
+## The save's picture; saves without one keep the same space empty.
+func _make_picture(entry: Dictionary) -> TextureRect:
+	var picture := TextureRect.new()
+	picture.custom_minimum_size = PICTURE_SIZE
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	picture.texture = SavePicture.decode(entry["picture"])
+	return picture
 
 
 func _build() -> void:
@@ -237,7 +272,7 @@ func _build() -> void:
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(center)
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(520, 0)
+	panel.custom_minimum_size = Vector2(620, 0)
 	center.add_child(panel)
 	var margin := MarginContainer.new()
 	for side in ["left", "right", "top", "bottom"]:
@@ -296,11 +331,13 @@ func _build_slots_box(parent: Control) -> void:
 	_name_row.add_child(_name_edit)
 	_add_button(_name_row, "Save", func() -> void: request_save(_name_edit.text))
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(0, 260)
+	scroll.custom_minimum_size = Vector2(0, 340)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_slots_box.add_child(scroll)
 	_list = VBoxContainer.new()
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_list)
+	_add_button(_slots_box, "Open saves folder", open_saves_folder)
 	_add_button(_slots_box, "Back", _show_main)
 
 

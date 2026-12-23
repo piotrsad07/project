@@ -12,3 +12,5 @@ var hunger_system: HungerSystem
 ## Friendships and feuds (null without a SocialDef).
 var social: SocialSystem
 var warmth_system: WarmthSystem
+## A small picture of the screen for the save list (base64 PNG), "" for none. Only written out.
+var picture: String = ""

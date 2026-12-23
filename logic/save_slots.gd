@@ -6,6 +6,7 @@ extends RefCounted
 const DIR: String = "user://saves"
 const QUICK_NAME: String = "quicksave"
 const MAX_NAME_LENGTH: int = 40
+const RANKS: RankCatalog = preload("res://data/rank_catalog.tres")
 ## Characters a file name must not contain (replaced by "_").
 const BAD_CHARACTERS: String = "\\/:*?\"<>|.\t\n\r"
 
@@ -44,7 +45,9 @@ static func delete(slot_name: String) -> bool:
 
 ## Every save file, newest first. Each entry: {"slot": file name without .json, "name": the name
 ## shown, "when": "Day 2, 12:00" (game time), "saved_at": unix seconds, "valid": false if the file
-## is damaged or from another version (it can be deleted but not loaded)}.
+## is damaged or from another version (it can be deleted but not loaded), "people": settlers (-1
+## unknown), "rank": the village rank's name ("" for saves from before ranks), "picture": base64
+## PNG ("" for none)}.
 static func list() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	for file_name in DirAccess.get_files_at(DIR):
@@ -56,17 +59,25 @@ static func list() -> Array[Dictionary]:
 
 static func _read_entry(slot_name: String) -> Dictionary:
 	var path := "%s/%s.json" % [DIR, slot_name]
-	var entry := {"slot": slot_name, "name": slot_name, "when": "", "saved_at": FileAccess.get_modified_time(path), "valid": false}
+	var entry := {"slot": slot_name, "name": slot_name, "when": "", "saved_at": FileAccess.get_modified_time(path),
+			"valid": false, "people": -1, "rank": "", "picture": ""}
 	var json := JSON.new()
 	var parsed: Variant = json.data if json.parse(FileAccess.get_file_as_string(path)) == OK else null   # no error spam for damaged files
 	if not (parsed is Dictionary) or not SaveLoadService.is_supported_version(SaveLoadService.read_version(parsed)):
 		return entry
 	entry["valid"] = true
+	var workers: Variant = parsed.get("workers")
+	if workers is Array:
+		entry["people"] = workers.size()
+	var rank := RANKS.index_of(StringName(str(parsed.get("rank", ""))))
+	if rank >= 0:
+		entry["rank"] = RANKS.ranks[rank].display_name
 	var meta: Variant = parsed.get("meta", {})
 	if meta is Dictionary:
 		var shown := str(meta.get("name", "")).strip_edges()
 		entry["name"] = shown if not shown.is_empty() else slot_name
 		entry["when"] = str(meta.get("when", ""))
+		entry["picture"] = str(meta.get("picture", ""))
 		var saved_at: Variant = meta.get("saved_at")
 		if saved_at is int or saved_at is float:
 			entry["saved_at"] = int(saved_at)

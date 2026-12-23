@@ -166,6 +166,8 @@ var autosave_enabled := false
 var quit_game: Callable
 ## Asks yes/no on the game screen and holds the game still meanwhile (the Esc menu has its own).
 var confirm_dialog: ConfirmDialog
+## The screen as it was when the Esc menu opened, for saves made from the menu.
+var _menu_picture := ""
 ## The morning has come: save once this frame's simulation is done.
 var _autosave_due := false
 ## Was Esc free (no tool, no selection) when it was pressed? Set in _input.
@@ -559,6 +561,7 @@ func _save_paused_free(write: Callable) -> bool:
 	_scrolls.clock_hold.release(game_state)
 	session.social = social
 	session.warmth_system = warmth_system
+	session.picture = _menu_picture if is_menu_open() else SavePicture.capture(get_viewport())
 	var saved: bool = write.call(session)
 	if holding:
 		_scrolls.clock_hold.hold(game_state)
@@ -580,8 +583,13 @@ func start_new_game(seed_value: int, start: StartSettings = null) -> void:
 	get_tree().reload_current_scene()
 
 
+## F4. Loading throws the running village away, so it asks first.
 func quick_load() -> void:
-	load_from_slot(SaveSlots.QUICK_NAME)
+	if not SaveSlots.exists(SaveSlots.QUICK_NAME):
+		load_from_slot(SaveSlots.QUICK_NAME)   # only says there is none
+		return
+	confirm_dialog.ask("Load the quick save? Your current village is replaced, and anything not saved is lost.",
+			load_from_slot.bind(SaveSlots.QUICK_NAME))
 
 
 ## Builds the saved game in logic, then reloads the scene so every view is made fresh for it.
@@ -615,6 +623,7 @@ func _esc_is_free() -> bool:
 
 
 func open_menu() -> void:
+	_menu_picture = SavePicture.capture(get_viewport())   # before the menu is drawn
 	_pause_menu.open()
 	_camera_rig.set_process(false)
 

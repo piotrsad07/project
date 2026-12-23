@@ -115,10 +115,29 @@ func _test_save_list_and_load() -> void:
 	var saved_hours: float = main.game_state.clock.total_hours
 	main.game_state.clock.total_hours += 7.0
 	_check(main.save_to_slot(slot, "Menu test"), "saving again into the same slot works")
+	var asked: ConfirmDialog = menu._confirm
+	menu.request_load(slot)
+	await process_frame
+	_check(asked.visible and current_scene == main, "loading from the menu asks first")
+	asked.get_cancel_button().pressed.emit()
+	for i in 3:
+		await process_frame
+	_check(current_scene == main, "Cancel keeps the running village")
+	var opened: Array[String] = []
+	menu.open_folder = func(path: String) -> Error:
+		opened.append(path)
+		return OK
+	menu.open_saves_folder()
+	_check(opened == [ProjectSettings.globalize_path(SaveSlots.DIR)], "the folder button opens the saves folder")
 	menu.close()
 	# Quick keys use the quicksave slot.
 	main.quick_save()
 	_check(SaveSlots.exists(SaveSlots.QUICK_NAME), "quick save writes the quicksave slot")
+	main.quick_load()
+	await process_frame
+	_check(main.confirm_dialog.visible and main.game_state.clock.paused and current_scene == main, "quick load asks first and pauses")
+	main.confirm_dialog.dismiss()
+	_check(not main.game_state.clock.paused, "saying no lets the game go on")
 	# Loading a slot builds the game and reloads the scene.
 	main.load_from_slot(slot)
 	for i in 4:
