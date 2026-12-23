@@ -13,6 +13,9 @@ const PRIORITY_NAMES: Array[String] = ["Build", "Haul", "Clear"]
 const SWAP_TEXT := "Swap"
 const SWAP_WITH_TEXT := "Swap with"
 const SWAP_CANCEL_TEXT := "Cancel"
+const PICKED_TEXT := " · picked to swap"
+## Extra space between two settlers' rows.
+const BLOCK_GAP := 8
 
 ## The mouse is over a workplace name (null = no longer over one).
 signal building_hovered(building: PlacedBuilding)
@@ -26,6 +29,8 @@ signal worker_clicked(worker: Worker)
 ## What the mouse is over now, so "nothing" is only sent when something was hovered.
 var _hovered_building: PlacedBuilding
 var _hovered_worker: Worker
+## The name under the mouse (only a settler's own line survives a refresh).
+var _hovered_label: Label
 
 var _state: GameState
 var _system: WorkerSystem
@@ -79,9 +84,11 @@ func setup(state: GameState, system: WorkerSystem, professions: ProfessionCatalo
 func refresh() -> void:
 	if _state == null:
 		return
-	_clear_hover()
 	if _people == null:
 		_build_people()
+	# The workplace rows are rebuilt, so a hover on them ends. A settler's own line stays.
+	if not _is_hovered_in(_people):
+		_clear_hover()
 	for child in content().get_children():
 		if child != _people:
 			content().remove_child(child)
@@ -100,7 +107,8 @@ func refresh() -> void:
 
 func _build_people() -> void:
 	_people = VBoxContainer.new()
-	_people.add_theme_constant_override(&"separation", content().get_theme_constant(&"separation"))
+	# A wider gap between settlers than inside one settler's rows.
+	_people.add_theme_constant_override(&"separation", content().get_theme_constant(&"separation") + BLOCK_GAP)
 	content().add_child(_people)
 	_people_heading = _add_label("", &"ParchmentHeadingLabel", _people)
 	if _professions != null:
@@ -150,6 +158,8 @@ func _drop_block(worker: Worker) -> void:
 	var block: VBoxContainer = _blocks.get(worker)
 	if block == null:
 		return
+	if _is_hovered_in(block):
+		_clear_hover()
 	_people.remove_child(block)
 	block.queue_free()
 	_blocks.erase(worker)
@@ -302,11 +312,16 @@ func _on_swap_pressed(worker: Worker) -> void:
 		var first := _swap_first
 		_swap_first = null
 		_state.execute(SwapJobsCommand.new(first, worker))
+		_update_worker_label(first)
+	_update_worker_label(worker)
 	_update_swap_buttons()
 
 
 func _cancel_swap() -> void:
+	var picked := _swap_first
 	_swap_first = null
+	if picked != null:
+		_update_worker_label(picked)
 	_update_swap_buttons()
 
 
@@ -343,6 +358,7 @@ func _make_worker_hoverable(label: Label, worker: Worker) -> void:
 func _make_hoverable(label: Label, on_hover: Callable, on_click: Callable) -> void:
 	label.mouse_filter = Control.MOUSE_FILTER_STOP
 	label.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	label.mouse_entered.connect(func() -> void: _hovered_label = label)
 	label.mouse_entered.connect(on_hover.bind(true))
 	label.mouse_exited.connect(on_hover.bind(false))
 	label.gui_input.connect(_on_label_input.bind(label, on_click))
@@ -362,6 +378,11 @@ func _hover_building(entered: bool, building: PlacedBuilding) -> void:
 func _hover_worker(entered: bool, worker: Worker) -> void:
 	_hovered_worker = worker if entered else null
 	worker_hovered.emit(_hovered_worker)
+
+
+## True if the settler name under the mouse is one of `box`'s rows.
+func _is_hovered_in(box: Control) -> bool:
+	return _hovered_worker != null and is_instance_valid(_hovered_label) and box.is_ancestor_of(_hovered_label)
 
 
 ## Tells listeners nothing is hovered any more (rows that are freed never send mouse_exited).
@@ -406,7 +427,7 @@ func _on_worker_changed(worker: Worker) -> void:
 func _update_worker_label(worker: Worker) -> void:
 	var label: Label = _worker_labels.get(worker)
 	if label != null and is_instance_valid(label):
-		label.text = worker_line(worker)
+		label.text = worker_line(worker) + (PICKED_TEXT if worker == _swap_first else "")
 	var buttons: Array = _priority_buttons.get(worker, [])
 	for kind in buttons.size():
 		if is_instance_valid(buttons[kind]):
