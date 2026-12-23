@@ -768,6 +768,18 @@ func _reshow() -> void:
 		show_building(_building)
 
 
+## The Delete key (demolish_selected) is the Demolish button of the shown building. It does
+## nothing while the player types or a question is open.
+func _unhandled_input(event: InputEvent) -> void:
+	if not is_visible_in_tree() or _building == null or not event.is_action_pressed("demolish_selected", false, true):
+		return
+	var focused := get_viewport().gui_get_focus_owner()
+	if focused is LineEdit or focused is TextEdit or (confirm_dialog != null and confirm_dialog.visible):
+		return
+	get_viewport().set_input_as_handled()
+	_demolish()
+
+
 ## Asks first if the building has people, goods or animals (see DemolishWarning).
 func _demolish() -> void:
 	var building := _building

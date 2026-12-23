@@ -57,6 +57,14 @@ var _planning := false
 var _plan_button: Button
 var _start_all_button: Button
 var _planned_state: GameState
+var _system: WorkerSystem
+## What the lock is waiting for, listed under the note.
+var _progress_box: VBoxContainer
+var _progress_shown := ""
+var _since_refresh := 0.0
+
+## Seconds between updates of the counts and lock progress while the panel is open.
+const REFRESH_SECONDS := 0.5
 
 
 func _ready() -> void:
@@ -109,9 +117,14 @@ func is_planning() -> bool:
 	return _planning
 
 
-## Lets the panel count the planned buildings for "Start all planned".
+## Lets the panel count the planned buildings for "Start all planned", and how many of each
+## building the player has.
 func watch_plans(state: GameState) -> void:
 	_planned_state = state
+	state.building_placed.connect(_queue_refresh.unbind(1))
+	state.building_removed.connect(_queue_refresh.unbind(1))
+	state.construction_finished.connect(_queue_refresh.unbind(2))
+	_queue_refresh()
 	state.building_placed.connect(_update_start_all.unbind(1))
 	state.building_removed.connect(_update_start_all.unbind(1))
 	state.site_orders_changed.connect(_update_start_all.unbind(1))
@@ -170,10 +183,46 @@ func set_research(research: ResearchService) -> void:
 	research.completed.connect(func(_done: ResearchDef) -> void: _queue_refresh())
 
 
-## Buildings the village rank doesn't open yet are greyed out too.
-func set_ranks(ranks: RankService) -> void:
+## Buildings the village rank doesn't open yet are greyed out too. With the worker system a
+## locked card says what the rank still asks for.
+func set_ranks(ranks: RankService, system: WorkerSystem = null) -> void:
 	_ranks = ranks
+	_system = system
 	ranks.changed.connect(_queue_refresh)
+
+
+## Lock progress moves without any signal (settlers, meals, study points), so it is polled.
+func _process(delta: float) -> void:
+	_since_refresh += delta
+	if _since_refresh >= REFRESH_SECONDS and is_visible_in_tree():
+		_since_refresh = 0.0
+		_refresh()
+
+
+## The line under a card's cost: what a locked one is waiting for, else how many are owned.
+func _status_text(entry: Dictionary) -> String:
+	if entry["kind"] != &"building":
+		return ""
+	var type: BuildingDef = entry["def"]
+	var rank := _ranks.lock_for(type) if _ranks != null else null
+	if rank != null:
+		return UnlockProgress.rank_short(_ranks, rank, _system) if _system != null else ""
+	var research := _research.lock_for(type) if _research != null else null
+	if research != null:
+		return UnlockProgress.research_short(_research, research)
+	return BuildingCount.text(_planned_state, type) if _planned_state != null else ""
+
+
+func _progress_lines(entry: Dictionary) -> Array[Dictionary]:
+	var none: Array[Dictionary] = []
+	if entry["kind"] != &"building":
+		return none
+	var type: BuildingDef = entry["def"]
+	var rank := _ranks.lock_for(type) if _ranks != null else null
+	if rank != null:
+		return UnlockProgress.rank_lines(_ranks, rank, _system) if _system != null else none
+	var research := _research.lock_for(type) if _research != null else null
+	return UnlockProgress.research_lines(_research, research) if research != null else none
 
 
 ## Why this card can't be picked yet (rank or research), or "".
@@ -231,6 +280,8 @@ func details_text() -> String:
 	for child in _details.get_children():
 		if child is Label:
 			lines.append((child as Label).text)
+		for line in child.get_children():
+			lines.append((line as Label).text)
 	return "\n".join(lines)
 
 
@@ -373,13 +424,18 @@ func _add_card(id: StringName, title: String, cost_text: String, cost: Dictionar
 	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	texts.add_child(name_label)
 	texts.add_child(cost_label)
+	var status_label := _make_label("")
+	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	status_label.theme_type_variation = &"MutedLabel"
+	status_label.visible = false
+	texts.add_child(status_label)
 	row.add_child(texts)
 	button.add_child(row)
 	row.minimum_size_changed.connect(_grow_card.bind(button, row))
 	button.pressed.connect(_on_card_pressed.bind(id))
 	_cards.add_child(button)
 	_entries.append({"id": id, "button": button, "name": name_label, "cost_label": cost_label,
-		"cost": cost, "kind": kind, "def": def})
+		"status_label": status_label, "cost": cost, "kind": kind, "def": def})
 
 
 ## A button does not grow with its children: a card with a long, wrapped cost is made taller.
@@ -416,6 +472,9 @@ func _refresh() -> void:
 		(entry["button"] as Button).theme_type_variation = &"BuildCard" if ok else &"BuildCardUnaffordable"
 		(entry["name"] as Label).theme_type_variation = &"CardNameLabel" if ok else &"CardNameBadLabel"
 		(entry["cost_label"] as Label).theme_type_variation = &"CardCostLabel" if ok else &"CardCostBadLabel"
+		var status_label: Label = entry["status_label"]
+		status_label.text = _status_text(entry)
+		status_label.visible = status_label.text != ""
 	_update_note()
 
 
@@ -446,6 +505,8 @@ func _show_details(id: StringName) -> void:
 		_details.remove_child(child)
 		child.queue_free()
 	_note_label = null
+	_progress_box = null
+	_progress_shown = ""
 	var entry := _entry(id)
 	_details.visible = not entry.is_empty()
 	if entry.is_empty():
@@ -455,6 +516,8 @@ func _show_details(id: StringName) -> void:
 	var body := _add_detail_label(_description_of(entry), &"")
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_note_label = _add_detail_label("", &"")
+	_progress_box = VBoxContainer.new()
+	_details.add_child(_progress_box)
 	_update_note()
 
 
@@ -475,6 +538,7 @@ func _update_note() -> void:
 		return
 	var cost: Dictionary[ResourceDef, int] = entry["cost"]
 	var lock := _lock_text(entry)
+	_update_progress(entry)
 	if lock != "":
 		_note_label.theme_type_variation = &"DetailNoteBadLabel"
 		_note_label.text = lock
@@ -486,12 +550,29 @@ func _update_note() -> void:
 		_note_label.text = "Needs %s more" % StockpileService.describe(_stockpile.missing(cost))
 
 
+## One line per thing the lock waits for. Rebuilt only when a line changes.
+func _update_progress(entry: Dictionary) -> void:
+	var lines := _progress_lines(entry)
+	var shown := str(lines)
+	if shown == _progress_shown:
+		return
+	_progress_shown = shown
+	for child in _progress_box.get_children():
+		_progress_box.remove_child(child)
+		child.queue_free()
+	for line in lines:
+		var label := _make_label("%s: %s" % ["Done" if line["met"] else "Missing", line["text"]])
+		label.theme_type_variation = &"DetailNoteGoodLabel" if line["met"] else &"DetailNoteBadLabel"
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_progress_box.add_child(label)
+
+
 func _good_note(kind: StringName) -> String:
 	match kind:
 		&"road":
 			return "You can afford it. Click or drag on the map to lay it."
 		&"demolish":
-			return "Click a building to tear it down."
+			return "Click a building, or drag a box over several."
 		&"clear":
 			return "Drag a rectangle over trees and stumps."
 	return "You can afford it. Click on the map to place it."

@@ -21,6 +21,52 @@ static func question(state: GameState, building: PlacedBuilding, residents: Arra
 	return "Demolish %s?\n%s" % [building.display_name, "\n".join(lines)]
 
 
+## The question before several buildings are demolished at once. It is always asked.
+## `residents` is how many people live in them.
+static func question_for_many(state: GameState, buildings: Array[PlacedBuilding], residents: int) -> String:
+	var kinds: Dictionary[String, int] = {}
+	var workers := 0
+	var animals := 0
+	var dropped: Dictionary[ResourceDef, int] = {}
+	var lost: Dictionary[ResourceDef, int] = {}
+	for building in buildings:
+		var kind := _kind_name(building)
+		kinds[kind] = kinds.get(kind, 0) + 1
+		if building.is_under_construction():
+			continue
+		workers += state.assigned_workers(building).size()
+		if building.herd != null:
+			animals += building.herd.count
+		_count_goods(building, dropped if building.is_warehouse() else lost)
+	var counted: Array[String] = []
+	for kind in kinds:
+		counted.append("%s x%d" % [kind, kinds[kind]])
+	var lines: Array[String] = [", ".join(counted)]
+	_add_people(lines, residents, "lives there", "live there")
+	_add_people(lines, workers, "works there", "work there")
+	if not dropped.is_empty():
+		lines.append("%s will fall on the ground." % StockpileService.describe(dropped))
+	if not lost.is_empty():
+		lines.append("%s will be lost." % StockpileService.describe(lost))
+	if animals > 0:
+		lines.append("Animals will be lost (%d)." % animals)
+	lines.append("This can't be undone.")
+	return "Demolish %d buildings?\n%s" % [buildings.size(), "\n".join(lines)]
+
+
+static func _kind_name(building: PlacedBuilding) -> String:
+	if building.move_of != null:
+		return "Cancelled move"
+	if building.is_under_construction():
+		return "Unfinished site"
+	return building.type.display_name
+
+
+static func _count_goods(building: PlacedBuilding, into: Dictionary[ResourceDef, int]) -> void:
+	for resource in building.storage.resources_inside():
+		into[resource] = into.get(resource, 0) + building.storage.get_amount(resource)
+
+
 static func _add_people(lines: Array[String], count: int, one: String, many: String) -> void:
 	if count == 1:
 		lines.append("1 person %s." % one)

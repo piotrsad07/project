@@ -114,7 +114,7 @@ func _test_road_and_demolish(panel: BuildPanel, roads: RoadCatalog) -> void:
 	_check(demolish != null and panel.current_tab() == &"demolish", "the demolish card is on the Demolish tab")
 	demolish.pressed.emit()
 	_check(_demolish_count == 1, "pressing it emits demolish_selected")
-	_check(panel.details_text().contains("Any size") and panel.details_text().contains("Click a building to tear it down."), "demolish details")
+	_check(panel.details_text().contains("Any size") and panel.details_text().contains("Click a building, or drag a box over several."), "demolish details")
 
 
 func _label_texts(card: Button) -> Array[String]:
@@ -161,7 +161,8 @@ func _check_bottom(panel: BuildPanel, wanted: float, label: String) -> void:
 func _label_variations(card: Button) -> Array[StringName]:
 	var result: Array[StringName] = []
 	for label in card.find_children("*", "Label", true, false):
-		result.append((label as Label).theme_type_variation)
+		if (label as Label).visible:   # the status line is hidden when there is nothing to say
+			result.append((label as Label).theme_type_variation)
 	return result
 
 
