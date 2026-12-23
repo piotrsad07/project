@@ -101,10 +101,15 @@ script = ExtResource("4_tip")
 action = &"photo_mode"
 text = "0 hides the interface for a clean look. 0 or Esc brings it back."
 
+[sub_resource type="Resource" id="tip_soil"]
+script = ExtResource("4_tip")
+action = &"toggle_soil_view"
+text = "Shift+F3 shows how tired the field soil is."
+
 [resource]
 script = ExtResource("1_def")
 steps = Array[ExtResource("2_step")]([SubResource("step_storehouse"), SubResource("step_house"), SubResource("step_food"), SubResource("step_wood")])
 news_version = "0.3"
 news = Array[ExtResource("3_section")]([SubResource("news_around"), SubResource("news_0"), SubResource("news_1"), SubResource("news_2")])
 credits = Array[ExtResource("3_section")]([SubResource("credit_0"), SubResource("credit_1"), SubResource("credit_2")])
-tips = Array[ExtResource("4_tip")]([SubResource("tip_0"), SubResource("tip_1"), SubResource("tip_2"), SubResource("tip_undo"), SubResource("tip_idle"), SubResource("tip_cam0"), SubResource("tip_cam1")])
+tips = Array[ExtResource("4_tip")]([SubResource("tip_0"), SubResource("tip_1"), SubResource("tip_2"), SubResource("tip_undo"), SubResource("tip_idle"), SubResource("tip_cam0"), SubResource("tip_cam1"), SubResource("tip_soil")])

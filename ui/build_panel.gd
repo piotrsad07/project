@@ -16,6 +16,8 @@ signal demolish_selected
 signal planning_toggled(on: bool)
 ## "Start all planned" was pressed.
 signal start_all_requested
+## "Tired soil" was pressed.
+signal soil_view_requested
 ## Sent when the player picks the Clear land card.
 signal clear_selected
 
@@ -56,11 +58,13 @@ var _ranks: RankService
 var _planning := false
 var _plan_button: Button
 var _start_all_button: Button
+var _soil_button: Button
 var _planned_state: GameState
 
 
 func _ready() -> void:
 	_add_plan_row()
+	_add_soil_button()
 	minimum_size_changed.connect(_fit_height)
 	get_viewport().size_changed.connect(_fit_height)
 	visibility_changed.connect(_fit_height)
@@ -88,6 +92,25 @@ func _add_plan_row() -> void:
 	var content: VBoxContainer = $Margin/Content
 	content.add_child(row)
 	content.move_child(row, 1)
+
+
+## Under the Planning row: shows or hides the tired soil view.
+func _add_soil_button() -> void:
+	_soil_button = Button.new()
+	_soil_button.name = "SoilView"
+	_soil_button.text = "Tired soil (Shift+F3)"
+	_soil_button.toggle_mode = true
+	_soil_button.focus_mode = Control.FOCUS_NONE
+	_soil_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_soil_button.pressed.connect(func() -> void: soil_view_requested.emit())
+	var content: VBoxContainer = $Margin/Content
+	content.add_child(_soil_button)
+	content.move_child(_soil_button, 2)
+
+
+## Keeps the button pressed in while the view shows.
+func set_soil_view_pressed(on: bool) -> void:
+	_soil_button.set_pressed_no_signal(on)
 
 
 func _unhandled_input(event: InputEvent) -> void:
