@@ -1,25 +1,21 @@
 ---
 name: update-vault-notes
-description: Update the Obsidian vault (Settlement Game notes, Code map, Mind map canvas) after a change, even when the Obsidian app or its MCP is not running. Use after any step that adds, moves or changes features, files, tests or controls.
+description: Update the Obsidian vault (Claude notes, then the user's Settlement Game notes) after a change, even when the Obsidian app or its MCP is not running. Use after any step that adds, moves or changes features, files, tests or controls.
 ---
 
 # Update the vault notes
 
-The vault is the folder `C:\Users\48667\Desktop\projekt\settlement-game\Banners over Thornvale\Settlement Game`. The Obsidian MCP only works while the Obsidian app is open (port 27124). If it refuses the connection, edit the Markdown files directly: they are plain files. This is allowed because the vault is the sibling folder named in CLAUDE.md.
+The vault is `C:\Users\48667\Desktop\projekt\settlement-game\Banners over Thornvale`. The Obsidian MCP only works while the app is open; otherwise edit the Markdown files directly. This is allowed because the vault is the sibling folder named in CLAUDE.md.
 
-## Rules
-- One feature = one note in `Features/<area>/` (World and movement, Buildings, Settlers, Work, Village life, Screen and menus, Saving, Under the hood) with the parts What it does, Files, Tests, What's next, and frontmatter `tags`, `area` (the folder name), `status`.
-- Under the title, one plain sentence for a player (no code names), then the `Back to` line. Code detail goes under Files.
-- Not tried in the game yet = frontmatter `playtested: false` (the To playtest view of `Features.base`); remove the line once the user has tried it. Leave out an empty What's next.
-- A new feature gets its own note; a small addition to an existing topic goes into that topic's note. Joined notes have a `###` heading per old topic (link: `[[Note#Topic|Topic]]`). Don't add history sections ("UI step 2", "moved from ..."): change the part it belongs to.
-- Every note links back with `Back to [[Code map]]` and names related notes as `[[wikilinks]]`.
-- A new note needs: its line in `Code map.md` under its area, its line in `Start here.md` (the same plain sentence), and a file card in `Mind map.canvas` inside that area's group box.
-- Shared code is described once, in the note that owns it; other notes link to it.
+## Claude notes (`Claude notes/`), every change
+- One `## Feature` section per feature in the area file (`world`, `buildings`, `settlers`, `work`, `village`, `screen`, `saving`, `dev`): terse rules, then `files`, `T:` tests, `!` gotchas, TODO, UNPLAYED. No history; remove what is no longer true.
+- New feature: add the section and its name under Topics in `index.md`. A new data number also goes in "Where a number lives".
 
-## Steps
-1. Read `Code map.md`, then only the notes of the features you changed.
-2. Update What it does, Files and Tests of those notes. Remove statements that are no longer true (numbers, "labels only", "not built").
-3. Keep the feature's line in `Code map.md` right (main files, first tests). New feature: create the note and its line; a new data number also goes in "Where does X live?".
-4. Mind map: edit the JSON with a small Python script (json.load, append a `{"type":"file","file":"Settlement Game/Features/<area>/<Name>.md",...}` node of size 300x60 inside the group's box, check ids stay unique, json.dump with tab indent). A new area needs a new `group` node and one edge from the hub card.
-5. From the project folder run `python .claude/scripts/check_notes.py` and fix what it lists.
-6. Say in the step report which notes changed.
+## User's notes (`Settlement Game/`), only when what the player sees changes
+- Feature notes live in `Features/<area>/`: a plain sentence under the title, `Back to [[Code map]]`, `## What it does` in plain language, `## What's next`. Code detail belongs in Claude notes, not here.
+- Not tried in the game yet = frontmatter `playtested: false` (To playtest view of `Features.base`); remove it, and UNPLAYED, once the user has tried it.
+- New feature: note, line in `Start here.md`, file card in `Mind map.canvas` inside the area's group (edit the JSON with a small Python script, ids unique).
+
+## Finish
+1. From the project folder run `python .claude/scripts/check_notes.py` and fix what it lists.
+2. Say in the step report which notes changed.

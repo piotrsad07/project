@@ -5,7 +5,7 @@ import re
 import sys
 from pathlib import Path
 
-VAULT = r"C:\Users\48667\Desktop\projekt\settlement-game\Banners over Thornvale\Settlement Game"
+VAULT = r"C:\Users\48667\Desktop\projekt\settlement-game\Banners over Thornvale"
 SKIP = {".git", ".godot", "worktrees"}
 TEXT = (".gd", ".tres", ".tscn", ".godot", ".sh", ".py", ".cfg")
 SELF = os.path.basename(__file__)
@@ -48,7 +48,6 @@ def main():
     vault = Path(sys.argv[1] if len(sys.argv) > 1 else VAULT)
     paths, words = read_project(Path.cwd())
     notes = {p.stem: p for p in vault.rglob("*.md")}
-    code_map = notes["Code map"].read_text("utf-8")
     problems = []
     for title, note in sorted(notes.items()):
         if note.parent.name == "Ideas":
@@ -59,8 +58,6 @@ def main():
                     problems.append(f"{title}:{number} broken link [[{link}]]")
             if not GONE.search(line):
                 problems += [f"{title}:{number} {name}" for name in missing_in(line, paths, words)]
-        if "Features" in note.parts and f"[[{title}]]" not in code_map:
-            problems.append(f"Code map does not list [[{title}]]")
     print("\n".join(problems) or "Notes match the project.")
     sys.exit(1 if problems else 0)
 

@@ -18,7 +18,7 @@ Top-down 3D settlement builder with squad battles and a 4-player PvP "Blitz" mod
 ## UI
 - Thornvale look: one project theme with no scripts in it; code asks for named styles with `theme_type_variation` and takes colours from `UiPalette`.
 - Right side: one Settler or Building panel at a time; Village needs note bottom left.
-- Spec: `docs/ui_spec.md`; details in the vault notes Thornvale theme, Building panel and Village needs.
+- Spec: `docs/ui_spec.md`; details in the Claude notes sections Thornvale theme, Building panel and Village needs (`screen.md`).
 
 ## Testing
 - Run one test from the project folder through the lock script (it waits for any other Godot run, adds `--path`, returns Godot's exit code):
@@ -39,10 +39,11 @@ Top-down 3D settlement builder with squad battles and a 4-player PvP "Blitz" mod
 - If the plugin's advice clashes with this file (for example NavigationAgent for movement, or autoload singletons holding game rules), this file wins: pathfinding uses AStarGrid2D (`PathfindingService`), rules live in /logic, and player actions are Commands.
 
 ## Code map (Obsidian vault)
-- Every feature (what it does, files, input actions, tests, known limits) is described in the vault, not here: one note each in `Features/<area>/`, with `Start here.md` as the user's front page.
-- Vault: `C:\Users\48667\Desktop\projekt\settlement-game\Banners over Thornvale\Settlement Game`. Read and search it with Read and Grep; the obsidian MCP only works while the app is open.
-- Before searching code, read `Code map.md` there (main files and tests per feature), then only the notes and source files you need.
-- Keep the vault up to date automatically, without being asked: after every change (files, classes, rules, tests or controls) update the matching notes in the same step. How: skill `update-vault-notes`.
+- Every feature (rules, files, input actions, tests, gotchas) is described in the vault, not here.
+- Vault: `C:\Users\48667\Desktop\projekt\settlement-game\Banners over Thornvale`. Read and search it with Read and Grep; the obsidian MCP only works while the app is open.
+- `Claude notes\` is yours: before searching code, find the topic in `Claude notes\index.md`, Grep `^## <topic>` in that area file and read only that section, then only the source files you need.
+- `Settlement Game\` is the user's readable copy (`Start here.md`); don't read it to find code.
+- Keep both up to date automatically, without being asked: after every change (files, classes, rules, tests or controls) update them in the same step. How: skill `update-vault-notes`.
 
 ## Workflow
 - Propose a plan for each step first and wait for my approval. Once I approve it, carry it out without planning or asking again.
