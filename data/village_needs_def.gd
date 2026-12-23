@@ -10,6 +10,9 @@ extends Resource
 @export var max_lines: int = 3
 ## Real seconds between two checks of the settlement.
 @export var recompute_seconds: float = 0.5
+## Game hours a workshop or site must wait for a good, while somebody makes it, before the
+## maker is named as too slow or short of workers.
+@export var slow_after_hours: float = 24.0
 ## Shown for goods waiting somewhere that every storehouse has switched off (%s = the good).
 @export var no_store_text: String = "No storehouse takes %s"
 ## A good nobody can use as it is -> the line shown while somebody makes it and nobody works

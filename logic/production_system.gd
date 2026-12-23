@@ -82,6 +82,7 @@ func tick(delta: float) -> void:
 ## Scholars inside add research points to the active research and train their skill.
 ## With nothing picked they just wait.
 func study(delta: float) -> void:
+	_state.research.start_next()   # a queued research may have been waiting for its goods
 	for building in _state.buildings:
 		var rate := building.type.research_per_second
 		if rate <= 0.0 or building.is_under_construction():

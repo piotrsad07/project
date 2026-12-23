@@ -13,6 +13,8 @@ extends PanelContainer
 signal close_requested
 ## A worker's or resident's name was clicked.
 signal worker_clicked(worker: Worker)
+## The link to the weakest link of a shortage was pressed: show that building.
+signal cause_clicked(building: PlacedBuilding)
 ## An arrow by the title was pressed (-1 previous, 1 next).
 signal step_requested(step: int)
 ## "Set work area" was pressed (main.gd starts the work area tool).
@@ -56,6 +58,9 @@ var _body: VBoxContainer
 var _scroll: ScrollContainer
 ## Set by Main; with it a house shows what fuel it burns in winter.
 var warmth: WarmthSystem
+## Set by Main; with it a building that waits for goods says why (WeakestLink).
+var links: WeakestLink
+var _why: WeakestLink.Finding
 ## "In the work area: 34 trees" (WorkAreaCount), "" when there is nothing to tell.
 var _left_text := ""
 var _buttons: HFlowContainer
@@ -147,6 +152,7 @@ func refresh() -> void:
 	_watch(everyone)
 	_left_text = "" if _building.is_under_construction() \
 			else WorkAreaCount.for_building(_building, _system.workplaces)
+	_why = links.for_building(_building) if links != null else null
 	var signature := _signature_of(workers, residents)
 	# Not while the list of workers is open: rebuilding the rows would close it.
 	var picking := (is_instance_valid(_picker) and _picker.get_popup().visible) \
@@ -419,6 +425,8 @@ func _update_move_button() -> void:
 
 func _signature_of(workers: Array[Worker], residents: Array[Worker]) -> String:
 	var parts: PackedStringArray = [str(_state.free_slots(_building)), _left_text]
+	if _why != null:
+		parts.append(_why.text())
 	for worker in workers + residents:
 		parts.append("%s|%s" % [worker.display_name, worker.state_text()])
 	if _building.is_under_construction():
@@ -438,6 +446,27 @@ func _signature_of(workers: Array[Worker], residents: Array[Worker]) -> String:
 	return "\n".join(parts)
 
 
+## "No flour: Mill has no workers"; a link to that building when it is another one.
+func _add_why() -> void:
+	if _why == null:
+		return
+	var target := _why.building
+	if target == null or target == _building:
+		var line := _label(_why.text(), "CardNameLabel")
+		line.name = "Why"
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_body.add_child(line)
+		return
+	var link := LinkButton.new()
+	link.name = "Why"
+	link.text = _why.text()
+	link.theme_type_variation = &"NameLink"
+	link.tooltip_text = "Show %s" % target.display_name
+	link.focus_mode = Control.FOCUS_NONE
+	link.pressed.connect(func() -> void: cause_clicked.emit(target))
+	_body.add_child(link)
+
+
 func _rebuild_body(workers: Array[Worker], residents: Array[Worker]) -> void:
 	_clear(_body)
 	_headings.clear()
@@ -446,6 +475,7 @@ func _rebuild_body(workers: Array[Worker], residents: Array[Worker]) -> void:
 	_storage_bars.clear()
 	_unassign_buttons.clear()
 	_name_links.clear()
+	_add_why()
 	if _building.is_under_construction():
 		_add_site(_building.construction, "Will need" if _building.is_planned() else "Materials")
 		return

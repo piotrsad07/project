@@ -32,6 +32,7 @@ var _hunger: HungerDef
 var _foods: Array[ResourceDef] = []
 var _resources: Array[ResourceDef] = []
 var _warmth: WarmthSystem
+var _links: WeakestLink
 var _illness: IllnessSystem
 ## key -> game hours when the problem was first seen.
 var _since: Dictionary[String, float] = {}
@@ -59,6 +60,12 @@ func setup(state: GameState, system: WorkerSystem, def: VillageNeedsDef, hunger_
 ## Turns on the warning to store fuel before winter.
 func set_warmth(warmth: WarmthSystem) -> void:
 	_warmth = warmth
+	_recompute()
+
+
+## Turns on naming the weakest link: why goods run short (see WeakestLink).
+func set_weakest_link(links: WeakestLink) -> void:
+	_links = links
 	_recompute()
 
 
@@ -173,12 +180,13 @@ func _collect_illness(found: Array[Line]) -> void:
 func _collect_amber(found: Array[Line]) -> void:
 	if _state.stranger != null:
 		found.append(_make_line(Severity.AMBER, "A stranger waits at the gate", STRANGER_KEY, _state.stranger.person.home))
-	for building in _state.buildings:
-		if building.status != "" and not _def.ignored_statuses.has(building.status):
-			var text := "%s: %s" % [building.display_name, building.status.left(1).to_lower() + building.status.substr(1)]
-			found.append(_make_line(Severity.AMBER, text, "status:%d" % building.get_instance_id(), building))
-	if _system.workers.size() > 0 and not _state.stockpile.warehouses().is_empty() and _food_meals() < _def.low_food_meals:
-		found.append(_make_line(Severity.AMBER, "Food is running low", "low_food"))
+	var food_low := _system.workers.size() > 0 and not _state.stockpile.warehouses().is_empty() \
+			and _food_meals() < _def.low_food_meals
+	var why: WeakestLink.Finding = _links.for_food(_foods) if food_low and _links != null else null
+	_collect_buildings(found, why.cause if why != null else "")
+	if food_low:
+		var food_text := why.text() if why != null else "Food is running low"
+		found.append(_make_line(Severity.AMBER, food_text, "low_food", why.building if why != null else null))
 	var worn := _system.workers.filter(func(worker: Worker) -> bool: return worker.has_worn_tool()).size()
 	if worn > 0:
 		var tool_text := "%d %s a worn-out tool" % [worn, "settler has" if worn == 1 else "settlers have"]
@@ -195,6 +203,30 @@ func _collect_amber(found: Array[Line]) -> void:
 	var idle := _idle_free_workers()
 	if idle > 0 and _has_free_job_slot():
 		found.append(_make_line(Severity.AMBER, "%d idle %s, jobs open" % [idle, "settler" if idle == 1 else "settlers"], IDLE_KEY))
+
+
+## Stuck buildings and sites. One that waits for goods names the weakest link instead of
+## itself, and points at it; the same cause is listed only once (`food_cause` is already told
+## by the food line).
+func _collect_buildings(found: Array[Line], food_cause: String) -> void:
+	var told: Dictionary[String, bool] = {food_cause: true}
+	for building in _state.buildings:
+		var listed := building.status != "" and not _def.ignored_statuses.has(building.status)
+		if not listed and not building.is_under_construction():
+			continue
+		var why: WeakestLink.Finding = null
+		if _links != null and (building.is_under_construction() or building.status.begins_with("Needs ")):
+			why = _links.for_building(building)
+		var key := "status:%d" % building.get_instance_id()
+		if why != null:
+			# "No storehouse takes flour" has a line of its own (see _collect_refused).
+			if not told.has(why.cause) and not why.cause.begins_with(WeakestLink.NO_STORE_TAKES.trim_suffix("%s")):
+				told[why.cause] = true
+				# keyed by the cause, so the line stays when another building takes it over
+				found.append(_make_line(Severity.AMBER, why.text(), "status:" + why.cause, why.building if why.building != null else building))
+		elif listed:
+			var text := "%s: %s" % [building.display_name, building.status.left(1).to_lower() + building.status.substr(1)]
+			found.append(_make_line(Severity.AMBER, text, key, building))
 
 
 ## A good is being made but nobody works where it is used up.
@@ -300,7 +332,7 @@ func _food_meals() -> float:
 func _make_line(severity: Severity, text: String, key: String, building: PlacedBuilding = null) -> Line:
 	var line := Line.new()
 	line.severity = severity
-	line.text = text.left(MAX_TEXT)
+	line.text = text.left(MAX_TEXT) if not key.begins_with("status:") and key != "low_food" else text
 	line.key = key
 	line.building = building
 	return line

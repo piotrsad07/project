@@ -23,6 +23,7 @@ const ARGS: Dictionary[String, Array] = {
 	"place_field_command": ["building", "rect"],
 	"place_road_command": ["road_type", "cell"],
 	"place_road_line_command": ["road_type", "cells"],
+	"queue_research_command": ["research", "queued"],
 	"remove_field_command": ["building", "rect"],
 	"remove_road_command": ["cell"],
 	"rename_settler_command": ["system", "worker", "first_name", "surname"],

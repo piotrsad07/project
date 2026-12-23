@@ -1,13 +1,13 @@
 class_name ResearchPanel
 extends ParchmentScroll
 ## The Research scroll: one entry per research of the catalog, indented by how deep it sits in
-## the tree, with what it needs and opens, its progress and a button to study it.
+## the tree, with what it needs and opens, its progress and buttons to study or queue it.
 
 ## Pixels of indent for each step down the tree.
 const INDENT := 18
 
 var _state: GameState
-## Research id -> {"info": Label, "button": Button}
+## Research id -> {"info": Label, "button": Button, "queue": Button}
 var _rows: Dictionary[StringName, Dictionary] = {}
 
 
@@ -33,6 +33,10 @@ func row_text(id: StringName) -> String:
 
 func study_button(id: StringName) -> Button:
 	return _rows[id]["button"]
+
+
+func queue_button(id: StringName) -> Button:
+	return _rows[id]["queue"]
 
 
 func _build() -> void:
@@ -65,7 +69,15 @@ func _make_row(research: ResearchDef) -> MarginContainer:
 	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	button.pressed.connect(func() -> void: _state.execute(StartResearchCommand.new(research)))
 	row.add_child(button)
-	_rows[research.id] = {"info": info, "button": button}
+	var queue := Button.new()
+	queue.theme_type_variation = &"ParchmentButton"
+	queue.focus_mode = Control.FOCUS_NONE
+	queue.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	queue.pressed.connect(func() -> void:
+		var queued := not research.id in _state.research.queue
+		_state.execute(QueueResearchCommand.new(research, queued)))
+	row.add_child(queue)
+	_rows[research.id] = {"info": info, "button": button, "queue": queue}
 	return margin
 
 
@@ -81,6 +93,17 @@ func _refresh_row(research: ResearchDef) -> void:
 		lines.append("%d / %d points" % [int(service.points_of(research)), int(research.points)])
 		if not research.cost.is_empty() and not service.progress.has(research.id):
 			lines.append("Costs %s" % StockpileService.describe(research.cost))
+	var place := service.queue.find(research.id) + 1
+	if place > 0:
+		lines.append("Queued: number %d" % place)
+		var missing := _state.stockpile.missing(research.cost)
+		if service.active == null and research == service.next_in_line() and not missing.is_empty() \
+				and not service.progress.has(research.id):
+			lines.append("Waiting for %s more" % StockpileService.describe(missing))
+	var queue := queue_button(research.id)
+	queue.text = "Unqueue" if place > 0 else "Queue"
+	queue.visible = place > 0 or (not finished and service.active != research)
+	queue.disabled = place == 0 and not service.can_queue(research)
 	(_rows[research.id]["info"] as Label).text = "\n".join(lines)
 	button.disabled = not service.can_start(research)
 	if finished:
