@@ -15,6 +15,8 @@ var kind: Kind = Kind.NONE
 var _site: PlacedBuilding
 var _road: RoadDef
 var _farm: PlacedBuilding
+## The building placed just before an offered road, remembered again once that road is undone.
+var _earlier: PlacedBuilding
 var _cells: Array[Vector2i] = []
 
 
@@ -34,6 +36,17 @@ func record_road(road: RoadDef, cells: Array[Vector2i]) -> void:
 	changed.emit()
 
 
+## The building the last step placed, or null if the last step was something else.
+func placed_site() -> PlacedBuilding:
+	return _site if kind == Kind.SITE else null
+
+
+## Keeps the building step behind the road just recorded (see PlaceOfferedRoadCommand):
+## undoing the road brings it back, so a second undo takes the building.
+func keep_earlier_site(site: PlacedBuilding) -> void:
+	_earlier = site
+
+
 func record_fields(farm: PlacedBuilding, cells: Array[Vector2i]) -> void:
 	_clear()
 	kind = Kind.FIELDS
@@ -49,7 +62,7 @@ func is_available(state: GameState) -> bool:
 		Kind.SITE:
 			return state.buildings.has(_site) and _site.is_under_construction()
 		Kind.ROAD:
-			return not _road_cells(state).is_empty()
+			return not _road_cells(state).is_empty() or _earlier_is_open(state)
 		Kind.FIELDS:
 			return not _field_cells(state).is_empty()
 	return false
@@ -68,6 +81,11 @@ func problem(state: GameState) -> String:
 
 ## Takes it back without checking. Use execute(UndoPlacementCommand) instead.
 func undo(state: GameState) -> void:
+	# The offered road was already removed by hand: go straight to the building behind it.
+	if kind == Kind.ROAD and _road_cells(state).is_empty() and _earlier_is_open(state):
+		kind = Kind.SITE
+		_site = _earlier
+		_earlier = null
 	match kind:
 		Kind.SITE:
 			# Demolishing a site already gives back all of its materials.
@@ -76,8 +94,17 @@ func undo(state: GameState) -> void:
 			_undo_road(state)
 		Kind.FIELDS:
 			state.fields.remove_cells(_field_cells(state))
+	var earlier := _earlier
 	_clear()
+	if earlier != null:
+		kind = Kind.SITE
+		_site = earlier
 	changed.emit()
+
+
+## True if the building behind an offered road can still be taken back.
+func _earlier_is_open(state: GameState) -> bool:
+	return _earlier != null and state.buildings.has(_earlier) and _earlier.is_under_construction()
 
 
 func _undo_road(state: GameState) -> void:
@@ -115,4 +142,5 @@ func _clear() -> void:
 	_site = null
 	_road = null
 	_farm = null
+	_earlier = null
 	_cells = []

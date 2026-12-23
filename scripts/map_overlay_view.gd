@@ -10,8 +10,10 @@ signal view_changed(id: StringName)
 ## Above road and work radius tints, so they don't flicker.
 const LIFT := 0.07
 const SWATCH_SIZE := 16.0
-## Where the key sits, measured up from the bottom of the screen (above the Undo button).
-const KEY_BOTTOM := -124.0
+## Where the key sits, measured up from the bottom of the screen (above the Undo and road offer buttons).
+const KEY_BOTTOM := -168.0
+## ...and right of the middle, clear of the open build menu.
+const KEY_SHIFT := 150.0
 
 ## Returns true while something else should get Esc first.
 var busy: Callable
@@ -107,6 +109,7 @@ func _make_tiles() -> void:
 func _make_key_panel() -> void:
 	var layer := CanvasLayer.new()
 	layer.name = "OverlayKeyLayer"
+	layer.layer = 0   # under the panels, scrolls and Esc menu
 	add_child(layer)
 	_panel = PanelContainer.new()
 	_panel.name = "OverlayKey"
@@ -114,6 +117,8 @@ func _make_key_panel() -> void:
 	_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_panel.offset_bottom = KEY_BOTTOM
 	_panel.offset_top = KEY_BOTTOM
+	_panel.offset_left = KEY_SHIFT
+	_panel.offset_right = KEY_SHIFT
 	_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	layer.add_child(_panel)

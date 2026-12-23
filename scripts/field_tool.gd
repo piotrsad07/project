@@ -30,6 +30,7 @@ var _drag_end: Vector2i
 var _tiles: MultiMeshInstance3D
 var _material: StandardMaterial3D
 var _shown_cells: Array[Vector2i] = []
+var _aids: PlacementAids
 
 
 func setup(state: GameState, map_view: MapView, camera_rig: CameraController) -> void:
@@ -37,6 +38,15 @@ func setup(state: GameState, map_view: MapView, camera_rig: CameraController) ->
 	_map_view = map_view
 	_camera_rig = camera_rig
 	_make_preview()
+	_aids = PlacementAids.new()
+	_aids.name = "PlacementAids"
+	add_child(_aids)
+	_aids.setup(state, map_view)
+
+
+## The grove ring. Used by tests.
+func aids() -> PlacementAids:
+	return _aids
 
 
 ## Starts the tool for this farmhouse (a finished building that can have fields). False if not.
@@ -48,6 +58,8 @@ func start(building: PlacedBuilding, tool_mode: Mode) -> bool:
 	_active = true
 	_dragging = false
 	_hide_preview()
+	if _mode == Mode.ADD:
+		_aids.show_grove()
 	return true
 
 
@@ -57,6 +69,8 @@ func cancel() -> void:
 	_dragging = false
 	_building = null
 	_hide_preview()
+	if _aids != null:
+		_aids.hide_all()
 
 
 func is_active() -> bool:
@@ -125,9 +139,11 @@ func finish_drag() -> void:
 		return
 	var rect := drag_rect()
 	_dragging = false
+	var disturbs := _mode == Mode.ADD and _state.grove.would_disturb(_state.fields.cells_to_add(_building, rect))
 	var command := _command_for(rect)
 	if _state.execute(command):
-		message.emit("Fields removed" if _mode == Mode.REMOVE else "Field added")
+		var done := "Fields removed" if _mode == Mode.REMOVE else "Field added"
+		message.emit(done + (". This disturbs the sacred grove" if disturbs else ""))
 		cancel()
 		return
 	message.emit(_refusal_text(rect))

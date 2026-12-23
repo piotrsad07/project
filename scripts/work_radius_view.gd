@@ -65,6 +65,16 @@ func show_rect(rect: Rect2i, color: Color) -> void:
 	_show_tiles(cells, color)
 
 
+## Shows any set of tiles in a colour.
+func show_cells(cells: Array[Vector2i], color: Color) -> void:
+	_show_tiles(cells, color)
+
+
+## Photo mode then hides the tint.
+func mark_as_overlay() -> void:
+	PhotoMode.mark_overlay(_tiles)
+
+
 ## The colour the tiles are drawn in right now. Used by tests.
 func tint() -> Color:
 	return _material.albedo_color

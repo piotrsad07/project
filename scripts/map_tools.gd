@@ -210,6 +210,7 @@ func _add_work_area_tool(workers: WorkerSystem) -> void:
 	work_area_tool.setup(_state, _map_view, _camera_rig)
 	work_area_tool.workplaces = workers.workplaces
 	_placer.workplaces = workers.workplaces
+	_placer.fire = workers.fire
 	work_area_tool.message.connect(_message_label.show_message)
 
 

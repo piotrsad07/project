@@ -91,3 +91,11 @@ func merge_cost() -> Dictionary[ResourceDef, int]:
 @export_group("Production limits")
 ## How much one press of − or + changes a "stop at" limit.
 @export_range(1, 100) var production_limit_step: int = 10
+
+@export_group("Offered road")
+## The road offered from a new building's door to the nearest road (empty = never offered).
+@export var offered_road: RoadDef
+## The longest road (tiles) that is offered.
+@export_range(1, 60) var offered_road_max_tiles: int = 15
+## Real seconds the offer stays on screen.
+@export_range(1.0, 120.0) var offered_road_seconds: float = 20.0

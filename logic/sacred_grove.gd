@@ -85,6 +85,35 @@ func is_disturbed() -> bool:
 	return false
 
 
+## Every tile of the quiet ring around the grove's trees, while the grove is sacred.
+func quiet_cells() -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	if def() == null or not is_sacred():
+		return result
+	var map_rect := _state().map.rect()
+	var found: Dictionary[Vector2i, bool] = {}
+	var reach := def().quiet_radius
+	for tree in _cells:
+		for y in range(tree.y - reach, tree.y + reach + 1):
+			for x in range(tree.x - reach, tree.x + reach + 1):
+				if map_rect.has_point(Vector2i(x, y)):
+					found[Vector2i(x, y)] = true
+	result.assign(found.keys())
+	return result
+
+
+## True if building on any of these tiles would disturb the sacred grove.
+func would_disturb(cells: Array[Vector2i]) -> bool:
+	if def() == null or not is_sacred():
+		return false
+	var reach := def().quiet_radius
+	for cell in cells:
+		for tree in _cells:
+			if maxi(absi(cell.x - tree.x), absi(cell.y - tree.y)) <= reach:
+				return true
+	return false
+
+
 func mood() -> Mood:
 	if not exists():
 		return Mood.NONE

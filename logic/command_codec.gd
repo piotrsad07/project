@@ -21,6 +21,7 @@ const ARGS: Dictionary[String, Array] = {
 	"pause_workplace_command": ["cell", "pause"],
 	"place_building_command": ["building_type", "grid_position", "rotation_degrees", "planned"],
 	"place_field_command": ["building", "rect"],
+	"place_offered_road_command": ["road_type", "cells"],
 	"place_road_command": ["road_type", "cell"],
 	"place_road_line_command": ["road_type", "cells"],
 	"remove_field_command": ["building", "rect"],
