@@ -4,6 +4,9 @@ extends RefCounted
 ## Change it only by passing commands to execute().
 
 ## Sent after a building has been added, so visuals can draw it.
+## A command passed its check and is about to be applied (not sent while the simulation itself
+## runs commands: a replay runs those again on its own).
+signal command_accepted(command: Command)
 signal building_placed(building: PlacedBuilding)
 ## Sent after a road tile has been added.
 signal road_placed(cell: Vector2i, road: RoadDef)
@@ -50,6 +53,8 @@ signal stranger_welcomed(worker: Worker)
 signal stranger_left(person: Worker, turned_away: bool)
 
 var map: MapData
+## True while game time is being stepped (see command_accepted).
+var _simulating: bool = false
 ## Wishes, the charter, place names, memorials, animals and pets (see VillageLife).
 var life: VillageLifeState = VillageLifeState.new()
 ## The player's resources: what their warehouses hold (see StockpileService).
@@ -129,10 +134,17 @@ func _init(game_map: MapData) -> void:
 	construction_finished.connect(stockpile.on_construction_finished)
 
 
+## Called around a step of game time.
+func set_simulating(value: bool) -> void:
+	_simulating = value
+
+
 ## Checks a command and applies it if allowed. Returns true if it was applied.
 func execute(command: Command) -> bool:
 	if not command.is_valid(self):
 		return false
+	if not _simulating:
+		command_accepted.emit(command)
 	command.apply(self)
 	return true
 

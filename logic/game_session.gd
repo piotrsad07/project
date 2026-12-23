@@ -14,3 +14,5 @@ var social: SocialSystem
 var warmth_system: WarmthSystem
 ## A small picture of the screen for the save list (base64 PNG), "" for none. Only written out.
 var picture: String = ""
+## The save file's text this game was loaded from ("" for a new game). For the action recording.
+var source_text: String = ""
