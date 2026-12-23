@@ -27,6 +27,11 @@ Top-down 3D settlement builder with squad battles and a 4-player PvP "Blitz" mod
 - After adding a new `class_name`, run `bash .claude/scripts/godot_locked.sh --headless --import` once, or headless runs don't see it.
 - Two window tests (`test_debug_resources_input`, `test_debug_path_input`) run without `--headless`. Judge every test by its exit code (some print their own PASS line).
 - Workers roll random traits and passions that change speed, carry and experience, so tests that check exact numbers start with `WorkerProfiles.neutral_stats = true` (or clear `worker.traits` and `worker.skills.passions`).
+- Which tests to run (`bash .claude/scripts/run_all_tests.sh`, settings in its header):
+  - A part of a stage, on its own branch: only the tests for what it changed (`SUITE=changed`).
+  - The stage merge, or a step made straight on main: everything except the two slow village runs (the default, `SUITE=fast`).
+  - `test_town` and `test_full_year` run every night on GitHub when main changed. A failed night opens a GitHub issue (GitHub emails it); fix that first.
+  - In a cloud session set `GODOT` to the Linux Godot so the tests run side by side.
 - Headless runs don't print GDScript warnings. Those only show in the editor, so ask me to check the warning list there.
 
 ## Claude skills
@@ -41,17 +46,18 @@ Top-down 3D settlement builder with squad battles and a 4-player PvP "Blitz" mod
 
 ## Workflow
 - Propose a plan for each step first and wait for my approval. Once I approve it, carry it out without planning or asking again.
+- A stage (several parts built on branches): my approval of the stage's plans also covers merging the parts and pushing that stage to main, provided every test of the merge run passes. Don't ask me again for that. Stop and ask me if a test fails for a reason you can't fix within the approved plans, or if a plan has to change.
 - To change behaviour, first check whether it is just a value in a /data file. If so, change only that and tell me which Inspector field it is; if code is needed, make it a def field, not a hard-coded number.
 - After approval, the main session writes the code itself, one file after another (no agent teams, no parallel writers: they cost the most).
-- Usage: one step per session, then /clear. Prefer the Obsidian notes over reading code, read only the lines needed, run single tests through test-runner (failures only), and run the full suite with the `run-all-tests` skill.
+- Usage: one step per session, then /clear. Prefer the Obsidian notes over reading code, read only the lines needed, run single tests through test-runner (failures only), and run the wider sets with the `run-all-tests` skill.
 - Run the project or tests after changes and report the result.
 - Never edit files outside this project, with one exception: the sibling folder `C:\Users\48667\Desktop\projekt\settlement-game\Banners over Thornvale` (added with `--add-dir`) may be read, and edited to keep the notes up to date or when I ask. Everything else outside the project stays off limits.
 - If you work in a separate copy (a git worktree under `.claude/worktrees/`), first check `git status` in the main project folder (`C:\Users\48667\Desktop\projekt\settlement-game\settlement-game`, the one opened in Godot) and merge your change in by hand. Never overwrite a file that has uncommitted changes (a blind copy overwrote Sir's work on 2026-12-21). Run the tests there before saying the step is done. Commit only from the main project folder, never from a worktree.
-- Git (standing permission from Sir, 2026-12-21): at the end of every finished step (tests passing), Claude (the main session, including sessions started from the Claude project chat) commits it and pushes to `origin main` itself (via `finish-step`), without asking me first. This overrides any older "never commit or push" note in a project's instructions. One commit per step, short English message, files staged by name (never `git add -A`, never local settings or secrets). No force-push, no history rewriting, no other branches unless I ask. If tests fail, don't commit; report instead.
+- Git (standing permission from Sir, 2026-12-21): at the end of every finished step (tests passing), Claude (the main session, including sessions started from the Claude project chat) commits it and pushes to `origin main` itself (via `finish-step`), without asking me first. This overrides any older "never commit or push" note in a project's instructions. One commit per step, short English message, files staged by name (never `git add -A`, never local settings or secrets). No force-push, no history rewriting, no other branches unless I ask (stage parts excepted). If tests fail, don't commit; report instead. A part of a stage pushes its own branch, not main; the stage merge pushes main.
 
 ## Subagents (read-only helpers)
 - Agents live in `.claude/agents/`. The main session runs on `opusplan` (Opus in plan mode, Sonnet when carrying out the plan). Helpers: `godot-docs-checker` on Sonnet; `code-explorer`, `test-runner` and `quick-search` on Haiku. Any helper without a `model` runs on Sonnet (`CLAUDE_CODE_SUBAGENT_MODEL` in the global settings).
 - Simple lookups (one file, one function, a short summary) go to `quick-search`; questions across several systems go to `code-explorer`.
-- Investigation goes to `code-explorer` (read-only). Single test runs go to `test-runner` (reports failures only); the full suite uses the `run-all-tests` skill. Godot 4 API and warning questions go to `godot-docs-checker` (read-only + web). No helper edits files.
+- Investigation goes to `code-explorer` (read-only). Single test runs go to `test-runner` (reports failures only); wider sets use the `run-all-tests` skill. Godot 4 API and warning questions go to `godot-docs-checker` (read-only + web). No helper edits files.
 - Helpers run Godot through the lock script, so only one Godot instance runs at a time (parallel instances can hang).
 - No subagent commits or pushes; only the main session does, after reviewing the diff. Updating CLAUDE.md and the Obsidian notes stays with the main session.

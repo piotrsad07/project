@@ -17,10 +17,10 @@ Every step (each tool call) makes the model read the whole conversation again fr
 ## 2. Keep big output out of the conversation
 - Find the lines first (Grep with a tight pattern), then Read only that range with `offset`/`limit`. Never read a whole large file to find one function.
 - Cut shell output: `| head -n 40`, `| grep`, `--quiet`, `--stat`. Never print a whole log, a whole `.tscn`/`.tres` or a long JSON.
-- Run single tests through the `test-runner` agent (it reports failures only; the full suite uses the `run-all-tests` skill), or pipe a headless run through `grep -E "FAIL|ERROR|passed"`.
+- Run single tests through the `test-runner` agent (it reports failures only; wider sets use the `run-all-tests` skill), or pipe a headless run through `grep -E "FAIL|ERROR|passed"`.
 - Don't paste files or long diffs back into replies; name the file and the lines.
 - Keep answers short: the result, what to test, and the commit hash. No recaps of earlier work.
-- While fixing, run only the tests for the changed files; run the full suite once at the end.
+- While fixing, run only the tests for the changed files; run the set from `run-all-tests` once at the end.
 
 ## 3. Read once
 - Never re-read a file you just read or edited.

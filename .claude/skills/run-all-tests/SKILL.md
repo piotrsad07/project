@@ -1,17 +1,27 @@
 ---
 name: run-all-tests
-description: Run the whole headless test suite in the background and report only the failures. Use at the end of a step (before finish-step), after a change in /logic or /data, or when I ask "run all tests".
+description: Run many headless tests at once (the changed files' tests, the merge set or everything) and report only the failures. Use before finish-step, at a stage merge, or when I ask "run all tests".
 ---
 
 # Run all tests
 
-The suite is well over 100 files and takes roughly 30 to 60 minutes, because each file starts Godot once. Never run it in the foreground and never run two suites at once (parallel Godot instances hang).
+## Which set
+| When | Command (from the project folder) |
+|---|---|
+| A part of a stage, on its branch | `SUITE=changed bash .claude/scripts/run_all_tests.sh` |
+| Stage merge, or a step made straight on main | `bash .claude/scripts/run_all_tests.sh` |
+| I ask for everything, or a night run failed | `SUITE=all bash .claude/scripts/run_all_tests.sh` |
+
+The default set leaves out `test_town` and `test_full_year`; they run every night on GitHub.
+`SUITE=changed` compares with `origin/main` (fetch first) and prints any changed file that no test names.
+
+## Where
+- Cloud session: download Godot 4.8-stable for Linux from the godotengine/godot-builds releases, run `--headless --path . --import` once, then set `GODOT=<that file>`. Tests run side by side (about 3 minutes for the default set on 4 cores, 10 with everything).
+- My PC: leave `GODOT` unset. Tests run one after another through the lock script and take much longer, so start them with `run_in_background`. Never run two suites at once there.
 
 ## Steps
-1. Start it in the background from the project folder:
-   `bash .claude/scripts/run_all_tests.sh .claude/test_summary.txt`
-   Use `run_in_background`. For a quick check of one area pass a filter as the second argument, e.g. `"skill|worker"`. A third argument skips matching tests, e.g. `. test_year`.
-2. Do other work that does not touch Godot (notes, docs) while it runs. Do not edit game files during the run: later tests would load the edited files.
-3. When it ends, read the last lines of `.claude/test_summary.txt`: the "--- failures ---" block lists `name exit_code`. Open `$TMPDIR/out_<name>.txt` (or `/tmp/out_<name>.txt`) only for those and grep `FAIL|ERROR|SCRIPT`.
+1. Start the command. Do not edit game files during the run: later tests would load the edited files.
+2. Read the "--- failures ---" block at the end of `.claude/test_summary.txt`. Open `$TMPDIR/out_<name>.txt` (or `/tmp/out_<name>.txt`) only for those and grep `FAIL|ERROR|SCRIPT`.
+3. Re-run only the failed ones while fixing (the second argument is a name filter, e.g. `. "skill|worker"`, or run the file alone).
 4. A test that fails once but passes alone is flaky: look for random traits or passions (see `write-logic-tests`, `WorkerProfiles.neutral_stats`).
 5. Report PASS/FAIL counts and the failing names only.

@@ -24,8 +24,8 @@ From the project folder, through the lock script (it waits for other Godot runs 
 After adding a `class_name`, run `bash .claude/scripts/godot_locked.sh --headless --import` once.
 - Window tests (`test_debug_*_input`) run without `--headless`.
 - Headless runs hide GDScript warnings; ask me to check the "Błędy" tab in the editor.
-- When a run fails, re-run only the failing file while fixing it. Run all tests at the end of the step.
+- When a run fails, re-run only the failing file while fixing it. At the end of the step run the set the `run-all-tests` skill names.
 
 ## After
 - Add the new test file to the Tests section of the feature's vault note, with a few words on what it covers.
-- Report the PASS/FAIL result in plain language. The whole suite is run by the `run-all-tests` skill.
+- Report the PASS/FAIL result in plain language. Wider sets are run by the `run-all-tests` skill.
