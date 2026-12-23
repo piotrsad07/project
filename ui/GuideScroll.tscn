@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://ui/ParchmentScroll.tscn" id="1_base"]
+[ext_resource type="Script" path="res://ui/guide_scroll.gd" id="2_guide"]
+
+[node name="GuideScroll" instance=ExtResource("1_base")]
+script = ExtResource("2_guide")

@@ -170,6 +170,12 @@ var quit_game: Callable
 var confirm_dialog: ConfirmDialog
 ## The screen as it was when the Esc menu opened, for saves made from the menu.
 var _menu_picture := ""
+## The same at full size, for a problem report.
+var _menu_screenshot: Image
+## The game stands still while the player is in another window.
+var _window_unfocused := false
+## First steps, What is new, Credits and the problem report.
+var help: NewPlayerHelp
 ## The morning has come: save once this frame's simulation is done.
 var _autosave_due := false
 ## Was Esc free (no tool, no selection) when it was pressed? Set in _input.
@@ -255,8 +261,15 @@ func _ready() -> void:
 	_add_settler_list()
 	_add_stranger_scroll()
 	_add_market()
-	_scrolls.setup([_jobs_panel, _resources_panel, _research_panel, _world_map_panel, letter_scroll,
-			_chronicle_panel, _village_panel, settler_list, stranger_scroll, market_panel], letter_scroll)
+	help = NewPlayerHelp.new()
+	add_child(help)
+	help.make_scrolls($UI, _pause_menu)
+	help.message.connect(_message_label.show_message)
+	var all_scrolls: Array = [_jobs_panel, _resources_panel, _research_panel, _world_map_panel, letter_scroll,
+			_chronicle_panel, _village_panel, settler_list, stranger_scroll, market_panel]
+	all_scrolls.append_array(help.scrolls())
+	_scrolls.setup(all_scrolls, letter_scroll)
+	help.setup(game_state, worker_system, _needs_note)
 	_add_hover_highlight()
 	_placer.placement_problem.connect(_message_label.show_message)
 	_placer.type_picked.connect(_tools.place)
@@ -273,6 +286,8 @@ func _ready() -> void:
 	get_tree().set_auto_accept_quit(false)   # closing the window saves first (_notification)
 	quit_game = get_tree().quit
 	_pause_menu.new_game_requested.connect(start_new_game)
+	_pause_menu.guide_requested.connect(show_guide)
+	_pause_menu.report_requested.connect(report_problem)
 	_pause_menu.set_map_seed(_map_view.settings.map_seed)
 	autosave_enabled = get_tree().current_scene == self
 	game_state.clock.hour_changed.connect(_on_hour_changed)
@@ -280,6 +295,8 @@ func _ready() -> void:
 		_message_label.show_message("Loaded")
 	else:
 		_place_start()
+	if autosave_enabled and DisplayServer.get_name() != "headless":
+		help.enable.call_deferred(not SaveSlots.list().is_empty())
 
 
 ## The parts of Main that live in their own scripts.
@@ -559,6 +576,10 @@ func save_and_quit() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		save_and_quit()
+	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_window_unfocused = true
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		_window_unfocused = false
 
 
 ## Hands the running game to `write` for saving and returns its answer.
@@ -638,6 +659,8 @@ func _esc_is_free() -> bool:
 
 func open_menu() -> void:
 	_menu_picture = SavePicture.capture(get_viewport())   # before the menu is drawn
+	if DisplayServer.get_name() != "headless":
+		_menu_screenshot = get_viewport().get_texture().get_image()
 	_pause_menu.open()
 	_camera_rig.set_process(false)
 
@@ -645,6 +668,38 @@ func open_menu() -> void:
 func close_menu() -> void:
 	_pause_menu.close()
 	_camera_rig.set_process(not _scrolls.is_open())
+
+
+## A button on the Esc menu's Help page: closes the menu and unrolls that scroll.
+func show_guide(page: StringName) -> void:
+	if not _scrolls.can_replace():
+		_pause_menu.show_status("Answer the letter first.")
+		return
+	close_menu()
+	match page:
+		&"first_steps":
+			help.show_first_steps()
+		&"news":
+			help.show_news_scroll()
+		&"credits":
+			help.show_credits()
+
+
+## Makes the zip a player can send. The village goes in from a fresh save of its own, so no
+## save slot is touched.
+func report_problem(what_happened: String, folder: String = NewPlayerHelp.REPORT_DIR) -> String:
+	var village := folder + "/village.tmp"
+	_save_paused_free(func(session: GameSession) -> bool:
+		return SaveLoadService.save_game(session, _make_save_context(), village, "Problem report"))
+	var zip_path := help.write_report(what_happened, village, _menu_screenshot, folder)
+	DirAccess.remove_absolute(village)
+	if zip_path.is_empty():
+		_pause_menu.show_status("Could not make the report file.")
+		return ""
+	var full := ProjectSettings.globalize_path(zip_path)
+	_pause_menu.show_status("Saved %s. Send it to whoever gave you the game." % full.get_file())
+	_pause_menu.open_folder.call(full.get_base_dir())
+	return zip_path
 
 
 ## Puts the chosen start on the fresh map and writes the chronicle's first line.
@@ -876,8 +931,8 @@ func _each_resource(amount: int) -> Dictionary[ResourceDef, int]:
 ## more at higher speeds), and that is cut into slices of at most max_step_seconds, so every
 ## speed gives the same result, only faster. The camera, input and view smoothing stay on real time.
 func _process(delta: float) -> void:
-	if _pause_menu.is_open():
-		return   # the game stands still while the menu is open
+	if _pause_menu.is_open() or _window_unfocused:
+		return   # the game stands still while the menu is open or the player is elsewhere
 	var game_delta := game_state.clock.advance(delta)
 	for step in game_state.clock.sim_steps(game_delta):
 		simulate(step)

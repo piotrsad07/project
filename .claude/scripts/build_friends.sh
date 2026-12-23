@@ -52,12 +52,16 @@ prepare_source() {
 	git clone -q "$root" "$work/src"
 	git -C "$work/src" checkout -q "$sha"
 	# Drop the editor add-on, give the game its real name, make a one-file exe.
-	(cd "$work/src" && python3 -I - <<'PY'
+	(cd "$work/src" && python3 -I - "$(git -C "$work/src" rev-parse --short HEAD)" <<'PY'
 import re
+import sys
 p = open('project.godot', encoding='utf-8').read()
 p = re.sub(r'\[autoload\]\n\n_mcp_game_helper=[^\n]*\n\n', '', p)
 p = re.sub(r'\[editor_plugins\]\n\n[^\n]*\n\n', '', p)
 p = p.replace('config/name="Nowy projekt gry"', 'config/name="Banners over Thornvale"')
+# The commit, shown after the version number in the Esc menu and in problem reports.
+p = p.replace('[application]\n\n', '[application]\n\nconfig/build="%s"\n' % sys.argv[1])
+assert 'config/build=' in p, 'the build code was not set'
 assert 'godot_ai' not in p, 'the editor add-on is still in project.godot'
 assert 'config/name="Banners over Thornvale"' in p, 'the game name was not set'
 open('project.godot', 'w', encoding='utf-8').write(p)
@@ -115,7 +119,8 @@ Needs 64-bit Windows 10 or 11 and a reasonably recent graphics card.
 Quick save: F2. Quick load: F4. Saves are kept between test builds only if
 the new build can still read them.
 
-When you report a bug, say what you were doing and send a screenshot.
+Found a problem? Press Esc, then Help, then "Report a problem", and send the
+zip file it makes. Say what you were doing.
 TXT
 	sed -i 's/$/\r/' "$game/READ ME FIRST.txt"
 	cp "$work"/src/ui/fonts/OFL-*.txt "$game/licenses/"
