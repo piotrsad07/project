@@ -5,6 +5,8 @@ extends SceneTree
 ## Run: ..\..\Godot_v4.8-stable_win64_console.exe --headless --path . -s res://tests/test_pause_menu.gd
 
 const PREFIX := "test_menu_"
+## The player's own quicksave waits under this name while the test uses the slot.
+const KEPT_QUICKSAVE := "user://saves/quicksave.json.kept_by_test"
 
 var _failures: int = 0
 var _house: BuildingDef = load("res://data/buildings/house.tres")
@@ -12,10 +14,12 @@ var _house: BuildingDef = load("res://data/buildings/house.tres")
 
 func _initialize() -> void:
 	_cleanup()
+	_set_quicksave_aside()
 	await _test_esc_rules()
 	await _test_save_list_and_load()
 	await _test_save_on_quit()
 	_cleanup()
+	_put_quicksave_back()
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
 	quit(1 if _failures > 0 else 0)
 
@@ -149,6 +153,19 @@ func _test_save_list_and_load() -> void:
 	if loaded != null:
 		loaded.queue_free()
 	await process_frame
+
+
+## A file left aside by a run that crashed is the real one, so it is never written over.
+func _set_quicksave_aside() -> void:
+	var path := SaveSlots.slot_path(SaveSlots.QUICK_NAME)
+	if FileAccess.file_exists(path) and not FileAccess.file_exists(KEPT_QUICKSAVE):
+		DirAccess.rename_absolute(path, KEPT_QUICKSAVE)
+
+
+func _put_quicksave_back() -> void:
+	SaveSlots.delete(SaveSlots.QUICK_NAME)
+	if FileAccess.file_exists(KEPT_QUICKSAVE):
+		DirAccess.rename_absolute(KEPT_QUICKSAVE, SaveSlots.slot_path(SaveSlots.QUICK_NAME))
 
 
 func _cleanup() -> void:

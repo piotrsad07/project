@@ -8,6 +8,8 @@ func _initialize() -> void:
 	var ok := _actions_on(KEY_F2) == [&"quick_save"] \
 		and _actions_on(KEY_F4) == [&"quick_load"] \
 		and _actions_on(KEY_L) == [&"name_place"]
+	for key: Key in [KEY_F5, KEY_F6, KEY_F7, KEY_F8, KEY_F9, KEY_F10, KEY_F11, KEY_F12]:
+		ok = ok and _actions_on(key).is_empty()
 	print("PASS load key" if ok else "FAIL load key")
 	quit(0 if ok else 1)
 

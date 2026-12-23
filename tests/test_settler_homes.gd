@@ -100,7 +100,7 @@ func _test_game_leaves_them() -> void:
 	social.on_new_day()
 	_check(man.home == _second and woman.home == _first, "placed friends are not moved together")
 	_state.execute(DemolishBuildingCommand.new(_second.grid_position))
-	_check(not man.home_chosen or man.home != null, "a demolished home forgets the choice")
+	_check(not man.home_chosen, "a demolished home forgets the choice")
 
 
 func _test_births() -> void:

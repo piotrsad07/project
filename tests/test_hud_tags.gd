@@ -47,7 +47,7 @@ func _test_tags() -> void:
 	_check(tags.tag_caption(&"homes") == "2 homeless", "homes caption: %s" % tags.tag_caption(&"homes"))
 	var bed_word := "bed" if beds == 1 else "beds"
 	_check(tags.tooltip_of(&"homes") == "1 house, %d %s each\nBuild a house to give every settler a bed" % [beds, bed_word], "homes tooltip: %s" % tags.tooltip_of(&"homes"))
-	_check(tags.tag_number(&"happiness") == "—" and tags.tooltip_of(&"happiness") == "Coming later", "happiness is a dash")
+	_check(tags.tag_number(&"happiness") == "—" and tags.tooltip_of(&"happiness") == "Coming later", "without happiness rules, happiness is a dash")
 	_check(tags.tag_number(&"coins") == "0", "a new village has 0 silver")
 	_check(tags.tag_caption(&"happiness") == "happiness" and tags.tag_caption(&"coins") == "silver", "captions")
 	var meals := summary.food_meals()
@@ -68,6 +68,14 @@ func _test_tags() -> void:
 	for child in tag.get_children():
 		for inner in child.get_children():
 			_check((inner as Control).mouse_filter == Control.MOUSE_FILTER_IGNORE, "label ignores the mouse")
+	state.rules = load("res://data/game_rules.tres") as GameRulesDef
+	system.happiness.refresh()
+	var with_rules: HudTags = (load("res://ui/HudTags.tscn") as PackedScene).instantiate()
+	root.add_child(with_rules)
+	await process_frame
+	with_rules.setup(summary)
+	_check(with_rules.tag_number(&"happiness") == str(summary.average_happiness()), "with happiness rules the tag shows the average (%s)" % with_rules.tag_number(&"happiness"))
+	with_rules.free()
 	tags.queue_free()
 	await process_frame
 

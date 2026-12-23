@@ -122,15 +122,7 @@ func _test_speed_factor_matches_the_stage() -> void:
 	_check(s.service.speed_factor(cell) == 1.0, "plain grass: speed 1.0")
 	_steps(s, cell, int(_def.stages[2].threshold))
 	_check(is_equal_approx(s.service.speed_factor(cell), _def.stages[2].speed_multiplier), "a dirt path: speed from its stage")
-	var worn_time := _time_to_walk(s.service, cell)
-	var plain_time := _time_to_walk(s.service, Vector2i(8, 8))
-	_check(worn_time < plain_time and is_equal_approx(plain_time / worn_time, _def.stages[2].speed_multiplier), "a unit crosses a worn tile faster, by the stage's multiplier")
 	_check(s.service.speed_factor(cell) < _road.speed_multiplier, "but never as fast as a road")
-
-
-## Seconds a unit at speed 1 tile/s takes to cross one tile.
-func _time_to_walk(service: PathfindingService, cell: Vector2i) -> float:
-	return 1.0 / service.speed_factor(cell)
 
 
 func _test_non_grass_never_wears() -> void:

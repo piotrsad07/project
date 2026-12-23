@@ -32,7 +32,6 @@ var _hungry_reports: Array[String] = []
 var _min_hunger: float = 1000.0
 var _eating_starts: int = 0
 var _pile_door: Vector2i
-var _placed: Array[PlacedBuilding] = []
 
 
 func _initialize() -> void:
@@ -179,7 +178,6 @@ func _try_place(session: GameSession, type: BuildingDef, corner: Vector2i) -> Pl
 		if not other.type.is_pile and not _entrance_reachable(session, other.entrance_cell()):
 			session.state.remove_building(building)
 			return null
-	_placed.append(building)
 	return building
 
 
@@ -207,7 +205,7 @@ func _nearest_tile(map: MapData, tile: MapData.Tile, from: Vector2i) -> Vector2i
 	return best
 
 
-## Runs `seconds` of game time at 1x through the same loop Main uses.
+## Runs `seconds` of game time at 1x through the core of Main's loop (no village life or needs).
 func _run(session: GameSession, seconds: float) -> void:
 	var start_time := _game_time
 	var clock := session.state.clock

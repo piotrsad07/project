@@ -43,7 +43,7 @@ func _all_types() -> Array[BuildingDef]:
 func _test_entrance_data() -> void:
 	for type in _all_types():
 		_check(type.is_entrance_valid(), "%s: the entrance offset %s is a tile just outside its footprint" % [type.id, type.entrance_offset])
-	_check(_house.entrance_offset == Vector2i(0, 1) and _cutter.entrance_offset == Vector2i(0, 2) and _store.entrance_offset == Vector2i(0, 2) and _workshop.entrance_offset == Vector2i(0, 3), "every building's door is on its south side, left column")
+	_check(_house.entrance_offset == Vector2i(0, 1) and _cutter.entrance_offset == Vector2i(0, 2) and _store.entrance_offset == Vector2i(0, 2) and _workshop.entrance_offset == Vector2i(0, 3), "these four buildings have their door on the south side, left column")
 	var bad := BuildingDef.new()
 	bad.footprint = Vector2i(2, 2)
 	bad.entrance_offset = Vector2i(0, 0)
@@ -232,7 +232,7 @@ func _test_a_boxed_in_pickup_just_waits() -> void:
 	var service := PathfindingService.new(state, _terrain)
 	var system := WorkerSystem.new(state, service)
 	var cutter := state.add_building(_cutter, Vector2i(2, 2))
-	var store := state.add_building(_store, Vector2i(20, 8))
+	state.add_building(_store, Vector2i(20, 8))
 	state.add_building(_house, Vector2i(8, 8))
 	cutter.storage.add_produced(_wood, 20)
 	system.plan_jobs()
@@ -242,7 +242,6 @@ func _test_a_boxed_in_pickup_just_waits() -> void:
 		state.add_building(_plug(), door + offset)
 	_check(service.is_boxed_in(door), "(setup) the pickup's entrance is boxed in")
 	_check(system.board.open_jobs().size() == jobs_before and jobs_before > 0, "its jobs stay on the board and wait")
-	_check(store != null, "(setup done)")
 
 
 func _plug() -> BuildingDef:

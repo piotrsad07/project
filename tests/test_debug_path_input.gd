@@ -31,8 +31,7 @@ func _initialize() -> void:
 	_check(messages.back().begins_with("Start (%d,%d)" % [start.x, start.y]), "first click sets the start tile")
 	await _click_tile(camera, map_view, end)
 	var result: String = messages.back()
-	_check(result.begins_with("Path:") or result.begins_with("No path"), "second click gives a result: " + result)
-	_check(result.contains("(%d,%d)" % [end.x, end.y]) or result.begins_with("Path:"), "result refers to the clicked tiles")
+	_check(result.begins_with("Path:"), "second click finds a path: " + result)
 	var markers: Node = tool.get_node("Markers")
 	await process_frame
 	_check(markers.get_child_count() >= 1, "markers are drawn (%d)" % markers.get_child_count())

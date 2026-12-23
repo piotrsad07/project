@@ -403,10 +403,6 @@ func _type(id: String) -> BuildingDef:
 
 
 
-func _count_of(id: String) -> int:
-	return state.buildings.filter(func(b: PlacedBuilding) -> bool: return String(b.type.id) == id).size()
-
-
 func _finished(id: String) -> int:
 	return state.buildings.filter(func(b: PlacedBuilding) -> bool:
 		return String(b.type.id) == id and not b.is_under_construction()).size()

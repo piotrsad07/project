@@ -20,13 +20,11 @@ func _initialize() -> void:
 	var state: GameState = main.game_state
 	var system: WorkerSystem = main.worker_system
 	var panel: JobsPanel = main.get_node("UI/JobsPanel")
-	var build_panel: BuildPanel = main.get_node("UI/BuildPanel")
 	_check(system.workers.size() == 2, "(setup) the game starts with 2 workers")
 	_check(system.workers[0].display_name != "" and system.workers[0].display_name != system.workers[1].display_name, "the workers have different names")
 
 	# Opening and closing.
 	_check(not panel.visible, "the Jobs tab starts closed")
-	_check(_find_button(build_panel, "Jobs (J)") == null, "the build panel no longer has a Jobs button")
 	_check(panel is ParchmentScroll, "the Jobs panel is a ParchmentScroll")
 	_check(_all_nodes(panel).filter(func(n: Node) -> bool: return n is ScrollContainer).is_empty(), "no ScrollContainer in the Jobs scroll")
 	var banners: HudBanners = main.get_node("UI/HudBanners")
@@ -189,13 +187,6 @@ func _press(main: Node, action: String) -> void:
 	event.action = action
 	event.pressed = true
 	main._unhandled_input(event)
-
-
-func _find_button(build_panel: Node, text: String) -> Button:
-	for node in _all_nodes(build_panel):
-		if node is Button and (node as Button).text == text:
-			return node
-	return null
 
 
 func _all_nodes(node: Node) -> Array[Node]:

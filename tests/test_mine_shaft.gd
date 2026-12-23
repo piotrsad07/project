@@ -2,7 +2,7 @@ extends SceneTree
 ## Mine shaft and coal: the coal resource / deposit / Miner / Mine Shaft definitions, deep deposits
 ## generated from the seed (deterministic, they line up across world cells), the shaft only
 ## placeable on a revealed deposit (debug reveal command), production from the deposit until it
-## is used up, the Miner training Mining, save data (amounts and the revealed flag, old saves),
+## is used up, the Miner being tied to Mining, save data (amounts and the revealed flag, old saves),
 ## the old generator version being refused, quarry and pits still placing, and the map markers.
 ## Run from the project folder:
 ##   Godot_v4.8-stable_win64_console.exe --headless --path . -s res://tests/test_mine_shaft.gd
@@ -28,7 +28,7 @@ func _initialize() -> void:
 	_test_generation()
 	_test_placement_needs_revealed_deposit()
 	_test_production_and_depletion()
-	_test_miner_trains_mining()
+	_test_miner_profession()
 	_test_save_data()
 	await _test_map_markers()
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
@@ -89,7 +89,8 @@ func _test_placement_needs_revealed_deposit() -> void:
 	_check(not state.can_place(_shaft, Vector2i(2, 2)), "a shaft away from any deposit is still refused")
 	_check(state.underground.visible_cells().size() == 2, "revealed deposits become visible")
 	_check(state.can_place(_quarry, Vector2i(2, 2)) and state.can_place(_pit, Vector2i(5, 5)), "quarries and pits still place anywhere free")
-	_check(state.execute(PlaceBuildingCommand.new(_quarry, Vector2i(2, 2))) or not state.can_afford(_quarry), "(the quarry command is not blocked by the deposit rule)")
+	StateFactory.add_virtual_warehouse(state, _quarry.cost)
+	_check(state.execute(PlaceBuildingCommand.new(_quarry, Vector2i(2, 2))), "(the quarry command is not blocked by the deposit rule)")
 
 
 func _test_production_and_depletion() -> void:
@@ -112,7 +113,7 @@ func _test_production_and_depletion() -> void:
 	_check(shaft.storage.get_amount(_coal) == 6 and shaft.status == "Deposit empty", "an empty deposit makes nothing and the shaft says Deposit empty")
 
 
-func _test_miner_trains_mining() -> void:
+func _test_miner_profession() -> void:
 	var mining := _skills.find(&"mining")
 	_check(_skills.for_profession(_shaft.required_profession) == mining, "miners train Mining")
 	var state := _make_state()

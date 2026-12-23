@@ -132,7 +132,7 @@ func _test_neighbour_cells_continue_each_other() -> void:
 		var left := _settings(map_seed)
 		var right := _settings(map_seed)
 		right.world_cell = Vector2i(1, 0)
-		# The wide map's cells are 128 wide, so reuse cell sizes of 64 by generating it as one cell.
+		# One cell 128 wide, against two neighbouring cells 64 wide.
 		var wide_map := MapGenerator.generate(wide)
 		var left_map := MapGenerator.generate(left)
 		var right_map := MapGenerator.generate(right)

@@ -15,7 +15,7 @@ func _initialize() -> void:
 	var state: GameState = main.game_state
 	var panel: ClockPanel = main.get_node("UI/ClockPanel")
 	_check(_label_texts(panel).has(state.clock.describe_with_season()), "the panel shows the season and time at the start (%s)" % state.clock.describe_with_season())
-	_check(_label_texts(panel).any(func(t: String) -> bool: return t.ends_with("Day 1, 06:00") or t.contains("Day 1, 06:00")), "the start text has Day 1, 06:00")
+	_check(_label_texts(panel).any(func(t: String) -> bool: return t.contains("Day 1, 06:00")), "the start text has Day 1, 06:00")
 	var speed_buttons := _speed_buttons(panel)
 	_check(speed_buttons.size() == 5, "there is a button for each of the 5 speed steps")
 	_check(speed_buttons[0].button_pressed and not speed_buttons[1].button_pressed, "1x is the active one")
@@ -29,7 +29,7 @@ func _initialize() -> void:
 	pause_button.pressed.emit()
 	_check(state.clock.paused and pause_button.button_pressed, "the Pause button pauses and shows it")
 	_check(panel.ribbon_text() == "Paused" and panel.is_ribbon_paused(), "pausing shows Paused on a red ribbon")
-	_check(panel.is_ribbon_paused() and _speed_buttons(panel).size() == 5, "the speed buttons stay while paused")
+	_check(_speed_buttons(panel).all(func(b: Button) -> bool: return b.visible and not b.disabled), "the speed buttons stay while paused")
 	pause_button.pressed.emit()
 	_check(not state.clock.paused and panel.ribbon_text() == state.clock.describe_with_season() and not panel.is_ribbon_paused(), "unpausing restores the ribbon")
 	pause_button.pressed.emit()

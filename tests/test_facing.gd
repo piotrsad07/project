@@ -105,7 +105,7 @@ func _test_mover_turns_its_model_gradually() -> void:
 	_check(absf(angle_difference(model.rotation.y, south_yaw)) > 0.5, "and is still far from south")
 	for i in 120:
 		mover.advance(FRAME)
-	_check(mover.is_moving() == false or absf(angle_difference(model.rotation.y, south_yaw)) < 0.05, "a second later it faces south")
+	_check(absf(angle_difference(model.rotation.y, south_yaw)) < 0.05, "a second later it faces south")
 	_check(mover.rotation == Vector3.ZERO, "the mover node itself never rotates, only its model")
 
 

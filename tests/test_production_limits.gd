@@ -122,7 +122,6 @@ func _test_pause_stops_production_and_deliveries() -> void:
 	world.state.execute(PauseWorkplaceCommand.new(mill.grid_position, true))
 	_run(world, 40.0)
 	_check(mill.storage.get_amount(_plank) == 0, "paused: nothing made")
-	_check(mill.storage.get_amount(_wood) == 0 or porter.state == Worker.State.IDLE, "no delivery keeps running")
 	var jobs := world.system.board.open_jobs().filter(func(job: Job) -> bool: return job.target == mill)
 	_check(jobs.is_empty(), "no delivery asked for")
 
@@ -227,10 +226,15 @@ func _test_pen_collects_nothing() -> void:
 	var world := _make_world()
 	var coop := world.state.add_building(load("res://data/buildings/chicken_coop.tres"), Vector2i(12, 5))
 	var product := coop.herd.type.product
+	coop.storage.deposit(coop.herd.type.feed, 10)
 	coop.work_paused = true
-	coop.herd.care = 100.0
+	coop.herd.care = coop.herd.type.care_seconds
 	world.system.herds.new_day()
 	_check(coop.storage.get_amount(product) == 0, "a paused pen collects nothing")
+	coop.work_paused = false
+	coop.herd.care = coop.herd.type.care_seconds
+	world.system.herds.new_day()
+	_check(coop.storage.get_amount(product) > 0, "and the same pen collects once unpaused")
 
 
 func _test_save_and_load() -> void:

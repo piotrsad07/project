@@ -23,7 +23,7 @@ func _initialize() -> void:
 	_test_keys_ignored_while_open()
 	_test_one_scroll_at_a_time()
 	_test_build_panel_and_scroll()
-	_test_wheel_over_dim()
+	await _test_wheel_over_dim()
 	await _test_jobs_click_closes_and_glides()
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
 	quit(1 if _failures > 0 else 0)
@@ -153,11 +153,14 @@ func _test_wheel_over_dim() -> void:
 		label.text = "Filler %d" % i
 		jobs.content().add_child(label)
 	jobs.finish_animation()
+	for i in 3:
+		await process_frame
+	_check(jobs.max_scroll() > 0.0, "(setup) the filled scroll is long enough to scroll")
 	var event := InputEventMouseButton.new()
 	event.button_index = MOUSE_BUTTON_WHEEL_DOWN
 	event.pressed = true
 	_main._scrolls._on_dim_input(event)
-	_check(jobs.max_scroll() <= 0.0 or jobs.scroll_offset() > 0.0, "the wheel over the dimmed world moves the open scroll")
+	_check(jobs.scroll_offset() > 0.0, "the wheel over the dimmed world moves the open scroll")
 	jobs.close()
 	jobs.refresh()
 

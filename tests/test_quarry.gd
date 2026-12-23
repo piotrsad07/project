@@ -219,7 +219,7 @@ func _test_mining_skill() -> void:
 	var before := worker.work_speed_multiplier()
 	var top := worker.skills.cap(mining)
 	worker.skills.add_xp(mining, mining.xp_per_level * top)
-	_check(worker.skills.level(mining) == top, "mining work trains the Mining skill up to its cap")
+	_check(worker.skills.level(mining) == top, "the Mining skill reaches its cap")
 	_check(worker.work_speed_multiplier() > before * 1.4, "a top level Mining skill makes mining faster (%.2f -> %.2f)" % [before, worker.work_speed_multiplier()])
 	var rock := Vector2i(6, 6)
 	world.state.set_tile(rock, MapData.Tile.STONE)

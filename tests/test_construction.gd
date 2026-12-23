@@ -26,7 +26,7 @@ func _initialize() -> void:
 	_test_completion_after_build_time()
 	_test_demolished_site_refunds_and_cancels_jobs()
 	_test_site_is_not_a_warehouse()
-	_test_site_does_not_produce_or_spawn()
+	_test_site_does_not_produce()
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
 	quit(1 if _failures > 0 else 0)
 
@@ -183,14 +183,14 @@ func _test_site_is_not_a_warehouse() -> void:
 	_check(site.storage.capacity_of(food) == 0, "the site has room only for its own materials")
 
 
-func _test_site_does_not_produce_or_spawn() -> void:
+func _test_site_does_not_produce() -> void:
 	var world := _make_world(200)
-	var cutter_site := _place(world, _cutter, Vector2i(14, 2))
-	var house_site := _place(world, _house, Vector2i(20, 5))
+	var producer := StateFactory.timed_producer(_cutter)   # 5 wood every 10 s
+	producer.worker_slots = 0   # needs nobody, so only being unfinished can stop it
+	var cutter_site := _place(world, producer, Vector2i(14, 2))
 	for i in 300:
-		world.system.tick(STEP)   # 30 s: a woodcutter makes 5 wood every 10 s
-	_check(cutter_site.storage.get_amount(_wood) == 0, "an unfinished woodcutter produces nothing")
-	_check(world.system.workers_of(house_site).is_empty(), "an unfinished house spawns no worker")
+		world.system.tick(STEP)
+	_check(cutter_site.storage.get_amount(_wood) == 0, "an unfinished workplace produces nothing")
 	_check(world.system.board.open_jobs().all(func(job: Job) -> bool: return job.type == Job.Type.HAUL and job.source == world.store),
 			"the only jobs are deliveries from the storehouse (no worker has taken them)")
 

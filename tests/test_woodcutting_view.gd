@@ -1,7 +1,7 @@
 extends SceneTree
 ## Checks how woodcutting looks in the real Main scene (no window needed): a chopped tree
 ## disappears and a stump is drawn, the log pile is drawn as logs, the worker shows a log on
-## its shoulder while carrying, the "No trees" status floats above the building, and
+## its shoulder while carrying, and
 ## selecting a woodcutter shows its work radius.
 ## Run from the project folder:
 ##   Godot_v4.8-stable_win64_console.exe --headless --path . -s res://tests/test_woodcutting_view.gd
@@ -72,11 +72,6 @@ func _initialize() -> void:
 	system.tick(0.25)
 	_check(not agent.get_node("Model/CarriedLog").visible, "after unloading the log is gone")
 
-	# The building's status is kept on the building (the Building panel shows it).
-	cutter.set_status("No trees")
-	_check(cutter.status == "No trees", "the No trees status is set on the building")
-	cutter.set_status("")
-	_check(cutter.status == "", "and clears when the problem is gone")
 	_check_sapling_growth(state, map_view, tree as Vector2i)
 	_finish(main)
 

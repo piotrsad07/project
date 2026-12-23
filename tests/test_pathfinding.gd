@@ -16,7 +16,7 @@ func _initialize() -> void:
 	_test_road_beats_shorter_grass_route()
 	_test_far_road_is_not_worth_it()
 	_test_building_blocks_path()
-	_test_water_and_stone_block()
+	_test_water_blocks()
 	_test_no_route_gives_empty_path()
 	_test_blocked_ends_and_off_map()
 	_test_updates_after_road_placed()
@@ -113,7 +113,7 @@ func _test_building_blocks_path() -> void:
 	_check(not service.is_walkable(Vector2i(3, 1)), "a building tile is solid")
 
 
-func _test_water_and_stone_block() -> void:
+func _test_water_blocks() -> void:
 	var map := MapData.new(5, 3)
 	for y in 3:
 		map.set_tile(2, y, MapData.Tile.WATER)

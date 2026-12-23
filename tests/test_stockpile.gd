@@ -55,7 +55,7 @@ func _state(width: int = 30, height: int = 14) -> GameState:
 
 
 func _test_data() -> void:
-	_check(_store.is_warehouse and not _cutter.is_warehouse and not _house.is_warehouse, "only the storehouse is a warehouse")
+	_check(_store.is_warehouse and not _cutter.is_warehouse and not _house.is_warehouse, "the storehouse is a warehouse; the woodcutter and house are not")
 	_check(_pile.is_pile and not _pile.is_warehouse and _pile.footprint == Vector2i(1, 1), "the pile is a 1x1 pile, not a warehouse")
 	_check(_rules.pile_type == _pile, "the rules say which building is left behind")
 	var start: StartSettings = load("res://data/start_settings.tres")
@@ -533,13 +533,6 @@ func _test_starting_pile_and_resources_panel() -> void:
 	_check(panel.total_text(_wood) == str(wood - 40 + 25), "a delivery changes the panel at once: %s" % panel.total_text(_wood))
 	main.queue_free()
 	await process_frame
-
-
-func _job_at(system: WorkerSystem, building: PlacedBuilding) -> bool:
-	for job in system.board.open_jobs() + system.board.claimed_jobs():
-		if job.source == building or job.target == building:
-			return true
-	return false
 
 
 ## True if both lists hold the same amounts (order does not matter).

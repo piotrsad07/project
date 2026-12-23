@@ -76,12 +76,6 @@ func _test_one_name_only() -> void:
 	worker.deed_done.emit(EarnedNameDef.Deed.BUILDINGS, _def(&"builder").threshold)
 	worker.deed_done.emit(EarnedNameDef.Deed.TREES_FELLED, 1000)
 	_check(worker.epithet == "the Builder" and _earned == ["the Builder"], "the first name stays")
-	var path := PathWearSystem.new(_state, PathfindingService.new(_state, _terrain), load("res://data/path_wear.tres"))
-	var worn := 0
-	for step in 500:
-		if path.record_step(Vector2i(5, 5)):
-			worn += 1
-	_check(worn == path.definition().stages.size() or worn > 0, "wearing a path is reported")
 
 
 func _check(condition: bool, label: String) -> void:

@@ -35,6 +35,7 @@ var _planted_without_plow: Array[String] = []
 var _planted_in: Dictionary = {}  ## season id -> count of GROWING events
 var _plowed_in: Dictionary = {}  ## season id -> count of PLOWED events
 var _harvested_in: Dictionary = {}  ## season id -> count of harvests
+var _farmer_harvests: Dictionary = {}
 var _died_in: Dictionary = {}  ## season id -> crops that died
 var _first_harvest_time: float = -1.0
 var _last_harvest_time: float = -1.0
@@ -222,6 +223,7 @@ func _watch(session: GameSession) -> void:
 		_prev_state[cell] = state.fields.crop_state(cell)
 	state.clock.season_changed.connect(_on_season_changed.bind(session))
 	state.fields.crop_changed.connect(_on_crop_changed.bind(state))
+	state.fields.crop_harvested.connect(_on_crop_harvested.bind(state))
 	state.tile_changed.connect(_on_tile_changed.bind(state))
 
 
@@ -276,6 +278,11 @@ func _on_crop_changed(cell: Vector2i, state: GameState) -> void:
 				_planted_without_plow.append("%s planted at %.0f s from state %d" % [str(cell), _game_time, old])
 		FieldService.CropState.UNPLOWED:
 			_note_unplowed(old, season)
+
+
+func _on_crop_harvested(_cell: Vector2i, _crop_def: CropDef, _farmer: Worker, state: GameState) -> void:
+	var season := _season_id(state)
+	_farmer_harvests[season] = int(_farmer_harvests.get(season, 0)) + 1
 
 
 func _note_unplowed(old: int, season: String) -> void:
@@ -356,7 +363,8 @@ func _check_results(session: GameSession) -> void:
 	_check(_first_harvest_time >= 0.0, "wheat was harvested")
 	var winter_start: float = _season_times.get("winter", INF)
 	_check(_first_harvest_time >= 0.0 and _first_harvest_time < winter_start, "wheat harvested before winter starts (%.0f s < %.0f s)" % [_first_harvest_time, winter_start])
-	_check(int(_harvested_in.get("winter", 0)) == 0, "nothing harvested in winter")
+	_check(int(_farmer_harvests.get("winter", 0)) == 0, "nothing harvested in winter")
+	_check(not _farmer_harvests.is_empty(), "(setup) harvests are counted")
 	_check(_max_wheat_in_stock > 0, "wheat reaches the storehouse (max %d)" % _max_wheat_in_stock)
 	_check(int(_plowed_in.get("autumn", 0)) > 0, "some tiles were plowed in autumn (%d)" % int(_plowed_in.get("autumn", 0)))
 	_check(int(_regrow_in.get("winter", 0)) == 0, "no berry bush regrows in winter (%d)" % int(_regrow_in.get("winter", 0)))

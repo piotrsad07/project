@@ -111,7 +111,7 @@ func _test_refund_is_paid_into_the_stock() -> void:
 	state.stockpile.changed.connect(func() -> void: changes.append(1))
 	_check(_demolish(state, Vector2i(2, 2)), "demolishing a building works")
 	_check(state.stockpile.total(_wood) == 2 and state.stockpile.total(_stone) == 1 and state.stockpile.total(_food) == 0, "the refund lands in the same stock the cost is paid from (2 wood, 1 stone)")
-	_check(not changes.is_empty(), "so the resource bar is told")
+	_check(not changes.is_empty(), "so the resources panel is told")
 	# Paying for a finished house and then demolishing it never gives back more than half.
 	var rich := StateFactory.with_goods(MapData.new(10, 10), {_wood: 100})
 	var house_cost: Dictionary[ResourceDef, int] = {_wood: 30}
@@ -199,7 +199,7 @@ func _test_jobs_of_a_demolished_store_are_cancelled() -> void:
 	_check(world.system.board.open_jobs().is_empty() and world.system.board.claimed_jobs().is_empty(), "every job that delivers to the demolished store is cancelled")
 	_check(worker.state == Worker.State.IDLE and worker.job == null and worker.route.is_empty(), "the worker on such a job goes idle")
 	_check(world.cutter.storage.available_to_take(_wood) == 20, "and the promised wood at the source is free again")
-	_check(house != null and world.state.buildings.has(house), "(the house is still there)")
+	_check(world.state.buildings.has(house), "(the house is still there)")
 
 
 func _test_jobs_of_a_demolished_source_are_cancelled() -> void:
@@ -235,14 +235,13 @@ func _test_carried_goods_go_back_when_the_target_is_demolished() -> void:
 
 func _test_other_jobs_are_untouched() -> void:
 	var world := _make_world()
-	var house := _add_house(world, Vector2i(8, 8))
+	_add_house(world, Vector2i(8, 8))
 	var spare := _add_house(world, Vector2i(14, 4))
 	world.system.plan_jobs()
 	var before := world.system.board.open_jobs().size()
 	_demolish(world.state, spare.grid_position)
 	_check(world.system.board.open_jobs().size() == before and before == 2, "demolishing a building with no jobs leaves the jobs alone")
 	_check(world.cutter.storage.available_to_take(_wood) == 20, "and nothing is promised (no worker has claimed a job)")
-	_check(house != null, "(setup done)")
 
 
 func _test_workers_of_a_demolished_house_are_homeless() -> void:
@@ -266,7 +265,7 @@ func _test_busy_workers_plan_again() -> void:
 	var service := PathfindingService.new(state, _terrain)
 	var system := WorkerSystem.new(state, service)
 	var cutter := state.add_building(_cutter, Vector2i(2, 6))
-	var store := state.add_building(_storehouse, Vector2i(24, 6))
+	state.add_building(_storehouse, Vector2i(24, 6))
 	cutter.storage.add_produced(_wood, 20)
 	var wall := _type_with_cost({})
 	for y in range(3, 11):   # a wall with gaps only at the top and bottom
@@ -282,7 +281,6 @@ func _test_busy_workers_plan_again() -> void:
 	_check(not changes.is_empty(), "the busy worker was told to plan its route again")
 	_check(worker.state == Worker.State.TO_PICKUP and not worker.route.is_empty(), "and it still has a route to its pickup")
 	_check(worker.route.size() <= route_before.size(), "which is not longer than before (%d <= %d tiles)" % [worker.route.size(), route_before.size()])
-	_check(store != null, "(setup done)")
 
 
 func _test_production_stops_with_the_building() -> void:

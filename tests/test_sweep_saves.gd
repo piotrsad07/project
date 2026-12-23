@@ -1,5 +1,5 @@
 extends "res://tests/sweep_base.gd"
-## Overnight sweep, saves: round trip of the parts added tonight, missing and legacy keys, and
+## Overnight sweep, saves: round trip of the newer parts, missing and legacy keys, and
 ## damaged files. A damaged save should give null with a reason, or a sane session, and never
 ## a script error.
 
@@ -242,6 +242,7 @@ func _worker_values() -> void:
 	data["workers"] = [{"unit": "worker", "name": "A", "x": 99999, "y": 99999, "hunger": -500.0,
 			"gender": "male", "age": 30, "carried_resource": "wood", "carried_amount": -7}]
 	var session := _load(data)
+	expect(session != null, "out-of-range worker values are repaired on load", "the save was refused")
 	if session == null:
 		return
 	var worker := session.worker_system.workers[0]

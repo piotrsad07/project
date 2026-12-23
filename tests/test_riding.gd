@@ -85,8 +85,8 @@ func _init() -> void:
 	session.path_wear = PathWearSystem.new(state, session.pathfinding, ctx.path_wear_def)
 	state.clock = GameClock.new(ctx.clock_def)
 	var yard := state.add_building(stable_def, Vector2i(16, 16))
-	state.execute(RideHorseCommand.new(second, stable))
 	stable.herd.count = 2
+	_check(state.execute(RideHorseCommand.new(second, stable)), "a second horse gets a rider")
 	var text := JSON.stringify(SaveLoadService.to_dictionary(session, ctx))
 	var loaded := SaveLoadService.from_dictionary(JSON.parse_string(text), ctx)
 	var riders: Array = loaded.worker_system.workers.filter(func(w: Worker) -> bool: return w.mount != null)

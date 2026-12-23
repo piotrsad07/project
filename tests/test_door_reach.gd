@@ -1,6 +1,6 @@
 extends SceneTree
 ## A building can't be placed where nobody can walk to its door: door on stone or a sapling,
-## walled off, or cut off by the building itself.
+## or walled off.
 ## Run from the project folder:
 ##   Godot_v4.8-stable_win64_console.exe --headless --path . -s res://tests/test_door_reach.gd
 

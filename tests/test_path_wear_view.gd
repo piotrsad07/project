@@ -77,7 +77,6 @@ func _initialize() -> void:
 		main.worker_system.tick(step)
 		wear.tick(step)
 		agent.advance(step)
-		agent.worker.tile = map_view.world_to_grid(agent.position)
 		for count in wear.counts().values():
 			peak = maxf(peak, count)
 		seconds += step
@@ -94,13 +93,6 @@ func _initialize() -> void:
 	main.queue_free()
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
 	quit(1 if _failures > 0 else 0)
-
-
-func _highest_stage(wear: PathWearSystem) -> int:
-	var highest := 0
-	for cell in wear.counts():
-		highest = maxi(highest, wear.stage_at(cell))
-	return highest
 
 
 func _check(condition: bool, label: String) -> void:

@@ -111,6 +111,7 @@ func _test_cart_hauler_never_builds() -> void:
 	for resource in _house.cost:
 		site.storage.deposit(resource, _house.cost[resource])
 	_run(world, func() -> bool: return false, 3.0)
+	_check(world.system.board.open_jobs().any(func(job: Job) -> bool: return job.type == Job.Type.BUILD), "(setup) a BUILD job is posted")
 	_check(world.state.workplace_of(carter) == world.store and carter.building_site() == null, "a storehouse hauler leaves a BUILD job alone")
 	_check(world.store.status == "Nothing to haul", "and says there is nothing to haul (\"%s\")" % world.store.status)
 

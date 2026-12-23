@@ -1,6 +1,6 @@
 extends SceneTree
 ## Runs the whole worker loop in the real Main scene, stepping time by hand:
-## a house spawns a worker, the woodcutter makes wood, the worker walks it to the storehouse,
+## a settler is added, the woodcutter makes wood, the worker walks it to the storehouse,
 ## and its label shows each state. Needs no window.
 ## Run from the project folder:
 ##   Godot_v4.8-stable_win64_console.exe --headless --path . -s res://tests/test_worker_agent.gd

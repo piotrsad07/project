@@ -95,7 +95,7 @@ func _test_homeless() -> void:
 	_refresh(world)
 	_check(_has(world, "2 settlers have no home"), "two homeless settlers")
 	for each in world.system.workers:
-		each.home = store   # any building will do as a home; a real house would spawn settlers
+		each.home = store   # any building will do as a home
 	_refresh(world)
 	_check(not _has(world, "2 settlers have no home") and worker.home != null, "homes clear the line")
 

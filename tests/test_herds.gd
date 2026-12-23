@@ -61,12 +61,16 @@ func _init() -> void:
 	copy.read(saved)
 	_check(copy.count == 2 and is_equal_approx(copy.pending, 0.5), "the herd survives saving")
 	_check(Herd.spots(pen, 4).all(func(at: Vector2) -> bool: return Rect2(4, 4, 3, 3).has_point(at)), "animals stand inside the pen")
-	HerdSystem.lose_herd(pen)
-	_check(herd.count == 0, "the herd can be lost")
-
+	herd.care = herd.type.care_seconds
+	pen.storage.deposit(wheat, 10)
+	var eggs_before := pen.storage.available_to_take(eggs)
+	var wheat_before := pen.storage.available_to_take(wheat)
 	state.remove_building(pen)
 	system.herds.new_day()
-	_check(not state.buildings.has(pen), "a removed pen takes its herd")
+	_check(pen.storage.available_to_take(eggs) == eggs_before and pen.storage.available_to_take(wheat) == wheat_before,
+			"a removed pen's herd no longer eats or lays")
+	HerdSystem.lose_herd(pen)
+	_check(herd.count == 0, "the herd can be lost")
 	print("FAILED: %d" % _failed if _failed > 0 else "test_herds PASSED")
 	quit(1 if _failed > 0 else 0)
 

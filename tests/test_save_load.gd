@@ -37,7 +37,7 @@ func _initialize() -> void:
 	_test_loaded_workers_idle(session, ctx)
 	_test_bad_files(session, ctx)
 	_test_version_1_save(session, ctx)
-	_test_version_2_names(session, ctx)
+	_test_names_round_trip(session, ctx)
 	_test_non_default_name_kept(ctx)
 	_test_too_new_save(session, ctx)
 	_test_loaded_game_keeps_running(session, ctx)
@@ -368,7 +368,7 @@ func _test_loaded_workers_idle(session: GameSession, ctx: SaveContext) -> void:
 			# Assigned workers walk to work on their own (assigning gives them GoToWorkTask).
 			var ok := worker.state == Worker.State.TO_WORKPLACE or worker.state == Worker.State.AT_WORKPLACE
 			_check(ok, "%s heads for its workplace after loading" % worker.display_name)
-	_check(loaded.worker_system.board.jobs.is_empty() if "jobs" in loaded.worker_system.board else true, "no jobs after loading")
+	_check(loaded.worker_system.board.claimed_jobs().is_empty(), "nobody holds a job after loading")
 
 
 func _finished_names(state: GameState) -> Array[String]:
@@ -405,19 +405,19 @@ func _test_version_1_save(session: GameSession, ctx: SaveContext) -> void:
 		_check(not building_name.is_empty(), "version 1: finished building has a name")
 		_check(not seen.has(building_name), "version 1: name '%s' is unique" % building_name)
 		seen[building_name] = true
-	_check(names.has("Woodcutter 1"), "version 1: woodcutter gets a fresh name (needs next_name_for from the naming step)")
+	_check(names.has("Woodcutter 1"), "version 1: woodcutter gets a fresh name")
 	for worker in loaded.worker_system.workers:
 		_check(is_equal_approx(worker.hunger, ctx.hunger_def.max_hunger), "version 1: %s starts with full hunger" % worker.display_name)
 
 
-func _test_version_2_names(session: GameSession, ctx: SaveContext) -> void:
+func _test_names_round_trip(session: GameSession, ctx: SaveContext) -> void:
 	var loaded := SaveLoadService.from_dictionary(SaveLoadService.to_dictionary(session, ctx), ctx)
-	_check(loaded != null and loaded.state.buildings.size() == session.state.buildings.size(), "version 2 save loads")
+	_check(loaded != null and loaded.state.buildings.size() == session.state.buildings.size(), "a save with building names loads")
 	if loaded == null:
 		return
 	for i in mini(session.state.buildings.size(), loaded.state.buildings.size()):
 		_check(session.state.buildings[i].display_name == loaded.state.buildings[i].display_name,
-				"version 2: name of building %d: '%s' vs '%s'" % [i, session.state.buildings[i].display_name, loaded.state.buildings[i].display_name])
+				"name of building %d: '%s' vs '%s'" % [i, session.state.buildings[i].display_name, loaded.state.buildings[i].display_name])
 
 
 func _test_non_default_name_kept(ctx: SaveContext) -> void:
@@ -429,7 +429,7 @@ func _test_non_default_name_kept(ctx: SaveContext) -> void:
 			first = building
 	var second := state.add_building(_woodcutter, _spot(state, _woodcutter, Vector2i(14, 8)), 0)
 	state.remove_building(first)
-	_check(second.display_name == "Woodcutter 2", "setup: second woodcutter is 'Woodcutter 2' (needs the naming step), got '%s'" % second.display_name)
+	_check(second.display_name == "Woodcutter 2", "setup: second woodcutter is 'Woodcutter 2', got '%s'" % second.display_name)
 	var loaded := SaveLoadService.from_dictionary(SaveLoadService.to_dictionary(small, ctx), ctx)
 	_check(loaded != null, "non-default name: load returned a session")
 	if loaded == null:

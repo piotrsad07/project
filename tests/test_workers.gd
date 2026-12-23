@@ -312,7 +312,7 @@ func _test_state_text() -> void:
 	_check(worker.state_text() == "Carrying 10 wood", "label text while carrying")
 
 
-## A cheap 1x1 building to wall things in with: the house, without its worker.
+## A cheap 1x1 building to wall things in with.
 func _wall_def() -> BuildingDef:
 	var wall := BuildingDef.new()
 	wall.id = &"wall"

@@ -41,22 +41,16 @@ func _initialize() -> void:
 	_set_growth(state, a, 0.5)
 	view.refresh_growth()
 	_check(view.plant_height(a) > young, "plants grow taller with growth")
-	_set_growth(state, a, 1.0)
-	state.fields.tick(0.0)
-	_check(view.plant_height(a) >= 0.0, "ticking keeps the view consistent")
 	# Ripen it through the service itself.
 	var hours := wheat.grow_game_hours * state.clock.def.seconds_per_game_hour
 	var ticks := 0
 	while state.fields.crop_state(a) == FieldService.CropState.GROWING and ticks < 100:
 		state.fields.tick(hours)
 		ticks += 1
-	if state.fields.crop_state(a) == FieldService.CropState.RIPE:
-		_check(view.stage_shown(a) == FieldService.CropState.RIPE, "a ripe crop is drawn ripe")
-		state.fields.harvest(a)
-		_check(view.stage_shown(a) == FieldService.CropState.UNPLOWED, "harvesting puts it back to unplowed")
-	else:
-		_check(state.fields.crop_state(a) == FieldService.CropState.UNPLOWED, "the crop died out of season: back to unplowed")
-		_check(view.stage_shown(a) == FieldService.CropState.UNPLOWED, "the view follows a dead crop")
+	_check(state.fields.crop_state(a) == FieldService.CropState.RIPE, "the crop ripens")
+	_check(view.stage_shown(a) == FieldService.CropState.RIPE, "a ripe crop is drawn ripe")
+	state.fields.harvest(a)
+	_check(view.stage_shown(a) == FieldService.CropState.UNPLOWED, "harvesting puts it back to unplowed")
 
 	state.execute(RemoveFieldCommand.new(farm, Rect2i(b, Vector2i.ONE)))
 	_check(not view.shows_field(b) and view.shows_field(a), "removing a field removes its drawing")
@@ -72,6 +66,7 @@ func _initialize() -> void:
 	_check(state.fields.tree_age(a) == 2, "the age is set")
 	state.clock.total_hours = 150.0
 	state.fields.tick(0.0)
+	_check(state.fields.crop_state(a) == FieldService.CropState.RIPE and view.stage_shown(a) == FieldService.CropState.RIPE, "a grown tree hangs full in its fruit season")
 	state.clock.total_hours = 0.0
 
 	# A view set up later draws what already exists.
