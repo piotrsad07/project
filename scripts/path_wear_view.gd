@@ -116,6 +116,7 @@ func _refresh_labels() -> void:
 
 func _make_label(cell: Vector2i) -> Label3D:
 	var label := Label3D.new()
+	PhotoMode.mark_overlay(label)
 	label.name = "WearCount_%d_%d" % [cell.x, cell.y]
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.no_depth_test = true

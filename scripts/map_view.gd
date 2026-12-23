@@ -509,6 +509,7 @@ func refresh_deposit_markers() -> void:
 		if _deposit_markers.has(cell):
 			continue
 		var marker := MeshInstance3D.new()
+		PhotoMode.mark_overlay(marker)
 		marker.name = "Deposit_%d_%d" % [cell.x, cell.y]
 		marker.mesh = _cylinder(settings.tile_size * 0.32, 0.05, DEPOSIT_MARKER_COLOR)
 		marker.position = _tile_center(cell.x, cell.y) + Vector3(0, 0.03, 0)

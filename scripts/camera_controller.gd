@@ -3,7 +3,8 @@ extends Node3D
 ## Top-down camera rig.
 ## This node slides along the ground; its child Camera3D sits behind and above
 ## it, tilted down so it always looks at this node's position.
-## Pan: WASD or drag with the middle mouse button. Zoom: mouse wheel.
+## Pan: WASD, the mouse at the screen edge, or drag with the middle mouse button.
+## Zoom: mouse wheel. Turn: `,` and `.` in quarter steps (the whole rig turns).
 ## It can also glide to a point (focus_on) or stay on a moving one (follow).
 
 ## How fast WASD moves the camera, in metres per second.
@@ -24,6 +25,13 @@ extends Node3D
 ## How quickly the camera glides to a point; higher = faster.
 @export var focus_speed: float = 6.0
 
+## How quickly a quarter turn settles; higher = faster.
+@export var turn_speed: float = 10.0
+## How close (screen pixels) the mouse must be to the window edge to move the camera.
+@export var edge_margin: float = 8.0
+
+## Turns (radians) closer than this snap onto the target.
+const TURN_SNAP: float = 0.002
 ## Distance (metres) at which the glide snaps onto its target and stops.
 const FOCUS_SNAP_DISTANCE: float = 0.05
 
@@ -31,6 +39,13 @@ var _is_focusing: bool = false
 var _focus_target: Vector3 = Vector3.ZERO
 ## Returns the world point to stay on, asked every frame (unset = not following).
 var _follow_target: Callable
+## The player's "move at the screen edge" setting. Off until Main reads the settings.
+var edge_scroll_enabled: bool = false
+var _mouse_inside: bool = false
+## Which way the camera faces, in quarter turns to the left of the starting view (0 to 3).
+var _quarter_turns: int = 0
+## The distance a camera spot is gliding to; zero or less = not gliding.
+var _zoom_target: float = 0.0
 var _zoom: float = 20.0
 var _is_dragging: bool = false
 var _ground_plane: Plane = Plane(Vector3.UP, 0.0)
@@ -49,19 +64,98 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	_glide_turn(delta)
+	_glide_zoom(delta)
 	var input_dir: Vector2 = Input.get_vector(
 		"camera_pan_left", "camera_pan_right", "camera_pan_up", "camera_pan_down")
 	if get_viewport().gui_get_focus_owner() is LineEdit:
 		input_dir = Vector2.ZERO   # the keys are typing a name
+	if input_dir == Vector2.ZERO:
+		input_dir = _edge_input()
 	if input_dir != Vector2.ZERO:
-		cancel_focus()
-		position += Vector3(input_dir.x, 0.0, input_dir.y) * pan_speed * delta
-		_clamp_to_bounds()
+		pan(input_dir, delta)
 		return
 	if _follow_target.is_valid():
 		_set_focus_target(_follow_target.call() as Vector3)
 	if _is_focusing:
 		_glide(delta)
+
+
+## Moves by a screen direction (x right, y down) for one frame, whichever way the camera faces.
+func pan(screen_direction: Vector2, delta: float) -> void:
+	cancel_focus()
+	var move := Vector3(screen_direction.x, 0.0, screen_direction.y).rotated(Vector3.UP, rotation.y)
+	position += move * pan_speed * delta
+	_clamp_to_bounds()
+
+
+## Turns the view by quarter steps: positive = left, negative = right.
+func turn(steps: int) -> void:
+	_quarter_turns = posmod(_quarter_turns + steps, 4)
+
+
+func quarter_turns() -> int:
+	return _quarter_turns
+
+
+func zoom() -> float:
+	return _zoom
+
+
+## Glides back to a remembered view: a ground point, a facing and a distance.
+func show_view(world_point: Vector3, turns: int, distance: float) -> void:
+	focus_on(world_point)
+	_quarter_turns = posmod(turns, 4)
+	_zoom_target = clampf(distance, min_zoom, max_zoom)
+
+
+## The screen direction the mouse pushes in at this position: zero away from the edges.
+static func edge_direction(mouse: Vector2, screen_size: Vector2, margin: float) -> Vector2:
+	var direction := Vector2.ZERO
+	if mouse.x <= margin:
+		direction.x = -1.0
+	elif mouse.x >= screen_size.x - margin:
+		direction.x = 1.0
+	if mouse.y <= margin:
+		direction.y = -1.0
+	elif mouse.y >= screen_size.y - margin:
+		direction.y = 1.0
+	return direction.normalized()
+
+
+## Nothing while switched off, dragging, outside the window or over a button or panel.
+func _edge_input() -> Vector2:
+	if not edge_scroll_enabled or not _mouse_inside or _is_dragging \
+			or get_viewport().gui_get_hovered_control() != null:
+		return Vector2.ZERO
+	return edge_direction(get_viewport().get_mouse_position(),
+			get_viewport().get_visible_rect().size, edge_margin)
+
+
+func _glide_turn(delta: float) -> void:
+	var target: float = _quarter_turns * PI / 2.0
+	if is_equal_approx(rotation.y, target):
+		return
+	rotation.y = lerp_angle(rotation.y, target, 1.0 - exp(-turn_speed * delta))
+	if absf(angle_difference(rotation.y, target)) <= TURN_SNAP:
+		rotation.y = target
+
+
+func _glide_zoom(delta: float) -> void:
+	if _zoom_target <= 0.0:
+		return
+	_zoom = lerpf(_zoom, _zoom_target, 1.0 - exp(-focus_speed * delta))
+	if absf(_zoom - _zoom_target) <= FOCUS_SNAP_DISTANCE:
+		_zoom = _zoom_target
+		_zoom_target = 0.0
+	_update_camera_offset()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_MOUSE_EXIT or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_mouse_inside = false
+	elif what == NOTIFICATION_WM_MOUSE_ENTER:
+		_mouse_inside = true
 
 
 ## Glides the camera to a ground point (only x and z are used). Any manual
@@ -112,6 +206,7 @@ func _glide(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
+		_mouse_inside = true
 		if _is_dragging:
 			_drag(event as InputEventMouseMotion)
 	else:
@@ -128,6 +223,10 @@ func _handle_button(event: InputEvent) -> void:
 		zoom_by(-zoom_step)
 	elif event.is_action_pressed("camera_zoom_out"):
 		zoom_by(zoom_step)
+	elif event.is_action_pressed("camera_turn_left") and is_processing():
+		turn(1)
+	elif event.is_action_pressed("camera_turn_right") and is_processing():
+		turn(-1)
 
 
 ## Sets the area the camera may move in and moves it back inside if needed.
@@ -138,6 +237,7 @@ func set_map_bounds(bounds: Rect2) -> void:
 
 ## Changes the camera distance by `amount` (negative = closer), within limits.
 func zoom_by(amount: float) -> void:
+	_zoom_target = 0.0
 	_zoom = clampf(_zoom + amount, min_zoom, max_zoom)
 	_update_camera_offset()
 

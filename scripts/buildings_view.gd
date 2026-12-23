@@ -48,7 +48,10 @@ func plan_label_of(building: PlacedBuilding) -> Label3D:
 
 
 func _process(_delta: float) -> void:
+	var camera := get_viewport().get_camera_3d()
 	for site in _bars:
+		if camera != null:
+			_bars[site].rotation.y = camera.global_rotation.y   # never seen edge-on
 		if site.construction != null:
 			_bars[site].show_site(site.construction)
 
@@ -82,6 +85,7 @@ func _add_plan_label(building: PlacedBuilding) -> void:
 	label.outline_size = 8
 	label.modulate = PLAN_COLOR
 	label.outline_modulate = UiPalette.CLOTH
+	PhotoMode.mark_overlay(label)
 	label.position = _map_view.footprint_center(building.grid_position, building.size()) \
 		+ Vector3(0, building.type.height + BAR_GAP, 0)
 	add_child(label)

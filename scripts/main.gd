@@ -134,6 +134,8 @@ var _scrolls: ScrollStack
 var _tools: MapTools
 ## Camera glides, following a settler and clickable news.
 var _jumps: CameraJumps
+## Hides the interface (0).
+var photo_mode: PhotoMode
 
 @onready var _map_view: MapView = $MapView
 @onready var _camera_rig: CameraController = $CameraRig
@@ -285,6 +287,7 @@ func _ready() -> void:
 	_add_worker_names()
 	_add_building_panel()
 	_add_undo_button()
+	_add_camera_extras()
 	_pause_menu.resume_requested.connect(close_menu)
 	_pause_menu.save_requested.connect(save_to_slot)
 	_pause_menu.load_requested.connect(load_from_slot)
@@ -694,6 +697,7 @@ func _esc_is_free() -> bool:
 
 
 func open_menu() -> void:
+	photo_mode.leave()
 	_menu_picture = SavePicture.capture(get_viewport())   # before the menu is drawn
 	if DisplayServer.get_name() != "headless":
 		_menu_screenshot = get_viewport().get_texture().get_image()
@@ -1047,8 +1051,32 @@ func _add_worker_names() -> void:
 	_workers_view.set_show_all_names(view_settings.show_all_names)
 	_pause_menu.set_show_all_names(view_settings.show_all_names)
 	_pause_menu.show_all_names_toggled.connect(func(on: bool) -> void:
+		view_settings.load_or_default()   # keep what was changed elsewhere since
 		view_settings.set_show_all_names(on)
 		_workers_view.set_show_all_names(on))
+
+
+## Camera spots, photo mode and the screen-edge setting.
+func _add_camera_extras() -> void:
+	var spot_keys := CameraSpotKeys.new()
+	spot_keys.name = "CameraSpotKeys"
+	add_child(spot_keys)
+	spot_keys.setup(game_state, _camera_rig, _message_label)
+	photo_mode = PhotoMode.new()
+	photo_mode.name = "PhotoMode"
+	add_child(photo_mode)
+	photo_mode.setup(self, _camera_rig.get_node("Camera3D"), _tools.stop_all,
+			func() -> bool: return is_menu_open() or _scrolls.is_open())
+	_scrolls.opening.connect(photo_mode.leave)
+	population.stranger_arrived.connect(func(_who: Worker) -> void: photo_mode.leave())
+	var view_settings := ViewSettings.new()
+	view_settings.load_or_default()
+	_camera_rig.edge_scroll_enabled = view_settings.edge_scroll
+	_pause_menu.set_edge_scroll(view_settings.edge_scroll)
+	_pause_menu.edge_scroll_toggled.connect(func(on: bool) -> void:
+		view_settings.load_or_default()   # keep what was changed elsewhere since
+		view_settings.set_edge_scroll(on)
+		_camera_rig.edge_scroll_enabled = on)
 
 
 ## A click on a Village needs line moves the camera to what it is about.

@@ -51,6 +51,7 @@ func _on_building_placed(building: PlacedBuilding) -> void:
 	if building.upgrade_of != null:
 		return   # same door as the building being upgraded
 	var marker := MeshInstance3D.new()
+	PhotoMode.mark_overlay(marker)
 	marker.name = "Entrance_%d_%d" % [building.grid_position.x, building.grid_position.y]
 	marker.mesh = _mesh
 	marker.position = _map_view.footprint_center(building.entrance_cell(), Vector2i.ONE) + Vector3(0, MARKER_HEIGHT, 0)
