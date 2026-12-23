@@ -15,6 +15,7 @@ func _init(state: GameState, service: PathfindingService, system: WorkerSystem) 
 	_service = service
 	_system = system
 	board = system.board
+	board.take_limit = _take_limit
 
 
 ## Posts haul jobs: a full load for every `job_size` of goods a producing building has waiting,
@@ -24,6 +25,7 @@ func _init(state: GameState, service: PathfindingService, system: WorkerSystem) 
 ## Construction sites ask for their missing materials, and for a builder once all are in.
 func plan_jobs() -> void:
 	_update_stop_reasons()
+	_trim_to_spare()
 	for source in _buildings_first_in_line_first():
 		if source.herd != null and not source.is_under_construction():
 			_request_feed(source)
@@ -138,10 +140,53 @@ func _request_goods(target: PlacedBuilding, resource: ResourceDef) -> void:
 		while true:
 			var amount := mini(_system.job_size, mini(board.unrequested_room(target, resource),
 					board.unrequested_goods(source, resource)))
+			amount = mini(amount, _unasked_spare(target, resource))
 			if amount <= 0 or board.post_haul(source, target, resource, amount) == null:
 				break
 		if board.unrequested_room(target, resource) <= 0:
 			break
+
+
+## How much of a resource a worker may carry to `job`'s target right now: a workshop never gets
+## what the player keeps back. Everything else is not limited.
+func _take_limit(job: Job) -> int:
+	if not _keeps_back(job.target, job.resource):
+		return job.amount
+	return _state.reserves.spare(_state.stockpile, job.resource)
+
+
+## Like _take_limit, for posting: also counts out what open workshop requests already ask for.
+func _unasked_spare(target: PlacedBuilding, resource: ResourceDef) -> int:
+	if not _keeps_back(target, resource):
+		return _system.job_size
+	var spare := _state.reserves.spare(_state.stockpile, resource)
+	for job in board.open_jobs():
+		if job.resource == resource and _keeps_back(job.target, resource):
+			spare -= job.amount
+	return maxi(spare, 0)
+
+
+## Shrinks (or drops) open workshop requests that ask for more than is spare now, so they don't
+## keep goods away from sites and pens.
+func _trim_to_spare() -> void:
+	var left: Dictionary[ResourceDef, int] = {}
+	for job in board.open_jobs():
+		if job.type != Job.Type.HAUL or not _keeps_back(job.target, job.resource):
+			continue
+		if not left.has(job.resource):
+			left[job.resource] = _state.reserves.spare(_state.stockpile, job.resource)
+		job.amount = mini(job.amount, left[job.resource])
+		left[job.resource] -= job.amount
+		if job.amount <= 0:
+			board.cancel(job)
+
+
+## True for a delivery of a recipe input to a finished workshop, when some of that good is kept back.
+func _keeps_back(target: PlacedBuilding, resource: ResourceDef) -> bool:
+	if _state.reserves.of(resource) <= 0 or target.is_under_construction():
+		return false
+	var production := target.type.production
+	return production != null and not production.inputs.is_empty() and target.herd == null
 
 
 ## Piles and finished warehouses that have this resource unrequested, cheapest walk to the

@@ -41,7 +41,7 @@ func tick(delta: float) -> void:
 		var has_recipe := not production.inputs.is_empty()
 		if has_recipe:
 			var blocked := recipe_status(building)
-			building.set_status(blocked if not _state.assigned_workers(building).is_empty() else "")
+			building.set_status(_shown_status(building, blocked) if not _state.assigned_workers(building).is_empty() else "")
 			if blocked != "":
 				continue   # missing inputs or output full: the timer waits
 		if def.hunts and _system.life.def() != null:
@@ -77,6 +77,27 @@ func tick(delta: float) -> void:
 		if building.storage.free_space(def.output) == 0 or (has_recipe and recipe_status(building) != ""):
 			timer = minf(timer, production.interval_seconds)
 		_timers[building] = timer
+
+
+## "Needs wood" becomes "Wood held in reserve" when the reserve is why nothing (the good or a
+## stand-in) is being brought. A delivery already on the way keeps the plain text.
+func _shown_status(building: PlacedBuilding, blocked: String) -> String:
+	for resource in building.type.production.inputs:
+		if blocked != "Needs " + resource.display_name.to_lower():
+			continue
+		var accepted: Array = [resource] + resource.substitutes
+		if _system.board.claimed_jobs().any(func(job: Job) -> bool:
+				return job.target == building and accepted.has(job.resource)):
+			return blocked
+		var held: ResourceDef = null
+		for good: ResourceDef in accepted:
+			if _state.reserves.spare(_state.stockpile, good) > 0:
+				return blocked
+			if held == null and _state.reserves.of(good) > 0 and _state.stockpile.total(good) > 0:
+				held = good
+		if held != null:
+			return "%s held in reserve" % held.display_name
+	return blocked
 
 
 ## Scholars inside add research points to the active research and train their skill.

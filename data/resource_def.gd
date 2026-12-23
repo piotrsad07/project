@@ -32,3 +32,6 @@ extends Resource
 @export_range(0, 1000) var keep_default: int = 10
 ## How many units one press of − or + offers or asks for.
 @export_range(1, 100) var trade_lot: int = 5
+@export_group("Stores")
+## How many units one press of − or + keeps back in the Stores scroll.
+@export_range(1, 100) var reserve_step: int = 10

@@ -13,3 +13,4 @@ icon = ExtResource("2_icon")
 silver_value = 10.0
 keep_default = 4
 trade_lot = 1
+reserve_step = 1

@@ -12,6 +12,10 @@ signal job_posted(job: Job)
 ## Slack for rounding when a straight-line guess is compared with a route's cost.
 const COST_MARGIN := 0.001
 
+## Optional func(job: Job) -> int: the most this haul job may take right now (the player's
+## kept-back goods). HaulPlanner sets it.
+var take_limit: Callable = Callable()
+
 var _jobs: Array[Job] = []
 var _next_id: int = 1
 
@@ -94,7 +98,8 @@ func prune_stale_requests() -> void:
 	for job in open_jobs():
 		if job.type == Job.Type.BUILD:
 			continue
-		if job.source.storage.available_to_take(job.resource) <= 0 or job.target.storage.free_space(job.resource) <= 0:
+		if job.source.storage.available_to_take(job.resource) <= 0 or job.target.storage.free_space(job.resource) <= 0 \
+				or _limit_of(job) <= 0:
 			cancel(job)
 
 
@@ -205,6 +210,7 @@ func _top_up(job: Job, max_amount: int) -> void:
 			continue
 		var extra := mini(room, mini(other.amount, mini(job.source.storage.available_to_take(job.resource),
 				job.target.storage.free_space(job.resource))))
+		extra = mini(extra, _limit_of(other))
 		if extra <= 0:
 			continue
 		job.source.storage.reserve_take(job.resource, extra)
@@ -220,8 +226,12 @@ func _claimable_amount(job: Job) -> int:
 	if job.type == Job.Type.BUILD:
 		var site := job.target.construction
 		return 1 if site != null and site.has_all_materials() else 0
-	return mini(job.amount, mini(job.source.storage.available_to_take(job.resource),
+	return mini(mini(job.amount, _limit_of(job)), mini(job.source.storage.available_to_take(job.resource),
 			job.target.storage.free_space(job.resource)))
+
+
+func _limit_of(job: Job) -> int:
+	return take_limit.call(job) if take_limit.is_valid() else job.amount
 
 
 ## Puts a claimed job back on the board as an open request for someone else. The promises
