@@ -12,6 +12,8 @@ extends RefCounted
 ## "cold": true for a house that got no fuel today (missing in old saves = warm).
 ## "candle_days": days of candlelight left in a house (missing = dark).
 ## "work_paused": a paused workplace (missing in old saves = working).
+## "closed_places": worker places the player closed; "builders": the builders wanted on a site
+## (both missing = the type's normal numbers).
 ## "crop": id of the crop picked for a farmhouse (missing = the farm's default).
 ## "fields_resting": true for a farmhouse resting its fields (missing = sowing).
 ## "name": String (display_name, version 2; a missing/empty name in an old save is made fresh with
@@ -81,6 +83,10 @@ static func _write_one(building: PlacedBuilding, state: GameState,
 		"flames": building.flames,
 		"fire_damage": building.fire_damage,
 	}
+	if building.closed_places > 0:
+		entry["closed_places"] = building.closed_places
+	if building.construction != null and building.construction.builder_choice > 0:
+		entry["builders"] = building.construction.builder_choice
 	if building.candle_days > 0:
 		entry["candle_days"] = building.candle_days
 	if building.crop != null:
@@ -143,6 +149,7 @@ static func _apply_one(entry: Dictionary, state: GameState, ctx: SaveContext,
 		building.construction.progress = float(entry.get("progress", 0.0))
 		building.construction.paused = bool(entry.get("paused", false))
 		building.construction.build_first = bool(entry.get("build_first", false))
+		building.construction.builder_choice = maxi(int(entry.get("builders", 0)), 0)
 		_fill(building.storage, goods)
 	else:
 		building = state.add_building(type, cell, rotation)
@@ -153,6 +160,7 @@ static func _apply_one(entry: Dictionary, state: GameState, ctx: SaveContext,
 	building.is_cold = bool(entry.get("cold", false))
 	building.candle_days = maxi(int(entry.get("candle_days", 0)), 0)
 	building.work_paused = bool(entry.get("work_paused", false))
+	building.closed_places = clampi(int(entry.get("closed_places", 0)), 0, building.type.worker_slots)
 	building.flames = clampf(float(entry.get("flames", 0.0)), 0.0, 1.0)
 	building.fire_damage = clampf(float(entry.get("fire_damage", 0.0)), 0.0, 1.0)
 	if building.herd != null and entry.get("herd") is Dictionary:

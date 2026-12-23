@@ -43,6 +43,8 @@ var _status: String = ""
 var stop_reason: String = ""
 ## The player paused this workplace (see PauseWorkplaceCommand).
 var work_paused: bool = false
+## Worker places the player closed (see SetWorkerPlacesCommand).
+var closed_places: int = 0
 ## Farms only: the player rests the fields, so nothing is plowed or sown (see SetCropCommand).
 var fields_resting: bool = false
 ## Farms only: the crop the player picked (null = the farm's default, see FarmWork.crop_for).
@@ -74,6 +76,20 @@ func _init(building_type: BuildingDef, position_on_grid: Vector2i, rotation: int
 	storage = BuildingStorage.new(building_type.storage)
 	if building_type.herd != null:
 		herd = Herd.new(building_type.herd)
+
+
+## How many workers may work here now: the type's slots minus the places the player closed.
+## Read this, not `type.worker_slots`.
+func worker_places() -> int:
+	return maxi(type.worker_slots - closed_places, 0)
+
+
+## For a construction site: how many settlers may build here at once (the player's choice, or
+## the type's `max_builders`).
+func builder_limit() -> int:
+	if construction != null and construction.builder_choice > 0:
+		return construction.builder_choice
+	return type.max_builders
 
 
 ## True while this is an unfinished construction site.

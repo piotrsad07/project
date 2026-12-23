@@ -436,7 +436,10 @@ func finish_construction(building: PlacedBuilding) -> void:
 func _finish_upgrade(site: PlacedBuilding) -> void:
 	var base := site.upgrade_of
 	remove_building(site)
+	var shut := base.worker_places() == 0 and base.closed_places > 0
 	base.type = site.type
+	if shut:
+		base.closed_places = base.type.worker_slots   # a shut workplace stays shut
 	base.storage.set_capacity(base.type.storage)
 	base.display_name = next_name_for(base.type, base)
 	construction_finished.emit(base, site.construction)
@@ -605,7 +608,7 @@ func assigned_workers(building: PlacedBuilding) -> Array[Worker]:
 func free_slots(building: PlacedBuilding) -> int:
 	if building.is_under_construction():
 		return 0
-	return maxi(building.type.worker_slots - assigned_workers(building).size(), 0)
+	return maxi(building.worker_places() - assigned_workers(building).size(), 0)
 
 
 ## True if the worker can be assigned here: the building stands and is finished, it has a free
@@ -618,8 +621,19 @@ func can_assign_worker(worker: Worker, building: PlacedBuilding) -> bool:
 
 ## Gives the worker this workplace, without checks. Use execute(AssignWorkerCommand) instead.
 func assign_worker(worker: Worker, building: PlacedBuilding) -> void:
+	_workplaces.erase(worker)   # someone who moves joins at the end of the new crew
 	_workplaces[worker] = building
 	worker_assignment_changed.emit(worker, building)
+
+
+## Puts the crews back in the order their members joined (used by loading): assigned_workers()
+## then lists them in the order given here.
+func restore_joining_order(workers_in_order: Array[Worker]) -> void:
+	for worker in workers_in_order:
+		var building: PlacedBuilding = _workplaces.get(worker)
+		if building != null:
+			_workplaces.erase(worker)
+			_workplaces[worker] = building
 
 
 ## Adds a world cell to the settlement, without checks. Use execute(MergeCellCommand) instead.

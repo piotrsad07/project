@@ -60,6 +60,7 @@ static func _write_worker(worker: Worker, state: GameState) -> Dictionary:
 		"home_chosen": worker.home_chosen,
 		"pinned": worker.pinned,
 		"workplace": _index_of(state, worker.workplace),
+		"joined": state.assigned_workers(worker.workplace).find(worker) if worker.workplace != null else -1,
 		"mount": _index_of(state, worker.mount),
 		"carried_resource": carried_id,
 		"carried_amount": worker.carried_amount if carried_id != "" else 0,
@@ -102,7 +103,21 @@ static func apply_workers(data: Array, system: WorkerSystem, state: GameState, b
 		# A skipped worker leaves a null, so pile owner indexes stay right.
 		result.append(_restore_worker(entry, system, state, buildings, ctx))
 	_restore_ids(data, result, system)
+	_restore_joining_order(data, result, state)
 	return result
+
+
+## Older saves have no "joined": their crews stay in the order of the settler list.
+static func _restore_joining_order(data: Array, restored: Array[Worker], state: GameState) -> void:
+	var places: Array[Vector2i] = []   # x = "joined", y = the settler's place in the list
+	for index in restored.size():
+		if restored[index] != null:
+			places.append(Vector2i(int((data[index] as Dictionary).get("joined", -1)), index))
+	places.sort()
+	var order: Array[Worker] = []
+	for place in places:
+		order.append(restored[place.y])
+	state.restore_joining_order(order)
 
 
 ## Gives every restored settler the saved number. Older saves have none: those keep the number

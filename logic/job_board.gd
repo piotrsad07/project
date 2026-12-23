@@ -12,6 +12,9 @@ signal job_posted(job: Job)
 ## Slack for rounding when a straight-line guess is compared with a route's cost.
 const COST_MARGIN := 0.001
 
+## Set by WorkerSystem: false for a site that already has all the builders it may have.
+var build_open: Callable
+
 var _jobs: Array[Job] = []
 var _next_id: int = 1
 
@@ -147,7 +150,8 @@ func _best_job(from_tile: Vector2i, service: PathfindingService, max_amount: int
 		var job := open[i]
 		if job.amount > max_amount:
 			continue
-		if job.type == Job.Type.BUILD and not include_build:
+		if job.type == Job.Type.BUILD and (not include_build
+				or (build_open.is_valid() and not build_open.call(job.target))):
 			continue
 		if job.type == Job.Type.HAUL and not include_haul:
 			continue

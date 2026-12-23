@@ -21,6 +21,8 @@ var build_first: bool = false
 ## Only a plan: it holds its spot, but nothing is reserved, brought or built and settlers walk
 ## across it until StartBuildingCommand (or StartAllPlannedCommand).
 var planned: bool = false
+## How many builders the player wants here (0 = the type's `max_builders`).
+var builder_choice: int = 0
 
 var _cost: Dictionary[ResourceDef, int]
 
