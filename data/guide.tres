@@ -41,6 +41,11 @@ script = ExtResource("3_section")
 heading = "Safer"
 lines = PackedStringArray("Loading, and demolishing a building with people or goods, ask first.", "Each save shows a picture, its people and the village rank.", "A button on the Load screen opens the saves folder.")
 
+[sub_resource type="Resource" id="news_2"]
+script = ExtResource("3_section")
+heading = "Smoother"
+lines = PackedStringArray("Ctrl+Z takes back what you just placed, for a few seconds.", "Placement previews have patterns, so red and green are not the only sign.", "Big villages run with fewer stutters.", "The Esc menu can show the frame rate.", "A problem report now includes what you did, so the bug can be replayed.")
+
 [sub_resource type="Resource" id="credit_0"]
 script = ExtResource("3_section")
 heading = "Fonts (SIL Open Font License 1.1)"
@@ -80,6 +85,6 @@ text = "Ctrl+Z takes back what you just placed, for a few seconds."
 script = ExtResource("1_def")
 steps = Array[ExtResource("2_step")]([SubResource("step_storehouse"), SubResource("step_house"), SubResource("step_food"), SubResource("step_wood")])
 news_version = "0.2"
-news = Array[ExtResource("3_section")]([SubResource("news_0"), SubResource("news_1")])
+news = Array[ExtResource("3_section")]([SubResource("news_0"), SubResource("news_1"), SubResource("news_2")])
 credits = Array[ExtResource("3_section")]([SubResource("credit_0"), SubResource("credit_1"), SubResource("credit_2")])
 tips = Array[ExtResource("4_tip")]([SubResource("tip_0"), SubResource("tip_1"), SubResource("tip_2"), SubResource("tip_undo")])

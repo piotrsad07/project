@@ -42,6 +42,17 @@ func level_for(xp: float, cap: int) -> int:
 	return clampi(floori(xp / xp_per_level), 0, cap)
 
 
+## True if any curve bonus or perk of this skill changes the stat.
+func affects(stat: StringName) -> bool:
+	for bonus in bonuses:
+		if bonus.stat == stat:
+			return true
+	for perk in perks:
+		if perk.stat == stat:
+			return true
+	return false
+
+
 ## The summed curve bonus for one stat at this level.
 func bonus_for(stat: StringName, level: int) -> float:
 	var total := 0.0

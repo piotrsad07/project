@@ -149,6 +149,8 @@ func refresh() -> void:
 	if signature != _signature and not picking:
 		_signature = signature
 		_rebuild_body(workers, residents)
+		# Rows of buttons know how many lines they need only after they have been laid out.
+		get_tree().process_frame.connect(_fit_height, CONNECT_ONE_SHOT)
 	_fit_height()
 
 

@@ -24,15 +24,20 @@ func _init(game_state: GameState, pathfinding: PathfindingService) -> void:
 	_service = pathfinding
 
 
-## True if a sapling may be planted here now (see the class description).
-func is_plantable(cell: Vector2i) -> bool:
+## True if a sapling may be planted here now (see the class description). A caller asking about
+## many tiles passes `entrances` and `stood_on` (see entrance_tiles and unit_tiles), so the
+## buildings and workers are gone through once and not for every tile.
+func is_plantable(cell: Vector2i, entrances: Dictionary = {}, stood_on: Dictionary = {}) -> bool:
 	if not can_still_plant(cell):
 		return false
-	if _state.is_entrance_tile(cell) or _is_next_to_entrance(cell):
+	if entrances.is_empty():
+		entrances = entrance_tiles()
+	if entrances.has(cell) or _is_next_to_entrance(cell, entrances):
 		return false
 	if not is_equal_approx(_service.wear_speed(cell), 1.0):
 		return false   # a worn path: people walk here
-	if _has_unit_on(cell) or _reserved.has(cell):
+	var taken := stood_on.has(cell) if not stood_on.is_empty() else _has_unit_on(cell)
+	if taken or _reserved.has(cell):
 		return false
 	return not cuts_route(cell)
 
@@ -74,8 +79,10 @@ func cuts_route(cell: Vector2i) -> bool:
 ## Free planting spots inside a building's work radius.
 func spots_in_range(building: PlacedBuilding) -> Array[Vector2i]:
 	var result: Array[Vector2i] = []
+	var entrances := entrance_tiles()
+	var stood_on := unit_tiles()
 	for cell in building.work_area_cells():
-		if is_plantable(cell):
+		if is_plantable(cell, entrances, stood_on):
 			result.append(cell)
 	return result
 
@@ -157,11 +164,28 @@ func _cheapest(candidates: Array[Vector2i], from: Vector2i) -> Dictionary:
 	return best
 
 
+## Every building's entrance tile, as a set.
+func entrance_tiles() -> Dictionary:
+	var result := {}
+	for building in _state.buildings:
+		result[building.entrance_cell()] = true
+	return result
+
+
+## Every tile a worker stands on, as a set (empty when nobody can tell).
+func unit_tiles() -> Dictionary:
+	var result := {}
+	if _state.unit_tiles.is_valid():
+		for cell: Vector2i in _state.unit_tiles.call():
+			result[cell] = true
+	return result
+
+
 ## True if one of the 8 tiles around `cell` is a building's entrance (a sapling there could
 ## later block the way to the door).
-func _is_next_to_entrance(cell: Vector2i) -> bool:
+func _is_next_to_entrance(cell: Vector2i, entrances: Dictionary) -> bool:
 	for offset in RING:
-		if _state.is_entrance_tile(cell + offset):
+		if entrances.has(cell + offset):
 			return true
 	return false
 

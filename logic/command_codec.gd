@@ -48,6 +48,7 @@ const ARGS: Dictionary[String, Array] = {
 	"trade_command": ["_market", "give", "take"],
 	"turn_away_stranger_command": [],
 	"unassign_worker_command": ["worker"],
+	"undo_placement_command": [],
 	"upgrade_building_command": ["cell"],
 	"welcome_stranger_command": ["_system"],
 }

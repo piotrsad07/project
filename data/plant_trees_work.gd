@@ -30,7 +30,10 @@ func next_task(worker: Worker, context: WorkplaceSystem) -> WorkerTask:
 
 func count_left(cells: Array[Vector2i], context: WorkplaceSystem) -> String:
 	var free := 0
+	var spots := context.growth.spots
+	var entrances := spots.entrance_tiles()
+	var stood_on := spots.unit_tiles()
 	for cell in cells:
-		if context.growth.spots.is_plantable(cell):
+		if spots.is_plantable(cell, entrances, stood_on):
 			free += 1
 	return counted(free, "free spot to plant", "free spots to plant")
