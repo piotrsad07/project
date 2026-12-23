@@ -55,11 +55,11 @@ def main():
             continue
         for number, line in enumerate(note.read_text("utf-8").splitlines(), 1):
             for link in re.findall(r"\[\[([^\]|#]+)", line):
-                if link not in notes and not link.endswith(".canvas"):
+                if link not in notes and not link.endswith((".canvas", ".base")):
                     problems.append(f"{title}:{number} broken link [[{link}]]")
             if not GONE.search(line):
                 problems += [f"{title}:{number} {name}" for name in missing_in(line, paths, words)]
-        if note.parent.name == "Features" and f"[[{title}]]" not in code_map:
+        if "Features" in note.parts and f"[[{title}]]" not in code_map:
             problems.append(f"Code map does not list [[{title}]]")
     print("\n".join(problems) or "Notes match the project.")
     sys.exit(1 if problems else 0)

@@ -5,7 +5,7 @@ description: Add or tune a worker skill, passion, trait, bonus curve or mileston
 
 # Add or tune a skill, passion, trait or perk
 
-All numbers live in `/data`; read the vault notes Worker skills, Passions, Skill bonuses and perks, General skills, Skill fading and Trait effects first.
+All numbers live in `/data`; read the vault notes Worker skills (also covers general skills and fading), Passions, Skill bonuses and perks, and Settler profiles (also covers trait effects) first.
 
 ## Files
 | What | Script | Files | Also update |

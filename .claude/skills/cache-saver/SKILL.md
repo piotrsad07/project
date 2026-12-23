@@ -24,7 +24,7 @@ Every step (each tool call) makes the model read the whole conversation again fr
 
 ## 3. Read once
 - Never re-read a file you just read or edited.
-- Read the Obsidian feature note (Settlement Game/Features/...) first and open only the files it names; don't explore the code to rediscover what the note says.
+- Read the Obsidian feature note (Settlement Game/Features/<area>/...) first and open only the files it names; don't explore the code to rediscover what the note says.
 - Don't scroll back through old conversation; CLAUDE.md, the notes and the files are the source of truth.
 
 ## 4. Wide searches go to one helper

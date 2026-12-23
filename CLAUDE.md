@@ -39,7 +39,7 @@ Top-down 3D settlement builder with squad battles and a 4-player PvP "Blitz" mod
 - If the plugin's advice clashes with this file (for example NavigationAgent for movement, or autoload singletons holding game rules), this file wins: pathfinding uses AStarGrid2D (`PathfindingService`), rules live in /logic, and player actions are Commands.
 
 ## Code map (Obsidian vault)
-- Every feature (what it does, files, input actions, tests, known limits) is described in the vault, not here.
+- Every feature (what it does, files, input actions, tests, known limits) is described in the vault, not here: one note each in `Features/<area>/`, with `Start here.md` as the user's front page.
 - Vault: `C:\Users\48667\Desktop\projekt\settlement-game\Banners over Thornvale\Settlement Game`. Read and search it with Read and Grep; the obsidian MCP only works while the app is open.
 - Before searching code, read `Code map.md` there (main files and tests per feature), then only the notes and source files you need.
 - Keep the vault up to date automatically, without being asked: after every change (files, classes, rules, tests or controls) update the matching notes in the same step. How: skill `update-vault-notes`.
