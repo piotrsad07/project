@@ -18,7 +18,7 @@ class World:
 func _initialize() -> void:
 	WorkerProfiles.neutral_stats = true   # random traits would change the numbers
 	_test_places_and_keeps_two_free()
-	_test_chores_keep_nobody_free()
+	_test_builders_keep_nobody_free()
 	_test_ties_ask_nothing()
 	_test_question_and_choice()
 	_test_level_beats_passion()
@@ -58,13 +58,16 @@ func _test_places_and_keeps_two_free() -> void:
 	_check(_count(world, farm) == 2 and _count(world, sawmill) == 1, "one each first, then the food job gets the second")
 
 
-func _test_chores_keep_nobody_free() -> void:
-	for id: String in ["workshop", "storehouse"]:
-		var world := _make_world(3)
-		var farm := _build(world, "farmhouse", Vector2i(2, 2))
-		var chores := _build(world, id, Vector2i(12, 2))
-		_check(_fill(world) == 3, "with a %s that gets a worker nobody is kept free" % id)
-		_check(_count(world, chores) >= 1 and _count(world, farm) >= 1, "%s and farm are both staffed" % id)
+func _test_builders_keep_nobody_free() -> void:
+	var world := _make_world(3)
+	var farm := _build(world, "farmhouse", Vector2i(2, 2))
+	var workshop := _build(world, "workshop", Vector2i(12, 2))
+	_check(_fill(world) == 3, "with a builder's workshop that gets a worker nobody is kept free")
+	_check(_count(world, workshop) >= 1 and _count(world, farm) >= 1, "workshop and farm are both staffed")
+	world = _make_world(3)
+	_build(world, "farmhouse", Vector2i(2, 2))
+	_build(world, "storehouse", Vector2i(12, 2))
+	_check(_fill(world) == 1, "a storehouse alone doesn't lift the reserve: 2 stay free")
 
 
 func _test_ties_ask_nothing() -> void:

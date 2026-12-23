@@ -5,7 +5,7 @@ extends RefCounted
 ## in the job's skill, then passion, then work speed, then the shorter way. Every workplace gets
 ## one worker before any gets a second, in the order of ProfessionDef.staffing_order.
 ## WorkPrioritiesDef.kept_free grown settlers stay free, unless a workplace whose profession
-## does_village_chores (storehouse, builder's workshop) has or gets a worker.
+## builds_for_village (builder's workshop) has or gets a worker.
 ## It only plans; apply() does it with AssignWorkerCommand.
 
 
@@ -216,11 +216,11 @@ static func _can_take(system: WorkerSystem, worker: Worker, building: PlacedBuil
 	return system.can_reach(worker, building)
 
 
-## True if a storehouse or builder's workshop has a worker, or gets one in this plan.
+## True if a builder's workshop has a worker, or gets one in this plan.
 static func _village_covered(state: GameState, assignments: Dictionary[Worker, PlacedBuilding]) -> bool:
 	for building in state.buildings:
 		var profession := building.type.required_profession
-		if profession != null and profession.does_village_chores and not state.assigned_workers(building).is_empty():
+		if profession != null and profession.builds_for_village and not state.assigned_workers(building).is_empty():
 			return true
 	return assignments.values().any(func(building: PlacedBuilding) -> bool:
-		return building.type.required_profession.does_village_chores)
+		return building.type.required_profession.builds_for_village)

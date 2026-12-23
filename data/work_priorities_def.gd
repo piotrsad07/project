@@ -9,5 +9,5 @@ extends Resource
 @export_range(0, 9) var haul: int = 2
 @export_range(0, 9) var clear: int = 3
 ## Grown settlers "Fill all workplaces" leaves without a job, to haul and build, while no
-## storehouse or builder's workshop has a worker.
+## builder's workshop has a worker.
 @export_range(0, 20) var kept_free: int = 2

@@ -9,4 +9,4 @@ display_name = "Builder"
 work_speed = 1.5
 heavy_work = true
 staffing_order = 1
-does_village_chores = true
+builds_for_village = true
