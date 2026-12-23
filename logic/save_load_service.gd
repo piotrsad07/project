@@ -67,7 +67,10 @@ static func load_game(ctx: SaveContext, path: String = QUICKSAVE_PATH) -> GameSe
 	if not (parsed is Dictionary):
 		last_error = "This save file is damaged."
 		return null
-	return from_dictionary(parsed, ctx)
+	var session := from_dictionary(parsed, ctx)
+	if session != null:
+		session.source_text = text
+	return session
 
 
 ## Plain-data round trip, used by tests (no file).

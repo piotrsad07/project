@@ -60,6 +60,10 @@ const QUIT_SAVE_NAME := "Saved on quit"
 static var pending_session: GameSession
 ## Set right before the scene is reloaded for a new game with a chosen start (null = the default).
 static var pending_start: StartSettings
+## Where the next Main writes its action recording (tests set it; the running game uses
+## ActionRecorder.PATH), and the dice seed to use (-1 = a new one).
+static var pending_recording: String = ""
+static var pending_dice_seed: int = -1
 
 ## How much of each resource the B debug key adds.
 const DEBUG_RESOURCE_AMOUNT := 100
@@ -176,6 +180,8 @@ var _menu_screenshot: Image
 var _window_unfocused := false
 ## First steps, What is new, Credits and the problem report.
 var help: NewPlayerHelp
+## Writes down the session so a bug can be replayed.
+var action_recorder := ActionRecorder.new()
 ## The morning has come: save once this frame's simulation is done.
 var _autosave_due := false
 ## Was Esc free (no tool, no selection) when it was pressed? Set in _input.
@@ -291,12 +297,42 @@ func _ready() -> void:
 	_pause_menu.set_map_seed(_map_view.settings.map_seed)
 	autosave_enabled = get_tree().current_scene == self
 	game_state.clock.hour_changed.connect(_on_hour_changed)
+	var dice_seed := pending_dice_seed if pending_dice_seed >= 0 else randi()
+	ActionRecorder.seed_dice(dice_seed, [population, illness, social, worker_system.life, worker_system.fire,
+			worker_system.herds, game_state.letters, worker_system.routine, worker_system.names,
+			worker_system.family])
+	pending_dice_seed = -1
 	if loaded != null:
 		_message_label.show_message("Loaded")
 	else:
 		_place_start()
+	_start_recording(loaded, dice_seed)
 	if autosave_enabled and DisplayServer.get_name() != "headless":
 		help.enable.call_deferred(not SaveSlots.list().is_empty())
+
+
+## Records the running game (and a test's game, if it asked), never a Main that a test adds.
+func _start_recording(loaded: GameSession, dice_seed: int) -> void:
+	var path := pending_recording
+	pending_recording = ""
+	if path.is_empty() and autosave_enabled:
+		path = ActionRecorder.PATH
+	if path.is_empty() or (loaded != null and loaded.source_text.is_empty()):
+		return
+	var start := {"save": loaded.source_text} if loaded != null else \
+			{"map_seed": _map_view.settings.map_seed, "start": start_settings.resource_path}
+	start["neutral_stats"] = WorkerProfiles.neutral_stats
+	action_recorder.start(start, dice_seed, game_state, worker_system, path)
+
+
+func _exit_tree() -> void:
+	action_recorder.stop()
+
+
+## The helper objects a recorded command may need again (see CommandCodec).
+func command_services() -> Dictionary:
+	return {"pathfinding": pathfinding, "market": market, "fire": worker_system.fire,
+			"feast": FeastService.new(feast_def, hunger_def, resource_catalog, worker_system)}
 
 
 ## The parts of Main that live in their own scripts.
@@ -933,14 +969,24 @@ func _each_resource(amount: int) -> Dictionary[ResourceDef, int]:
 func _process(delta: float) -> void:
 	if _pause_menu.is_open() or _window_unfocused:
 		return   # the game stands still while the menu is open or the player is elsewhere
-	var game_delta := game_state.clock.advance(delta)
-	for step in game_state.clock.sim_steps(game_delta):
-		simulate(step)
+	step_frame(roundi(delta * 1000000.0))
 	worker_system.set_render_blend(game_state.clock.slice_fraction())
 	if _autosave_due:
 		_autosave_due = false
 		autosave()
 	show_due_letter()
+
+
+## One frame's worth of game time. Takes whole millionths of a second, so a replay can feed the
+## game exactly the same numbers.
+func step_frame(microseconds: int) -> void:
+	game_state.set_simulating(true)
+	var game_delta := game_state.clock.advance(microseconds / 1000000.0)
+	if game_delta > 0.0:
+		action_recorder.frame(microseconds)
+	for step in game_state.clock.sim_steps(game_delta):
+		simulate(step)
+	game_state.set_simulating(false)
 
 
 ## One slice of game time for everything that moves or counts down (tests can call it too).

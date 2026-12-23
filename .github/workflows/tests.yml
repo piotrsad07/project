@@ -1,0 +1,70 @@
+# Runs every test on GitHub each time main changes (and by hand from the Actions tab).
+# Only main, to stay inside the free monthly minutes.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push replaces a run that is still going.
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: 4.8-stable
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Keep Godot between runs
+        id: godot
+        uses: actions/cache@v5
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT_VERSION }}
+
+      - name: Download Godot
+        if: steps.godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot
+          curl -sSfL -o /tmp/godot.zip "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d ~/godot
+
+      - name: Screen for the two window tests
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri
+
+      - name: Import the project
+        run: ~/godot/Godot_v${GODOT_VERSION}_linux.x86_64 --headless --path . --import
+
+      - name: Run all tests
+        run: |
+          godot="$HOME/godot/Godot_v${GODOT_VERSION}_linux.x86_64"
+          failed=()
+          for file in tests/test_*.gd; do
+            name="$(basename "$file" .gd)"
+            case "$name" in
+              test_debug_resources_input|test_debug_path_input)
+                run=(xvfb-run -a "$godot" --rendering-driver opengl3 --audio-driver Dummy --path .) ;;
+              *)
+                run=("$godot" --headless --path .) ;;
+            esac
+            echo "::group::$name"
+            code=0
+            XDG_DATA_HOME="$(mktemp -d)" timeout 1800 "${run[@]}" -s "res://$file" 2>&1 || code=$?
+            echo "::endgroup::"
+            if [ "$code" -ne 0 ]; then
+              echo "::error::$name failed (exit $code)"
+              failed+=("$name")
+            fi
+          done
+          echo "Failed: ${#failed[@]} ${failed[*]}"
+          [ "${#failed[@]}" -eq 0 ]
