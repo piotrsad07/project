@@ -125,6 +125,8 @@ var stranger_scroll: StrangerScroll
 var stranger_view: StrangerView
 ## "Undo (Ctrl+Z)", offered for a moment after placing something.
 var undo_button: UndoButton
+## The ground colouring views (walking time, tired soil).
+var map_overlay: MapOverlayView
 
 ## Market day's rules, and the scroll the Trade banner opens (made in code).
 var market: Market
@@ -289,6 +291,7 @@ func _ready() -> void:
 	_add_worker_names()
 	_add_building_panel()
 	_add_undo_button()
+	_add_map_overlay()
 	_add_camera_extras()
 	_pause_menu.resume_requested.connect(close_menu)
 	_pause_menu.save_requested.connect(save_to_slot)
@@ -405,6 +408,15 @@ func _add_undo_button() -> void:
 	$UI.move_child(undo_button, _message_label.get_index())
 	undo_button.setup(game_state)
 	undo_button.message.connect(_message_label.show_message)
+
+
+func _add_map_overlay() -> void:
+	map_overlay = MapOverlayView.new()
+	map_overlay.name = "MapOverlay"
+	add_child(map_overlay)
+	map_overlay.setup(_map_view)
+	map_overlay.busy = func() -> bool:
+		return _tools.is_active() or _scrolls.is_open() or _pause_menu.is_open()
 
 
 ## The market scroll, and the Trade banner that stays greyed out until there is a market.
