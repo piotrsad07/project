@@ -4,6 +4,8 @@
 [ext_resource type="Script" path="res://ui/settler_list_panel.gd" id="2_list"]
 
 [node name="SettlerListPanel" instance=ExtResource("1_base")]
+offset_left = -420.0
+offset_right = 420.0
 script = ExtResource("2_list")
 title = "Settlers"
 subtitle = "Everyone in the village"

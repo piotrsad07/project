@@ -450,7 +450,7 @@ func _add_settler_list() -> void:
 	settler_list = (load("res://ui/SettlerListPanel.tscn") as PackedScene).instantiate() as SettlerListPanel
 	$UI.add_child(settler_list)
 	$UI.move_child(settler_list, _pause_menu.get_index())
-	settler_list.setup(worker_system)
+	settler_list.setup(worker_system, game_state)
 	settler_list.settler_clicked.connect(_on_listed_settler_clicked)
 	hud_tags.tag_pressed.connect(_on_tag_pressed)
 
