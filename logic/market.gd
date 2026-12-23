@@ -7,15 +7,17 @@ const NEEDS_STOREHOUSE := "Needs a storehouse"
 const NEEDS_RANK := "Needs a Village"
 
 var def: MarketDef
+var catalog: ResourceCatalog
 var _hunger: HungerDef
 var _system: WorkerSystem
 var _foods: Array[ResourceDef] = []
 
 
-func _init(market_def: MarketDef, hunger_def: HungerDef, catalog: ResourceCatalog, system: WorkerSystem) -> void:
+func _init(market_def: MarketDef, hunger_def: HungerDef, goods: ResourceCatalog, system: WorkerSystem) -> void:
 	def = market_def
 	_hunger = hunger_def
 	_system = system
+	catalog = goods
 	for resource in catalog.resources:
 		if resource.food_value > 0.0:
 			_foods.append(resource)
@@ -90,7 +92,7 @@ func trade_problem(state: GameState, give: Dictionary[ResourceDef, int], take: D
 		return "The merchant isn't here"
 	if give.is_empty() and take.is_empty():
 		return "Nothing chosen"
-	var goods_problem := _give_problem(state, give)
+	var goods_problem := give_problem(state, give)
 	if goods_problem.is_empty():
 		goods_problem = _take_problem(state, give, take)
 	if not goods_problem.is_empty():
@@ -129,7 +131,8 @@ func _value(goods: Dictionary[ResourceDef, int]) -> float:
 	return total
 
 
-func _give_problem(state: GameState, give: Dictionary[ResourceDef, int]) -> String:
+## Why these goods can't be given away, or "".
+func give_problem(state: GameState, give: Dictionary[ResourceDef, int]) -> String:
 	var meals_given := 0.0
 	for resource in give:
 		if not can_trade(resource) or give[resource] <= 0:

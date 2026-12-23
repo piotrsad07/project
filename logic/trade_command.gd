@@ -19,3 +19,4 @@ func is_valid(state: GameState) -> bool:
 
 func apply(state: GameState) -> void:
 	_market.trade(state, give, take)
+	state.market.remember_trade(give, take)

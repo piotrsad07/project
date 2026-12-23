@@ -655,7 +655,10 @@ func _on_hour_changed(hour: int) -> void:
 	if autosave_enabled and autosave_def.keep > 0 and hour == autosave_def.hour:
 		_autosave_due = true
 	if market != null and market.def != null and hour == market.def.arrive_hour and market.is_open(game_state):
-		_message_label.show_message("A merchant has come to trade. Open Trade before %d:00." % market.def.leave_hour)
+		var orders := MarketOrders.run(market, game_state)
+		# Clickable, so the "Autosaved" of the same hour doesn't cover it.
+		_message_label.show_message("A merchant has come to trade. %sOpen Trade before %d:00." % [orders, market.def.leave_hour],
+				func() -> void: hud_banners.press(&"trade"))
 
 
 ## Throws the running village away and starts a new one on the map of `seed_value`.

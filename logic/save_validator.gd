@@ -69,7 +69,12 @@ const SHAPE: Dictionary = {
 		"yesterday": {"made": {"*": "num"}, "used": {"*": "num"}, "rotted": {"*": "num"}},
 	},
 	"treasury": {"silver": "num"},
-	"market": {"keep": {"*": "num"}, "visit_day": "num", "purse": "num", "stock": {"*": "num"}},
+	"market": {
+		"keep": {"*": "num"}, "visit_day": "num", "purse": "num", "stock": {"*": "num"},
+		"orders": {"sell": ["str"], "buy": {"*": "num"}},
+		"last_give": {"*": "num"}, "last_take": {"*": "num"},
+		"report": {"day": "num", "sold": {"*": "num"}, "bought": {"*": "num"}, "silver": "num", "short": ["str"]},
+	},
 	"research": {"done": ["str"], "progress": {"*": "num"}, "active": "str"},
 	"life": {
 		"animals": [CELL], "cats": "num", "dogs": "num",
