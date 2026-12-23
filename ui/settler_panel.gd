@@ -27,7 +27,7 @@ enum Tab { OVERVIEW, JOBS, SKILLS, STORY, FAMILY }
 const ON_FOOT_TEXT := "On foot"
 const NO_WORKPLACE_TEXT := "No workplace (hauler)"
 const NO_HAPPINESS_TEXT := "Happiness: no moods in this game"
-const PRIORITIES_TEXT := "Job priorities: Coming later"
+const PRIORITIES_TEXT := "Job priorities: see the Jobs tab (J)"
 const NO_STORY_TEXT := "Nothing has been written about them yet."
 ## Height of the scrolling Story page.
 const STORY_HEIGHT := 260.0

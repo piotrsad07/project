@@ -31,7 +31,7 @@ func _initialize() -> void:
 	_test_overview(panel, worker, system, house)
 	_test_skills(panel, worker)
 	_test_jobs(panel, worker, state, system)
-	_test_coming_later(panel)
+	_test_overview_and_priorities_lines(panel)
 	_test_social_line(panel, worker, state, system)
 	_test_rename_and_family(panel, worker, state)
 	_test_tabs_and_close(panel, worker)
@@ -96,9 +96,9 @@ func _test_jobs(panel: SettlerPanel, worker: Worker, state: GameState, system: W
 	_check(panel.job_choice_texts().size() == 1, "a full workplace is not offered (%s)" % str(panel.job_choice_texts()))
 
 
-func _test_coming_later(panel: SettlerPanel) -> void:
+func _test_overview_and_priorities_lines(panel: SettlerPanel) -> void:
 	_check(_has_label(panel, "Happiness"), "Overview has the happiness row")
-	_check(_has_label(panel, "Job priorities: Coming later"), "Jobs has the 'Job priorities: Coming later' line")
+	_check(_has_label(panel, "Job priorities: see the Jobs tab (J)"), "Jobs points to the Jobs tab for priorities")
 	_check(not _has_label(panel, "Job priorities come in a later step."), "the old priorities line is gone")
 
 
