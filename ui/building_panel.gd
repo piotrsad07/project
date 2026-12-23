@@ -51,7 +51,7 @@ var _watched: Array[Worker] = []
 
 var _title: Label
 var _subtitle: Label
-## Harvest, fruit and soil lines of a farm or orchard.
+## Harvest or fruit lines of a farm or orchard.
 var _field_line: Label
 var _body: VBoxContainer
 ## Holds the rows, so a long list scrolls instead of leaving the screen.
@@ -172,7 +172,7 @@ func subtitle_text() -> String:
 	return _subtitle.text
 
 
-## The harvest, fruit and soil lines ("" if none). Used by tests.
+## The harvest or fruit lines ("" if none). Used by tests.
 func field_text() -> String:
 	return _field_line.text
 

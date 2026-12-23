@@ -1,7 +1,7 @@
 class_name FieldForecast
 extends RefCounted
-## What the player can expect from a farm or orchard: days until the harvest, the fruit autumns an
-## orchard has left, and how much of the soil is tired. It only reads the game. No nodes.
+## What the player can expect from a farm or orchard: days until the harvest and the fruit autumns
+## an orchard has left. It only reads the game. No nodes. (Tired soil: WorkAreaCount.)
 
 ## How far ahead a ripening time is looked for.
 const MAX_DAYS_AHEAD := 1000
@@ -70,23 +70,6 @@ static func _farm_lines(state: GameState, cells: Array[Vector2i]) -> Array[Strin
 		result.append("%s will not ripen in time." % _tiles(lost))
 	if result.is_empty():
 		result.append("Nothing is growing yet.")
-	result.append_array(_soil_lines(state, cells))
-	return result
-
-
-## "3 of 12 tiles are tired of wheat." for each crop the soil is tired of.
-static func _soil_lines(state: GameState, cells: Array[Vector2i]) -> Array[String]:
-	var tired: Dictionary[StringName, int] = {}
-	for cell in cells:
-		if state.fields.is_tired(cell):
-			var id := state.fields.tired_crop(cell)
-			tired[id] = tired.get(id, 0) + 1
-	var crops: CropCatalog = load("res://data/crop_catalog.tres")
-	var result: Array[String] = []
-	for id in tired:
-		var crop := crops.find(id)
-		var crop_name := String(id) if crop == null else crop.display_name.to_lower()
-		result.append("%d of %s tired of %s." % [tired[id], _tiles(cells.size()).to_lower(), crop_name])
 	return result
 
 
@@ -127,7 +110,8 @@ static func _orchard_lines(state: GameState, cells: Array[Vector2i]) -> Array[St
 		result.append("Fruit autumns left after this: %d." % most if ripe > 0
 				else "Fruit autumns left: %d." % most)
 	else:
-		result.append("Fruit autumns left: %d to %d." % [fewest, most])
+		result.append("Fruit autumns left%s: %d to %d." % [" after this" if ripe > 0 else "",
+				fewest, most])
 	return result
 
 

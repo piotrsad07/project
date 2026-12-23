@@ -1,6 +1,5 @@
 extends SceneTree
-## Days until harvest, the fruit autumns an orchard has left and the tired soil lines
-## (FieldForecast).
+## Days until harvest and the fruit autumns an orchard has left (FieldForecast).
 ## Run from the project folder:
 ##   Godot_v4.8-stable_win64_console.exe --headless --path . -s res://tests/test_field_forecast.gd
 
@@ -20,7 +19,6 @@ var _clock_def: GameClockDef = load("res://data/game_clock.tres")
 func _initialize() -> void:
 	_test_days_until_harvest()
 	_test_winter()
-	_test_soil_line()
 	_test_orchard()
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
 	quit(1 if _failures > 0 else 0)
@@ -77,14 +75,6 @@ func _test_winter() -> void:
 	state.clock.total_hours = 9 * DAY - 2.0
 	_plant(state, Vector2i(6, 2), _wheat)
 	_check(_text(state, made[1]) == "1 tile will not ripen in time.", "winter: " + _text(state, made[1]))
-
-
-func _test_soil_line() -> void:
-	var made := _make(_farm)
-	var state: GameState = made[0]
-	state.clock.total_hours = SPRING
-	state.fields.import_soil([[6, 2, "wheat", 2], [7, 2, "wheat", 1]])
-	_check(_text(state, made[1]).ends_with("\n1 of 2 tiles tired of wheat."), "soil: " + _text(state, made[1]))
 
 
 func _test_orchard() -> void:

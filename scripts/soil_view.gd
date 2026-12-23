@@ -4,12 +4,15 @@ extends Node
 ## toggle_soil_view action or the build menu's button. View only; the rules live in FieldService.
 
 const VIEW_ID := &"tired_soil"
-const FRESH_COLOR := Color(0.25, 0.65, 0.3, 0.55)
+const FRESH_COLOR := Color(0.2, 0.55, 0.85, 0.55)
 const LITTLE_COLOR := Color(0.93, 0.85, 0.2, 0.6)
 const TIRED_COLOR := Color(0.95, 0.55, 0.1, 0.65)
-const WORST_COLOR := Color(0.8, 0.15, 0.1, 0.7)
+const WORST_COLOR := Color(0.7, 0.05, 0.2, 0.75)
 ## How often (real seconds) the colours are worked out again while showing.
 const REFRESH_SECONDS := 0.5
+
+## Returns true while a menu or scroll is up, when the key does nothing.
+var busy: Callable
 
 var _state: GameState
 var _overlay: MapOverlayView
@@ -34,6 +37,8 @@ func toggle() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("toggle_soil_view", false, true):
+		if busy.is_valid() and busy.call():
+			return
 		toggle()
 		get_viewport().set_input_as_handled()
 
@@ -76,6 +81,6 @@ func _key() -> Array[Dictionary]:
 	return [
 		{"color": FRESH_COLOR, "text": "Fresh soil"},
 		{"color": LITTLE_COLOR, "text": "A little tired"},
-		{"color": TIRED_COLOR, "text": "Tired: smaller harvest"},
+		{"color": TIRED_COLOR, "text": "Tired: less of the same crop"},
 		{"color": WORST_COLOR, "text": "Very tired"},
 	]

@@ -427,6 +427,8 @@ func _add_soil_view() -> void:
 	soil_view.name = "SoilView"
 	add_child(soil_view)
 	soil_view.setup(game_state, map_overlay)
+	soil_view.busy = func() -> bool:
+		return _scrolls.is_open() or _pause_menu.is_open()
 	_build_panel.soil_view_requested.connect(soil_view.toggle)
 	map_overlay.view_changed.connect(func(id: StringName) -> void:
 		_build_panel.set_soil_view_pressed(id == SoilView.VIEW_ID))

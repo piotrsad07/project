@@ -45,7 +45,7 @@ func _initialize() -> void:
 
 	var panel: BuildingPanel = main.get_node("UI/BuildingPanel")
 	panel.show_building(farm)
-	_check(panel.field_text().contains("1 of 3 tiles tired of wheat."), "panel line: " + panel.field_text())
+	_check(panel.field_text() == "Nothing is growing yet.", "panel line: " + panel.field_text())
 
 	print("test_soil_view: %s" % ("PASS" if _failures == 0 else "%d FAILED" % _failures))
 	quit(1 if _failures > 0 else 0)
