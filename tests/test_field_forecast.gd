@@ -19,6 +19,7 @@ var _clock_def: GameClockDef = load("res://data/game_clock.tres")
 func _initialize() -> void:
 	_test_days_until_harvest()
 	_test_winter()
+	_test_bees_after_winter()
 	_test_orchard()
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
 	quit(1 if _failures > 0 else 0)
@@ -50,13 +51,12 @@ func _test_days_until_harvest() -> void:
 	state.clock.total_hours = SPRING
 	_check(_text(state, building) == "Nothing is growing yet.", "bare fields")
 	_plant(state, cell, _wheat)
-	var none: Array[PlacedBuilding] = []
-	var hours := FieldForecast.hours_until_ripe(state, cell, none)
+	var hours := FieldForecast.hours_until_ripe(state, cell)
 	_check(is_equal_approx(hours, 48.0), "wheat takes 48 hours in spring, got %f" % hours)
 	_check(_text(state, building) == "Next harvest in about 2 days.", "two days: " + _text(state, building))
 	# One day of spring left (speed 1.0), the rest at summer speed (1.2).
 	state.clock.total_hours = 2 * DAY
-	hours = FieldForecast.hours_until_ripe(state, cell, none)
+	hours = FieldForecast.hours_until_ripe(state, cell)
 	_check(is_equal_approx(hours, DAY + DAY / 1.2), "summer is faster, got %f" % hours)
 	# The forecast matches what the fields really do.
 	var seconds := hours * _clock_def.seconds_per_game_hour
@@ -75,6 +75,23 @@ func _test_winter() -> void:
 	state.clock.total_hours = 9 * DAY - 2.0
 	_plant(state, Vector2i(6, 2), _wheat)
 	_check(_text(state, made[1]) == "1 tile will not ripen in time.", "winter: " + _text(state, made[1]))
+
+
+## Turnips live through winter, and the bees that rest then help again in spring.
+func _test_bees_after_winter() -> void:
+	var made := _make(_farm)
+	var state: GameState = made[0]
+	var cell := Vector2i(6, 2)
+	state.clock.total_hours = 9 * DAY + 12.0
+	_plant(state, cell, load("res://data/crops/turnip.tres"))
+	var alone := FieldForecast.hours_until_ripe(state, cell)
+	var apiary := state.add_building(load("res://data/buildings/apiary.tres"), Vector2i(7, 4))
+	var system := WorkerSystem.new(state, PathfindingService.new(state, load("res://data/terrain_catalog.tres")))
+	var worker := system.spawn_worker_at(load("res://data/units/worker.tres"), apiary.entrance_cell())
+	state.execute(AssignWorkerCommand.new(worker, apiary))
+	_check(not state.assigned_workers(apiary).is_empty(), "the apiary has a keeper")
+	var helped := FieldForecast.hours_until_ripe(state, cell)
+	_check(helped < alone, "bees shorten a winter forecast: %f against %f" % [helped, alone])
 
 
 func _test_orchard() -> void:

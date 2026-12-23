@@ -22,20 +22,21 @@ static func lines(state: GameState, building: PlacedBuilding) -> Array[String]:
 
 ## Game hours until the GROWING crop on this tile is ripe, at the season's and the bees' speed,
 ## without the farmer's work. -1 if it dies first (or never ripens), or nothing is growing there.
-static func hours_until_ripe(state: GameState, cell: Vector2i,
-		helpers: Array[PlacedBuilding]) -> float:
+static func hours_until_ripe(state: GameState, cell: Vector2i) -> float:
 	var crop := state.fields.crop_of(cell)
 	if crop == null or crop.is_tree() \
 			or state.fields.crop_state(cell) != FieldService.CropState.GROWING:
 		return -1.0
 	var day_hours := float(state.clock.def.hours_per_day)
-	var bees := Pollination.factor_from(helpers, cell)
 	var now := state.clock.total_hours
 	var time := now
 	var needed := (1.0 - state.fields.growth(cell)) * crop.grow_game_hours
 	for i in MAX_DAYS_AHEAD:
-		if crop.dies_in_season(state.clock.seasons.season_at(time)):
+		var season := state.clock.seasons.season_at(time)
+		if crop.dies_in_season(season):
 			return -1.0
+		# Bees rest in some seasons, so they are asked anew for each day.
+		var bees := Pollination.factor_from(Pollination.helpers_in(state, season), cell)
 		var speed := state.clock.seasons.growth_multiplier_at(time) * bees
 		var next_day := (floorf(time / day_hours) + 1.0) * day_hours
 		var gain := (next_day - time) * speed
@@ -47,7 +48,6 @@ static func hours_until_ripe(state: GameState, cell: Vector2i,
 
 
 static func _farm_lines(state: GameState, cells: Array[Vector2i]) -> Array[String]:
-	var helpers := Pollination.helpers(state)
 	var ripe := 0
 	var lost := 0
 	var soonest := INF
@@ -56,7 +56,7 @@ static func _farm_lines(state: GameState, cells: Array[Vector2i]) -> Array[Strin
 			FieldService.CropState.RIPE:
 				ripe += 1
 			FieldService.CropState.GROWING:
-				var hours := hours_until_ripe(state, cell, helpers)
+				var hours := hours_until_ripe(state, cell)
 				if hours < 0.0:
 					lost += 1
 				else:

@@ -8,7 +8,11 @@ extends RefCounted
 ## The helpers that work right now: finished, a worker assigned, not paused, not burning and
 ## not resting for the season.
 static func helpers(state: GameState) -> Array[PlacedBuilding]:
-	var season: SeasonDef = state.clock.season() if state.clock != null else null
+	return helpers_in(state, state.clock.season() if state.clock != null else null)
+
+
+## As helpers, but for another season (null = no building rests), for looking ahead.
+static func helpers_in(state: GameState, season: SeasonDef) -> Array[PlacedBuilding]:
 	var result: Array[PlacedBuilding] = []
 	for building in state.buildings:
 		if building.type.field_help_radius <= 0 or building.is_under_construction():
