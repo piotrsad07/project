@@ -1,7 +1,7 @@
 class_name PauseMenu
 extends Control
-## The Esc menu: Resume, Save game, Load game, New game, Save and quit. It only draws and asks: Main does the
-## saving and loading (signals below). The game stands still while it is open (Main stops the
+## The Esc menu: Resume, Save game, Load game, New game, Help, Save and quit. It only draws and asks:
+## Main does the saving and loading (signals below). The game stands still while it is open (Main stops the
 ## simulation). The layout is built in code (_build).
 
 signal resume_requested
@@ -12,8 +12,12 @@ signal quit_requested
 signal new_game_requested(seed_value: int, start: StartSettings)
 ## The "Show all names" box was ticked or unticked.
 signal show_all_names_toggled(on: bool)
+## A button on the Help page: &"first_steps", &"news" or &"credits".
+signal guide_requested(page: StringName)
+## "Make the report file", with what the player typed.
+signal report_requested(what_happened: String)
 
-enum Mode { MAIN, SAVE, LOAD, NEW_GAME }
+enum Mode { MAIN, SAVE, LOAD, NEW_GAME, HELP, REPORT }
 
 const PICTURE_SIZE := Vector2(128, 72)
 const STARTS: StartCatalog = preload("res://data/start_catalog.tres")
@@ -36,6 +40,9 @@ var _new_box: VBoxContainer
 var _seed_edit: LineEdit
 var _seed_label: Label
 var _names_box: CheckBox
+var _help_box: VBoxContainer
+var _report_box: VBoxContainer
+var _report_edit: TextEdit
 ## Opens a folder in the computer's file browser (tests swap it out).
 var open_folder: Callable = OS.shell_open
 
@@ -76,11 +83,18 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause_menu"):
 		if _mode == Mode.MAIN:
 			resume_requested.emit()
+		elif _mode == Mode.REPORT:
+			show_help()
 		else:
 			_show_main()
 		get_viewport().set_input_as_handled()
-	elif event is InputEventKey and not (get_viewport().gui_get_focus_owner() is LineEdit):
+	elif event is InputEventKey and not _is_typing():
 		get_viewport().set_input_as_handled()
+
+
+func _is_typing() -> bool:
+	var focused := get_viewport().gui_get_focus_owner()
+	return focused is LineEdit or focused is TextEdit
 
 
 func _show_main() -> void:
@@ -88,7 +102,29 @@ func _show_main() -> void:
 	_main_box.visible = true
 	_slots_box.visible = false
 	_new_box.visible = false
+	_help_box.visible = false
+	_report_box.visible = false
 	_status.text = ""
+
+
+func show_help() -> void:
+	_show_main()
+	_mode = Mode.HELP
+	_main_box.visible = false
+	_help_box.visible = true
+
+
+func show_report() -> void:
+	_show_main()
+	_mode = Mode.REPORT
+	_main_box.visible = false
+	_report_box.visible = true
+	_report_edit.text = ""
+
+
+## Asks for the report file with what is typed now.
+func request_report() -> void:
+	report_requested.emit(_report_edit.text)
 
 
 func show_slots(new_mode: Mode) -> void:
@@ -284,6 +320,8 @@ func _build() -> void:
 	_build_main_box(column)
 	_build_slots_box(column)
 	_build_new_box(column)
+	_build_help_box(column)
+	_build_report_box(column)
 	_status = Label.new()
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(_status)
@@ -308,10 +346,16 @@ func _build_main_box(parent: Control) -> void:
 	_names_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_names_box.toggled.connect(func(on: bool) -> void: show_all_names_toggled.emit(on))
 	_main_box.add_child(_names_box)
+	_add_button(_main_box, "Help", show_help)
 	_add_button(_main_box, "Save and quit to desktop", func() -> void: quit_requested.emit())
 	_seed_label = Label.new()
 	_seed_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_main_box.add_child(_seed_label)
+	var version := Label.new()
+	version.name = "VersionLabel"
+	version.text = "Version %s" % GameVersion.label()
+	version.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_main_box.add_child(version)
 
 
 func _build_slots_box(parent: Control) -> void:
@@ -362,6 +406,50 @@ func _build_new_box(parent: Control) -> void:
 	_add_button(row, "Random", func() -> void: _seed_edit.text = str(MapSeed.random()))
 	_add_button(_new_box, "Start", func() -> void: request_new_game(_seed_edit.text))
 	_add_button(_new_box, "Back", _show_main)
+
+
+func _build_help_box(parent: Control) -> void:
+	_help_box = VBoxContainer.new()
+	_help_box.add_theme_constant_override("separation", 8)
+	_help_box.visible = false
+	parent.add_child(_help_box)
+	var title := Label.new()
+	title.text = "Help"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_help_box.add_child(title)
+	_add_button(_help_box, "First steps", func() -> void: guide_requested.emit(&"first_steps"))
+	_add_button(_help_box, "What is new", func() -> void: guide_requested.emit(&"news"))
+	_add_button(_help_box, "Credits", func() -> void: guide_requested.emit(&"credits"))
+	_add_button(_help_box, "Report a problem", show_report)
+	for tip in NewPlayerHelp.tips():
+		var label := Label.new()
+		label.text = tip
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_help_box.add_child(label)
+	_add_button(_help_box, "Back", _show_main)
+
+
+func _build_report_box(parent: Control) -> void:
+	_report_box = VBoxContainer.new()
+	_report_box.add_theme_constant_override("separation", 8)
+	_report_box.visible = false
+	parent.add_child(_report_box)
+	var title := Label.new()
+	title.text = "Report a problem"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_report_box.add_child(title)
+	var explain := Label.new()
+	explain.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	explain.custom_minimum_size = Vector2(580, 0)
+	explain.text = "This makes one zip file on your computer and opens its folder. It holds your village, a picture of the screen, the game's logs, a record of your actions if there is one, and your computer's system and graphics card. Nothing is sent: you send the file yourself."
+	_report_box.add_child(explain)
+	_report_edit = TextEdit.new()
+	_report_edit.placeholder_text = "What happened? (you can leave this empty)"
+	_report_edit.custom_minimum_size = Vector2(0, 140)
+	_report_edit.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	_report_box.add_child(_report_edit)
+	_add_button(_report_box, "Make the report file", request_report)
+	_add_button(_report_box, "Back", show_help)
 
 
 ## One toggle button per start, with the picked one's description under them.

@@ -50,6 +50,8 @@ static func delete(slot_name: String) -> bool:
 ## PNG ("" for none)}.
 static func list() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
+	if not DirAccess.dir_exists_absolute(DIR):
+		return result   # nothing saved yet
 	for file_name in DirAccess.get_files_at(DIR):
 		if file_name.get_extension() == "json":
 			result.append(_read_entry(file_name.get_basename()))
