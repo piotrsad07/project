@@ -1,7 +1,8 @@
 class_name MapTools
 extends RefCounted
 ## The things the mouse does on the map (place, move, lay roads, demolish, work area, fields,
-## clearing) and the building and settler selectors. Only one tool runs at a time.
+## clearing), the building and settler selectors and the box that selects several settlers.
+## Only one tool runs at a time.
 
 var work_area_tool: WorkAreaTool
 var field_tool: FieldTool
@@ -9,6 +10,8 @@ var fields_view: FieldsView
 var clearing_tool: ClearingTool
 var building_selector: BuildingSelector
 var worker_selector: WorkerSelector
+## Box select, the group and its "Put to work at...", and walking routes.
+var group_controls: GroupControls
 
 ## The node the tools are added to (Main).
 var _host: Node
@@ -70,13 +73,16 @@ func add_selectors(workers: WorkerSystem) -> void:
 			work_area_tool.cancel()
 		if field_tool.is_active():
 			field_tool.cancel())
+	_add_kind_highlight()
+	_add_group_controls(workers)
 
 
 ## True while a tool is using the mouse.
 func is_active() -> bool:
 	return _placer.is_placing() or _road_placer.is_placing() or _demolish_tool.is_active() \
 		or _debug_path.is_active() or work_area_tool.is_active() \
-		or field_tool.is_active() or clearing_tool.is_active()
+		or field_tool.is_active() or clearing_tool.is_active() \
+		or (group_controls != null and group_controls.is_picking())
 
 
 ## Ends every mouse tool and the selection.
@@ -173,6 +179,25 @@ func _cancel_tools(keep: Node = null) -> void:
 func _deselect() -> void:
 	building_selector.deselect()
 	worker_selector.deselect()
+	group_controls.clear()
+
+
+## Tints the other buildings of the selected one's kind.
+func _add_kind_highlight() -> void:
+	var highlight := KindHighlightView.new()
+	highlight.name = "KindHighlight"
+	_host.add_child(highlight)
+	highlight.setup(_state, _map_view)
+	building_selector.selection_changed.connect(highlight.show_kind_of)
+
+
+## Added after the selectors, so it sees a click first (it leaves it to them unless picking).
+func _add_group_controls(workers: WorkerSystem) -> void:
+	group_controls = GroupControls.new()
+	group_controls.name = "GroupControls"
+	_host.add_child(group_controls)
+	group_controls.setup(_state, workers, _map_view, _camera_rig, worker_selector, building_selector, is_active)
+	group_controls.message.connect(_message_label.show_message)
 
 
 func _add_work_area_tool(workers: WorkerSystem) -> void:

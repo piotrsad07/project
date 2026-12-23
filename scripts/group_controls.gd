@@ -1,0 +1,171 @@
+class_name GroupControls
+extends Node
+## Everything about selecting several settlers: the box, the group and its panel, the gold
+## rings, the walking routes (of the group or of the one selected settler), and "Put to work
+## at..." (the next click on a workplace fills it from the group).
+
+## Sent with a line for the message label.
+signal message(text: String)
+
+## The selected settlers. Battle orders can use it later.
+var group := WorkerGroup.new()
+
+var _state: GameState
+var _system: WorkerSystem
+var _map_view: MapView
+var _camera_rig: CameraController
+var _worker_selector: WorkerSelector
+var _building_selector: BuildingSelector
+var _box := BoxSelector.new()
+var _routes := RouteView.new()
+var _panel := GroupPanel.new()
+var _rings: Array[HoverHighlight] = []
+var _picking := false
+
+
+## `busy_check` is true while any mouse tool (including picking a workplace) is running.
+func setup(state: GameState, system: WorkerSystem, map_view: MapView, camera_rig: CameraController,
+		worker_selector: WorkerSelector, building_selector: BuildingSelector, busy_check: Callable) -> void:
+	_state = state
+	_system = system
+	_map_view = map_view
+	_camera_rig = camera_rig
+	_worker_selector = worker_selector
+	_building_selector = building_selector
+	_routes.name = "RouteView"
+	add_child(_routes)
+	_routes.setup(map_view)
+	_box.name = "BoxSelector"
+	add_child(_box)
+	_box.setup(system, map_view, busy_check)
+	_box.drag_started.connect(_drop_selection)
+	_box.boxed.connect(select_workers)
+	_box.clicked.connect(group.clear)
+	group.changed.connect(_on_group_changed)
+	system.worker_removed.connect(group.remove)
+	state.worker_assignment_changed.connect(func(_w: Worker, _b: PlacedBuilding) -> void: _fill_panel.call_deferred())
+	worker_selector.selection_changed.connect(_on_worker_selected)
+	building_selector.selection_changed.connect(func(building: PlacedBuilding) -> void:
+		if building != null:
+			group.clear())
+
+
+## Puts the panel on the HUD, at the same place in the draw order as `below`.
+func add_panel(ui: Node, below: Node) -> void:
+	ui.add_child(_panel)
+	ui.move_child(_panel, below.get_index() + 1)
+	_panel.settler_clicked.connect(func(worker: Worker) -> void: _worker_selector.select(worker))
+	_panel.work_pressed.connect(toggle_picking)
+	_panel.close_requested.connect(clear)
+
+
+func panel() -> GroupPanel:
+	return _panel
+
+
+func box() -> BoxSelector:
+	return _box
+
+
+func routes() -> RouteView:
+	return _routes
+
+
+## How many gold rings the group shows. Used by tests.
+func ring_count() -> int:
+	return _rings.filter(func(ring: HoverHighlight) -> bool: return ring.shown_worker() != null).size()
+
+
+## What a box does: nobody deselects, one opens the settler panel, more make a group.
+func select_workers(workers: Array[Worker]) -> void:
+	_drop_selection()
+	if workers.size() == 1:
+		_worker_selector.select(workers[0])
+	elif workers.size() > 1:
+		group.set_members(workers)
+
+
+## True while waiting for a click on a workplace.
+func is_picking() -> bool:
+	return _picking
+
+
+func toggle_picking() -> void:
+	_set_picking(not _picking and not group.is_empty())
+	if _picking:
+		message.emit("Click a workplace. Right-click or Esc to cancel")
+
+
+## Drops the group and stops picking.
+func clear() -> void:
+	_set_picking(false)
+	group.clear()
+
+
+## Fills the building on this tile from the group. False if there is no building there.
+func put_to_work_at(cell: Vector2i) -> bool:
+	var building := _state.building_at(cell)
+	if building == null or building.type.is_pile:
+		return false
+	var members := group.members()
+	var added := GroupWork.put_to_work(_state, members, building)
+	message.emit(GroupWork.summary(_state, members, building, added))
+	_set_picking(false)
+	return true
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("select_cancel") and not group.is_empty():
+		if _picking:
+			_set_picking(false)
+		else:
+			group.clear()
+		get_viewport().set_input_as_handled()
+	elif _picking and event.is_action_pressed("select_building"):
+		var hit: Variant = _camera_rig.ground_point_at(get_viewport().get_mouse_position())
+		if hit == null or not put_to_work_at(_map_view.world_to_grid(hit as Vector3)):
+			message.emit("That is not a workplace")
+		get_viewport().set_input_as_handled()
+
+
+func _set_picking(on: bool) -> void:
+	_picking = on
+	_panel.set_picking(on)
+
+
+func _drop_selection() -> void:
+	_worker_selector.deselect()
+	_building_selector.deselect()
+	clear()
+
+
+func _on_worker_selected(worker: Worker) -> void:
+	if worker != null:
+		clear()
+	_show_routes()
+
+
+func _on_group_changed() -> void:
+	if group.is_empty():
+		_set_picking(false)
+	var members := group.members()
+	while _rings.size() < members.size():
+		var ring := HoverHighlight.new()
+		add_child(ring)
+		ring.setup(_state, _map_view)
+		_rings.append(ring)
+	for i in _rings.size():
+		_rings[i].show_worker(members[i] if i < members.size() else null)
+	_fill_panel()
+	_show_routes()
+
+
+func _fill_panel() -> void:
+	_panel.show_members(_state, group.members())
+
+
+func _show_routes() -> void:
+	var shown := group.members()
+	if _worker_selector.selected() != null:
+		shown.append(_worker_selector.selected())
+	_routes.show_workers(shown)

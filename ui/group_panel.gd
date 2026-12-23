@@ -1,0 +1,109 @@
+class_name GroupPanel
+extends PanelContainer
+## The panel on the right while several settlers are selected: their names (click one to open
+## that settler) and the "Put to work at..." button. Only shows; GroupControls does the work.
+
+## A name was clicked.
+signal settler_clicked(worker: Worker)
+## "Put to work at..." was pressed (or its Cancel).
+signal work_pressed
+signal close_requested
+
+const WORK_TEXT := "Put to work at..."
+const PICKING_TEXT := "Cancel: click a workplace"
+## Gap kept below the panel.
+const SCREEN_MARGIN := 18.0
+const MIN_LIST_HEIGHT := 120.0
+
+var _title := Label.new()
+var _scroll := ScrollContainer.new()
+var _list := VBoxContainer.new()
+var _work := Button.new()
+
+
+func _init() -> void:
+	custom_minimum_size = Vector2(420, 0)
+	visible = false
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 10)
+	add_child(column)
+	column.add_child(_make_header())
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scroll.add_child(_list)
+	column.add_child(_scroll)
+	_work.name = "PutToWork"
+	_work.text = WORK_TEXT
+	_work.focus_mode = Control.FOCUS_NONE
+	_work.pressed.connect(func() -> void: work_pressed.emit())
+	column.add_child(_work)
+
+
+## Same spot as the settler and building panels.
+func _ready() -> void:
+	anchor_left = 1.0
+	anchor_right = 1.0
+	offset_left = -438.0
+	offset_right = -18.0
+	offset_top = 200.0
+	offset_bottom = 200.0
+	grow_horizontal = Control.GROW_DIRECTION_BEGIN
+
+
+## Lists these settlers (an empty list hides the panel).
+func show_members(state: GameState, members: Array[Worker]) -> void:
+	visible = not members.is_empty()
+	for row in _list.get_children():
+		_list.remove_child(row)
+		row.queue_free()
+	_title.text = "%d settlers" % members.size()
+	for worker in members:
+		var row := Button.new()
+		row.text = _row_text(state, worker)
+		row.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		row.clip_text = true
+		row.focus_mode = Control.FOCUS_NONE
+		row.pressed.connect(func() -> void: settler_clicked.emit(worker))
+		_list.add_child(row)
+	_fit_height()
+
+
+func set_picking(on: bool) -> void:
+	_work.text = PICKING_TEXT if on else WORK_TEXT
+
+
+func row_texts() -> Array[String]:
+	var result: Array[String] = []
+	for row: Button in _list.get_children():
+		result.append(row.text)
+	return result
+
+
+static func _row_text(state: GameState, worker: Worker) -> String:
+	var job := "free" if state.workplace_of(worker) == null else worker.profession_name()
+	return "%s · %s" % [worker.display_name, job]
+
+
+func _fit_height() -> void:
+	if not is_inside_tree() or _list.get_child_count() == 0:
+		return
+	var rows := _list.get_combined_minimum_size().y
+	var room := get_viewport_rect().size.y - offset_top - SCREEN_MARGIN - 130.0
+	_scroll.custom_minimum_size.y = minf(rows, maxf(room, MIN_LIST_HEIGHT))
+	reset_size.call_deferred()
+
+
+func _make_header() -> Control:
+	var row := HBoxContainer.new()
+	_title.theme_type_variation = &"TitleLabel"
+	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(_title)
+	var close := Button.new()
+	close.name = "Close"
+	close.text = "X"
+	close.tooltip_text = "Close (Esc)"
+	close.custom_minimum_size = Vector2(32, 32)
+	close.focus_mode = Control.FOCUS_NONE
+	close.pressed.connect(func() -> void: close_requested.emit())
+	row.add_child(close)
+	return row
