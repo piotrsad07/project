@@ -38,6 +38,7 @@ func setup(state: GameState, map_view: MapView, camera_rig: CameraController) ->
 	_camera_rig = camera_rig
 	_valid_material = _make_material(VALID_COLOR)
 	_blocked_material = _make_material(BLOCKED_COLOR)
+	PreviewStyle.set_pattern(_blocked_material, PreviewStyle.Pattern.STRIPES)
 	_make_cost_label()
 
 

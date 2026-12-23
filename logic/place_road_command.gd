@@ -19,3 +19,5 @@ func is_valid(state: GameState) -> bool:
 func apply(state: GameState) -> void:
 	state.stockpile.spend(road_type.cost)
 	state.add_road(road_type, cell)
+	var laid: Array[Vector2i] = [cell]
+	state.history.record_road(road_type, laid)

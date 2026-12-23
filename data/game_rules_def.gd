@@ -12,6 +12,9 @@ extends Resource
 ## Share of a building's build time needed to move it (0.5 = half).
 @export_range(0.0, 1.0) var move_time_ratio: float = 0.5
 
+## Real seconds the "Undo (Ctrl+Z)" button shows after placing something (0 = no undo).
+@export_range(0.0, 60.0) var undo_seconds: float = 10.0
+
 ## What is left on the ground when a warehouse is demolished: a small pile holding its goods.
 ## Workers carry the goods back to warehouses.
 @export var pile_type: BuildingDef

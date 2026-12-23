@@ -31,3 +31,4 @@ func is_valid(state: GameState) -> bool:
 
 func apply(state: GameState) -> void:
 	site = state.add_move_site(state.building_at(cell), grid_position, rotation_degrees)
+	state.history.record_site(site)
