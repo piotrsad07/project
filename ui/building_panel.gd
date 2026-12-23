@@ -32,6 +32,9 @@ const UPGRADE_BUTTON_WIDTH := 390.0
 ## Seconds between refreshes while the panel is open.
 @export var refresh_interval: float = 0.5
 
+## Set by Main. Without it Demolish never asks.
+var confirm_dialog: ConfirmDialog
+
 var _state: GameState
 var _system: WorkerSystem
 var _building: PlacedBuilding
@@ -734,12 +737,27 @@ func _reshow() -> void:
 		show_building(_building)
 
 
+## Asks first if the building has people, goods or animals (see DemolishWarning).
 func _demolish() -> void:
 	var building := _building
+	var question := ""
+	if confirm_dialog != null:
+		question = DemolishWarning.question(_state, building, _system.workers_of(building))
+	if question.is_empty():
+		_demolish_building(building)
+	else:
+		confirm_dialog.ask(question, _demolish_building.bind(building))
+
+
+## The building may have burned down while the question was open.
+func _demolish_building(building: PlacedBuilding) -> void:
+	if not _state.buildings.has(building):
+		return
 	var was_site := building.is_under_construction()
 	var command := DemolishBuildingCommand.new(building.grid_position)
 	if _state.execute(command):
-		close()
+		if _building == building:
+			close()
 		demolished.emit(DemolishTool.demolish_message(building, was_site, command))
 
 
