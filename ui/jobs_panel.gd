@@ -49,6 +49,7 @@ func setup(state: GameState, system: WorkerSystem, professions: ProfessionCatalo
 	_system = system
 	_professions = professions
 	state.building_placed.connect(_on_change.unbind(1))
+	state.work_orders_changed.connect(_on_change)
 	state.building_removed.connect(_on_change.unbind(1))
 	state.construction_finished.connect(_on_change.unbind(2))
 	state.worker_assignment_changed.connect(_on_change.unbind(2))
@@ -115,7 +116,7 @@ static func worker_line(worker: Worker) -> String:
 
 func _add_building_rows(building: PlacedBuilding) -> void:
 	var assigned := _state.assigned_workers(building)
-	var header := _add_label("%s  %d/%d" % [building.display_name, assigned.size(), building.type.worker_slots])
+	var header := _add_label("%s  %d/%d" % [building.display_name, assigned.size(), building.worker_places()])
 	_make_hoverable(header, _hover_building.bind(building), building_clicked.emit.bind(building))
 	for worker in assigned:
 		var row := _add_row()

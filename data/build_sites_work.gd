@@ -1,7 +1,7 @@
 class_name BuildSitesWork
 extends WorkBehaviour
 ## Builders: the worker walks to the nearest construction site that has all its materials and
-## still has room for another builder (BuildingDef.max_builders of the site), and builds there
+## still has room for another builder (PlacedBuilding.builder_limit() of the site), and builds there
 ## (SiteBuildTask). Several builders can work on one site at once; their work adds up. With
 ## no such site the worker stays inside and the building's status shows `no_site_status`.
 
@@ -18,7 +18,7 @@ func next_task(worker: Worker, context: WorkplaceSystem) -> WorkerTask:
 	for site in context.state.buildings:
 		if not site.can_be_worked_on() or not site.construction.has_all_materials():
 			continue
-		if WorkerSystem.builders_at(context.all_workers, site) >= site.type.max_builders:
+		if WorkerSystem.builders_at(context.all_workers, site) >= site.builder_limit():
 			continue
 		var path := context.service.find_path_to_building(worker.tile, site)
 		if path.is_empty() and worker.tile != site.entrance_cell():

@@ -4,7 +4,8 @@ extends PanelContainer
 ## its workers (or residents for a house) with Unassign / Auto-assign / Pick worker, its storage with a bar per
 ## resource, and buttons for the work area, fields, Move and Demolish. A construction site (or
 ## a running upgrade or move) shows its materials, with Build this first and Pause; a plan has Start building.
-## A workplace has Pause work, and a "stop at" limit row for each good it makes.
+## A workplace has Pause work, a − / + row for its open places, "Copy to others of this type",
+## and a "stop at" limit row for each good it makes. A site has a − / + row for its builders.
 ## Only shows the game; changes go through commands. Texts refresh twice a second while open and
 ## at once when workers, the status or the building list change. The rows are only rebuilt when
 ## their content changed, so nothing flickers. Styles come from the theme by name.
@@ -201,7 +202,8 @@ func unassign_buttons() -> Array[Button]:
 
 
 ## A button of the panel by its node name: Close, AutoAssign, WorkArea, AddField, RemoveField,
-## Upgrade, BuildFirst, Pause, PauseWork, LimitDown_<good id>, LimitUp_<good id>, Crop, Start,
+## Upgrade, BuildFirst, Pause, PauseWork, PlacesDown, PlacesUp, CopySettings, BuildersDown,
+## BuildersUp, LimitDown_<good id>, LimitUp_<good id>, Crop, Start,
 ## Move, CancelMove, Demolish, TickAll, UntickAll, Accept_<resource id> (null if there is none).
 ## Used by tests.
 func button(button_name: String) -> Button:
@@ -418,7 +420,12 @@ func _update_move_button() -> void:
 
 
 func _signature_of(workers: Array[Worker], residents: Array[Worker]) -> String:
-	var parts: PackedStringArray = [str(_state.free_slots(_building)), _left_text]
+	var parts: PackedStringArray = [str(_state.free_slots(_building)), _left_text,
+			str(_building.worker_places()), str(_copy_targets_exist()),
+			str(_can_copy())]
+	var site := _shown_site()
+	if site != null:
+		parts.append(str(site.builder_limit()))
 	for worker in workers + residents:
 		parts.append("%s|%s" % [worker.display_name, worker.state_text()])
 	if _building.is_under_construction():
@@ -447,17 +454,18 @@ func _rebuild_body(workers: Array[Worker], residents: Array[Worker]) -> void:
 	_unassign_buttons.clear()
 	_name_links.clear()
 	if _building.is_under_construction():
-		_add_site(_building.construction, "Will need" if _building.is_planned() else "Materials")
+		_add_site(_building, "Will need" if _building.is_planned() else "Materials")
 		return
 	var type := _building.type
 	if _left_text != "":
 		_body.add_child(_label(_left_text, "CardNameLabel"))
 	if type.worker_slots > 0:
-		_add_heading("Workers %d of %d" % [workers.size(), type.worker_slots])
+		_add_heading("Workers %d of %d" % [workers.size(), _building.worker_places()])
 		for worker in workers:
 			_add_worker_row(worker, true)
 		if _state.free_slots(_building) > 0:
 			_add_auto_assign()
+		_add_places()
 		_add_limits()
 	if type.is_house():
 		_add_heading("Residents %d of %d" % [residents.size(), type.beds()])
@@ -476,18 +484,24 @@ func _rebuild_body(workers: Array[Worker], residents: Array[Worker]) -> void:
 			_add_tick_all()
 		_add_storage()
 	if _building.upgrade_site != null:
-		_add_site(_building.upgrade_site.construction, "Upgrade materials")
+		_add_site(_building.upgrade_site, "Upgrade materials")
 	if _building.move_site != null:
-		_add_site(_building.move_site.construction, "Move materials")
+		_add_site(_building.move_site, "Move materials")
 
 
-## The materials of a site with a bar each, then how far the building work is.
-func _add_site(site: ConstructionSite, heading: String) -> void:
+## The materials of a site with a bar each, how far the building work is and how many builders
+## may come.
+func _add_site(building: PlacedBuilding, heading: String) -> void:
+	var site := building.construction
 	_add_heading(heading)
 	var cost := site.cost()
 	for resource in cost:
 		_add_amount(_material_line(site, resource), site.materials.get_amount(resource), cost[resource])
 	_body.add_child(_label(_work_line(site), "MutedLabel"))
+	var builders := building.builder_limit()
+	var most := maxi(_state.rules.max_builders_per_site, building.type.max_builders)
+	_add_stepper("Builders", "Builders: %d" % builders, builders, 1, most,
+			func(count: int) -> void: _state.execute(SetSiteBuildersCommand.new(building.grid_position, count)))
 
 
 func _site_lines(site: ConstructionSite) -> PackedStringArray:
@@ -565,6 +579,53 @@ func resident_picker() -> ResidentPicker:
 ## The drop-down of workers by skill (null when there is no free slot). Used by tests.
 func picker() -> WorkerPicker:
 	return _picker if is_instance_valid(_picker) and not _picker.is_queued_for_deletion() else null
+
+
+## "Open places: 2 of 3" with − / +, and "Copy to others of this type" when there are others.
+func _add_places() -> void:
+	var places := _building.worker_places()
+	var slots := _building.type.worker_slots
+	var cell := _building.grid_position
+	_add_stepper("Places", "Open places: %d of %d" % [places, slots], places, 0, slots,
+			func(count: int) -> void: _state.execute(SetWorkerPlacesCommand.new(cell, count)))
+	if _copy_targets_exist():
+		var copy := Button.new()
+		copy.name = "CopySettings"
+		copy.text = "Copy to others of this type"
+		copy.tooltip_text = "Gives them the same open places and the same pause.\n" \
+				+ "A settler whose place closes becomes a free helper."
+		copy.disabled = not _can_copy()
+		if copy.disabled:
+			copy.tooltip_text = "The others are already set like this"
+		copy.pressed.connect(_copy_settings)
+		_body.add_child(copy)
+
+
+func _copy_targets_exist() -> bool:
+	return not _building.is_under_construction() \
+			and not CopyWorkplaceSettingsCommand.others(_state, _building).is_empty()
+
+
+func _can_copy() -> bool:
+	return CopyWorkplaceSettingsCommand.new(_building.grid_position).is_valid(_state)
+
+
+## A line with − and + (buttons `<name>Down` and `<name>Up`); `on_change` gets the new value.
+func _add_stepper(node_name: String, line: String, value: int, lowest: int, highest: int,
+		on_change: Callable) -> void:
+	var row := HBoxContainer.new()
+	var text := _label(line, "CardNameLabel")
+	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(text)
+	for step: int in [-1, 1]:
+		var item := Button.new()
+		item.name = node_name + ("Down" if step < 0 else "Up")
+		item.text = "-" if step < 0 else "+"
+		item.custom_minimum_size = Vector2(44, 0)
+		item.disabled = value + step < lowest or value + step > highest
+		item.pressed.connect(on_change.bind(value + step))
+		row.add_child(item)
+	_body.add_child(row)
 
 
 ## "Stop making at (whole village)" with a row and − / + for each good made here.
@@ -686,6 +747,13 @@ func _auto_assign() -> void:
 	var worker := _system.best_free_worker(_building)
 	if worker != null:
 		_state.execute(AssignWorkerCommand.new(worker, _building))
+
+
+func _copy_settings() -> void:
+	var command := CopyWorkplaceSettingsCommand.new(_building.grid_position)
+	if _state.execute(command) and command.left > 0:
+		notice.emit("1 settler left their job" if command.left == 1
+				else "%d settlers left their jobs" % command.left)
 
 
 func _unassign(worker: Worker) -> void:

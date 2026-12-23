@@ -24,7 +24,7 @@ func call_builders_to(site: PlacedBuilding) -> void:
 	var job_free := job != null and job.state == Job.State.OPEN
 	for worker in _system.workers:
 		var other := worker.building_site()
-		if other == null or other == site or WorkerSystem.builders_at(_system.workers, site) >= site.type.max_builders:
+		if other == null or other == site or WorkerSystem.builders_at(_system.workers, site) >= site.builder_limit():
 			continue
 		if _service.find_path_to_building(worker.tile, site).is_empty() and worker.tile != site.entrance_cell():
 			continue
@@ -33,6 +33,32 @@ func call_builders_to(site: PlacedBuilding) -> void:
 		elif job_free:
 			worker.finish_building(board)   # a free hauler claims the first site's job next
 			job_free = false
+
+
+## Sends the builders over the site's limit away: free helpers first, then workshop builders
+## still on their way, and those already at work last.
+## A workshop builder looks for another site; a helper's BUILD job opens again.
+func trim_builders(site: PlacedBuilding) -> void:
+	var crew: Array[Worker] = []   # the last one leaves first
+	var walking: Array[Worker] = []
+	var helpers: Array[Worker] = []
+	for worker in _system.workers:
+		if worker.building_site() != site:
+			continue
+		if worker.task is BuildTask:
+			helpers.append(worker)
+		elif worker.is_building():
+			crew.append(worker)
+		else:
+			walking.append(worker)
+	crew.append_array(walking)
+	crew.append_array(helpers)
+	while crew.size() > site.builder_limit():
+		var worker: Worker = crew.pop_back()
+		if worker.task is BuildTask:
+			worker.drop_task()
+		else:
+			worker.finish_building(board)
 
 
 ## Builders standing at their site add the time passed to its progress. When a site has had

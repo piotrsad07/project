@@ -97,6 +97,8 @@ func _init(state: GameState, service: PathfindingService) -> void:
 	state.unit_tiles = _worker_tiles
 	state.door_reach_check = _can_reach_door
 	state.walk_length_check = service.walk_length_around
+	board.build_open = func(site: PlacedBuilding) -> bool:
+		return builders_at(workers, site) < site.builder_limit()
 	_remember_solid_tiles()
 	workplaces = WorkplaceSystem.new(state, service)
 	workplaces.board = board
@@ -302,6 +304,7 @@ func _on_work_orders_changed() -> void:
 ## A site was started, paused, resumed or put first. Carriers already holding goods finish their trip.
 func _on_site_orders_changed(site: PlacedBuilding) -> void:
 	_revalidate_all()   # a started plan blocks tiles now
+	sites.trim_builders(site)
 	if not site.can_be_worked_on():
 		_hauls.drop_deliveries(func(job: Job) -> bool: return job.target == site)
 		sites.stop_builders_of(site)

@@ -88,6 +88,11 @@ func merge_cost() -> Dictionary[ResourceDef, int]:
 ## Seconds of work to dig out a stump (clearing marked land; a tree is chopped first).
 @export_range(0.0, 600.0) var stump_clear_seconds: float = 4.0
 
+@export_group("Builders")
+## The most builders the player can send to one site. A building type whose `max_builders` is
+## higher keeps its own number.
+@export_range(1, 20) var max_builders_per_site: int = 6
+
 @export_group("Production limits")
 ## How much one press of − or + changes a "stop at" limit.
 @export_range(1, 100) var production_limit_step: int = 10
