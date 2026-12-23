@@ -14,3 +14,8 @@ extends Resource
 @export var needs_no_tool: bool = false
 ## Heavy work: elders (LifeDef.elder_age) leave this job and can't take it again.
 @export var heavy_work: bool = false
+## "Fill all workplaces" fills lower numbers first (food jobs 0, storehouse and builder 1).
+@export_range(0, 9) var staffing_order: int = 2
+## True for jobs that carry or build for the village (hauler, builder): while one is staffed,
+## "Fill all workplaces" keeps nobody free.
+@export var does_village_chores: bool = false

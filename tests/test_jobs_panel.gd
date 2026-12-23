@@ -60,6 +60,9 @@ func _initialize() -> void:
 	_check(not _label_texts(panel).any(func(t: String) -> bool: return t.contains("(%d, %d)" % [spot.x, spot.y])), "no coordinates are shown")
 	_check(_buttons(panel, "Auto-assign").size() == 2, "it has two Auto-assign buttons")
 
+	# "Fill all workplaces" is offered above the workplaces (the rules are in test_auto_assign).
+	_check(_buttons(panel, "Fill all workplaces").size() == 1, "there is one Fill all workplaces button")
+
 	# Auto-assign picks the best free worker (all are level 0 here, so the nearest).
 	var nearest := system.best_free_worker(cutter)
 	_buttons(panel, "Auto-assign")[0].pressed.emit()

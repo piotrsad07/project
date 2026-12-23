@@ -6,3 +6,4 @@
 script = ExtResource("1_prof")
 id = &"miller"
 display_name = "Miller"
+staffing_order = 0

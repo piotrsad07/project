@@ -511,25 +511,29 @@ func nearest_free_worker(building: PlacedBuilding) -> Worker:
 
 
 ## The free worker best at this building's work: the highest level in the skill its profession
-## trains (see Worker.skills), and of those the cheapest to walk to its door. Null if no free
-## worker can reach it. Used by the Jobs tab's auto-assign.
+## trains, then passion, then work speed, then the cheapest to walk to its door. Null if no free
+## worker can reach it. Used by the single "Auto-assign" buttons.
 func best_free_worker(building: PlacedBuilding) -> Worker:
 	var best: Worker = null
-	var best_level := -1
-	var best_cost := INF
+	var best_score: Array = []
 	for worker in workers:
 		if _state.workplace_of(worker) != null or not worker.can_work_as(building.type.required_profession):
 			continue
 		var path := _service.find_path_to_building(worker.tile, building)
 		if path.is_empty() and worker.tile != building.entrance_cell():
 			continue
-		var level := worker.skills.level(WorkerRanking.skill_for(worker, building))
-		var cost := _service.path_cost(path)
-		if level > best_level or (level == best_level and cost < best_cost):
-			best_level = level
-			best_cost = cost
+		var skill := WorkerRanking.skill_for(worker, building)
+		var score: Array = [worker.skills.level(skill), WorkerRanking.passion_weight(worker, skill),
+				worker.stat(Stats.WORK_SPEED, skill), -_service.path_cost(path)]
+		if best == null or score > best_score:
 			best = worker
+			best_score = score
 	return best
+
+
+## True if the worker can walk to the building's door (or stands at it).
+func can_reach(worker: Worker, building: PlacedBuilding) -> bool:
+	return worker.tile == building.entrance_cell() or not _service.find_path_to_building(worker.tile, building).is_empty()
 
 
 func _on_building_placed(building: PlacedBuilding) -> void:
