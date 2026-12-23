@@ -41,6 +41,8 @@ var _focus_target: Vector3 = Vector3.ZERO
 var _follow_target: Callable
 ## The player's "move at the screen edge" setting. Off until Main reads the settings.
 var edge_scroll_enabled: bool = false
+## True while something else is dragging with the mouse, so the edge must not move (unset = no).
+var edge_held: Callable
 var _mouse_inside: bool = false
 ## Which way the camera faces, in quarter turns to the left of the starting view (0 to 3).
 var _quarter_turns: int = 0
@@ -123,9 +125,10 @@ static func edge_direction(mouse: Vector2, screen_size: Vector2, margin: float) 
 	return direction.normalized()
 
 
-## Nothing while switched off, dragging, outside the window or over a button or panel.
+## Nothing while switched off, dragging (the map or a box), outside the window or over a button or panel.
 func _edge_input() -> Vector2:
 	if not edge_scroll_enabled or not _mouse_inside or _is_dragging \
+			or (edge_held.is_valid() and edge_held.call()) \
 			or get_viewport().gui_get_hovered_control() != null:
 		return Vector2.ZERO
 	return edge_direction(get_viewport().get_mouse_position(),

@@ -100,6 +100,7 @@ func _make_layer(node_name: String, radius: float) -> MultiMeshInstance3D:
 	node.name = node_name
 	node.multimesh = multimesh
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	PhotoMode.mark_overlay(node)
 	add_child(node)
 	return node
 

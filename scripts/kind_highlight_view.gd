@@ -65,4 +65,5 @@ func _add_box(building: PlacedBuilding) -> void:
 	box.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	box.position = _map_view.footprint_center(building.grid_position, size) \
 		+ Vector3(0.0, building.type.height / 2.0, 0.0)
+	PhotoMode.mark_overlay(box)
 	add_child(box)

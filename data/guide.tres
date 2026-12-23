@@ -31,6 +31,11 @@ hint = "Houses burn firewood in winter. Build a woodcutter and give it a settler
 building_ids = Array[StringName]([&"woodcutter", &"lumber_camp"])
 needs_worker = true
 
+[sub_resource type="Resource" id="news_around"]
+script = ExtResource("3_section")
+heading = "Getting around"
+lines = PackedStringArray("Names in panels are links, and / finds the next idle settler.", "Drag a box over settlers to put them all to work at once.", "Walking routes show, and a selected building lights up others of its kind.", ", and . turn the camera, 6 to 9 are saved views and 0 is photo mode.", "Fill all workplaces on the Jobs tab picks the best settlers for you.")
+
 [sub_resource type="Resource" id="news_0"]
 script = ExtResource("3_section")
 heading = "Easier to start"
@@ -94,7 +99,7 @@ text = "0 hides the interface for a clean look. 0 or Esc brings it back."
 [resource]
 script = ExtResource("1_def")
 steps = Array[ExtResource("2_step")]([SubResource("step_storehouse"), SubResource("step_house"), SubResource("step_food"), SubResource("step_wood")])
-news_version = "0.2"
-news = Array[ExtResource("3_section")]([SubResource("news_0"), SubResource("news_1"), SubResource("news_2")])
+news_version = "0.3"
+news = Array[ExtResource("3_section")]([SubResource("news_around"), SubResource("news_0"), SubResource("news_1"), SubResource("news_2")])
 credits = Array[ExtResource("3_section")]([SubResource("credit_0"), SubResource("credit_1"), SubResource("credit_2")])
 tips = Array[ExtResource("4_tip")]([SubResource("tip_0"), SubResource("tip_1"), SubResource("tip_2"), SubResource("tip_undo"), SubResource("tip_cam0"), SubResource("tip_cam1")])

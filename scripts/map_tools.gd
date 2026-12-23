@@ -89,6 +89,8 @@ func is_active() -> bool:
 func stop_all() -> void:
 	_cancel_tools()
 	_deselect()
+	if group_controls != null:
+		group_controls.box().cancel()
 
 
 ## Starts placing a building.
@@ -198,6 +200,7 @@ func _add_group_controls(workers: WorkerSystem) -> void:
 	_host.add_child(group_controls)
 	group_controls.setup(_state, workers, _map_view, _camera_rig, worker_selector, building_selector, is_active)
 	group_controls.message.connect(_message_label.show_message)
+	_camera_rig.edge_held = group_controls.box().is_dragging
 
 
 func _add_work_area_tool(workers: WorkerSystem) -> void:
