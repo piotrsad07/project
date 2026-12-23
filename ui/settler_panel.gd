@@ -18,6 +18,10 @@ signal close_requested
 signal notice(message: String)
 ## A friend's or rival's name was clicked.
 signal settler_clicked(worker: Worker)
+## "Lives in" or "Works at" was clicked.
+signal building_clicked(building: PlacedBuilding)
+## An arrow by the name was pressed (-1 previous, 1 next).
+signal step_requested(step: int)
 
 enum Tab { OVERVIEW, JOBS, SKILLS, STORY, FAMILY }
 
@@ -58,6 +62,7 @@ var _tabs: TabBar
 var _pages: Array[Control] = []
 ## Value labels of the Overview cards, by key: lives_in, works_at, doing_now, last_meal, tool.
 var _values: Dictionary[String, Label] = {}
+var _cards: Dictionary[String, PanelContainer] = {}
 var _hunger_value: Label
 var _hunger_bar: ProgressBar
 var _happiness_value: Label
@@ -167,6 +172,8 @@ func refresh() -> void:
 	if not _home_picker.get_popup().visible:
 		_home_picker.fill()
 	_values["works_at"].text = _worker.workplace.display_name if _worker.workplace != null else "Nowhere (hauler)"
+	_refresh_card_link("lives_in")
+	_refresh_card_link("works_at")
 	_values["doing_now"].text = _worker.state_text()
 	_values["last_meal"].text = _worker.last_meal_text()
 	_values["tool"].text = _worker.tool_text()
@@ -338,7 +345,13 @@ func _process(delta: float) -> void:
 
 func _make_family() -> Control:
 	_family_page = FamilyPage.new()
+	_family_page.relative_clicked.connect(_on_relative_clicked)
 	return _family_page
+
+
+## The Family tab's links. Used by tests.
+func family_links() -> Array[LinkButton]:
+	return _family_page.links()
 
 
 ## The Family tab's lines. Used by tests.
@@ -387,7 +400,11 @@ func _make_header() -> Control:
 	rename.text = "Rename"
 	rename.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	rename.pressed.connect(open_rename)
-	info.add_child(rename)
+	var buttons := HBoxContainer.new()
+	buttons.add_child(rename)
+	buttons.add_child(_step_button("Previous", "<", -1))
+	buttons.add_child(_step_button("Next", ">", 1))
+	info.add_child(buttons)
 	_chips = HBoxContainer.new()
 	_chips.add_theme_constant_override("separation", 6)
 	info.add_child(_chips)
@@ -401,6 +418,52 @@ func _make_header() -> Control:
 	close.pressed.connect(func() -> void: close_requested.emit())
 	row.add_child(close)
 	return row
+
+
+func _step_button(node_name: String, text: String, step: int) -> Button:
+	var item := Button.new()
+	item.name = node_name
+	item.text = text
+	item.tooltip_text = "%s settler" % node_name
+	item.custom_minimum_size = Vector2(32, 0)
+	item.pressed.connect(func() -> void: step_requested.emit(step))
+	return item
+
+
+## The building behind the "lives_in" or "works_at" card, or null.
+func _card_building(key: String) -> PlacedBuilding:
+	if _worker == null:
+		return null
+	return _worker.home if key == "lives_in" else _worker.workplace
+
+
+## Cards with a building behind them look and act like a link.
+func _refresh_card_link(key: String) -> void:
+	var linked := _card_building(key) != null
+	var card := _cards[key]
+	card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if linked else Control.CURSOR_ARROW
+	card.tooltip_text = "Click to go there" if linked else ""
+	_values[key].theme_type_variation = &"CardLinkLabel" if linked else &"CardNameLabel"
+
+
+func _on_card_input(event: InputEvent, key: String) -> void:
+	if event.is_action_pressed("select_building") and _card_building(key) != null:
+		_cards[key].accept_event()
+		building_clicked.emit(_card_building(key))
+
+
+## A click on the "lives_in" or "works_at" card, like the mouse would. Used by tests.
+func click_card(key: String) -> void:
+	var click := InputEventAction.new()
+	click.action = &"select_building"
+	click.pressed = true
+	_cards[key].gui_input.emit(click)
+
+
+func _on_relative_clicked(settler_id: int) -> void:
+	var relative := _system.worker_by_id(settler_id)
+	if relative != null:
+		settler_clicked.emit(relative)
 
 
 func _make_overview() -> Control:
@@ -489,6 +552,9 @@ func _make_card(key: String, caption: String, value_style: StringName) -> Contro
 	box.add_child(value)
 	card.add_child(box)
 	_values[key] = value
+	_cards[key] = card
+	if key == "lives_in" or key == "works_at":
+		card.gui_input.connect(_on_card_input.bind(key))
 	return card
 
 

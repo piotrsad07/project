@@ -1,10 +1,12 @@
 class_name CameraJumps
 extends RefCounted
-## Takes the camera to things: buildings, tiles and settlers, following one settler, and news
+## Takes the camera to things: buildings, tiles and settlers, opening their panels, following
+## one settler, and news
 ## lines the player can click to go there.
 
-## Set by Main once the worker selector exists.
+## Set by Main once the selectors exist.
 var selector: WorkerSelector
+var building_selector: BuildingSelector
 var _camera_rig: CameraController
 var _map_view: MapView
 var _message_label: MessageLabel
@@ -47,6 +49,19 @@ func jump_to(worker: Worker) -> bool:
 	selector.select(worker)
 	if not _camera_rig.is_following():
 		to_worker(worker)
+	return true
+
+
+## The one "open this building" call: rolls up an open scroll, selects it (its panel opens)
+## and glides there. False for a pile, a building that is gone, or while a letter is waiting.
+func open_building(building: PlacedBuilding, buildings: Array[PlacedBuilding]) -> bool:
+	if building == null or building.type.is_pile or not buildings.has(building):
+		return false
+	if not _scrolls.can_replace():
+		return false
+	_scrolls.close()
+	building_selector.select_cell(building.grid_position)
+	to_building(building)
 	return true
 
 

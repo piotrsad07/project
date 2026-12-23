@@ -358,11 +358,14 @@ func _add_tools() -> void:
 	building_selector = _tools.building_selector
 	worker_selector = _tools.worker_selector
 	_jumps.selector = worker_selector
+	_jumps.building_selector = building_selector
 	_settler_panel.setup(game_state, worker_system)
 	_settler_panel.notice.connect(_message_label.show_message)
 	_settler_panel.set_social(social)
 	_settler_panel.close_requested.connect(worker_selector.deselect)
 	_settler_panel.settler_clicked.connect(jump_to_worker)
+	_settler_panel.building_clicked.connect(open_building)
+	_settler_panel.step_requested.connect(_step_settler)
 	worker_selector.selection_changed.connect(_on_worker_selection_changed)
 
 
@@ -380,6 +383,8 @@ func _add_building_panel() -> void:
 	_building_panel.warmth = warmth_system
 	building_selector.selection_changed.connect(_building_panel.show_building)
 	_building_panel.close_requested.connect(building_selector.deselect)
+	_building_panel.worker_clicked.connect(jump_to_worker)
+	_building_panel.step_requested.connect(_step_building)
 	_building_panel.work_area_requested.connect(_tools.start_work_area)
 	_building_panel.move_requested.connect(_tools.start_move)
 	_building_panel.add_field_requested.connect(_tools.start_fields.bind(FieldTool.Mode.ADD))
@@ -776,6 +781,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("follow_settler"):
 		toggle_follow()
 		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("next_idle_settler"):
+		jump_to_next_idle()
+		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("move_building"):
 		_tools.start_move()
 		get_viewport().set_input_as_handled()
@@ -1012,10 +1020,9 @@ func _add_hover_highlight() -> void:
 	_jobs_panel.worker_clicked.connect(_on_jobs_worker_clicked)
 
 
-## Clicking a name in the Jobs scroll rolls the scroll up (the game carries on) and glides there.
+## Clicking a name in the Jobs scroll rolls the scroll up (the game carries on) and opens it.
 func _on_jobs_building_clicked(building: PlacedBuilding) -> void:
-	_jobs_panel.close()
-	focus_camera_on_building(building)
+	open_building(building)
 
 
 func _on_jobs_worker_clicked(worker: Worker) -> void:
@@ -1053,7 +1060,9 @@ func _add_worker_names() -> void:
 
 ## A click on a Village needs line moves the camera to what it is about.
 func _on_need_clicked(line: VillageNeeds.Line) -> void:
-	if line.key == VillageNeeds.STRANGER_KEY:
+	if line.key == VillageNeeds.IDLE_KEY:
+		jump_to_next_idle()
+	elif line.key == VillageNeeds.STRANGER_KEY:
 		focus_camera_on_building(line.building)
 		show_stranger()
 	elif line.building != null:
@@ -1089,6 +1098,30 @@ func jump_to_worker(worker: Worker) -> bool:
 ## jump_to_worker by settler id (chronicle lines, saved references).
 func jump_to_settler(settler_id: int) -> bool:
 	return jump_to_worker(worker_system.worker_by_id(settler_id))
+
+
+## The one "open this building" call (see CameraJumps.open_building).
+func open_building(building: PlacedBuilding) -> bool:
+	return _jumps.open_building(building, game_state.buildings)
+
+
+## The settler panel's arrows.
+func _step_settler(step: int) -> void:
+	jump_to_worker(BrowseOrder.next_worker(worker_system.workers, worker_selector.selected(), step))
+
+
+## The building panel's arrows.
+func _step_building(step: int) -> void:
+	open_building(BrowseOrder.next_building(game_state.buildings, building_selector.selected(), step))
+
+
+## The / key and the Village needs "idle" line.
+func jump_to_next_idle() -> void:
+	var idle := BrowseOrder.next_idle(worker_system.workers, worker_selector.selected())
+	if idle == null:
+		_message_label.show_message("Nobody is idle")
+	else:
+		jump_to_worker(idle)
 
 
 ## The ` key: stay on the selected settler, or let go.

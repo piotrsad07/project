@@ -11,6 +11,10 @@ extends PanelContainer
 
 ## The close button was pressed.
 signal close_requested
+## A worker's or resident's name was clicked.
+signal worker_clicked(worker: Worker)
+## An arrow by the title was pressed (-1 previous, 1 next).
+signal step_requested(step: int)
 ## "Set work area" was pressed (main.gd starts the work area tool).
 signal work_area_requested
 ## "Add field" was pressed.
@@ -61,6 +65,7 @@ var _worker_rows: Array[String] = []
 var _storage_texts: Array[String] = []
 var _storage_bars: Array[ProgressBar] = []
 var _unassign_buttons: Array[Button] = []
+var _name_links: Array[LinkButton] = []
 var _picker: WorkerPicker
 var _resident_picker: ResidentPicker
 
@@ -150,7 +155,8 @@ func refresh() -> void:
 		_signature = signature
 		_rebuild_body(workers, residents)
 		# Rows of buttons know how many lines they need only after they have been laid out.
-		get_tree().process_frame.connect(_fit_height, CONNECT_ONE_SHOT)
+		if not get_tree().process_frame.is_connected(_fit_height):
+			get_tree().process_frame.connect(_fit_height, CONNECT_ONE_SHOT)
 	_fit_height()
 
 
@@ -184,6 +190,10 @@ func storage_texts() -> Array[String]:
 
 func storage_bars() -> Array[ProgressBar]:
 	return _storage_bars
+
+
+func name_links() -> Array[LinkButton]:
+	return _name_links
 
 
 func unassign_buttons() -> Array[Button]:
@@ -227,6 +237,8 @@ func _make_header() -> Control:
 	_subtitle = _label("", "MutedLabel")
 	info.add_child(_subtitle)
 	row.add_child(info)
+	row.add_child(_step_button("Previous", "<", -1))
+	row.add_child(_step_button("Next", ">", 1))
 	var close_button := Button.new()
 	close_button.name = "Close"
 	close_button.text = "X"
@@ -235,6 +247,17 @@ func _make_header() -> Control:
 	close_button.pressed.connect(func() -> void: close_requested.emit())
 	row.add_child(close_button)
 	return row
+
+
+func _step_button(node_name: String, text: String, step: int) -> Button:
+	var item := Button.new()
+	item.name = node_name
+	item.text = text
+	item.tooltip_text = "%s building" % node_name
+	item.custom_minimum_size = Vector2(32, 0)
+	item.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	item.pressed.connect(func() -> void: step_requested.emit(step))
+	return item
 
 
 ## "Woodcutter, No trees, work area 8 tiles": the type, what is wrong, and the work area.
@@ -422,6 +445,7 @@ func _rebuild_body(workers: Array[Worker], residents: Array[Worker]) -> void:
 	_storage_texts.clear()
 	_storage_bars.clear()
 	_unassign_buttons.clear()
+	_name_links.clear()
 	if _building.is_under_construction():
 		_add_site(_building.construction, "Will need" if _building.is_planned() else "Materials")
 		return
@@ -496,8 +520,13 @@ func _add_heading(text: String) -> void:
 
 func _add_worker_row(worker: Worker, with_unassign: bool) -> void:
 	var row := HBoxContainer.new()
-	var worker_name := _label(worker.display_name, "CardNameLabel")
-	worker_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var worker_name := LinkButton.new()
+	worker_name.text = worker.display_name
+	worker_name.theme_type_variation = &"NameLink"
+	worker_name.tooltip_text = "Click to go there"
+	worker_name.size_flags_horizontal = Control.SIZE_EXPAND   # only the name itself is clickable
+	worker_name.pressed.connect(func() -> void: worker_clicked.emit(worker))
+	_name_links.append(worker_name)
 	row.add_child(worker_name)
 	row.add_child(_label(worker.state_text(), "DetailNoteGoodLabel"))
 	if with_unassign:
