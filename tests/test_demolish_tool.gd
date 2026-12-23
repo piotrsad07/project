@@ -76,7 +76,15 @@ func _initialize() -> void:
 
 	# Demolish the house.
 	tool.hover_cell(spot)
+	var dialog: ConfirmDialog = main.confirm_dialog
 	_press(tool, "demolish_confirm")
+	_check(dialog.visible and dialog.dialog_text.contains("live"), "a lived-in house asks first: '%s'" % dialog.dialog_text)
+	_check(state.buildings.has(house) and state.clock.paused, "nothing is removed and the game waits")
+	dialog.get_cancel_button().pressed.emit()
+	await process_frame
+	_check(not dialog.visible and state.buildings.has(house) and not state.clock.paused, "Cancel changes nothing")
+	_press(tool, "demolish_confirm")
+	dialog.get_ok_button().pressed.emit()
 	await process_frame
 	_check(not state.buildings.has(house) and state.building_at(spot) != house, "clicking a highlighted building demolishes it")
 	_check(state.stockpile.total(load("res://data/resources/wood.tres")) == wood_before + 15, "and refunds 15 of its 30 wood")

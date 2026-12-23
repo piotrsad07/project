@@ -231,6 +231,8 @@ func _ready() -> void:
 	_road_placer.setup(game_state, _map_view, _camera_rig)
 	_demolish_tool.setup(game_state, _map_view, _camera_rig)
 	_demolish_tool.demolished.connect(_message_label.show_message)
+	_demolish_tool.confirm_dialog = confirm_dialog
+	_demolish_tool.worker_system = worker_system
 	_build_panel.demolish_selected.connect(_tools.toggle_demolish)
 	_build_panel.clear_selected.connect(_tools.toggle_clearing)
 	_build_panel.building_selected.connect(_tools.place)
@@ -317,6 +319,7 @@ func _on_worker_selection_changed(worker: Worker) -> void:
 ## and Shift+F keys.
 func _add_building_panel() -> void:
 	_building_panel.setup(game_state, worker_system)
+	_building_panel.confirm_dialog = confirm_dialog
 	_building_panel.notice.connect(_message_label.show_message)
 	_building_panel.warmth = warmth_system
 	building_selector.selection_changed.connect(_building_panel.show_building)

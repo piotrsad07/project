@@ -5,6 +5,7 @@ extends Node3D
 ## What is under the mouse gets a red highlight. Right-click or Escape (demolish_cancel)
 ## leaves the mode. Each click is a DemolishBuildingCommand or a RemoveRoadCommand.
 ## Dragging never demolishes buildings. Empty tiles are not affected.
+## A building with people, goods or animals is asked about first (see DemolishWarning).
 
 ## Sent with a short sentence about what was demolished, or why not (shown as a message).
 signal demolished(message: String)
@@ -13,6 +14,10 @@ const HIGHLIGHT_COLOR := Color(1.0, 0.15, 0.15, 0.45)
 ## The highlight is a little bigger than the building so the two don't flicker against each other.
 const HIGHLIGHT_MARGIN := 1.04
 const ROAD_HIGHLIGHT_HEIGHT := 0.12
+
+## Both set by Main. Without them nothing is asked.
+var confirm_dialog: ConfirmDialog
+var worker_system: WorkerSystem
 
 var _state: GameState
 var _map_view: MapView
@@ -64,7 +69,8 @@ func hovered_building() -> PlacedBuilding:
 
 
 func _process(_delta: float) -> void:
-	if not _active:
+	# The highlight stays on the building in question while the player answers.
+	if not _active or (confirm_dialog != null and confirm_dialog.visible):
 		return
 	var hit: Variant = _camera_rig.ground_point_at(get_viewport().get_mouse_position())
 	if hit == null:
@@ -119,6 +125,19 @@ func demolish_hovered() -> void:
 	if _hovered == null:
 		return
 	var building := _hovered
+	var question := ""
+	if confirm_dialog != null and worker_system != null:
+		question = DemolishWarning.question(_state, building, worker_system.workers_of(building))
+	if question.is_empty():
+		_demolish(building)
+	else:
+		confirm_dialog.ask(question, _demolish.bind(building))
+
+
+## The building may have burned down while the question was open.
+func _demolish(building: PlacedBuilding) -> void:
+	if not _state.buildings.has(building):
+		return
 	var was_site := building.is_under_construction()
 	var command := DemolishBuildingCommand.new(building.grid_position)
 	if _state.execute(command):
