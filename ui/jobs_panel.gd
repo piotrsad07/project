@@ -2,12 +2,17 @@ class_name JobsPanel
 extends ParchmentScroll
 ## The Jobs tab: every worker with its profession and what it is doing, and every building
 ## with worker slots, where workers can be assigned (nearest free one, or picked from a list
-## sorted by skill) and unassigned. Each grown settler has buttons for their helping priorities. Open and close it with the Jobs button or the J key.
-## Changes go through AssignWorkerCommand, UnassignWorkerCommand
+## sorted by skill) and unassigned. Each grown settler has buttons for their helping priorities
+## and a Swap button: press it on one settler, then "Swap with" on another to trade their jobs.
+## Flames show who has a passion for which work. Open and close it with the Jobs button or J.
+## Changes go through AssignWorkerCommand, UnassignWorkerCommand, SwapJobsCommand
 ## and SetWorkPriorityCommand. The list is rebuilt when
 ## workers or buildings come and go; a worker's line just changes text when its state changes.
 
 const PRIORITY_NAMES: Array[String] = ["Build", "Haul", "Clear"]
+const SWAP_TEXT := "Swap"
+const SWAP_WITH_TEXT := "Swap with"
+const SWAP_CANCEL_TEXT := "Cancel"
 
 ## The mouse is over a workplace name (null = no longer over one).
 signal building_hovered(building: PlacedBuilding)
@@ -30,6 +35,10 @@ var _professions: ProfessionCatalog
 var _worker_labels: Dictionary[Worker, Label] = {}
 ## Each settler's priority buttons, in WorkPriorities.Kind order.
 var _priority_buttons: Dictionary[Worker, Array] = {}
+## Each grown settler's swap button.
+var _swap_buttons: Dictionary[Worker, Button] = {}
+## The settler whose Swap button was pressed, waiting for the second one (null = nobody).
+var _swap_first: Worker
 ## The pop-up for settlers who are the best for several jobs (made when first needed).
 var _auto_dialog: AutoAssignDialog
 ## What the last "Fill all workplaces" did (shown under the button until the scroll closes).
@@ -41,6 +50,7 @@ func _ready() -> void:
 	opened.connect(refresh)
 	closed.connect(_clear_hover)
 	closed.connect(func() -> void: _fill_note = "")
+	closed.connect(_cancel_swap)
 
 
 ## Connects the panel to the game. Call once, after the WorkerSystem exists.
@@ -68,6 +78,9 @@ func refresh() -> void:
 		child.queue_free()
 	_worker_labels.clear()
 	_priority_buttons.clear()
+	_swap_buttons.clear()
+	if not _system.workers.has(_swap_first):
+		_swap_first = null
 	_add_heading("Workers (%d)" % _system.workers.size())
 	if _professions != null:
 		_add_label(profession_counts(_system.workers, _professions), &"ParchmentMutedLabel")
@@ -76,9 +89,11 @@ func refresh() -> void:
 		var label := _add_label("")
 		_make_worker_hoverable(label, worker)
 		_worker_labels[worker] = label
+		_add_passion_row(worker)
 		if not worker.is_child():
 			_add_priority_row(worker)
 		_update_worker_label(worker)
+	_update_swap_buttons()
 	_add_heading("Workplaces")
 	_add_fill_row()
 	var any := false
@@ -125,6 +140,10 @@ func _add_building_rows(building: PlacedBuilding) -> void:
 		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(name_label)
 		_make_worker_hoverable(name_label, worker)
+		var skill := WorkerRanking.skill_for(worker, building)
+		var passion := worker.skills.special_passion(skill) if skill != null else null
+		if passion != null and passion.icon != null:
+			row.add_child(_passion_icon(skill, passion))
 		_make_button(row, "Unassign").pressed.connect(_unassign.bind(worker))
 	for i in _state.free_slots(building):
 		var row := _add_row()
@@ -180,6 +199,73 @@ func _add_priority_row(worker: Worker) -> void:
 		button.pressed.connect(_cycle_priority.bind(worker, kind))
 		buttons.append(button)
 	_priority_buttons[worker] = buttons
+	var swap := _make_button(row, SWAP_TEXT)
+	swap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	swap.pressed.connect(_on_swap_pressed.bind(worker))
+	_swap_buttons[worker] = swap
+
+
+## A flame and the skill's name for each job skill the settler has a passion for (no row if none).
+func _add_passion_row(worker: Worker) -> void:
+	if worker.type == null or worker.type.skills == null:
+		return
+	var row: HFlowContainer = null
+	for skill in worker.type.skills.skills:
+		if skill.category != SkillDef.Category.JOB:
+			continue
+		var passion := worker.skills.special_passion(skill)
+		if passion == null or passion.icon == null:
+			continue
+		if row == null:
+			row = HFlowContainer.new()
+			content().add_child(row)
+		row.add_child(_passion_icon(skill, passion))
+		var label := Label.new()
+		label.theme_type_variation = &"ParchmentMutedLabel"
+		label.text = skill.display_name
+		row.add_child(label)
+
+
+func _passion_icon(skill: SkillDef, passion: PassionDef) -> PassionIcon:
+	var icon := PassionIcon.new(passion)
+	icon.tooltip_text = "%s: %s" % [skill.display_name, PassionIcon.describe(passion)]
+	return icon
+
+
+## The first press picks a settler, a press on a second one trades their jobs.
+func _on_swap_pressed(worker: Worker) -> void:
+	if _swap_first == null:
+		_swap_first = worker
+	elif _swap_first == worker:
+		_swap_first = null
+	else:
+		var first := _swap_first
+		_swap_first = null
+		_state.execute(SwapJobsCommand.new(first, worker))
+	_update_swap_buttons()
+
+
+func _cancel_swap() -> void:
+	_swap_first = null
+	_update_swap_buttons()
+
+
+## Sets every swap button's text, and greys out who can't swap with the picked settler.
+func _update_swap_buttons() -> void:
+	for worker in _swap_buttons:
+		var button := _swap_buttons[worker]
+		if not is_instance_valid(button):
+			continue
+		var text := SWAP_TEXT
+		var reason := ""
+		if _swap_first == worker:
+			text = SWAP_CANCEL_TEXT
+		elif _swap_first != null:
+			text = SWAP_WITH_TEXT
+			reason = SwapJobsCommand.problem(_state, _swap_first, worker)
+		button.text = text
+		button.disabled = reason != ""
+		button.tooltip_text = reason
 
 
 func _cycle_priority(worker: Worker, kind: WorkPriorities.Kind) -> void:

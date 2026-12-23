@@ -85,6 +85,9 @@ func _initialize() -> void:
 	# Hovering and clicking names.
 	_test_mouse(panel, cutter, nearest)
 
+	_test_swap_and_flames(state, system, panel, cutter)
+	await process_frame
+
 	# Unassigning.
 	_buttons(panel, "Unassign")[0].pressed.emit()
 	await process_frame
@@ -176,6 +179,44 @@ func _test_mouse(panel: JobsPanel, cutter: PlacedBuilding, worker: Worker) -> vo
 	panel.toggle()
 	panel.finish_animation()
 	_check(panel.visible, "(setup) the panel is open again")
+
+
+## Both work at the woodcutter when this starts, and do again when it ends.
+func _test_swap_and_flames(state: GameState, system: WorkerSystem, panel: JobsPanel, cutter: PlacedBuilding) -> void:
+	var a := system.workers[0]
+	var b := system.workers[1]
+	_check(_buttons(panel, JobsPanel.SWAP_TEXT).size() == 2, "each grown settler has a Swap button")
+	_buttons(panel, JobsPanel.SWAP_TEXT)[0].pressed.emit()
+	var with := _buttons(panel, JobsPanel.SWAP_WITH_TEXT)
+	_check(_buttons(panel, JobsPanel.SWAP_CANCEL_TEXT).size() == 1 and with.size() == 1, "after Swap: one Cancel, one Swap with")
+	_check(with[0].disabled and with[0].tooltip_text == "They work in the same place.", "the same workplace is greyed out, with the reason")
+	_buttons(panel, JobsPanel.SWAP_CANCEL_TEXT)[0].pressed.emit()
+	_check(_buttons(panel, JobsPanel.SWAP_TEXT).size() == 2, "Cancel puts the buttons back")
+
+	state.execute(UnassignWorkerCommand.new(b))
+	panel.refresh()
+	_buttons(panel, JobsPanel.SWAP_TEXT)[0].pressed.emit()
+	_buttons(panel, JobsPanel.SWAP_WITH_TEXT)[0].pressed.emit()
+	_check(state.workplace_of(b) == cutter and state.workplace_of(a) == null, "the free settler takes the job, the other is free")
+	_check(_buttons(panel, JobsPanel.SWAP_TEXT).size() == 2, "nobody stays picked after a swap")
+	state.execute(AssignWorkerCommand.new(a, cutter))
+	panel.refresh()
+
+	var skill := WorkerRanking.skill_for(a, cutter)
+	a.skills.passions.clear()
+	b.skills.passions.clear()
+	panel.refresh()
+	_check(_flames(panel) == 0, "no passion, no flame")
+	a.skills.passions[skill.id] = load("res://data/passions/burning.tres")
+	panel.refresh()
+	_check(_flames(panel) == 2, "a passion shows a flame in the Workers list and beside the workplace")
+	_check(_label_texts(panel).has(skill.display_name), "the Workers list names the skill")
+	a.skills.passions.clear()
+	panel.refresh()
+
+
+func _flames(panel: JobsPanel) -> int:
+	return _all_nodes(panel.content()).filter(func(n: Node) -> bool: return n is PassionIcon).size()
 
 
 func _find_label(panel: JobsPanel, text: String) -> Label:
