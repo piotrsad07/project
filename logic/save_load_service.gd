@@ -73,7 +73,7 @@ static func load_game(ctx: SaveContext, path: String = QUICKSAVE_PATH) -> GameSe
 ## Plain-data round trip, used by tests (no file).
 static func to_dictionary(session: GameSession, _ctx: SaveContext, display_name: String = "") -> Dictionary:
 	var growth: TileGrowthService = session.worker_system.workplaces.growth
-	return {
+	var result := {
 		"version": SAVE_VERSION,
 		# Only for the save list (not needed to load): the name, the game time and the real time.
 		"meta": {
@@ -108,6 +108,9 @@ static func to_dictionary(session: GameSession, _ctx: SaveContext, display_name:
 		"treasury": session.state.treasury.to_dictionary(),
 		"market": session.state.market.to_dictionary(),
 	}
+	if not session.picture.is_empty():
+		result["meta"]["picture"] = session.picture
+	return result
 
 
 static func from_dictionary(data: Dictionary, ctx: SaveContext) -> GameSession:

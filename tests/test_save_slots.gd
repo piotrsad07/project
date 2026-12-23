@@ -18,6 +18,7 @@ func _initialize() -> void:
 	_test_save_and_overwrite(session, ctx)
 	_test_list_order_and_damaged()
 	_test_load_and_delete(session, ctx)
+	_test_info_and_picture(session, ctx)
 	_cleanup()
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
 	quit(1 if _failures > 0 else 0)
@@ -58,6 +59,31 @@ func _make_session(ctx: SaveContext) -> GameSession:
 	session.worker_system.wear = session.path_wear
 	session.hunger_system = HungerSystem.new(ctx.hunger_def, ctx.clock_def.seconds_per_game_hour)
 	return session
+
+
+func _test_info_and_picture(session: GameSession, ctx: SaveContext) -> void:
+	var slot := PREFIX + "info"
+	session.state.ranks.catalog = load("res://data/rank_catalog.tres")
+	session.picture = SavePicture.encode(Image.create_empty(640, 360, false, Image.FORMAT_RGBA8))
+	_check(SaveLoadService.save_slot(session, ctx, slot), "saving with a picture")
+	var entry := _find(slot)
+	_check(entry["people"] == session.worker_system.workers.size(), "the list counts the people")
+	_check(entry["rank"] == "Hamlet", "the list names the rank (%s)" % entry["rank"])
+	var picture := SavePicture.decode(entry["picture"])
+	_check(picture != null and picture.get_size() == Vector2(192, 108), "the picture comes back shrunk")
+	_check(SaveLoadService.load_slot(ctx, slot) != null, "a save with a picture loads")
+	# A save from before pictures and ranks.
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SaveSlots.slot_path(slot)))
+	data.erase("rank")
+	data["meta"].erase("picture")
+	var file := FileAccess.open(SaveSlots.slot_path(slot), FileAccess.WRITE)
+	file.store_string(JSON.stringify(data))
+	file.close()
+	entry = _find(slot)
+	_check(entry["valid"] and entry["rank"] == "" and entry["picture"] == "" and entry["people"] >= 0, "an older save lists without rank or picture")
+	_check(SavePicture.decode("") == null and SavePicture.decode("nonsense") == null, "no picture from empty or junk text")
+	SaveSlots.delete(slot)
+	session.picture = ""
 
 
 func _test_names() -> void:
