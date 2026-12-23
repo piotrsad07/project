@@ -8,6 +8,8 @@ extends RefCounted
 enum Severity { RED, AMBER, GREEN }
 
 const MAX_TEXT := 40
+## The "idle settlers, jobs open" line (clicking it goes to one).
+const IDLE_KEY := "idle"
 const STRANGER_KEY := "stranger"
 
 signal changed
@@ -192,7 +194,7 @@ func _collect_amber(found: Array[Line]) -> void:
 	_collect_unused(found)
 	var idle := _idle_free_workers()
 	if idle > 0 and _has_free_job_slot():
-		found.append(_make_line(Severity.AMBER, "%d idle %s, jobs open" % [idle, "settler" if idle == 1 else "settlers"], "idle"))
+		found.append(_make_line(Severity.AMBER, "%d idle %s, jobs open" % [idle, "settler" if idle == 1 else "settlers"], IDLE_KEY))
 
 
 ## A good is being made but nobody works where it is used up.
@@ -276,7 +278,7 @@ func _collect_green(found: Array[Line], now: float) -> void:
 func _idle_free_workers() -> int:
 	var count := 0
 	for worker in _system.workers:
-		if worker.state == Worker.State.IDLE and _state.workplace_of(worker) == null and not worker.is_elder():
+		if BrowseOrder.is_idle(worker):
 			count += 1
 	return count
 
