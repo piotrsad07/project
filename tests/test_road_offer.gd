@@ -100,14 +100,23 @@ func _test_view() -> void:
 	view._process(0.3)
 	_check(not button.disabled and button.text.contains("Enter"), "affordable again")
 
-	var key := InputEventAction.new()
-	key.action = &"accept_road_offer"
+	# A button that kept the focus must not be pressed by the same Enter.
+	var focused := Button.new()
+	var presses: Array[int] = [0]
+	focused.pressed.connect(func() -> void: presses[0] += 1)
+	main.get_node("UI").add_child(focused)
+	focused.grab_focus()
+	var key := InputEventKey.new()
+	key.keycode = KEY_ENTER
+	key.physical_keycode = KEY_ENTER
 	key.pressed = true
 	Input.parse_input_event(key)
 	await process_frame
 	await process_frame
 	_check(cells.all(func(cell: Vector2i) -> bool: return state.road_at(cell) == _road), "Enter lays it")
 	_check(view.offered_cells().is_empty() and not button.visible, "and the offer goes")
+	_check(presses[0] == 0, "the focused button is not pressed")
+	focused.queue_free()
 	state.execute(UndoPlacementCommand.new())
 	_check(state.buildings.has(place.site) and view.offered_cells().is_empty(), "undone road is not offered again")
 	main.queue_free()

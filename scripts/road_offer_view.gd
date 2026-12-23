@@ -109,8 +109,13 @@ func _process(delta: float) -> void:
 		_recheck()
 
 
-func _unhandled_input(event: InputEvent) -> void:
+## Before the buttons get the key, so Enter can't also press one that kept the focus. A text
+## box keeps its Enter.
+func _input(event: InputEvent) -> void:
 	if blocked.is_valid() and blocked.call():
+		return
+	var focused := get_viewport().gui_get_focus_owner()
+	if focused is LineEdit or focused is TextEdit:
 		return
 	if _button != null and _button.visible and event.is_action_pressed("accept_road_offer"):
 		accept()
