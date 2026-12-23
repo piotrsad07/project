@@ -28,9 +28,11 @@ static func research_short(service: ResearchService, research: ResearchDef) -> S
 	var chain := _chain(service, research)
 	var before := chain.size() - 1
 	if before > 0:
-		var started := " (%s)" % _study_text(service, chain[0]) if service.points_of(chain[0]) > 0.0 else ""
-		return "Research: %d %s before %s%s" % [before, "study" if before == 1 else "studies", research.display_name, started]
-	return _study_text(service, research)
+		var first := _study_text(service, chain[0]) if service.points_of(chain[0]) > 0.0 else chain[0].display_name
+		if before == 1:
+			return "Research: %s, then %s" % [first, research.display_name]
+		return "Research: %s and %d more, then %s" % [first, before - 1, research.display_name]
+	return "Research: %s" % _study_text(service, research)
 
 
 ## The studies still needed, in the order they can be done.
@@ -48,8 +50,8 @@ static func research_lines(service: ResearchService, research: ResearchDef) -> A
 static func _study_text(service: ResearchService, research: ResearchDef) -> String:
 	var percent := int(100.0 * service.points_of(research) / research.points)
 	if percent <= 0 and research != service.active:
-		return "%s: not started" % research.display_name
-	return "%s: %d%% studied" % [research.display_name, percent]
+		return "%s (not started)" % research.display_name
+	return "%s (%d%% studied)" % [research.display_name, percent]
 
 
 ## The unfinished research up to and including this one, earliest first.

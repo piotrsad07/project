@@ -34,9 +34,9 @@ func _initialize() -> void:
 
 	var baking: ResearchDef = state.research.catalog.find(&"baking")
 	var milling: ResearchDef = state.research.catalog.find(&"milling")
-	_check(UnlockProgress.research_short(state.research, baking) == "Research: 1 study before Baking", "earlier studies are counted")
+	_check(UnlockProgress.research_short(state.research, baking) == "Research: Milling, then Baking", "earlier studies are named")
 	state.research.progress[&"milling"] = milling.points / 4.0
-	_check(UnlockProgress.research_short(state.research, milling) == "Milling: 25% studied", "progress is a percentage")
+	_check(UnlockProgress.research_short(state.research, milling) == "Research: Milling (25% studied)", "progress is a percentage")
 	_check(UnlockProgress.research_lines(state.research, baking).size() == 2, "details list both studies")
 
 	main.queue_free()

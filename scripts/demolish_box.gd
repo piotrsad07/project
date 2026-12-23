@@ -37,8 +37,8 @@ func setup(state: GameState, map_view: MapView, material: Material) -> void:
 
 
 func press(at: Vector2) -> void:
+	cancel()
 	_pressed = true
-	_dragging = false
 	_from = at
 	_to = at
 
@@ -82,6 +82,10 @@ func mark(buildings: Array[PlacedBuilding]) -> void:
 		if not _marks[i].visible:
 			continue
 		var building := buildings[i]
+		# Marks are refreshed every frame of a drag: build a mesh only when the building changes.
+		if _marks[i].get_meta(&"building", null) == building:
+			continue
+		_marks[i].set_meta(&"building", building)
 		var box := BoxMesh.new()
 		box.size = Vector3(building.size().x * tile, building.type.height, building.size().y * tile) * HIGHLIGHT_MARGIN
 		box.material = _material

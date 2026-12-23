@@ -87,8 +87,7 @@ func hovered_building() -> PlacedBuilding:
 func _process(_delta: float) -> void:
 	# The highlight stays on the building in question while the player answers.
 	if confirm_dialog != null and confirm_dialog.visible:
-		if _box.is_dragging():
-			_box.cancel()   # a window opened mid-drag and will swallow the release
+		_box.cancel()   # a window opened while the button is held and will swallow the release
 		return
 	if not _active or _box.is_dragging():
 		return
@@ -171,7 +170,9 @@ func _demolish_one(building: PlacedBuilding) -> void:
 	if question.is_empty():
 		_demolish(building)
 		return
-	if not _highlight.visible:   # from a box: nothing is red yet
+	# From a box nothing is red yet, and a moving camera can leave the hover on a neighbour.
+	if not _highlight.visible or _hovered != building:
+		_highlight.visible = false
 		_mark_while_asked([building] as Array[PlacedBuilding])
 	confirm_dialog.ask(question, _demolish.bind(building))
 

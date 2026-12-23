@@ -26,7 +26,7 @@ const NOTE_GAP := 14.0
 ## Gap to the bottom of the window when the note is hidden.
 const BOTTOM_MARGIN := 18.0
 ## The card list never gets shorter than this, however small the window.
-const MIN_CARDS_HEIGHT := 140.0
+const MIN_CARDS_HEIGHT := 100.0
 ## A card's least height, and the space around what is on it.
 const CARD_HEIGHT := 66.0
 const CARD_PADDING := 10
@@ -488,6 +488,7 @@ func _on_card_pressed(id: StringName) -> void:
 	(entry["button"] as Button).button_pressed = true
 	_selected_id = id
 	_show_details(id)
+	_show_selected_card()
 	if not _can_pick(entry):
 		return
 	match entry["kind"]:
@@ -563,11 +564,31 @@ func _update_progress(entry: Dictionary) -> void:
 	for child in _progress_box.get_children():
 		_progress_box.remove_child(child)
 		child.queue_free()
+	# What is done shares one line, so a long list stays clear of the note under the panel.
+	var done: PackedStringArray = []
 	for line in lines:
-		var label := _make_label("%s: %s" % ["Done" if line["met"] else "To do", line["text"]])
-		label.theme_type_variation = &"DetailNoteGoodLabel" if line["met"] else &"DetailNoteBadLabel"
-		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_progress_box.add_child(label)
+		if line["met"]:
+			done.append(line["text"])
+		else:
+			_add_progress_label("To do: %s" % line["text"], &"DetailNoteBadLabel")
+	if not done.is_empty():
+		_add_progress_label("Done: %s" % ", ".join(done), &"DetailNoteGoodLabel")
+
+
+func _add_progress_label(text: String, variation: StringName) -> void:
+	var label := _make_label(text)
+	label.theme_type_variation = variation
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_progress_box.add_child(label)
+
+
+## The details make the card list shorter: keep the chosen card in sight.
+func _show_selected_card() -> void:
+	var entry := _entry(_selected_id)
+	if not entry.is_empty() and is_visible_in_tree():
+		await get_tree().process_frame
+		if is_instance_valid(entry["button"]) and (entry["button"] as Button).is_inside_tree():
+			_scroll.ensure_control_visible(entry["button"])
 
 
 func _good_note(kind: StringName) -> String:
