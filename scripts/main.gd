@@ -84,6 +84,8 @@ var warmth_system: WarmthSystem
 var building_selector: BuildingSelector
 ## Click a settler in the world to select them and open the settler panel (made in code).
 var worker_selector: WorkerSelector
+## Select several settlers with a box; also draws walking routes (made in code).
+var group_controls: GroupControls
 ## Drag a rectangle to choose the selected building's work area (made in code like the selector).
 var work_area_tool: WorkAreaTool
 ## Drag a rectangle to add or remove the selected farmhouse's fields (made in code).
@@ -358,6 +360,8 @@ func _add_tools() -> void:
 	building_selector = _tools.building_selector
 	worker_selector = _tools.worker_selector
 	_jumps.selector = worker_selector
+	group_controls = _tools.group_controls
+	group_controls.add_panel($UI, _building_panel)
 	_settler_panel.setup(game_state, worker_system)
 	_settler_panel.notice.connect(_message_label.show_message)
 	_settler_panel.set_social(social)
@@ -689,7 +693,7 @@ func is_menu_open() -> bool:
 ## then an open Build menu closes.
 func _esc_is_free() -> bool:
 	return not _is_mouse_tool_active() and building_selector.selected() == null \
-		and worker_selector.selected() == null \
+		and worker_selector.selected() == null and group_controls.group.is_empty() \
 		and not _scrolls.is_open()
 
 
