@@ -95,7 +95,8 @@ func drag_to(cell: Vector2i) -> void:
 	var free := RoadLine.buildable(_state, _road, line)
 	var cost := RoadLine.total_cost(_road, free.size())
 	var affordable := _state.stockpile.can_afford(cost)
-	_show_preview(line, free if affordable else [] as Array[Vector2i])
+	var none: Array[Vector2i] = []
+	_show_preview(line, free if affordable else none)
 	_show_aids(line)
 	_cost_label.text = cost_text(free.size(), cost, affordable)
 	_cost_label.visible = true
@@ -180,7 +181,8 @@ func _update_hover() -> void:
 	_warned_cost = not affordable
 	var line: Array[Vector2i] = [_cell]
 	var valid := affordable and _state.can_place_road(_cell, _road)
-	_show_preview(line, line if valid else [] as Array[Vector2i])
+	var none: Array[Vector2i] = []
+	_show_preview(line, line if valid else none)
 	_show_aids(line)
 
 
