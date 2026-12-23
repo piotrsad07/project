@@ -23,3 +23,4 @@ func apply(state: GameState) -> void:
 	state.stockpile.spend(RoadLine.total_cost(road_type, free.size()))
 	for cell in free:
 		state.add_road(road_type, cell)
+	state.history.record_road(road_type, free)

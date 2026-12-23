@@ -95,6 +95,11 @@ func tint() -> Color:
 	return _material.albedo_color
 
 
+## The pattern on the tint right now (see PreviewStyle). For tests.
+func pattern() -> PreviewStyle.Pattern:
+	return PreviewStyle.pattern_of(_material)
+
+
 ## The corner of the rectangle goes down on this tile.
 func begin_drag(cell: Vector2i) -> void:
 	if not _active:
@@ -216,6 +221,8 @@ func _make_preview() -> void:
 
 func _show_cells(cells: Array[Vector2i], color: Color) -> void:
 	_material.albedo_color = color
+	PreviewStyle.set_pattern(_material,
+			PreviewStyle.Pattern.STRIPES if color == BLOCKED_COLOR else PreviewStyle.Pattern.PLAIN)
 	_shown_cells = cells
 	var multimesh := _tiles.multimesh
 	multimesh.instance_count = cells.size()

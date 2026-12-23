@@ -31,3 +31,4 @@ func is_valid(state: GameState) -> bool:
 func apply(state: GameState) -> void:
 	added = state.fields.cells_to_add(building, rect)
 	state.fields.add_cells(building, added)
+	state.history.record_fields(building, added)

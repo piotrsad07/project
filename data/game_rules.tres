@@ -43,3 +43,4 @@ merge_food = ExtResource("3_food")
 merge_food_cost = 40
 move_cost_ratio = 0.3
 move_time_ratio = 0.5
+undo_seconds = 10.0

@@ -117,6 +117,8 @@ var settler_list: SettlerListPanel
 var stranger_scroll: StrangerScroll
 ## The stranger standing at a door (made in code).
 var stranger_view: StrangerView
+## "Undo (Ctrl+Z)", offered for a moment after placing something.
+var undo_button: UndoButton
 
 ## Market day's rules, and the scroll the Trade banner opens (made in code).
 var market: Market
@@ -263,6 +265,7 @@ func _ready() -> void:
 	_add_stranger_view()
 	_add_worker_names()
 	_add_building_panel()
+	_add_undo_button()
 	_pause_menu.resume_requested.connect(close_menu)
 	_pause_menu.save_requested.connect(save_to_slot)
 	_pause_menu.load_requested.connect(load_from_slot)
@@ -329,6 +332,14 @@ func _add_building_panel() -> void:
 	_building_panel.add_field_requested.connect(_tools.start_fields.bind(FieldTool.Mode.ADD))
 	_building_panel.remove_field_requested.connect(_tools.start_fields.bind(FieldTool.Mode.REMOVE))
 	_building_panel.demolished.connect(_message_label.show_message)
+
+
+func _add_undo_button() -> void:
+	undo_button = UndoButton.new()
+	$UI.add_child(undo_button)
+	$UI.move_child(undo_button, _message_label.get_index())
+	undo_button.setup(game_state)
+	undo_button.message.connect(_message_label.show_message)
 
 
 ## The market scroll, and the Trade banner that stays greyed out until there is a market.
@@ -661,6 +672,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			_build_panel.visible = false
 		elif _esc_was_free:
 			open_menu()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("undo_placement", false, true):
+		if not undo_button.undo():
+			_message_label.show_message("Nothing to undo")
 		get_viewport().set_input_as_handled()
 	elif _press_banner_key(event):
 		get_viewport().set_input_as_handled()

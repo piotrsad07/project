@@ -91,7 +91,7 @@ func _add_plan_row() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("plan_mode"):
+	if event.is_action_pressed("plan_mode", false, true):   # not Ctrl+Z
 		set_planning(not _planning)
 		get_viewport().set_input_as_handled()
 

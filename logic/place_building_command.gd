@@ -29,3 +29,4 @@ func is_valid(state: GameState) -> bool:
 
 func apply(state: GameState) -> void:
 	site = state.add_construction_site(building_type, grid_position, rotation_degrees, planned)
+	state.history.record_site(site)

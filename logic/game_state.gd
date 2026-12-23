@@ -83,6 +83,8 @@ var map_settings: MapSettings
 var underground: UndergroundDeposits = UndergroundDeposits.new()
 ## Researched and locked things. Main gives it the catalog (see ResearchService).
 var research: ResearchService
+## The last placement, for UndoPlacementCommand.
+var history: PlacementHistory = PlacementHistory.new()
 ## The village's rank (Hamlet, Village, Town).
 var ranks: RankService
 var buildings: Array[PlacedBuilding] = []

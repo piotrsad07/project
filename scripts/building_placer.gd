@@ -69,6 +69,11 @@ func setup(state: GameState, map_view: MapView, camera_rig: CameraController) ->
 	_marker.setup(map_view)
 
 
+## The pattern on the preview (see PreviewStyle). Used by tests.
+func preview_pattern() -> PreviewStyle.Pattern:
+	return PreviewStyle.pattern_of(_preview_material)
+
+
 ## The door tile and distance text of the preview. Used by tests.
 func marker() -> PlacementMarker:
 	return _marker
@@ -241,6 +246,8 @@ func preview_at(grid_position: Vector2i) -> void:
 		_check_doors()
 	var good := PLAN_COLOR if planned else VALID_COLOR
 	_preview_material.albedo_color = good if valid else BLOCKED_COLOR
+	var pattern := PreviewStyle.Pattern.DOTS if planned else PreviewStyle.Pattern.PLAIN
+	PreviewStyle.set_pattern(_preview_material, pattern if valid else PreviewStyle.Pattern.STRIPES)
 	_preview.visible = true
 	_radius.show_area(_type, _grid_position, _rotation)
 
