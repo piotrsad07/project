@@ -25,9 +25,11 @@ static func rank_lines(ranks: RankService, rank: RankDef, system: WorkerSystem) 
 
 ## The short line for a card locked by research.
 static func research_short(service: ResearchService, research: ResearchDef) -> String:
-	var before := _chain(service, research).size() - 1
+	var chain := _chain(service, research)
+	var before := chain.size() - 1
 	if before > 0:
-		return "Research: %d %s before %s" % [before, "study" if before == 1 else "studies", research.display_name]
+		var started := " (%s)" % _study_text(service, chain[0]) if service.points_of(chain[0]) > 0.0 else ""
+		return "Research: %d %s before %s%s" % [before, "study" if before == 1 else "studies", research.display_name, started]
 	return _study_text(service, research)
 
 
@@ -35,7 +37,11 @@ static func research_short(service: ResearchService, research: ResearchDef) -> S
 static func research_lines(service: ResearchService, research: ResearchDef) -> Array[Dictionary]:
 	var lines: Array[Dictionary] = []
 	for study in _chain(service, research):
-		lines.append({"text": _study_text(service, study), "met": false})
+		var text := _study_text(service, study)
+		# Starting a study costs goods; they are paid once.
+		if not study.cost.is_empty() and not service.progress.has(study.id):
+			text += " (costs %s to start)" % StockpileService.describe(study.cost)
+		lines.append({"text": text, "met": false})
 	return lines
 
 

@@ -24,6 +24,7 @@ var _marks: Array[MeshInstance3D] = []
 var _pressed := false
 var _dragging := false
 var _from := Vector2.ZERO
+var _to := Vector2.ZERO
 
 
 func setup(state: GameState, map_view: MapView, material: Material) -> void:
@@ -37,7 +38,9 @@ func setup(state: GameState, map_view: MapView, material: Material) -> void:
 
 func press(at: Vector2) -> void:
 	_pressed = true
+	_dragging = false
 	_from = at
+	_to = at
 
 
 func is_dragging() -> bool:
@@ -105,6 +108,12 @@ func _notification(what: int) -> void:
 		cancel()   # the button may be let go in another window
 
 
+## The camera can move under a still mouse, so what is red is kept up to date.
+func _process(_delta: float) -> void:
+	if _dragging:
+		mark(buildings_in(Rect2(_from, _to - _from).abs()))
+
+
 ## Motion and release are read before the panels, so a box can end on top of one.
 func _input(event: InputEvent) -> void:
 	if not _pressed:
@@ -123,6 +132,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _drag_to(to: Vector2) -> void:
+	_to = to
 	if not _dragging and _from.distance_to(to) >= drag_threshold:
 		_dragging = true
 		drag_started.emit()

@@ -86,8 +86,11 @@ func hovered_building() -> PlacedBuilding:
 
 func _process(_delta: float) -> void:
 	# The highlight stays on the building in question while the player answers.
-	if not _active or (confirm_dialog != null and confirm_dialog.visible) \
-			or _box.is_dragging():
+	if confirm_dialog != null and confirm_dialog.visible:
+		if _box.is_dragging():
+			_box.cancel()   # a window opened mid-drag and will swallow the release
+		return
+	if not _active or _box.is_dragging():
 		return
 	var hit: Variant = _camera_rig.ground_point_at(get_viewport().get_mouse_position())
 	if hit == null:
@@ -167,8 +170,10 @@ func _demolish_one(building: PlacedBuilding) -> void:
 		question = DemolishWarning.question(_state, building, worker_system.workers_of(building))
 	if question.is_empty():
 		_demolish(building)
-	else:
-		confirm_dialog.ask(question, _demolish.bind(building))
+		return
+	if not _highlight.visible:   # from a box: nothing is red yet
+		_mark_while_asked([building] as Array[PlacedBuilding])
+	confirm_dialog.ask(question, _demolish.bind(building))
 
 
 ## Demolishes the buildings caught in a box. One is treated like a click; more always ask.
@@ -185,10 +190,15 @@ func demolish_all(caught: Array[PlacedBuilding]) -> void:
 	for building in targets:
 		if not building.is_under_construction():
 			residents += worker_system.workers_of(building).size()
-	_box.mark(targets)   # they stay red while the player answers
+	_mark_while_asked(targets)
+	confirm_dialog.ask(DemolishWarning.question_for_many(_state, targets, residents), _demolish_each.bind(targets))
+
+
+## Red until the question window closes.
+func _mark_while_asked(buildings: Array[PlacedBuilding]) -> void:
+	_box.mark(buildings)
 	if not confirm_dialog.visibility_changed.is_connected(_on_dialog_visibility_changed):
 		confirm_dialog.visibility_changed.connect(_on_dialog_visibility_changed)
-	confirm_dialog.ask(DemolishWarning.question_for_many(_state, targets, residents), _demolish_each.bind(targets))
 
 
 func _on_dialog_visibility_changed() -> void:

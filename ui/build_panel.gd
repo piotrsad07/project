@@ -72,6 +72,7 @@ func _ready() -> void:
 	minimum_size_changed.connect(_fit_height)
 	get_viewport().size_changed.connect(_fit_height)
 	visibility_changed.connect(_fit_height)
+	visibility_changed.connect(_queue_refresh)   # status lines are skipped while closed
 	if _categories != null:
 		_build_tabs()
 	_fit_height.call_deferred()
@@ -472,6 +473,8 @@ func _refresh() -> void:
 		(entry["button"] as Button).theme_type_variation = &"BuildCard" if ok else &"BuildCardUnaffordable"
 		(entry["name"] as Label).theme_type_variation = &"CardNameLabel" if ok else &"CardNameBadLabel"
 		(entry["cost_label"] as Label).theme_type_variation = &"CardCostLabel" if ok else &"CardCostBadLabel"
+		if not is_visible_in_tree():
+			continue
 		var status_label: Label = entry["status_label"]
 		status_label.text = _status_text(entry)
 		status_label.visible = status_label.text != ""
@@ -561,7 +564,7 @@ func _update_progress(entry: Dictionary) -> void:
 		_progress_box.remove_child(child)
 		child.queue_free()
 	for line in lines:
-		var label := _make_label("%s: %s" % ["Done" if line["met"] else "Missing", line["text"]])
+		var label := _make_label("%s: %s" % ["Done" if line["met"] else "To do", line["text"]])
 		label.theme_type_variation = &"DetailNoteGoodLabel" if line["met"] else &"DetailNoteBadLabel"
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_progress_box.add_child(label)
