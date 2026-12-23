@@ -4,6 +4,7 @@ extends Label3D
 
 
 func _init() -> void:
+	PhotoMode.mark_overlay(self)
 	billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	no_depth_test = true
 	render_priority = 10   # above the settlers' name tags

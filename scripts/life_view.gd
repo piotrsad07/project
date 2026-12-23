@@ -83,6 +83,7 @@ func _place_labels() -> void:
 	var cells := _state.life.places.keys()
 	while _labels.size() < cells.size():
 		var label := Label3D.new()
+		PhotoMode.mark_overlay(label)
 		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		label.pixel_size = 0.02
 		label.outline_size = 8

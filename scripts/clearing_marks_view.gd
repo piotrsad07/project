@@ -27,6 +27,7 @@ func setup(state: GameState, map_view: MapView) -> void:
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.mesh = mesh
 	_markers = MultiMeshInstance3D.new()
+	PhotoMode.mark_overlay(_markers)
 	_markers.multimesh = multimesh
 	_markers.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_markers)

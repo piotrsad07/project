@@ -6,11 +6,14 @@ extends RefCounted
 const SECTION := "view"
 const KEY_ALL_NAMES := "show_all_names"
 const KEY_FRAME_RATE := "show_frame_rate"
+const KEY_EDGE_SCROLL := "edge_scroll"
 
 ## True: every settler's name shows all the time, not only on hover.
 var show_all_names := false
 ## True: the frame rate counter shows at the bottom of the screen.
 var show_frame_rate := false
+## True: the camera moves when the mouse is at the edge of the window.
+var edge_scroll := true
 var _path: String
 
 
@@ -18,12 +21,13 @@ func _init(settings_path: String = ResourcePins.DEFAULT_PATH) -> void:
 	_path = settings_path
 
 
-## Reads the settings file. A missing file or key gives the default (off).
+## Reads the settings file. A missing file or key gives the default.
 func load_or_default() -> void:
 	var file := ConfigFile.new()
 	var found := file.load(_path) == OK
 	show_all_names = found and bool(file.get_value(SECTION, KEY_ALL_NAMES, false))
 	show_frame_rate = found and bool(file.get_value(SECTION, KEY_FRAME_RATE, false))
+	edge_scroll = not found or bool(file.get_value(SECTION, KEY_EDGE_SCROLL, true))
 
 
 ## Writes the setting into the file and keeps every other section and key in it.
@@ -32,6 +36,7 @@ func save() -> Error:
 	file.load(_path)
 	file.set_value(SECTION, KEY_ALL_NAMES, show_all_names)
 	file.set_value(SECTION, KEY_FRAME_RATE, show_frame_rate)
+	file.set_value(SECTION, KEY_EDGE_SCROLL, edge_scroll)
 	return file.save(_path)
 
 
@@ -44,4 +49,10 @@ func set_show_all_names(on: bool) -> void:
 ## Changes the setting and saves it.
 func set_show_frame_rate(on: bool) -> void:
 	show_frame_rate = on
+	save()
+
+
+## Changes the setting and saves it.
+func set_edge_scroll(on: bool) -> void:
+	edge_scroll = on
 	save()

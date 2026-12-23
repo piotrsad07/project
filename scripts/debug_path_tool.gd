@@ -151,6 +151,7 @@ func _draw_line(route: Array[Vector2i]) -> void:
 		return
 	var instance := MeshInstance3D.new()
 	instance.name = "SmoothedLine"
+	PhotoMode.mark_overlay(instance)
 	instance.mesh = line
 	_markers.add_child(instance)
 
@@ -170,6 +171,7 @@ func _build_line(route: Array[Vector2i]) -> ImmediateMesh:
 
 func _add_marker(cell: Vector2i, color: Color) -> void:
 	var marker := MeshInstance3D.new()
+	PhotoMode.mark_overlay(marker)
 	var mesh := BoxMesh.new()
 	var size := _map_view.settings.tile_size * 0.5
 	mesh.size = Vector3(size, MARKER_HEIGHT, size)

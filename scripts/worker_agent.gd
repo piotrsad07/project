@@ -163,6 +163,7 @@ func _add_body() -> void:
 func _add_label() -> void:
 	_label = Label3D.new()
 	_label.name = "StateLabel"
+	PhotoMode.mark_overlay(_label)
 	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_label.no_depth_test = true
 	_label.pixel_size = 0.008
@@ -182,6 +183,7 @@ func _overhead_name() -> String:
 func _add_icons() -> void:
 	for need in NEED_ICONS:
 		var icon := Sprite3D.new()
+		PhotoMode.mark_overlay(icon)
 		icon.texture = NEED_ICONS[need]
 		icon.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		icon.no_depth_test = true

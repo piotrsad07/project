@@ -101,6 +101,7 @@ func _process(_delta: float) -> void:
 
 func _make_mesh_node(node_name: String) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
+	PhotoMode.mark_overlay(node)
 	node.name = node_name
 	node.visible = false
 	add_child(node)

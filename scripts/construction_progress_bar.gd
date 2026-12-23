@@ -62,6 +62,7 @@ static func _box(size: Vector3, material: StandardMaterial3D) -> MeshInstance3D:
 	mesh.size = size
 	mesh.material = material
 	var instance := MeshInstance3D.new()
+	PhotoMode.mark_overlay(instance)
 	instance.mesh = mesh
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return instance
