@@ -6,6 +6,7 @@ extends ParchmentScroll
 const ICON_SIZE := 24.0
 const STEP_BUTTON_SIZE := 28.0
 const AMOUNT_WIDTH := 70.0
+const ORDER_WIDTH := 170.0
 
 var _state: GameState
 var _market: Market
@@ -35,6 +36,35 @@ func change_offer(resource: ResourceDef, step: int) -> void:
 		_offer.erase(resource)
 	else:
 		_offer[resource] = amount
+	refresh()
+
+
+## Fills in the last trade made by hand, as far as today's goods allow. Trade still confirms it.
+func repeat_last_trade() -> void:
+	_offer.clear()
+	for resource in _state.market.last_give:
+		var amount := mini(_state.market.last_give[resource], _market.sellable(_state, resource))
+		if amount > 0:
+			_offer[resource] = -amount
+	for resource in _state.market.last_take:
+		var amount := mini(_state.market.last_take[resource], _market.visitor_goods(_state).get(resource, 0))
+		if amount > 0:
+			_offer[resource] = amount
+	refresh()
+
+
+## One press of the order button: none, sell spare, buy up to.
+func cycle_order(resource: ResourceDef) -> void:
+	var order := (_state.market.order_of(resource) + 1) % MarketState.Order.size() as MarketState.Order
+	var target := resource.trade_lot if order == MarketState.Order.BUY_UP_TO else 0
+	_state.execute(SetStandingOrderCommand.new(resource, order, target))
+	refresh()
+
+
+## One press of − or + on a "buy up to" amount.
+func change_target(resource: ResourceDef, step: int) -> void:
+	var target := maxi(_state.market.target_of(resource) + step * resource.trade_lot, resource.trade_lot)
+	_state.execute(SetStandingOrderCommand.new(resource, MarketState.Order.BUY_UP_TO, target))
 	refresh()
 
 
@@ -69,6 +99,7 @@ func refresh() -> void:
 	_add_header(open_now)
 	if open_now:
 		_add_deal()
+	_add_report()
 	for resource in _catalog.resources:
 		if Market.can_trade(resource):
 			_add_good(resource, open_now)
@@ -88,6 +119,7 @@ func _add_header(open_now: bool) -> void:
 		var when := "today at %d:00" % _market.def.arrive_hour if day == _state.clock.day() else "on day %d" % day
 		_line("No merchant now. The next one comes %s." % when)
 	_line("Only goods above the \"keep\" amount can be sold.")
+	_line("Standing orders run by themselves when the merchant arrives.")
 	if open_now:
 		_line("On the right of each good, − gives it away and + takes it.")
 
@@ -122,6 +154,31 @@ func _add_good(resource: ResourceDef, open_now: bool) -> void:
 		var amount := offer_of(resource)
 		var text := "give %d" % -amount if amount < 0 else ("take %d" % amount if amount > 0 else "-")
 		_add_stepper(controls, text, change_offer.bind(resource))
+	_add_order(resource)
+
+
+func _add_order(resource: ResourceDef) -> void:
+	var order := _state.market.order_of(resource)
+	var row := _row()
+	var text: String = ["No order", "Order: sell spare", "Order: buy up to"][order]
+	var button := _button(text, cycle_order.bind(resource))
+	button.custom_minimum_size.x = ORDER_WIDTH
+	button.tooltip_text = "Press to change what happens when the merchant arrives"
+	row.add_child(button)
+	if order == MarketState.Order.BUY_UP_TO:
+		_add_stepper(row, str(_state.market.target_of(resource)), change_target.bind(resource))
+
+
+## What standing orders did last time.
+func _add_report() -> void:
+	var market_state := _state.market
+	if market_state.report_day == 0:
+		return
+	content().add_child(HSeparator.new())
+	_line("Last orders (day %d)" % market_state.report_day, &"ParchmentHeadingLabel")
+	_line(MarketOrders.summary(market_state.report_sold, market_state.report_bought, market_state.report_silver))
+	for sentence in market_state.report_short:
+		_line(sentence, &"ParchmentMutedLabel")
 
 
 ## The trade put together so far, above the goods so it never scrolls out of sight at first.
@@ -139,6 +196,8 @@ func _add_deal() -> void:
 	_trade_button.disabled = not problem.is_empty()
 	_trade_button.pressed.connect(trade)
 	content().add_child(_trade_button)
+	if not _state.market.last_give.is_empty() or not _state.market.last_take.is_empty():
+		content().add_child(_button("Repeat last trade", repeat_last_trade))
 
 
 func _given() -> Dictionary[ResourceDef, int]:
@@ -168,10 +227,15 @@ func _add_stepper(row: HBoxContainer, text: String, change: Callable) -> void:
 
 
 func _step_button(text: String, pressed_call: Callable) -> Button:
+	var button := _button(text, pressed_call)
+	button.custom_minimum_size = Vector2(STEP_BUTTON_SIZE, STEP_BUTTON_SIZE)
+	return button
+
+
+func _button(text: String, pressed_call: Callable) -> Button:
 	var button := Button.new()
 	button.text = text
 	button.focus_mode = Control.FOCUS_NONE
-	button.custom_minimum_size = Vector2(STEP_BUTTON_SIZE, STEP_BUTTON_SIZE)
 	# Deferred: the rows (and this button) are rebuilt by the call.
 	button.pressed.connect(pressed_call, CONNECT_DEFERRED)
 	return button
