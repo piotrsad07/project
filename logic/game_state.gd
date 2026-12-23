@@ -63,6 +63,8 @@ var stockpile: StockpileService = StockpileService.new()
 var treasury: Treasury = Treasury.new()
 ## What market day remembers: keep amounts and what is left of this visit.
 var market: MarketState = MarketState.new()
+## What the player keeps back from workshops and selling (set in the Stores scroll).
+var reserves: ResourceReserves = ResourceReserves.new()
 ## Which food settlers eat first (the player sets it in the Stores scroll).
 var food_order: FoodOrder = FoodOrder.new()
 ## How much of each resource was made and used per day (see DailyLedger).

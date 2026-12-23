@@ -100,6 +100,21 @@ func total(resource: ResourceDef) -> int:
 	return maxi(sum - reserved_for_sites(resource), 0)
 
 
+## How full the storehouses are for this good, 0 to 100 (rounded down). -1 = no storehouse
+## has room for it at all. Piles have no limit and don't count.
+func fullness_percent(resource: ResourceDef) -> int:
+	var held := 0
+	var room := 0
+	for warehouse in _warehouses:
+		var inside := warehouse.storage.get_amount(resource)
+		held += inside
+		# A switched-off good has no more room than what is still inside.
+		room += warehouse.storage.capacity_of(resource) if warehouse.storage.accepts(resource) else inside
+	if room <= 0:
+		return -1
+	return mini(int(held * 100.0 / room), 100)
+
+
 ## How much of a resource construction sites still need that no worker has claimed yet.
 func reserved_for_sites(resource: ResourceDef) -> int:
 	var sum := 0

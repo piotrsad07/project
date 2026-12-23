@@ -111,6 +111,7 @@ static func to_dictionary(session: GameSession, _ctx: SaveContext, display_name:
 		"day_tally": session.state.ledger.to_dictionary(),
 		"treasury": session.state.treasury.to_dictionary(),
 		"market": session.state.market.to_dictionary(),
+		"reserve": session.state.reserves.to_dictionary(),
 	}
 	if not session.picture.is_empty():
 		result["meta"]["picture"] = session.picture
@@ -171,6 +172,7 @@ static func from_dictionary(data: Dictionary, ctx: SaveContext) -> GameSession:
 	# Older saves have neither: no silver, default keep amounts.
 	state.treasury.read(data.get("treasury", {}))
 	state.market.read(data.get("market", {}), ctx.find_resource)
+	state.reserves.read(data.get("reserve", {}), ctx.find_resource)   # older saves have none
 	# Delivery orders aren't saved. Last, so a ground pile can't land on a field or sapling.
 	for worker in system.workers:
 		if worker.carried_amount > 0:

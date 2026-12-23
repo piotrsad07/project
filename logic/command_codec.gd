@@ -41,6 +41,7 @@ const ARGS: Dictionary[String, Array] = {
 	"set_pinned_command": ["_system", "worker", "pinned"],
 	"set_production_limit_command": ["resource", "limit"],
 	"set_site_builders_command": ["cell", "builders"],
+	"set_reserve_command": ["resource", "amount"],
 	"set_storehouse_goods_command": ["cell", "resources", "accept"],
 	"set_work_area_command": ["building", "rect"],
 	"set_work_priority_command": ["worker", "kind", "level"],

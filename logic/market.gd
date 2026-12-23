@@ -66,7 +66,22 @@ func visitor_goods(state: GameState) -> Dictionary[ResourceDef, int]:
 func sellable(state: GameState, resource: ResourceDef) -> int:
 	if not can_trade(resource):
 		return 0
-	return maxi(state.stockpile.total(resource) - state.market.keep_of(resource), 0)
+	return spare_above_keep(state, resource)
+
+
+## What the stores hold above both "keep at least" and the Stores scroll's reserve.
+static func spare_above_keep(state: GameState, resource: ResourceDef) -> int:
+	var keep := maxi(state.market.keep_of(resource), state.reserves.of(resource))
+	return maxi(state.stockpile.total(resource) - keep, 0)
+
+
+## About what the merchant would pay for all spare goods.
+static func spare_value(state: GameState, catalog: ResourceCatalog) -> int:
+	var sum := 0.0
+	for resource in catalog.resources:
+		if can_trade(resource):
+			sum += resource.silver_value * spare_above_keep(state, resource)
+	return int(floor(sum * state.rules.market.sell_share + 0.0001))
 
 
 ## Silver the merchant pays for these goods, rounded down.

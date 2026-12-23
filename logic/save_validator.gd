@@ -71,6 +71,7 @@ const SHAPE: Dictionary = {
 	},
 	"treasury": {"silver": "num"},
 	"market": {"keep": {"*": "num"}, "visit_day": "num", "purse": "num", "stock": {"*": "num"}},
+	"reserve": {"*": "num"},
 	"research": {"done": ["str"], "progress": {"*": "num"}, "active": "str", "queue": ["str"]},
 	"life": {
 		"animals": [CELL], "cats": "num", "dogs": "num",
