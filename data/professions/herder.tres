@@ -7,3 +7,4 @@ script = ExtResource("1_prof")
 id = &"herder"
 display_name = "Herder"
 needs_no_tool = true
+staffing_order = 0

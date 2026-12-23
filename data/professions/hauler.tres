@@ -8,3 +8,4 @@ id = &"hauler"
 display_name = "Hauler"
 needs_no_tool = true
 heavy_work = true
+staffing_order = 1

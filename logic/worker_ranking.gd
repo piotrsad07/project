@@ -19,6 +19,12 @@ static func skill_for(worker: Worker, building: PlacedBuilding) -> SkillDef:
 	return worker.type.skills.for_profession(building.type.required_profession)
 
 
+## How much a settler likes this work: the passion's experience speed (1.0 without one).
+static func passion_weight(worker: Worker, skill: SkillDef) -> float:
+	var passion := worker.skills.passion_of(skill)
+	return passion.xp_multiplier if passion != null else 1.0
+
+
 static func _is_better(state: GameState, building: PlacedBuilding, a: Worker, b: Worker) -> bool:
 	var skill_a := skill_for(a, building)
 	var skill_b := skill_for(b, building)

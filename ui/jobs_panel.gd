@@ -30,12 +30,17 @@ var _professions: ProfessionCatalog
 var _worker_labels: Dictionary[Worker, Label] = {}
 ## Each settler's priority buttons, in WorkPriorities.Kind order.
 var _priority_buttons: Dictionary[Worker, Array] = {}
+## The pop-up for settlers who are the best for several jobs (made when first needed).
+var _auto_dialog: AutoAssignDialog
+## What the last "Fill all workplaces" did (shown under the button until the scroll closes).
+var _fill_note: String = ""
 
 
 func _ready() -> void:
 	super()
 	opened.connect(refresh)
 	closed.connect(_clear_hover)
+	closed.connect(func() -> void: _fill_note = "")
 
 
 ## Connects the panel to the game. Call once, after the WorkerSystem exists.
@@ -75,6 +80,7 @@ func refresh() -> void:
 			_add_priority_row(worker)
 		_update_worker_label(worker)
 	_add_heading("Workplaces")
+	_add_fill_row()
 	var any := false
 	for building in _state.buildings:
 		if building.type.worker_slots > 0 and not building.is_under_construction():
@@ -126,6 +132,37 @@ func _add_building_rows(building: PlacedBuilding) -> void:
 		var picker := WorkerPicker.new(_state, _system, building)
 		picker.theme_type_variation = &"ParchmentOptionButton"
 		row.add_child(picker)
+
+
+func _add_fill_row() -> void:
+	_make_button(_add_row(), "Fill all workplaces").pressed.connect(_on_fill_pressed)
+	if _fill_note != "":
+		_add_label(_fill_note, &"ParchmentMutedLabel")
+
+
+## Asks first when a settler is the best for several jobs.
+func _on_fill_pressed() -> void:
+	var questions := AutoAssign.questions(_state, _system)
+	if questions.is_empty():
+		_fill_all({})
+		return
+	if _auto_dialog == null:
+		_auto_dialog = AutoAssignDialog.new()
+		_auto_dialog.chosen.connect(_fill_all)
+		get_parent().add_child(_auto_dialog)   # beside the scroll, not inside it
+	_auto_dialog.ask(_state, questions)
+
+
+func _fill_all(choices: Dictionary) -> void:
+	var count := AutoAssign.apply(_state, AutoAssign.plan(_state, _system, choices))
+	_fill_note = fill_text(count)
+	refresh.call_deferred()
+
+
+static func fill_text(count: int) -> String:
+	if count == 0:
+		return "Nobody to place: no empty place that a free settler can take."
+	return "Placed %d %s." % [count, "settler" if count == 1 else "settlers"]
 
 
 ## E.g. "Haul 2" or "Haul Off".
