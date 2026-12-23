@@ -130,6 +130,8 @@ var map_overlay: MapOverlayView
 ## The walking map and the road offered to a new door.
 var walk_map: WalkMapView
 var road_offer: RoadOfferView
+## Colours the farm tiles by how tired they are.
+var soil_view: SoilView
 
 ## Market day's rules, and the scroll the Trade banner opens (made in code).
 var market: Market
@@ -297,6 +299,7 @@ func _ready() -> void:
 	_add_map_overlay()
 	_add_walk_map()
 	_add_road_offer()
+	_add_soil_view()
 	_add_camera_extras()
 	_pause_menu.resume_requested.connect(close_menu)
 	_pause_menu.save_requested.connect(save_to_slot)
@@ -447,6 +450,18 @@ func _add_road_offer() -> void:
 	road_offer.message.connect(_message_label.show_message)
 	road_offer.blocked = func() -> bool:
 		return _scrolls.is_open() or _pause_menu.is_open()
+
+
+func _add_soil_view() -> void:
+	soil_view = SoilView.new()
+	soil_view.name = "SoilView"
+	add_child(soil_view)
+	soil_view.setup(game_state, map_overlay)
+	soil_view.busy = func() -> bool:
+		return _scrolls.is_open() or _pause_menu.is_open()
+	_build_panel.soil_view_requested.connect(soil_view.toggle)
+	map_overlay.view_changed.connect(func(id: StringName) -> void:
+		_build_panel.set_soil_view_pressed(id == SoilView.VIEW_ID))
 
 
 ## The market scroll, and the Trade banner that stays greyed out until there is a market.

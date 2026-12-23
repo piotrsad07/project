@@ -16,6 +16,8 @@ signal demolish_selected
 signal planning_toggled(on: bool)
 ## "Start all planned" was pressed.
 signal start_all_requested
+## "Tired soil" was pressed.
+signal soil_view_requested
 ## Sent when the player picks the Clear land card.
 signal clear_selected
 ## The "Walking map" button was pressed.
@@ -58,6 +60,7 @@ var _ranks: RankService
 var _planning := false
 var _plan_button: Button
 var _start_all_button: Button
+var _soil_button: Button
 var _planned_state: GameState
 var _walk_map_button: Button
 var _system: WorkerSystem
@@ -113,6 +116,13 @@ func _add_view_row() -> void:
 	_walk_map_button.focus_mode = Control.FOCUS_NONE
 	_walk_map_button.pressed.connect(func() -> void: walk_map_requested.emit())
 	row.add_child(_walk_map_button)
+	_soil_button = Button.new()
+	_soil_button.name = "SoilView"
+	_soil_button.text = "Tired soil (Shift+F3)"
+	_soil_button.toggle_mode = true
+	_soil_button.focus_mode = Control.FOCUS_NONE
+	_soil_button.pressed.connect(func() -> void: soil_view_requested.emit())
+	row.add_child(_soil_button)
 	var content: VBoxContainer = $Margin/Content
 	content.add_child(row)
 	content.move_child(row, 2)
@@ -121,6 +131,11 @@ func _add_view_row() -> void:
 ## Shows the "Walking map" button as on or off, without asking for the view.
 func set_walk_map_pressed(on: bool) -> void:
 	_walk_map_button.set_pressed_no_signal(on)
+
+
+## Keeps the button pressed in while the view shows.
+func set_soil_view_pressed(on: bool) -> void:
+	_soil_button.set_pressed_no_signal(on)
 
 
 func _unhandled_input(event: InputEvent) -> void:

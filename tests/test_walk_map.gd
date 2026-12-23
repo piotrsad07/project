@@ -97,7 +97,9 @@ func _test_in_main() -> void:
 	_check(overlay.current_view() == &"other", "it leaves another view alone")
 	overlay.hide_view()
 	_press(true)
-	_check(overlay.current_view() == &"", "Shift + the key does nothing here")
+	_check(overlay.current_view() == SoilView.VIEW_ID, "Shift + the key is the tired soil view")
+	_check(not view.is_showing(), "so the two maps never show at once")
+	overlay.hide_view()
 	var main_blocked := view.blocked
 	view.blocked = func() -> bool: return true
 	_press(false)

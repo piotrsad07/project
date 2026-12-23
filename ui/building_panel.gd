@@ -54,6 +54,8 @@ var _watched: Array[Worker] = []
 
 var _title: Label
 var _subtitle: Label
+## Harvest or fruit lines of a farm or orchard.
+var _field_line: Label
 var _body: VBoxContainer
 ## Holds the rows, so a long list scrolls instead of leaving the screen.
 var _scroll: ScrollContainer
@@ -142,6 +144,8 @@ func refresh() -> void:
 	_since_refresh = 0.0
 	_title.text = _building.display_name
 	_subtitle.text = _subtitle_text()
+	_field_line.text = "\n".join(FieldForecast.lines(_state, _building))
+	_field_line.visible = _field_line.text != ""
 	_update_upgrade_button()
 	_update_start_button()
 	_update_move_button()
@@ -173,6 +177,11 @@ func name_text() -> String:
 
 func subtitle_text() -> String:
 	return _subtitle.text
+
+
+## The harvest or fruit lines ("" if none). Used by tests.
+func field_text() -> String:
+	return _field_line.text
 
 
 ## The section headings, e.g. "Workers 1 of 2". Used by tests.
@@ -244,6 +253,9 @@ func _make_header() -> Control:
 	info.add_child(_title)
 	_subtitle = _label("", "MutedLabel")
 	info.add_child(_subtitle)
+	_field_line = _label("", "MutedLabel")
+	_field_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	info.add_child(_field_line)
 	row.add_child(info)
 	row.add_child(_step_button("Previous", "<", -1))
 	row.add_child(_step_button("Next", ">", 1))
