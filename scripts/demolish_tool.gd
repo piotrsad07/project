@@ -3,8 +3,9 @@ extends Node3D
 ## Demolish mode. Pick Demolish in the build panel, then click a building to demolish it, or
 ## click a road or bridge tile to remove it (hold the button and drag to remove a line).
 ## What is under the mouse gets a red highlight. Right-click or Escape (demolish_cancel)
-## leaves the mode. Each click is a DemolishBuildingCommand or a RemoveRoadCommand.
-## Dragging never demolishes buildings. Empty tiles are not affected.
+## leaves the mode. Each building is a DemolishBuildingCommand, each road a RemoveRoadCommand.
+## Dragging from empty ground or a building draws a box (see DemolishBox): the buildings and
+## sites inside go, after a question if there are two or more. Roads and piles stay.
 ## A building with people, goods or animals is asked about first (see DemolishWarning).
 
 ## Sent with a short sentence about what was demolished, or why not (shown as a message).
@@ -31,6 +32,9 @@ var _road_hovered: bool = false
 var _is_dragging: bool = false
 var _highlight: MeshInstance3D
 var _highlight_material: StandardMaterial3D
+var _box := DemolishBox.new()
+## The building the button was pressed on; a release without dragging demolishes it.
+var _pressed_building: PlacedBuilding
 
 
 func setup(state: GameState, map_view: MapView, camera_rig: CameraController) -> void:
@@ -45,6 +49,12 @@ func setup(state: GameState, map_view: MapView, camera_rig: CameraController) ->
 	_highlight.name = "DemolishHighlight"
 	_highlight.visible = false
 	add_child(_highlight)
+	_box.name = "DemolishBox"
+	add_child(_box)
+	_box.setup(state, map_view, _highlight_material)
+	_box.drag_started.connect(_set_hovered.bind(null))
+	_box.clicked.connect(_on_box_clicked)
+	_box.boxed.connect(demolish_all)
 
 
 ## Starts demolish mode (called by the build panel).
@@ -56,7 +66,13 @@ func start() -> void:
 func cancel() -> void:
 	_active = false
 	_is_dragging = false
+	_box.cancel()
 	_set_hovered(null)
+
+
+## True while a box is being dragged (the camera's edge scrolling waits).
+func is_box_dragging() -> bool:
+	return _box.is_dragging()
 
 
 func is_active() -> bool:
@@ -70,7 +86,10 @@ func hovered_building() -> PlacedBuilding:
 
 func _process(_delta: float) -> void:
 	# The highlight stays on the building in question while the player answers.
-	if not _active or (confirm_dialog != null and confirm_dialog.visible):
+	if confirm_dialog != null and confirm_dialog.visible:
+		_box.cancel()   # a window opened while the button is held and will swallow the release
+		return
+	if not _active or _box.is_dragging():
 		return
 	var hit: Variant = _camera_rig.ground_point_at(get_viewport().get_mouse_position())
 	if hit == null:
@@ -101,13 +120,31 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not _active:
 		return
 	if event.is_action_pressed("demolish_cancel"):
-		cancel()
+		if _box.is_dragging():
+			_box.cancel()
+		else:
+			cancel()
 	elif event.is_action_pressed("demolish_confirm"):
-		_is_dragging = _hovered == null
-		demolish_hovered()
+		_press(event)
 	else:
 		return
 	get_viewport().set_input_as_handled()
+
+
+## A road goes at once (and a drag goes on removing). Anywhere else the mouse starts a box,
+## and what happens is decided when the button is let go.
+func _press(event: InputEvent) -> void:
+	if _road_hovered or not event is InputEventMouse:
+		_is_dragging = _road_hovered
+		demolish_hovered()
+		return
+	_pressed_building = _hovered
+	_box.press((event as InputEventMouse).position)
+
+
+func _on_box_clicked() -> void:
+	if _pressed_building != null and _state.buildings.has(_pressed_building):
+		_demolish_one(_pressed_building)
 
 
 ## Removes the road under the mouse, if there is one and it may go (used while dragging,
@@ -122,16 +159,69 @@ func demolish_hovered() -> void:
 	if _road_hovered:
 		_remove_hovered_road()
 		return
-	if _hovered == null:
-		return
-	var building := _hovered
+	if _hovered != null:
+		_demolish_one(_hovered)
+
+
+func _demolish_one(building: PlacedBuilding) -> void:
 	var question := ""
 	if confirm_dialog != null and worker_system != null:
 		question = DemolishWarning.question(_state, building, worker_system.workers_of(building))
 	if question.is_empty():
 		_demolish(building)
-	else:
-		confirm_dialog.ask(question, _demolish.bind(building))
+		return
+	# From a box nothing is red yet, and a moving camera can leave the hover on a neighbour.
+	if not _highlight.visible or _hovered != building:
+		_highlight.visible = false
+		_mark_while_asked([building] as Array[PlacedBuilding])
+	confirm_dialog.ask(question, _demolish.bind(building))
+
+
+## Demolishes the buildings caught in a box. One is treated like a click; more always ask.
+func demolish_all(caught: Array[PlacedBuilding]) -> void:
+	var targets := DemolishMany.targets(caught)
+	if targets.size() < 2:
+		if not targets.is_empty():
+			_demolish_one(targets[0])
+		return
+	if confirm_dialog == null or worker_system == null:
+		_demolish_each(targets)
+		return
+	var residents := 0
+	for building in targets:
+		if not building.is_under_construction():
+			residents += worker_system.workers_of(building).size()
+	_mark_while_asked(targets)
+	confirm_dialog.ask(DemolishWarning.question_for_many(_state, targets, residents), _demolish_each.bind(targets))
+
+
+## Red until the question window closes.
+func _mark_while_asked(buildings: Array[PlacedBuilding]) -> void:
+	_box.mark(buildings)
+	if not confirm_dialog.visibility_changed.is_connected(_on_dialog_visibility_changed):
+		confirm_dialog.visibility_changed.connect(_on_dialog_visibility_changed)
+
+
+func _on_dialog_visibility_changed() -> void:
+	if not confirm_dialog.visible:
+		_box.unmark()
+
+
+## Some may have burned down while the question was open.
+func _demolish_each(targets: Array[PlacedBuilding]) -> void:
+	var count := 0
+	var refund: Dictionary[ResourceDef, int] = {}
+	for building in targets:
+		if not _state.buildings.has(building):
+			continue
+		var command := DemolishBuildingCommand.new(DemolishMany.cell_of(_state, building))
+		if _state.execute(command):
+			count += 1
+			for resource in command.refund:
+				refund[resource] = refund.get(resource, 0) + command.refund[resource]
+	_set_hovered(null)
+	var refund_text := "refunded %s" % StockpileService.describe(refund) if not refund.is_empty() else "no refund"
+	demolished.emit("Demolished %d buildings, %s" % [count, refund_text])
 
 
 ## The building may have burned down while the question was open.

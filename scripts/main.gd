@@ -262,7 +262,7 @@ func _ready() -> void:
 	_build_panel.road_selected.connect(_tools.lay_road)
 	_build_panel.setup(game_state.stockpile, building_catalog, road_catalog, build_category_catalog)
 	_build_panel.set_research(game_state.research)
-	_build_panel.set_ranks(game_state.ranks)
+	_build_panel.set_ranks(game_state.ranks, worker_system)
 	_build_panel.watch_plans(game_state)
 	_build_panel.planning_toggled.connect(_tools.set_planning)
 	_build_panel.start_all_requested.connect(_tools.start_all_planned)
