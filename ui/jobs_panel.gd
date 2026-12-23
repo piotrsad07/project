@@ -6,8 +6,8 @@ extends ParchmentScroll
 ## and a Swap button: press it on one settler, then "Swap with" on another to trade their jobs.
 ## Flames show who has a passion for which work. Open and close it with the Jobs button or J.
 ## Changes go through AssignWorkerCommand, UnassignWorkerCommand, SwapJobsCommand
-## and SetWorkPriorityCommand. The list is rebuilt when
-## workers or buildings come and go; a worker's line just changes text when its state changes.
+## and SetWorkPriorityCommand. The settlers' rows are made once and kept, so opening the tab again
+## is quick with a big village; the workplaces are rebuilt when workers or buildings change.
 
 const PRIORITY_NAMES: Array[String] = ["Build", "Haul", "Clear"]
 const SWAP_TEXT := "Swap"
@@ -35,6 +35,13 @@ var _professions: ProfessionCatalog
 var _worker_labels: Dictionary[Worker, Label] = {}
 ## Each settler's priority buttons, in WorkPriorities.Kind order.
 var _priority_buttons: Dictionary[Worker, Array] = {}
+## The kept top part of the list: its heading lines and one block of rows per settler.
+var _people: VBoxContainer
+var _people_heading: Label
+var _people_counts: Label
+var _blocks: Dictionary[Worker, VBoxContainer] = {}
+## What each block was made from (grown-up or child, passions); a change means a new block.
+var _block_keys: Dictionary[Worker, String] = {}
 ## Each grown settler's swap button.
 var _swap_buttons: Dictionary[Worker, Button] = {}
 ## The settler whose Swap button was pressed, waiting for the second one (null = nobody).
@@ -73,27 +80,13 @@ func refresh() -> void:
 	if _state == null:
 		return
 	_clear_hover()
+	if _people == null:
+		_build_people()
 	for child in content().get_children():
-		content().remove_child(child)
-		child.queue_free()
-	_worker_labels.clear()
-	_priority_buttons.clear()
-	_swap_buttons.clear()
-	if not _system.workers.has(_swap_first):
-		_swap_first = null
-	_add_heading("Workers (%d)" % _system.workers.size())
-	if _professions != null:
-		_add_label(profession_counts(_system.workers, _professions), &"ParchmentMutedLabel")
-	_add_label("Free settlers help out in this order: 1 is first. Click to change.", &"ParchmentMutedLabel")
-	for worker in _system.workers:
-		var label := _add_label("")
-		_make_worker_hoverable(label, worker)
-		_worker_labels[worker] = label
-		_add_passion_row(worker)
-		if not worker.is_child():
-			_add_priority_row(worker)
-		_update_worker_label(worker)
-	_update_swap_buttons()
+		if child != _people:
+			content().remove_child(child)
+			child.queue_free()
+	_refresh_people()
 	_add_heading("Workplaces")
 	_add_fill_row()
 	var any := false
@@ -103,6 +96,67 @@ func refresh() -> void:
 			any = true
 	if not any:
 		_add_label("No buildings with worker slots yet.", &"ParchmentMutedLabel")
+
+
+func _build_people() -> void:
+	_people = VBoxContainer.new()
+	_people.add_theme_constant_override(&"separation", content().get_theme_constant(&"separation"))
+	content().add_child(_people)
+	_people_heading = _add_label("", &"ParchmentHeadingLabel", _people)
+	if _professions != null:
+		_people_counts = _add_label("", &"ParchmentMutedLabel", _people)
+	_add_label("Free settlers help out in this order: 1 is first. Click to change.", &"ParchmentMutedLabel", _people)
+	_add_label("To trade jobs, press Swap on one settler, then Swap with on another.", &"ParchmentMutedLabel", _people)
+
+
+## Drops the blocks of settlers who left, makes blocks for new or changed ones and updates the texts.
+func _refresh_people() -> void:
+	_people_heading.text = "Workers (%d)" % _system.workers.size()
+	if _people_counts != null:
+		_people_counts.text = profession_counts(_system.workers, _professions)
+	for worker: Worker in _blocks.keys():
+		if not _system.workers.has(worker):
+			_drop_block(worker)
+	if not _system.workers.has(_swap_first):
+		_swap_first = null
+	var first_block := _people.get_child_count() - _blocks.size()
+	for i in _system.workers.size():
+		var worker := _system.workers[i]
+		var key := "%s %s" % [worker.is_child(), worker.skills.passions_to_dictionary()]
+		if _block_keys.get(worker, "") != key:
+			_drop_block(worker)
+			_add_block(worker)
+			_block_keys[worker] = key
+		_people.move_child(_blocks[worker], first_block + i)
+		_update_worker_label(worker)
+	_update_swap_buttons()
+
+
+## One settler's rows: the line, the passion flames and the buttons.
+func _add_block(worker: Worker) -> void:
+	var block := VBoxContainer.new()
+	block.add_theme_constant_override(&"separation", content().get_theme_constant(&"separation"))
+	_people.add_child(block)
+	_blocks[worker] = block
+	var label := _add_label("", &"ParchmentLabel", block)
+	_make_worker_hoverable(label, worker)
+	_worker_labels[worker] = label
+	_add_passion_row(worker, block)
+	if not worker.is_child():
+		_add_priority_row(worker, block)
+
+
+func _drop_block(worker: Worker) -> void:
+	var block: VBoxContainer = _blocks.get(worker)
+	if block == null:
+		return
+	_people.remove_child(block)
+	block.queue_free()
+	_blocks.erase(worker)
+	_block_keys.erase(worker)
+	_worker_labels.erase(worker)
+	_priority_buttons.erase(worker)
+	_swap_buttons.erase(worker)
 
 
 ## How many workers have each profession in the catalog, e.g. "Hauler 1 · Woodcutter 1".
@@ -184,14 +238,20 @@ static func fill_text(count: int) -> String:
 	return "Placed %d %s." % [count, "settler" if count == 1 else "settlers"]
 
 
+## Where the settler works, for the Swap button's tooltip.
+static func job_tooltip(state: GameState, worker: Worker) -> String:
+	var job := state.workplace_of(worker)
+	return "No job" if job == null else "Works at %s" % job.display_name
+
+
 ## E.g. "Haul 2" or "Haul Off".
 static func priority_text(worker: Worker, kind: WorkPriorities.Kind) -> String:
 	var level := worker.priorities.level_of(kind)
 	return "%s %s" % [PRIORITY_NAMES[kind], "Off" if level == WorkPriorities.OFF else str(level)]
 
 
-func _add_priority_row(worker: Worker) -> void:
-	var row := _add_row()
+func _add_priority_row(worker: Worker, parent: Control) -> void:
+	var row := _add_row(parent)
 	var buttons: Array = []
 	for kind: int in WorkPriorities.Kind.values():
 		var button := _make_button(row, "")
@@ -206,7 +266,7 @@ func _add_priority_row(worker: Worker) -> void:
 
 
 ## A flame and the skill's name for each job skill the settler has a passion for (no row if none).
-func _add_passion_row(worker: Worker) -> void:
+func _add_passion_row(worker: Worker, parent: Control) -> void:
 	if worker.type == null or worker.type.skills == null:
 		return
 	var row: HFlowContainer = null
@@ -218,7 +278,7 @@ func _add_passion_row(worker: Worker) -> void:
 			continue
 		if row == null:
 			row = HFlowContainer.new()
-			content().add_child(row)
+			parent.add_child(row)
 		row.add_child(_passion_icon(skill, passion))
 		var label := Label.new()
 		label.theme_type_variation = &"ParchmentMutedLabel"
@@ -258,6 +318,7 @@ func _update_swap_buttons() -> void:
 			continue
 		var text := SWAP_TEXT
 		var reason := ""
+		var tooltip := job_tooltip(_state, worker)
 		if _swap_first == worker:
 			text = SWAP_CANCEL_TEXT
 		elif _swap_first != null:
@@ -265,7 +326,7 @@ func _update_swap_buttons() -> void:
 			reason = SwapJobsCommand.problem(_state, _swap_first, worker)
 		button.text = text
 		button.disabled = reason != ""
-		button.tooltip_text = reason
+		button.tooltip_text = reason if reason != "" else tooltip
 
 
 func _cycle_priority(worker: Worker, kind: WorkPriorities.Kind) -> void:
@@ -356,19 +417,19 @@ func _add_heading(text: String) -> void:
 	_add_label(text, &"ParchmentHeadingLabel")
 
 
-func _add_label(text: String, variation: StringName = &"ParchmentLabel") -> Label:
+func _add_label(text: String, variation: StringName = &"ParchmentLabel", parent: Control = null) -> Label:
 	var label := Label.new()
 	label.theme_type_variation = variation
 	label.text = text
 	# Without wrapping, a long line stretches the whole sheet past the scroll's edges.
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	content().add_child(label)
+	(parent if parent != null else content()).add_child(label)
 	return label
 
 
-func _add_row() -> HBoxContainer:
+func _add_row(parent: Control = null) -> HBoxContainer:
 	var row := HBoxContainer.new()
-	content().add_child(row)
+	(parent if parent != null else content()).add_child(row)
 	return row
 
 
