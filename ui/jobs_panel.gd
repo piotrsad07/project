@@ -50,9 +50,7 @@ func setup(state: GameState, system: WorkerSystem, professions: ProfessionCatalo
 	system.worker_spawned.connect(_on_worker_spawned)
 	system.worker_removed.connect(_on_change.unbind(1))
 	for worker in system.workers:
-		worker.state_changed.connect(_update_worker_label.bind(worker))
-	refresh()
-
+		worker.state_changed.connect(_on_worker_changed.bind(worker))
 
 
 ## Builds all rows again from the game state.
@@ -203,14 +201,22 @@ func _unassign(worker: Worker) -> void:
 
 
 func _on_worker_spawned(worker: Worker) -> void:
-	worker.state_changed.connect(_update_worker_label.bind(worker))
+	worker.state_changed.connect(_on_worker_changed.bind(worker))
 	_on_change()
 
 
 ## Rebuilt at the end of the frame, so several changes at once cause one rebuild (and a button
 ## is never freed while its own `pressed` signal is still running).
+## A rolled-up scroll is not rebuilt: opening it builds the rows anyway.
 func _on_change() -> void:
-	refresh.call_deferred()
+	if visible:
+		refresh.call_deferred()
+
+
+## A settler's state changed: only an open scroll needs its line.
+func _on_worker_changed(worker: Worker) -> void:
+	if visible:
+		_update_worker_label(worker)
 
 
 func _update_worker_label(worker: Worker) -> void:

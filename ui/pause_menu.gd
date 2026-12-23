@@ -308,6 +308,7 @@ func _build_main_box(parent: Control) -> void:
 	_names_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_names_box.toggled.connect(func(on: bool) -> void: show_all_names_toggled.emit(on))
 	_main_box.add_child(_names_box)
+	_main_box.add_child(FrameRateSwitch.new())
 	_add_button(_main_box, "Save and quit to desktop", func() -> void: quit_requested.emit())
 	_seed_label = Label.new()
 	_seed_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

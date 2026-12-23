@@ -14,14 +14,44 @@ const MAX_PUSH_FACTOR := 1.0
 ## so the model never ends up over a spot that isn't open.
 static func target_offsets(centres: Array[Vector3], radius: float, is_open: Callable) -> Array[Vector3]:
 	var offsets: Array[Vector3] = []
+	var squares := _sort_into_squares(centres, radius * 2.0)
 	for i in centres.size():
 		var push := Vector3.ZERO
-		for j in centres.size():
+		for j in _near(squares, centres[i], radius * 2.0):
 			if i != j:
 				push += _push_between(centres[i], centres[j], radius, i, j)
 		push = push.limit_length(radius * MAX_PUSH_FACTOR)
 		offsets.append(_fit(centres[i], push, is_open))
 	return offsets
+
+
+## The units by ground square, `side` wide: two units can only overlap from neighbouring squares.
+static func _sort_into_squares(centres: Array[Vector3], side: float) -> Dictionary:
+	var squares := {}
+	for i in centres.size():
+		var square := _square_of(centres[i], side)
+		if not squares.has(square):
+			squares[square] = PackedInt32Array()
+		var members: PackedInt32Array = squares[square]
+		members.append(i)
+		squares[square] = members
+	return squares
+
+
+## The units in the nine squares around `centre`.
+static func _near(squares: Dictionary, centre: Vector3, side: float) -> PackedInt32Array:
+	var result := PackedInt32Array()
+	var middle := _square_of(centre, side)
+	for y in range(middle.y - 1, middle.y + 2):
+		for x in range(middle.x - 1, middle.x + 2):
+			result.append_array(squares.get(Vector2i(x, y), PackedInt32Array()))
+	return result
+
+
+static func _square_of(centre: Vector3, side: float) -> Vector2i:
+	if side <= 0.0:
+		return Vector2i.ZERO
+	return Vector2i(floori(centre.x / side), floori(centre.z / side))
 
 
 ## How far unit i is pushed away from unit j (zero if they don't overlap).

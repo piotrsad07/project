@@ -9,6 +9,9 @@ extends RefCounted
 ## Sent when a new job appears.
 signal job_posted(job: Job)
 
+## Slack for rounding when a straight-line guess is compared with a route's cost.
+const COST_MARGIN := 0.001
+
 var _jobs: Array[Job] = []
 var _next_id: int = 1
 
@@ -116,31 +119,7 @@ func claimed_jobs() -> Array[Job]:
 ## A job can only be claimed once: after this it is no longer open.
 func claim_nearest(claimer: RefCounted, from_tile: Vector2i, service: PathfindingService,
 		max_amount: int, include_build: bool = true, include_haul: bool = true) -> Job:
-	var best: Job = null
-	var best_cost := INF
-	var best_rank := -1
-	for job in open_jobs():
-		if job.amount > max_amount:
-			continue
-		if job.type == Job.Type.BUILD and not include_build:
-			continue
-		if job.type == Job.Type.HAUL and not include_haul:
-			continue
-		if _claimable_amount(job) <= 0:
-			continue   # the goods were used up or the room is gone: not worth a walk
-		var to_pickup := service.find_path_to_building(from_tile, job.source)
-		if to_pickup.is_empty():
-			continue
-		var cost := service.path_cost(to_pickup)
-		# Equal cost: the older job (lower id) wins, because open_jobs() is oldest first.
-		var rank := _rank(job)
-		if rank < best_rank or (rank == best_rank and cost >= best_cost):
-			continue
-		if service.find_path_to_building(to_pickup[-1], job.target).is_empty():
-			continue
-		best = job
-		best_cost = cost
-		best_rank = rank
+	var best := _best_job(from_tile, service, max_amount, include_build, include_haul)
 	if best != null and best.type == Job.Type.BUILD:
 		best.state = Job.State.CLAIMED   # building work promises no goods or room
 		best.claimed_by = claimer
@@ -153,6 +132,55 @@ func claim_nearest(claimer: RefCounted, from_tile: Vector2i, service: Pathfindin
 		best.state = Job.State.CLAIMED
 		best.claimed_by = claimer
 		_top_up(best, max_amount)
+	return best
+
+
+## The job claim_nearest should give, or null. Jobs are tried best rank first and then by how
+## near their pickup is, so the search can stop once even a straight walk to the next pickup
+## would cost more than the best route found.
+func _best_job(from_tile: Vector2i, service: PathfindingService, max_amount: int,
+		include_build: bool, include_haul: bool) -> Job:
+	var candidates: Array[Vector3] = []   # x = -rank, y = cheapest possible walk, z = place in the list
+	var open := open_jobs()
+	var weight := service.min_weight()
+	for i in open.size():
+		var job := open[i]
+		if job.amount > max_amount:
+			continue
+		if job.type == Job.Type.BUILD and not include_build:
+			continue
+		if job.type == Job.Type.HAUL and not include_haul:
+			continue
+		if _claimable_amount(job) <= 0:
+			continue   # the goods were used up or the room is gone: not worth a walk
+		var straight := Vector2(job.source.entrance_cell() - from_tile).length() * weight
+		candidates.append(Vector3(-_rank(job), straight, i))
+	candidates.sort()
+	var best: Job = null
+	var best_cost := INF
+	var best_place := 0
+	var best_rank := 0
+	var walks: Dictionary = {}   # pickup -> route to it, so each is searched once
+	for candidate in candidates:
+		var job := open[int(candidate.z)]
+		var rank := -int(candidate.x)
+		if best != null and (rank < best_rank or candidate.y > best_cost + COST_MARGIN):
+			break
+		if not walks.has(job.source):
+			walks[job.source] = service.find_path_to_building(from_tile, job.source)
+		var to_pickup: Array[Vector2i] = walks[job.source]
+		if to_pickup.is_empty():
+			continue
+		var cost := service.path_cost(to_pickup)
+		# Equal cost: the older job wins (open_jobs() is oldest first).
+		if best != null and (cost > best_cost or (cost == best_cost and int(candidate.z) > best_place)):
+			continue
+		if service.find_path_to_building(to_pickup[-1], job.target).is_empty():
+			continue
+		best = job
+		best_cost = cost
+		best_place = int(candidate.z)
+		best_rank = rank
 	return best
 
 

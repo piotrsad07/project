@@ -107,6 +107,8 @@ var _workplaces: Dictionary[Worker, PlacedBuilding] = {}
 ## Optional question "is a unit standing on this tile?" (Callable taking a Vector2i, returning bool).
 ## The worker system sets it, so buildings can't be placed on top of workers.
 var unit_tile_check: Callable = Callable()
+## The same question for many tiles at once: returns every unit's tile (Array[Vector2i]).
+var unit_tiles: Callable = Callable()
 ## func(cells: Array[Vector2i], entrance: Vector2i) -> bool: could someone walk to `entrance`
 ## once a building covers `cells`? Set by WorkerSystem; without it every door counts as reachable.
 var door_reach_check: Callable = Callable()

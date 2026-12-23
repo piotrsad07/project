@@ -17,10 +17,14 @@ const CORNER_TOLERANCE := 0.000001
 static func smooth(path: Array[Vector2i], service: PathfindingService) -> Array[Vector2i]:
 	if path.size() <= 2:
 		return path.duplicate()
+	# The cost of each step of the route, worked out once (-1.0 if blocked).
+	var steps := PackedFloat64Array()
+	for i in range(1, path.size()):
+		steps.append(line_cost(path[i - 1], path[i], service))
 	var result: Array[Vector2i] = [path[0]]
 	var anchor := 0
 	while anchor < path.size() - 1:
-		var next := _farthest_shortcut(path, anchor, service)
+		var next := _farthest_shortcut(path, steps, anchor, service)
 		result.append(path[next])
 		anchor = next
 	return result
@@ -30,7 +34,7 @@ static func smooth(path: Array[Vector2i], service: PathfindingService) -> Array[
 ## times the length of line inside it. Returns -1.0 if the line is blocked.
 static func line_cost(from: Vector2i, to: Vector2i, service: PathfindingService) -> float:
 	var total := 0.0
-	for crossing in _crossings(Vector2(from) + Vector2(0.5, 0.5), Vector2(to) + Vector2(0.5, 0.5)):
+	for crossing in _crossings(Vector2(from) + Vector2(0.5, 0.5), Vector2(to) + Vector2(0.5, 0.5), service):
 		var cell: Vector2i = crossing[0]
 		if not service.is_walkable(cell):
 			return -1.0
@@ -51,15 +55,26 @@ static func route_cost(points: Array[Vector2i], service: PathfindingService) -> 
 
 ## Index of the furthest waypoint that can be reached from `anchor` in one
 ## clear, no-dearer line. Always at least the next waypoint.
-static func _farthest_shortcut(path: Array[Vector2i], anchor: int, service: PathfindingService) -> int:
+static func _farthest_shortcut(path: Array[Vector2i], steps: PackedFloat64Array, anchor: int,
+		service: PathfindingService) -> int:
 	for candidate in range(path.size() - 1, anchor + 1, -1):
 		var straight := line_cost(path[anchor], path[candidate], service)
 		if straight < 0.0:
 			continue
-		var original := route_cost(path.slice(anchor, candidate + 1), service)
+		var original := _sum_of(steps, anchor, candidate)
 		if straight <= original + COST_TOLERANCE:
 			return candidate
 	return anchor + 1
+
+
+## The same sum route_cost makes for the steps from waypoint `from` to waypoint `to`.
+static func _sum_of(steps: PackedFloat64Array, from: int, to: int) -> float:
+	var total := 0.0
+	for i in range(from, to):
+		if steps[i] < 0.0:
+			return -1.0
+		total += steps[i]
+	return total
 
 
 ## True if a straight line between two points is clear: every tile it passes through is
@@ -67,7 +82,7 @@ static func _farthest_shortcut(path: Array[Vector2i], anchor: int, service: Path
 ## Points are in tile units (tile (3, 5) covers x 3 to 4 and y 5 to 6), so they can be
 ## anywhere, not just tile centres. This is the same check the smoothing uses.
 static func is_line_clear(from_point: Vector2, to_point: Vector2, service: PathfindingService) -> bool:
-	for crossing in _crossings(from_point, to_point):
+	for crossing in _crossings(from_point, to_point, service):
 		if not service.is_walkable(crossing[0] as Vector2i):
 			return false
 	return true
@@ -75,8 +90,8 @@ static func is_line_clear(from_point: Vector2, to_point: Vector2, service: Pathf
 
 ## Every tile a line passes through, as [tile, length of line inside it]. A line through
 ## a tile corner also lists the two tiles beside that corner, with length 0, so solid
-## tiles there block it.
-static func _crossings(from_point: Vector2, to_point: Vector2) -> Array:
+## tiles there block it. The list ends early at the first blocked tile: the line is no use then.
+static func _crossings(from_point: Vector2, to_point: Vector2, service: PathfindingService) -> Array:
 	var result: Array = []
 	var delta := to_point - from_point
 	var total := delta.length()
@@ -104,6 +119,9 @@ static func _crossings(from_point: Vector2, to_point: Vector2) -> Array:
 	var guard := absi(end_cell.x - cell.x) + absi(end_cell.y - cell.y) + 2
 	while cell != end_cell and guard > 0:
 		guard -= 1
+		if not service.is_walkable(cell):
+			result.append([cell, 0.0])
+			return result
 		var edge := minf(next_x, next_y)
 		result.append([cell, (edge - entered) * total])
 		entered = edge

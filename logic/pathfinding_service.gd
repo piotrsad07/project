@@ -9,6 +9,9 @@ extends RefCounted
 var _state: GameState
 var _terrain: TerrainCatalog
 var _grid: WeightedGrid = WeightedGrid.new()
+## Which walkable tiles are joined, so a search with no way through ends at once instead of
+## trying every tile first.
+var _regions: WalkRegions = WalkRegions.new()
 ## Speed multiplier of worn grass tiles (set by PathWearSystem). A tile missing here is plain.
 var _wear_speed: Dictionary[Vector2i, float] = {}
 ## Ground heights, so slopes slow walkers (null = flat ground).
@@ -27,6 +30,7 @@ func _init(state: GameState, catalog: TerrainCatalog) -> void:
 	_grid.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
 	_grid.min_weight = _cheapest_terrain_weight()
 	_grid.update()
+	_regions.setup(_grid)
 	_refresh_all()
 	state.world_cell_merged.connect(_on_world_cell_merged)
 	state.site_orders_changed.connect(_on_building_placed)   # a started plan now blocks
@@ -45,6 +49,8 @@ func find_path(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
 	if not _grid.is_in_boundsv(from) or not _grid.is_in_boundsv(to):
 		return result
 	if _grid.is_point_solid(from) or _grid.is_point_solid(to):
+		return result
+	if not _regions.connected(from, to):
 		return result
 	result.assign(_grid.get_id_path(from, to))
 	return result
@@ -177,6 +183,7 @@ func path_cost(path: Array[Vector2i]) -> float:
 func _on_world_cell_merged(_cell: Vector2i) -> void:
 	_grid.region = _state.map.rect()
 	_grid.update()
+	_regions.mark_changed()   # a new grid starts all open
 	_refresh_all()
 
 
@@ -214,25 +221,32 @@ func _on_road_removed(cell: Vector2i, _road: RoadDef) -> void:
 func _refresh_tile(cell: Vector2i) -> void:
 	var building := _state.building_at(cell)
 	if building != null and building.type.solid and not building.is_planned():
-		_grid.set_point_solid(cell, true)
+		_set_solid(cell, true)
 		return
 	var road := _state.road_at(cell)
 	if road != null:
-		_grid.set_point_solid(cell, false)
+		_set_solid(cell, false)
 		_grid.set_point_weight_scale(cell, road.weight() * _slope_factor(cell))
 		# Keep the search's distance guess from ever being higher than a real step.
 		_grid.min_weight = minf(_grid.min_weight, road.weight())
 		return
 	var terrain := _terrain.find(_state.map.get_tile(cell.x, cell.y))
 	if terrain == null or not terrain.walkable:
-		_grid.set_point_solid(cell, true)
+		_set_solid(cell, true)
 		return
-	_grid.set_point_solid(cell, false)
+	_set_solid(cell, false)
 	var weight := terrain.weight()
 	if _wear_speed.has(cell) and _is_open_grass(cell):
 		weight = 1.0 / _wear_speed[cell]
 		_grid.min_weight = minf(_grid.min_weight, weight)
 	_grid.set_point_weight_scale(cell, weight * _slope_factor(cell))
+
+
+## Blocks or frees a tile in the grid, and remembers that the joined areas may have changed.
+func _set_solid(cell: Vector2i, solid: bool) -> void:
+	if _grid.is_point_solid(cell) != solid:
+		_grid.set_point_solid(cell, solid)
+		_regions.mark_changed()
 
 
 ## The lowest weight of any walkable terrain (the starting guess for the search).
@@ -304,6 +318,8 @@ func walk_length_around(from: Vector2i, to: Vector2i, blocked: Array[Vector2i]) 
 
 
 func _path_around(from: Vector2i, to: Vector2i, blocked: Array[Vector2i]) -> Array[Vector2i]:
+	# Work the areas out before blocking: blocking only cuts ways, so "not joined" stays true.
+	_regions.update()
 	var closed: Array[Vector2i] = []
 	for cell in blocked:
 		if is_walkable(cell):
