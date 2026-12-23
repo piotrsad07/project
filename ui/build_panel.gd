@@ -4,7 +4,7 @@ extends PanelContainer
 ## and the details of the chosen card.
 ## It only shows things and sends signals; the stockpile says what can be afforded.
 ## The Planning toggle (or the plan_mode key) lets any building be chosen and placed as a plan;
-## "Start all planned" starts the plans.
+## "Start all planned" starts the plans. "Walking map" asks for the walking-time view.
 
 ## Sent when the player picks a building card they can afford.
 signal building_selected(type: BuildingDef)
@@ -18,6 +18,8 @@ signal planning_toggled(on: bool)
 signal start_all_requested
 ## Sent when the player picks the Clear land card.
 signal clear_selected
+## The "Walking map" button was pressed.
+signal walk_map_requested
 
 const DEMOLISH_ID := &"demolish"
 const CLEAR_ID := &"clear_land"
@@ -57,10 +59,12 @@ var _planning := false
 var _plan_button: Button
 var _start_all_button: Button
 var _planned_state: GameState
+var _walk_map_button: Button
 
 
 func _ready() -> void:
 	_add_plan_row()
+	_add_view_row()
 	minimum_size_changed.connect(_fit_height)
 	get_viewport().size_changed.connect(_fit_height)
 	visibility_changed.connect(_fit_height)
@@ -88,6 +92,26 @@ func _add_plan_row() -> void:
 	var content: VBoxContainer = $Margin/Content
 	content.add_child(row)
 	content.move_child(row, 1)
+
+
+## The map view toggles, on their own row under the Planning row.
+func _add_view_row() -> void:
+	var row := HBoxContainer.new()
+	_walk_map_button = Button.new()
+	_walk_map_button.name = "WalkMap"
+	_walk_map_button.text = "Walking map (F3)"
+	_walk_map_button.toggle_mode = true
+	_walk_map_button.focus_mode = Control.FOCUS_NONE
+	_walk_map_button.pressed.connect(func() -> void: walk_map_requested.emit())
+	row.add_child(_walk_map_button)
+	var content: VBoxContainer = $Margin/Content
+	content.add_child(row)
+	content.move_child(row, 2)
+
+
+## Shows the "Walking map" button as on or off, without asking for the view.
+func set_walk_map_pressed(on: bool) -> void:
+	_walk_map_button.set_pressed_no_signal(on)
 
 
 func _unhandled_input(event: InputEvent) -> void:

@@ -30,6 +30,8 @@ var _valid_material: StandardMaterial3D
 var _blocked_material: StandardMaterial3D
 var _cost_label: Label
 var _warned_cost: bool = false
+var _warned_grove := false
+var _aids: PlacementAids
 
 
 func setup(state: GameState, map_view: MapView, camera_rig: CameraController) -> void:
@@ -40,6 +42,15 @@ func setup(state: GameState, map_view: MapView, camera_rig: CameraController) ->
 	_blocked_material = _make_material(BLOCKED_COLOR)
 	PreviewStyle.set_pattern(_blocked_material, PreviewStyle.Pattern.STRIPES)
 	_make_cost_label()
+	_aids = PlacementAids.new()
+	_aids.name = "PlacementAids"
+	add_child(_aids)
+	_aids.setup(state, map_view)
+
+
+## The grid and grove ring. Used by tests.
+func aids() -> PlacementAids:
+	return _aids
 
 
 ## Starts road mode for a road type (called by the build panel).
@@ -47,6 +58,7 @@ func start_placing(road: RoadDef) -> void:
 	cancel()
 	_road = road
 	_warned_cost = false
+	_warned_grove = false
 	_mesh = BoxMesh.new()
 	var t := _map_view.settings.tile_size
 	_mesh.size = Vector3(t, PREVIEW_HEIGHT, t)
@@ -57,6 +69,8 @@ func cancel() -> void:
 	_road = null
 	_is_dragging = false
 	_show_preview([], [])
+	if _aids != null:
+		_aids.hide_all()
 	if _cost_label != null:
 		_cost_label.visible = false
 
@@ -82,6 +96,7 @@ func drag_to(cell: Vector2i) -> void:
 	var cost := RoadLine.total_cost(_road, free.size())
 	var affordable := _state.stockpile.can_afford(cost)
 	_show_preview(line, free if affordable else [] as Array[Vector2i])
+	_show_aids(line)
 	_cost_label.text = cost_text(free.size(), cost, affordable)
 	_cost_label.visible = true
 
@@ -156,6 +171,7 @@ func _update_hover() -> void:
 	var hit: Variant = _mouse_cell()
 	if hit == null:
 		_show_preview([], [])
+		_aids.hide_all()
 		return
 	_cell = hit as Vector2i
 	var affordable := _state.stockpile.can_afford(_road.cost)
@@ -165,6 +181,20 @@ func _update_hover() -> void:
 	var line: Array[Vector2i] = [_cell]
 	var valid := affordable and _state.can_place_road(_cell, _road)
 	_show_preview(line, line if valid else [] as Array[Vector2i])
+	_show_aids(line)
+
+
+## Grid around the road preview, and the grove ring with a warning if the road enters it.
+func _show_aids(line: Array[Vector2i]) -> void:
+	var area := Rect2i(line[0], Vector2i.ONE)
+	for cell in line:
+		area = area.merge(Rect2i(cell, Vector2i.ONE))
+	_aids.show_grid(area)
+	_aids.show_grove()
+	var disturbs := _state.grove.would_disturb(line)
+	if disturbs and not _warned_grove:
+		placement_problem.emit("This would disturb the sacred grove")
+	_warned_grove = disturbs
 
 
 ## The tile under the mouse, or null if the mouse isn't over the ground.

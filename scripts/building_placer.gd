@@ -6,6 +6,7 @@ extends Node3D
 ## R / Shift+R rotate it (Input Map actions build_rotate_cw / build_rotate_ccw).
 ## Pointing at a building and pressing Q (build_pick) chooses its type, turned the same way.
 ## The preview marks its door tile and shows the walk to the nearest storehouse.
+## Around the preview: grid lines, the sacred grove's quiet ring and a well's reach.
 ## In planning mode (`planning`) a click places a plan, which costs nothing until started.
 ## The same preview picks the new spot of a finished building (`start_moving`); a move always
 ## starts at once, planning mode or not.
@@ -42,6 +43,9 @@ var _warned_cost: bool = false
 var _warned_deposit: bool = false
 var _warned_door := false
 var _warned_cut_off := false
+var _warned_grove := false
+var _aids: PlacementAids
+var _well_line: String = ""
 var _marker: PlacementMarker
 var _checked_key: Array = []
 var _checked_at: int = 0
@@ -50,6 +54,8 @@ var _spot_ok: bool = false
 var _radius: WorkRadiusView
 ## Set by Main; with it the preview says what is left to harvest around the spot.
 var workplaces: WorkplaceSystem
+## Set by Main; with it a well preview counts the buildings it would water.
+var fire: FireSystem
 
 
 func setup(state: GameState, map_view: MapView, camera_rig: CameraController) -> void:
@@ -67,6 +73,10 @@ func setup(state: GameState, map_view: MapView, camera_rig: CameraController) ->
 	_marker.name = "PlacementMarker"
 	add_child(_marker)
 	_marker.setup(map_view)
+	_aids = PlacementAids.new()
+	_aids.name = "PlacementAids"
+	add_child(_aids)
+	_aids.setup(state, map_view)
 
 
 ## The pattern on the preview (see PreviewStyle). Used by tests.
@@ -77,6 +87,11 @@ func preview_pattern() -> PreviewStyle.Pattern:
 ## The door tile and distance text of the preview. Used by tests.
 func marker() -> PlacementMarker:
 	return _marker
+
+
+## The grid, grove ring and well reach. Used by tests.
+func aids() -> PlacementAids:
+	return _aids
 
 
 ## Picks up the type of the building (or construction site) on this tile, with its rotation.
@@ -113,6 +128,7 @@ func _start_preview(type: BuildingDef, start_rotation: int) -> void:
 	_type = type
 	_rotation = start_rotation
 	_warned_cost = false
+	_warned_grove = false
 	_checked_key = []
 	_preview = BuildingModel.create(type, _map_view.settings.tile_size, _preview_material)
 	_preview.name = "Preview"
@@ -210,6 +226,7 @@ func _update_preview() -> void:
 		_preview.visible = false
 		_radius.hide_area()
 		_marker.hide_marker()
+		_aids.hide_all()
 		return
 	var size := Footprint.rotated_size(_type.footprint, _rotation)
 	var mouse_cell := _map_view.world_to_grid(hit as Vector3)
@@ -242,7 +259,10 @@ func preview_at(grid_position: Vector2i) -> void:
 	if lacks and not _warned_deposit:
 		placement_problem.emit(GameState.deposit_message(_type))
 	_warned_deposit = lacks
+	_aids.show_grid(Rect2i(_grid_position, size))
+	_aids.show_grove()
 	if recheck:
+		_well_line = _aids.show_wells(_type, _grid_position, _rotation, fire, _moving)
 		_check_doors()
 	var good := PLAN_COLOR if planned else VALID_COLOR
 	_preview_material.albedo_color = good if valid else BLOCKED_COLOR
@@ -267,6 +287,14 @@ func _check_doors() -> void:
 	var left := _left_text()
 	if left != "":
 		lines.append(left)
+	if _well_line != "":
+		lines.append(_well_line)
+	var disturbs := _state.grove.would_disturb(Footprint.cells(_type.footprint, _grid_position, _rotation))
+	if disturbs:
+		lines.append("In the sacred grove's quiet ring")
+		if not _warned_grove:
+			placement_problem.emit("This would disturb the sacred grove")
+	_warned_grove = disturbs
 	_marker.show_at(entrance, not no_way, "\n".join(lines))
 
 
@@ -308,6 +336,8 @@ func _remove_preview() -> void:
 		_radius.hide_area()
 	if _marker != null:
 		_marker.hide_marker()
+	if _aids != null:
+		_aids.hide_all()
 	if _preview != null:
 		_preview.queue_free()
 		_preview = null

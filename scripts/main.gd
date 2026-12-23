@@ -125,6 +125,11 @@ var stranger_scroll: StrangerScroll
 var stranger_view: StrangerView
 ## "Undo (Ctrl+Z)", offered for a moment after placing something.
 var undo_button: UndoButton
+## The ground colouring views (walking time, tired soil).
+var map_overlay: MapOverlayView
+## The walking map and the road offered to a new door.
+var walk_map: WalkMapView
+var road_offer: RoadOfferView
 
 ## Market day's rules, and the scroll the Trade banner opens (made in code).
 var market: Market
@@ -289,6 +294,9 @@ func _ready() -> void:
 	_add_worker_names()
 	_add_building_panel()
 	_add_undo_button()
+	_add_map_overlay()
+	_add_walk_map()
+	_add_road_offer()
 	_add_camera_extras()
 	_pause_menu.resume_requested.connect(close_menu)
 	_pause_menu.save_requested.connect(save_to_slot)
@@ -406,6 +414,39 @@ func _add_undo_button() -> void:
 	$UI.move_child(undo_button, _message_label.get_index())
 	undo_button.setup(game_state)
 	undo_button.message.connect(_message_label.show_message)
+
+
+func _add_map_overlay() -> void:
+	map_overlay = MapOverlayView.new()
+	map_overlay.name = "MapOverlay"
+	add_child(map_overlay)
+	map_overlay.setup(_map_view)
+	map_overlay.busy = func() -> bool:
+		return _tools.is_active() or _scrolls.is_open() or _pause_menu.is_open()
+
+
+## The walking map (F3 or the build menu button): walk lengths from the storehouses.
+func _add_walk_map() -> void:
+	walk_map = WalkMapView.new()
+	walk_map.name = "WalkMapView"
+	add_child(walk_map)
+	walk_map.setup(game_state, map_overlay, pathfinding, start_settings.starting_worker_unit,
+			game_clock_def.seconds_per_game_hour)
+	walk_map.blocked = func() -> bool:
+		return _scrolls.is_open() or _pause_menu.is_open()
+	_build_panel.walk_map_requested.connect(walk_map.toggle)
+	map_overlay.view_changed.connect(func(id: StringName) -> void:
+		_build_panel.set_walk_map_pressed(id == WalkMapView.VIEW_ID))
+
+
+func _add_road_offer() -> void:
+	road_offer = RoadOfferView.new()
+	road_offer.name = "RoadOffer"
+	add_child(road_offer)
+	road_offer.setup(game_state, _map_view)
+	road_offer.message.connect(_message_label.show_message)
+	road_offer.blocked = func() -> bool:
+		return _scrolls.is_open() or _pause_menu.is_open()
 
 
 ## The market scroll, and the Trade banner that stays greyed out until there is a market.

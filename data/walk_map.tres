@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="WalkMapDef" format=3]
+
+[ext_resource type="Script" path="res://data/walk_map_def.gd" id="1_walk"]
+
+[resource]
+script = ExtResource("1_walk")
+band_hours = Array[float]([0.5, 1.0, 2.0])
+band_colors = Array[Color]([Color(0.72, 0.87, 1, 0.5), Color(1, 0.86, 0.15, 0.5), Color(0.92, 0.45, 0.05, 0.55)])
+beyond_color = Color(0.45, 0.05, 0.05, 0.6)
+no_store_color = Color(0.5, 0.5, 0.5, 0.55)
