@@ -22,6 +22,8 @@ class Finding extends RefCounted:
 
 ## The cause when every storehouse has the good switched off (%s = the good).
 const NO_STORE_TAKES := "no storehouse takes %s"
+## The cause when the good is in store but the player's reserve keeps workshops off it.
+const KEPT_BACK := "your reserve keeps it back"
 ## A shortage not asked about for this many game hours is over; the next one starts fresh.
 const FORGET_HOURS := 0.5
 
@@ -110,12 +112,18 @@ func _trace(good: ResourceDef, asker: PlacedBuilding, seen: Array) -> Finding:
 		if job.type == Job.Type.HAUL and job.target == asker and job.resource in accepted:
 			return null if job.claimed_by != null or _has_carrier() \
 					else _finding("nobody free to carry it", asker)
+	var held_in: PlacedBuilding = null
 	for store in _state.buildings:
 		if store.is_owned_pile() or not (store.type.is_pile or store.is_warehouse()):
 			continue
 		for resource: ResourceDef in accepted:
 			if _system.board.unrequested_goods(store, resource) > 0:
+				if _is_held_back(asker, resource):
+					held_in = store
+					continue
 				return null if _has_carrier() else _finding("nobody free to carry it", store)
+	if held_in != null:
+		return _finding(KEPT_BACK, held_in)
 	var found_maker := false
 	var first: Finding = null
 	var working: PlacedBuilding = null
@@ -137,6 +145,15 @@ func _trace(good: ResourceDef, asker: PlacedBuilding, seen: Array) -> Finding:
 		_short.erase(_short_key(asker, good))
 		return null
 	return _slow_cause(working) if _is_long_short(asker, good) else null
+
+
+## True if `asker` is a workshop and all of the stored `resource` is inside the reserve.
+## Sites and pens may use it anyway.
+func _is_held_back(asker: PlacedBuilding, resource: ResourceDef) -> bool:
+	var production := asker.type.production
+	if asker.is_under_construction() or asker.herd != null or production == null:
+		return false
+	return _state.reserves.of(resource) > 0 and _state.reserves.spare(_state.stockpile, resource) <= 0
 
 
 func _jobs() -> Array[Job]:
@@ -226,6 +243,8 @@ func _maker_cause(maker: PlacedBuilding, good: ResourceDef, seen: Array) -> Find
 	var workers := _state.assigned_workers(maker)
 	var needs_workers := maker.type.worker_slots > 0 and (herd == null or herd.type.product != null)
 	if needs_workers and workers.is_empty():
+		if maker.worker_places() == 0:
+			return _finding("%s has its worker places closed" % title, maker)
 		return _finding("%s has no workers" % title, maker)
 	if not workers.is_empty() and workers.all(func(worker: Worker) -> bool: return worker.is_ill()):
 		return _finding("%s workers are ill" % title, maker)
@@ -277,6 +296,8 @@ func _pickup_cause(maker: PlacedBuilding, good: ResourceDef) -> Finding:
 func _slow_cause(maker: PlacedBuilding) -> Finding:
 	if _state.free_slots(maker) > 0:
 		return _finding("%s needs more workers" % maker.display_name, maker)
+	if maker.closed_places > 0:
+		return _finding("%s has closed worker places" % maker.display_name, maker)
 	return _finding("%s can't keep up" % maker.display_name, maker)
 
 

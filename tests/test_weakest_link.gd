@@ -38,6 +38,8 @@ func _initialize() -> void:
 	_test_goods_on_the_way()
 	_test_construction_site()
 	_test_food_line()
+	_test_closed_places()
+	_test_kept_back()
 	await _test_panel()
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
 	quit(1 if _failures > 0 else 0)
@@ -224,3 +226,23 @@ func _test_panel() -> void:
 	var label := panel.find_child("Why", true, false)
 	_check(label is Label and (label as Label).text == "No wheat: no Farmhouse built", "its own cause is plain text (%s)" % str(label))
 	panel.queue_free()
+
+
+func _test_closed_places() -> void:
+	var world := _make_world()
+	var bakery := _staffed(world, _bakery, Vector2i(3, 3))
+	var mill := world.state.add_building(_mill, Vector2i(10, 3))
+	_check(world.state.execute(SetWorkerPlacesCommand.new(Vector2i(10, 3), 0)), "the mill's places are closed")
+	_cause_is(world, bakery, "No flour: %s has its worker places closed" % mill.display_name, mill)
+
+
+func _test_kept_back() -> void:
+	var world := _make_world()
+	var bakery := _staffed(world, _bakery, Vector2i(3, 3))
+	var store := world.state.add_building(_storehouse, Vector2i(17, 3))
+	store.storage.add_produced(_flour, 20)
+	world.system.spawn_worker_at(_unit, Vector2i(20, 10))
+	_check(world.state.execute(SetReserveCommand.new(_flour, 50)), "all the flour is kept back")
+	_cause_is(world, bakery, "No flour: your reserve keeps it back", store)
+	world.state.execute(SetReserveCommand.new(_flour, 5))
+	_check(world.links.for_building(bakery) == null, "spare flour is on its way (%s)" % _why(world, bakery))
