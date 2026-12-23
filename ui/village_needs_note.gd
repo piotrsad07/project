@@ -128,6 +128,7 @@ func _make_row(line: VillageNeeds.Line) -> HBoxContainer:
 	row.add_child(label)
 	# Rows without a target let the click fall through to the note, which just absorbs it.
 	row.mouse_filter = Control.MOUSE_FILTER_PASS
+	row.tooltip_text = line.text   # a long line is trimmed by its label
 	if line.building != null or line.has_cell or line.key == VillageNeeds.IDLE_KEY:
 		row.mouse_filter = Control.MOUSE_FILTER_STOP
 		row.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND

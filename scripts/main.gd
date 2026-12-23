@@ -392,6 +392,7 @@ func _add_building_panel() -> void:
 	_building_panel.close_requested.connect(building_selector.deselect)
 	_building_panel.worker_clicked.connect(jump_to_worker)
 	_building_panel.step_requested.connect(_step_building)
+	_building_panel.cause_clicked.connect(focus_camera_on_building)
 	_building_panel.work_area_requested.connect(_tools.start_work_area)
 	_building_panel.move_requested.connect(_tools.start_move)
 	_building_panel.add_field_requested.connect(_tools.start_fields.bind(FieldTool.Mode.ADD))
@@ -855,6 +856,10 @@ func _setup_hud() -> void:
 	village_needs = VillageNeeds.new()
 	village_needs.setup(game_state, worker_system, village_needs_def, hunger_def, resource_catalog)
 	village_needs.set_warmth(warmth_system)
+	var weakest_link := WeakestLink.new(game_state, worker_system, building_catalog,
+			village_needs_def.slow_after_hours)
+	village_needs.set_weakest_link(weakest_link)
+	_building_panel.links = weakest_link
 	_needs_note.setup(village_needs)
 	_build_panel.set_note_below(_needs_note)
 	_needs_note.line_clicked.connect(_on_need_clicked)
