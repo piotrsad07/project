@@ -164,6 +164,8 @@ var _jumps: CameraJumps
 var autosave_enabled := false
 ## What ends the program once the game is saved (tests swap it out).
 var quit_game: Callable
+## Asks yes/no on the game screen and holds the game still meanwhile (the Esc menu has its own).
+var confirm_dialog: ConfirmDialog
 ## The morning has come: save once this frame's simulation is done.
 var _autosave_due := false
 ## Was Esc free (no tool, no selection) when it was pressed? Set in _input.
@@ -189,6 +191,9 @@ func _ready() -> void:
 		game_state.generate_underground()
 	game_state.world_cell_merged.connect(_on_world_cell_merged)
 	_clock_panel.setup(game_state)
+	confirm_dialog = ConfirmDialog.new()
+	$UI.add_child(confirm_dialog)
+	confirm_dialog.setup(game_state)
 	_make_helpers()
 	var map_actions := MapActions.new()
 	add_child(map_actions)
@@ -524,6 +529,7 @@ func autosave() -> void:
 
 ## Saves, then ends the program. If the save fails the player is told and asked first.
 func save_and_quit() -> void:
+	confirm_dialog.dismiss()   # an open question must not save the game as paused
 	var saved := _save_paused_free(func(session: GameSession) -> bool:
 		return Autosave.save(session, _make_save_context(), quit_save_def, QUIT_SAVE_NAME))
 	if saved:

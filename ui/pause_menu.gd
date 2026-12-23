@@ -23,7 +23,6 @@ var _start_buttons: Dictionary[StringName, Button] = {}
 var _start_note: Label
 
 var _mode: Mode = Mode.MAIN
-var _pending_action: Callable
 var _main_box: VBoxContainer
 var _slots_box: VBoxContainer
 var _slots_title: Label
@@ -31,7 +30,7 @@ var _name_row: HBoxContainer
 var _name_edit: LineEdit
 var _list: VBoxContainer
 var _status: Label
-var _confirm: ConfirmationDialog
+var _confirm: ConfirmDialog
 var _new_box: VBoxContainer
 var _seed_edit: LineEdit
 var _seed_label: Label
@@ -54,7 +53,7 @@ func open() -> void:
 
 func close() -> void:
 	visible = false
-	_confirm.hide()
+	_confirm.dismiss()
 
 
 func mode() -> Mode:
@@ -191,14 +190,7 @@ func ask_quit_unsaved(quit_anyway: Callable) -> void:
 
 
 func _ask(text: String, action: Callable) -> void:
-	_pending_action = action
-	_confirm.dialog_text = text
-	_confirm.popup_centered()
-
-
-func _on_confirmed() -> void:
-	if _pending_action.is_valid():
-		_pending_action.call()
+	_confirm.ask(text, action)
 
 
 func _on_slot_pressed(entry: Dictionary) -> void:
@@ -260,8 +252,7 @@ func _build() -> void:
 	_status = Label.new()
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(_status)
-	_confirm = ConfirmationDialog.new()
-	_confirm.confirmed.connect(_on_confirmed)
+	_confirm = ConfirmDialog.new()   # no setup: the game already stands still in this menu
 	add_child(_confirm)
 
 
