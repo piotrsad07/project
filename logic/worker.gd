@@ -70,6 +70,8 @@ var deeds: Dictionary[StringName, int] = {}
 var home: PlacedBuilding
 ## True when the player picked this home (SetHomeCommand): the game doesn't move them.
 var home_chosen: bool = false
+## The player pinned them to the top of the settler list (SetPinnedCommand).
+var pinned: bool = false
 ## The building this worker is assigned to (null = hauler/builder). GameState decides it;
 ## the WorkerSystem passes it on through go_to_work() and leave_work().
 var workplace: PlacedBuilding

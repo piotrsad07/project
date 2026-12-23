@@ -159,7 +159,7 @@ func _test_ui() -> void:
 
 	var list := (load("res://ui/SettlerListPanel.tscn") as PackedScene).instantiate() as SettlerListPanel
 	root.add_child(list)
-	list.setup(_system)
+	list.setup(_system, _state)
 	list.open()
 	var clicked: Array[Worker] = []
 	list.settler_clicked.connect(func(who: Worker) -> void: clicked.append(who))

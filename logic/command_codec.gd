@@ -35,6 +35,7 @@ const ARGS: Dictionary[String, Array] = {
 	"set_home_command": ["_system", "worker", "house", "swap_with"],
 	"set_keep_amount_command": ["resource", "amount"],
 	"set_mix_foods_command": ["mix"],
+	"set_pinned_command": ["_system", "worker", "pinned"],
 	"set_production_limit_command": ["resource", "limit"],
 	"set_storehouse_goods_command": ["cell", "resources", "accept"],
 	"set_work_area_command": ["building", "rect"],
