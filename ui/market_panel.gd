@@ -146,14 +146,14 @@ func _add_good(resource: ResourceDef, open_now: bool) -> void:
 	name_label.mouse_filter = Control.MOUSE_FILTER_PASS
 	var controls := _row()
 	controls.add_child(_label("Keep", &"ParchmentMutedLabel"))
-	_add_stepper(controls, str(_state.market.keep_of(resource)), change_keep.bind(resource))
+	_add_stepper(controls, str(_state.market.keep_of(resource)), change_keep, resource)
 	if open_now:
 		var spacer := Control.new()
 		spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		controls.add_child(spacer)
 		var amount := offer_of(resource)
 		var text := "give %d" % -amount if amount < 0 else ("take %d" % amount if amount > 0 else "-")
-		_add_stepper(controls, text, change_offer.bind(resource))
+		_add_stepper(controls, text, change_offer, resource)
 	_add_order(resource)
 
 
@@ -166,7 +166,7 @@ func _add_order(resource: ResourceDef) -> void:
 	button.tooltip_text = "Press to change what happens when the merchant arrives"
 	row.add_child(button)
 	if order == MarketState.Order.BUY_UP_TO:
-		_add_stepper(row, str(_state.market.target_of(resource)), change_target.bind(resource))
+		_add_stepper(row, str(_state.market.target_of(resource)), change_target, resource)
 
 
 ## What standing orders did last time.
@@ -216,14 +216,15 @@ func _taken() -> Dictionary[ResourceDef, int]:
 	return result
 
 
-## "[−] text [+]"; `change` is called with -1 or 1.
-func _add_stepper(row: HBoxContainer, text: String, change: Callable) -> void:
-	row.add_child(_step_button("−", change.bind(-1)))
+## "[−] text [+]"; `change` is called with the good and -1 or 1.
+func _add_stepper(row: HBoxContainer, text: String, change: Callable, resource: ResourceDef) -> void:
+	# Both arguments in one bind: a second bind would put the step before the good.
+	row.add_child(_step_button("−", change.bind(resource, -1)))
 	var label := _label(text, &"ParchmentLabel")
 	label.custom_minimum_size.x = AMOUNT_WIDTH
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	row.add_child(label)
-	row.add_child(_step_button("+", change.bind(1)))
+	row.add_child(_step_button("+", change.bind(resource, 1)))
 
 
 func _step_button(text: String, pressed_call: Callable) -> Button:

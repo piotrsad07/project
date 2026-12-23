@@ -136,7 +136,27 @@ func _test_scroll() -> void:
 	_check(_state.market.target_of(_tools) == _tools.trade_lot * 2, "then buy up to, with − and +")
 	panel.cycle_order(_tools)
 	_check(_state.market.order_of(_tools) == MarketState.Order.NONE, "and back to none")
+	await _test_real_buttons(panel)
 	panel.close()
+
+
+## Presses the buttons themselves, as a click does: calling the methods would not show
+## a button that is wired up wrong.
+func _test_real_buttons(panel: MarketPanel) -> void:
+	var before := _state.market.keep_of(_wood)
+	await _press(panel, "+")
+	_check(_state.market.keep_of(_wood) == before + _market.def.keep_step, "the + button raises Keep")
+	await _press(panel, "−")
+	_check(_state.market.keep_of(_wood) == before, "and − lowers it")
+
+
+## Presses the first button with this text (the first good's Keep) and lets the deferred call run.
+func _press(panel: MarketPanel, text: String) -> void:
+	for button: Button in panel.content().find_children("*", "Button", true, false):
+		if button.text == text:
+			button.pressed.emit()
+			break
+	await process_frame
 
 
 ## A fresh merchant on `day`, at 10:00.
