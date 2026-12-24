@@ -9,8 +9,18 @@ enum Phase { WORK, EVENING, NIGHT }
 @warning_ignore("unused_signal")
 signal tavern_visited(worker: Worker, tavern: PlacedBuilding)
 
+## Sent when a settler starts a pastime.
+@warning_ignore("unused_signal")
+signal pastime_enjoyed(worker: Worker)
+
 var def: DailyRoutineDef
-## The dice for tavern visits. Set rng.seed in tests.
+## Gardens, pastimes and stories (null if the def has no free_time).
+var free_time: FreeTime
+## The gathering of this evening, or null. Set it with call_gathering().
+var gathering: EveningGathering
+## True on the charter's day of rest (WorkerSystem sets it).
+var rest_day := false
+## The dice for tavern visits, pastimes and stories. Set rng.seed in tests.
 var rng := RandomNumberGenerator.new()
 ## Every worker (the WorkerSystem's own list), to count who sits where.
 var workers: Array[Worker]
@@ -27,6 +37,8 @@ func _init(routine_def: DailyRoutineDef, state: GameState, service: PathfindingS
 	_service = service
 	workers = all_workers
 	rng.randomize()
+	if def.free_time != null:
+		free_time = FreeTime.new(def.free_time, self, state, service)
 
 
 func phase() -> Phase:
@@ -39,15 +51,50 @@ func phase() -> Phase:
 
 
 func is_off_duty() -> bool:
-	return phase() != Phase.WORK and not works_late
+	return rest_day or (phase() != Phase.WORK and not works_late)
+
+
+## Call once per simulation step.
+func tick() -> void:
+	if gathering != null and (phase() != Phase.EVENING or not is_standing(gathering.place)):
+		gathering = null
+	if free_time != null:
+		free_time.tick()
+
+
+## Calls the guests together for this evening, replacing a gathering already on (a wedding
+## outranks a tale). Those off duty set off now, the others when they stop work.
+## False if it isn't evening.
+func call_gathering(called: EveningGathering) -> bool:
+	if phase() != Phase.EVENING or not is_standing(called.place):
+		return false
+	gathering = called
+	for worker in workers:
+		if called.invites(worker) and _is_free_to_come(worker):
+			worker.begin(GatheringTask.new(called, self, _service))
+	return true
+
+
+func _is_free_to_come(worker: Worker) -> bool:
+	if worker.task is HomeTask or worker.task is TavernTask or worker.task is PastimeTask \
+			or worker.task is GatheringTask:
+		return true
+	return is_off_duty() and worker.can_stop_work()
 
 
 ## What a worker who has just stopped working does now.
 func off_duty_task(worker: Worker) -> WorkerTask:
+	if gathering != null and gathering.invites(worker) \
+			and not _service.find_path_to_building(worker.tile, gathering.place).is_empty():
+		return GatheringTask.new(gathering, self, _service)
 	if phase() == Phase.EVENING and not worker.is_child() and rng.randf() < def.tavern_chance:
 		var tavern := _nearest_tavern(worker)
 		if tavern != null:
 			return TavernTask.new(tavern, self, _service)
+	if free_time != null:
+		var pastime := free_time.pastime_for(worker)
+		if pastime != null:
+			return pastime
 	return HomeTask.new(self, _service)
 
 

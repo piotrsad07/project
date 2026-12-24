@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="FreeTimeDef" format=3]
+
+[ext_resource type="Script" path="res://data/free_time_def.gd" id="1_free"]
+[ext_resource type="Resource" path="res://data/resources/turnip.tres" id="2_turnip"]
+[ext_resource type="Resource" path="res://data/passions/interested.tres" id="3_passion"]
+
+[resource]
+script = ExtResource("1_free")
+garden_yield = ExtResource("2_turnip")
+story_passion = ExtResource("3_passion")

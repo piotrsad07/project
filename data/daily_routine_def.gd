@@ -13,3 +13,5 @@ extends Resource
 @export_range(0.0, 1.0) var sleep_hunger_multiplier: float = 0.5
 ## Chance that an adult goes to a tavern in the evening (if one has a free seat).
 @export_range(0.0, 1.0) var tavern_chance: float = 0.4
+## Gardens, pastimes and fire stories (null = off duty is only home and the tavern).
+@export var free_time: FreeTimeDef

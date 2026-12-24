@@ -145,7 +145,8 @@ func _apply_elder_help(life: LifeDef) -> void:
 	for worker in _system.workers:
 		worker.elder_help_factor = 1.0
 	for elder in _system.workers:
-		if not elder.is_elder() or elder.task is HomeTask or elder.task is TavernTask:
+		if not elder.is_elder() or elder.task is HomeTask or elder.task is TavernTask \
+				or elder.task is PastimeTask or elder.task is GatheringTask:
 			continue
 		for other in _system.workers:
 			if other != elder and not other.is_child() \

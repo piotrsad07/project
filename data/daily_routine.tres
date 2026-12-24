@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" path="res://data/daily_routine_def.gd" id="1_routine"]
 
+[ext_resource type="Resource" path="res://data/free_time.tres" id="2_free"]
+
 [resource]
 script = ExtResource("1_routine")
 work_start_hour = 6
@@ -10,3 +12,4 @@ sleep_hour = 22
 day_work_multiplier = 1.4
 sleep_hunger_multiplier = 0.5
 tavern_chance = 0.4
+free_time = ExtResource("2_free")

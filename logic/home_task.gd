@@ -5,6 +5,7 @@ extends WorkerTask
 
 var routine: DailyRoutine
 var _place: PlacedBuilding
+var _phase: DailyRoutine.Phase
 
 
 func _init(daily_routine: DailyRoutine, path_service: PathfindingService) -> void:
@@ -13,6 +14,7 @@ func _init(daily_routine: DailyRoutine, path_service: PathfindingService) -> voi
 
 
 func start() -> bool:
+	_phase = routine.phase()
 	_go()
 	return true
 
@@ -22,7 +24,9 @@ func on_arrived() -> void:
 
 
 func tick(_delta: float) -> void:
-	if not routine.is_off_duty():
+	# A day of rest starts at home: get up for a pastime.
+	var getting_up := routine.rest_day and routine.phase() == DailyRoutine.Phase.WORK and _phase != routine.phase()
+	if not routine.is_off_duty() or getting_up:
 		worker.finish_task()
 
 

@@ -147,6 +147,13 @@ func set_routine_def(def: DailyRoutineDef) -> void:
 	routine = DailyRoutine.new(def, _state, _service, workers) if def != null and _state.clock != null else null
 	for worker in workers:
 		worker.routine = routine
+	if routine != null:
+		routine.pastime_enjoyed.connect(_on_pastime_enjoyed)
+
+
+func _on_pastime_enjoyed(worker: Worker) -> void:
+	if happiness.def() != null:
+		happiness.add_moment(worker, "Enjoyed free time", routine.def.free_time.pastime_happiness)
 
 
 ## The settlers sitting in this tavern now.
@@ -179,6 +186,8 @@ func tick(delta: float) -> void:
 	life.tick(delta)
 	_state.ranks.tick(delta, self)
 	_apply_environment()
+	if routine != null:
+		routine.tick()
 	production.tick(delta)
 	production.study(delta)
 	herds.tick(delta)
@@ -267,6 +276,8 @@ func _apply_environment() -> void:
 	var weather := WeatherService.today(rules.weather, _state.clock)
 	var outdoor := weather.outdoor_work_multiplier if weather != null else 1.0
 	var rest := life.is_rest_day()
+	if routine != null:
+		routine.rest_day = rest and routine.free_time != null
 	var flood := WeatherService.is_flood_day(rules.weather, _state.clock, _state.clock.day())
 	for worker in workers:
 		var speed := night if worker.is_at_work() else night * outdoor
@@ -652,6 +663,8 @@ func _on_building_moved(building: PlacedBuilding, _old_cells: Array[Vector2i]) -
 			worker.begin(HomeTask.new(routine, _service))
 		elif worker.task is TavernTask and worker.destination_building() == building:
 			worker.begin(TavernTask.new(building, routine, _service))
+		elif worker.task is GatheringTask and worker.destination_building() == building:
+			worker.begin(GatheringTask.new((worker.task as GatheringTask).gathering, routine, _service))
 	workplaces.apply_work_area(building)
 	_revalidate_all()
 	settle_homeless()
