@@ -67,7 +67,13 @@ var look_name: String = ""
 ## Progress towards earned names: EarnedNameDef id -> amount.
 var deeds: Dictionary[StringName, int] = {}
 ## The house this worker lives in.
-var home: PlacedBuilding
+var home: PlacedBuilding:
+	set(value):
+		if home == value:
+			return
+		home = value
+		if value != null and task is HomeTask:
+			task.revalidate()   # already off duty: walk to the new home
 ## True when the player picked this home (SetHomeCommand): the game doesn't move them.
 var home_chosen: bool = false
 ## The player pinned them to the top of the settler list (SetPinnedCommand).
@@ -623,6 +629,8 @@ func profession() -> ProfessionDef:
 
 ## Profession name for the UI ("Hauler" if the unit has no default profession).
 func profession_name() -> String:
+	if is_child():
+		return "Child"
 	var current := profession()
 	return current.display_name if current != null else "Hauler"
 

@@ -37,6 +37,12 @@ func points_of(research: ResearchDef) -> float:
 	return progress.get(research.id, 0.0)
 
 
+## True while some research in the catalog is not done.
+func has_open() -> bool:
+	return catalog != null and catalog.researches.any(
+			func(research: ResearchDef) -> bool: return not research.id in done)
+
+
 ## True if it can be started now: open, not already active, and paid or affordable.
 func can_start(research: ResearchDef) -> bool:
 	if research == null or research == active or not UnlockTree.is_available(research, done):

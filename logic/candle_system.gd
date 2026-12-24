@@ -43,7 +43,6 @@ func light_houses() -> void:
 			continue
 		if not _state.stockpile.spend(cost):
 			return   # none left
-		_state.ledger.record(DailyLedger.USED, candles.resource, 1)
 		house.candle_days = candles.days_per_candle
 
 

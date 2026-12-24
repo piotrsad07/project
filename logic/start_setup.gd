@@ -10,6 +10,8 @@ const HOUSE_DISTANCE := 5
 ## Ruins lie between these two distances from the middle of the map.
 const RUIN_NEAR := 6
 const RUIN_FAR := 12
+## The pile's door must reach at least this many tiles, so nobody starts shut in.
+const MIN_OPEN_TILES := 100
 
 
 ## Call once, right after the GameState is made and before any view reads the clock.
@@ -24,27 +26,65 @@ static func place(state: GameState, system: WorkerSystem, pathfinding: Pathfindi
 	if start.starting_pile == null:
 		return
 	var middle := Vector2i(int(state.map.width / 2.0), int(state.map.height / 2.0))
-	var spot: Variant = state.find_building_spot(start.starting_pile, middle)
+	var open_door := func(corner: Vector2i) -> bool:
+		var cells := Footprint.cells(start.starting_pile.footprint, corner, 0)
+		var door := corner + start.starting_pile.entrance_offset
+		return _open_tiles(pathfinding, door, cells).size() >= MIN_OPEN_TILES
+	var spot: Variant = state.find_building_spot(start.starting_pile, middle, 40, open_door)
+	if spot == null:
+		spot = state.find_building_spot(start.starting_pile, middle)
 	if spot == null:
 		push_warning("No room for the starting pile.")
 		return
 	var pile := state.add_pile(start.starting_pile, spot as Vector2i, 0, start.starting_amounts)
-	_place_houses(state, start, middle)
-	_place_ruins(state, start, middle, pile.entrance_cell())
-	_place_grove(state, pathfinding, middle, pile.entrance_cell())
+	var doors: Array[Vector2i] = []
+	_place_houses(state, pathfinding, start, middle, pile.entrance_cell(), doors)
+	_place_ruins(state, pathfinding, start, middle, pile.entrance_cell(), doors)
+	_place_grove(state, pathfinding, middle, pile.entrance_cell(), doors)
 	_spawn_workers(system, pathfinding, start, pile.entrance_cell())
 	system.settle_homeless()
 
 
-static func _place_houses(state: GameState, start: StartSettings, middle: Vector2i) -> void:
+## The tiles that can be walked to from `from` if `blocked` were built over (empty if `from`
+## itself is not open).
+static func _open_tiles(pathfinding: PathfindingService, from: Vector2i, blocked: Array[Vector2i]) -> Dictionary:
+	var seen := {}
+	if blocked.has(from) or not pathfinding.is_walkable(from):
+		return seen
+	seen[from] = true
+	var queue: Array[Vector2i] = [from]
+	while not queue.is_empty():
+		var cell: Vector2i = queue.pop_back()
+		for side: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var next := cell + side
+			if not seen.has(next) and not blocked.has(next) and pathfinding.is_walkable(next):
+				seen[next] = true
+				queue.append(next)
+	return seen
+
+
+## True if building over `blocked` would leave the start and every door in `doors` joined.
+static func _keeps_open(pathfinding: PathfindingService, door: Vector2i, doors: Array[Vector2i],
+		blocked: Array[Vector2i]) -> bool:
+	var open := _open_tiles(pathfinding, door, blocked)
+	return open.size() >= MIN_OPEN_TILES and doors.all(func(other: Vector2i) -> bool: return open.has(other))
+
+
+static func _place_houses(state: GameState, pathfinding: PathfindingService, start: StartSettings,
+		middle: Vector2i, door: Vector2i, doors: Array[Vector2i]) -> void:
 	if start.house == null:
 		return
 	var sides: Array[Vector2i] = [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]
 	for i in start.standing_houses + start.broken_houses:
 		var near := middle + sides[i % sides.size()] * HOUSE_DISTANCE
-		var spot: Variant = state.find_building_spot(start.house, near)
+		var reachable := func(corner: Vector2i) -> bool:
+			var wanted: Array[Vector2i] = doors.duplicate()
+			wanted.append(corner + start.house.entrance_offset)
+			return _keeps_open(pathfinding, door, wanted, Footprint.cells(start.house.footprint, corner, 0))
+		var spot: Variant = state.find_building_spot(start.house, near, 40, reachable)
 		if spot == null:
 			continue
+		doors.append((spot as Vector2i) + start.house.entrance_offset)
 		if i < start.standing_houses:
 			state.add_building(start.house, spot as Vector2i)
 		else:
@@ -59,7 +99,8 @@ static func _add_broken_house(state: GameState, start: StartSettings, spot: Vect
 
 
 ## Ruins on free grass around the start. The same map seed gives the same places.
-static func _place_ruins(state: GameState, start: StartSettings, middle: Vector2i, door: Vector2i) -> void:
+static func _place_ruins(state: GameState, pathfinding: PathfindingService, start: StartSettings,
+		middle: Vector2i, door: Vector2i, doors: Array[Vector2i]) -> void:
 	var spots: Array[Vector2i] = []
 	for dy in range(-RUIN_FAR, RUIN_FAR + 1):
 		for dx in range(-RUIN_FAR, RUIN_FAR + 1):
@@ -72,14 +113,16 @@ static func _place_ruins(state: GameState, start: StartSettings, middle: Vector2
 	rng.seed = state.map.width * 1009 + spots.size()
 	for i in mini(start.ruins, spots.size()):
 		var index := rng.randi_range(0, spots.size() - 1)
-		state.set_tile(spots[index], MapData.Tile.RUIN)
+		var alone: Array[Vector2i] = [spots[index]]
+		if _keeps_open(pathfinding, door, doors, alone):
+			state.set_tile(spots[index], MapData.Tile.RUIN)
 		spots.remove_at(index)
 
 
 ## A small grove of trees in a clearing some way from the start, on ground settlers can walk
 ## to. The same map seed gives the same place. None if the map has no room for it.
 static func _place_grove(state: GameState, pathfinding: PathfindingService, middle: Vector2i,
-		door: Vector2i) -> void:
+		door: Vector2i, doors: Array[Vector2i]) -> void:
 	var grove := state.grove.def()
 	if grove == null:
 		return
@@ -99,7 +142,11 @@ static func _place_grove(state: GameState, pathfinding: PathfindingService, midd
 		spots.remove_at(index)
 		# The tile beside the middle tree is open in the finished grove.
 		var inside := centre + Vector2i.UP
-		if pathfinding.is_walkable(inside) and not pathfinding.find_path(door, inside).is_empty():
+		var trees: Array[Vector2i] = []
+		for offset in SacredGrove.SHAPE:
+			trees.append(centre + offset)
+		if pathfinding.is_walkable(inside) and not pathfinding.find_path(door, inside).is_empty() \
+				and _keeps_open(pathfinding, door, doors, trees):
 			_grow_grove(state, centre)
 			return
 

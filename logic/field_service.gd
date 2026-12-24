@@ -54,6 +54,8 @@ var _ages: Dictionary[Vector2i, int] = {}
 var _season_id: StringName = &""
 ## The farmer who has claimed each tile.
 var _claims: Dictionary[Vector2i, Worker] = {}
+## Field tiles drawn over a stump no plow has dug out yet: removing the field leaves the stump.
+var _stumps: Dictionary[Vector2i, bool] = {}
 
 
 func _init(game_state: GameState) -> void:
@@ -250,6 +252,8 @@ func add_cells(building: PlacedBuilding, cells: Array[Vector2i]) -> void:
 	for cell in cells:
 		_owners[cell] = building
 		_set_unplowed(cell)
+		if state.map.get_tile(cell.x, cell.y) == MapData.Tile.STUMP:
+			_stumps[cell] = true
 		state.set_tile(cell, MapData.Tile.FIELD)
 		crop_changed.emit(cell)
 	field_changed.emit(building)
@@ -270,7 +274,8 @@ func remove_cells(cells: Array[Vector2i]) -> void:
 		_states.erase(cell)
 		_claims.erase(cell)
 		if state != null:
-			state.set_tile(cell, MapData.Tile.GRASS)
+			state.set_tile(cell, MapData.Tile.STUMP if _stumps.has(cell) else MapData.Tile.GRASS)
+		_stumps.erase(cell)
 		crop_changed.emit(cell)
 	for farm in touched:
 		field_changed.emit(farm)
@@ -283,6 +288,20 @@ func _set_unplowed(cell: Vector2i) -> void:
 	_ages.erase(cell)
 
 
+## Fields drawn over stumps that no plow has dug out yet, as [x, y]. JSON-safe.
+func export_stumps() -> Array:
+	return _stumps.keys().map(func(cell: Vector2i) -> Array: return [cell.x, cell.y])
+
+
+## Call after import_entries.
+func import_stumps(entries: Array) -> void:
+	for entry in entries:
+		if entry is Array and entry.size() >= 2:
+			var cell := Vector2i(int(entry[0]), int(entry[1]))
+			if _owners.has(cell):
+				_stumps[cell] = true
+
+
 # --- farming (used by the farm tasks) ------------------------------------
 
 ## UNPLOWED -> PLOWED. Returns false if the tile is not an unplowed field.
@@ -290,6 +309,7 @@ func plow(cell: Vector2i) -> bool:
 	if not _owners.has(cell) or crop_state(cell) != CropState.UNPLOWED:
 		return false
 	_states[cell] = CropState.PLOWED
+	_stumps.erase(cell)   # plowing digs it out
 	crop_changed.emit(cell)
 	return true
 

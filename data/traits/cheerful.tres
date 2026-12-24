@@ -13,5 +13,5 @@ amount = 0.1
 script = ExtResource("1_trait")
 id = &"cheerful"
 display_name = "Cheerful"
-description = "Keeps everyone's spirits up."
+description = "Always smiling, and quick to pick things up."
 changes = Array[ExtResource("2_pbfn5")]([SubResource("Resource_cvolq")])

@@ -316,6 +316,8 @@ func _walk_text() -> String:
 		return "No storehouse yet"
 	var walk := _state.nearest_storehouse_walk(_type, _grid_position, _rotation, _moving)
 	if walk.is_empty():
+		if _state.stockpile.warehouses() == [_moving]:
+			return ""   # the only storehouse is the one being moved
 		return "No way to a storehouse"
 	var tiles := roundi(walk["tiles"])
 	var unit := "tile" if tiles == 1 else "tiles"

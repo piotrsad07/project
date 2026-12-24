@@ -31,8 +31,8 @@ static func next_building(buildings: Array[PlacedBuilding], current: PlacedBuild
 static func by_type(buildings: Array[PlacedBuilding]) -> Array[PlacedBuilding]:
 	var groups: Dictionary[BuildingDef, Array] = {}
 	for building in buildings:
-		if building.type.is_pile:
-			continue
+		if building.type.is_pile or building.upgrade_of != null:
+			continue   # an upgrade stands on its own building, so it can't be chosen
 		if not groups.has(building.type):
 			groups[building.type] = []
 		groups[building.type].append(building)

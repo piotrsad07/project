@@ -14,6 +14,8 @@ extends Resource
 
 ## Real seconds the "Undo (Ctrl+Z)" button shows after placing something (0 = no undo).
 @export_range(0.0, 60.0) var undo_seconds: float = 10.0
+## Goods short of a full load are fetched anyway after lying this many game hours unchanged.
+@export_range(1.0, 240.0) var part_load_after_hours: float = 24.0
 
 ## What is left on the ground when a warehouse is demolished: a small pile holding its goods.
 ## Workers carry the goods back to warehouses.

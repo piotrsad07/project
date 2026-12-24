@@ -80,6 +80,8 @@ static func _write_one(building: PlacedBuilding, state: GameState,
 		"move_of": state.buildings.find(building.move_of) if building.move_of != null else -1,
 		"cold": building.is_cold,
 		"work_paused": building.work_paused,
+		"status": building.own_status(),
+		"stop_reason": building.stop_reason,
 		"flames": building.flames,
 		"fire_damage": building.fire_damage,
 	}
@@ -160,6 +162,8 @@ static func _apply_one(entry: Dictionary, state: GameState, ctx: SaveContext,
 	building.is_cold = bool(entry.get("cold", false))
 	building.candle_days = maxi(int(entry.get("candle_days", 0)), 0)
 	building.work_paused = bool(entry.get("work_paused", false))
+	building.set_status(str(entry.get("status", "")))
+	building.set_stop_reason(str(entry.get("stop_reason", "")))
 	building.closed_places = clampi(int(entry.get("closed_places", 0)), 0, building.type.worker_slots)
 	building.flames = clampf(float(entry.get("flames", 0.0)), 0.0, 1.0)
 	building.fire_damage = clampf(float(entry.get("fire_damage", 0.0)), 0.0, 1.0)

@@ -109,6 +109,7 @@ var chronicle_recorder: ChronicleRecorder
 @export var feast_def: FeastDef = load("res://data/feast.tres")
 ## The problems and news shown on the Village needs note (rebuilt each game, never saved).
 var village_needs: VillageNeeds
+const PINNED_GAP := 16.0
 ## Which resources are pinned to the bottom-right stack (remembered in user://ui_settings.cfg).
 var resource_pins: ResourcePins
 ## Dims the world (and blocks clicks on it) while a scroll is open; the HUD stays on top.
@@ -139,6 +140,8 @@ var market_panel: MarketPanel
 
 ## Which parchment scroll is open, and what opening one does to the game.
 var _scrolls: ScrollStack
+## True if the camera was following someone when the last scroll was opened.
+var _followed_before_scroll := false
 ## The mouse tools and the two selectors.
 var _tools: MapTools
 ## Camera glides, following a settler and clickable news.
@@ -357,6 +360,7 @@ func _make_helpers() -> void:
 	_tools = MapTools.new(self, game_state, _map_view, _camera_rig, _message_label)
 	_tools.setup(_placer, _road_placer, _demolish_tool, _debug_path)
 	_scrolls.opening.connect(func() -> void:
+		_followed_before_scroll = _camera_rig.is_following()
 		_tools.stop_all()
 		_build_panel.visible = false)
 	_jumps = CameraJumps.new(_camera_rig, _map_view, _message_label, worker_system, _scrolls)
@@ -394,6 +398,14 @@ func _on_worker_selection_changed(worker: Worker) -> void:
 
 ## The building panel shows the selected building; its buttons start the same tools as the G, F
 ## and Shift+F keys.
+## The pinned goods move left of the side panel while one is open, so it doesn't cover them.
+func _place_pinned() -> void:
+	var panel_open := _building_panel.visible or _settler_panel.visible
+	var right := _building_panel.offset_left - PINNED_GAP if panel_open else -PINNED_GAP
+	_pinned_resources.offset_right = right
+	_pinned_resources.offset_left = right
+
+
 func _add_building_panel() -> void:
 	_building_panel.setup(game_state, worker_system)
 	_building_panel.confirm_dialog = confirm_dialog
@@ -409,6 +421,8 @@ func _add_building_panel() -> void:
 	_building_panel.add_field_requested.connect(_tools.start_fields.bind(FieldTool.Mode.ADD))
 	_building_panel.remove_field_requested.connect(_tools.start_fields.bind(FieldTool.Mode.REMOVE))
 	_building_panel.demolished.connect(_message_label.show_message)
+	for panel: Control in [_building_panel, _settler_panel]:
+		panel.visibility_changed.connect(_place_pinned)
 
 
 func _add_undo_button() -> void:
@@ -531,8 +545,8 @@ func _on_tag_pressed(tag_id: StringName) -> void:
 
 func _on_listed_settler_clicked(worker: Worker) -> void:
 	settler_list.close()
-	focus_camera_on_worker(worker)
-	worker_selector.select(worker)
+	if jump_to_worker(worker) and _followed_before_scroll:
+		toggle_follow()   # opening the list let go of the one followed before
 
 
 func _add_letter_scroll() -> void:
@@ -738,7 +752,7 @@ func quick_load() -> void:
 ## Builds the saved game in logic, then reloads the scene so every view is made fresh for it.
 func load_from_slot(slot_name: String) -> void:
 	if not SaveSlots.exists(slot_name):
-		_message_label.show_message("No saved game yet (K saves)" if slot_name == SaveSlots.QUICK_NAME else "No such save")
+		_message_label.show_message("No saved game yet (F2 saves)" if slot_name == SaveSlots.QUICK_NAME else "No such save")
 		return
 	var session := SaveLoadService.load_slot(_make_save_context(), slot_name)
 	if session == null:
@@ -821,8 +835,21 @@ func _place_start() -> void:
 ## Runs before any tool sees the key: remember whether Esc was free, because a tool may
 ## cancel itself on the same press and then look idle.
 func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.is_pressed() and not _pause_menu.is_open():
+		_guard_key(event)
 	if event.is_action_pressed("pause_menu") and not _pause_menu.is_open():
 		_esc_was_free = _esc_is_free()
+
+
+## A clicked button keeps the keyboard, so Space or Enter would press it again: it lets go
+## first. Behind an open scroll the map keys do nothing, unless a name is being typed.
+func _guard_key(event: InputEvent) -> void:
+	var focused := get_viewport().gui_get_focus_owner()
+	if focused is BaseButton and (event.is_action_pressed("game_pause") or event.is_action_pressed("ui_accept")):
+		focused.release_focus()
+	if _scrolls.is_open() and not focused is LineEdit and (event.is_action_pressed("build_pick")
+			or event.is_action_pressed("name_place") or event.is_action_pressed("plan_mode", false, true)):
+		get_viewport().set_input_as_handled()
 
 
 func _unhandled_input(event: InputEvent) -> void:

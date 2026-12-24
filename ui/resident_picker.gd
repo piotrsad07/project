@@ -4,6 +4,7 @@ extends OptionButton
 
 const PROMPT := "Move someone in..."
 const FULL_PROMPT := "No free adult bed: swap from a settler's panel"
+const NOBODY_PROMPT := "Nobody to move in"
 
 ## A move left children behind (the message to show).
 signal notice(message: String)
@@ -29,7 +30,8 @@ func _init(state: GameState, system: WorkerSystem, house: PlacedBuilding) -> voi
 func fill() -> void:
 	clear()
 	var movers := HomeChoices.movers_into(_system, _house)
-	add_item(FULL_PROMPT if movers.is_empty() else PROMPT)
+	var empty_prompt := NOBODY_PROMPT if _system.has_free_bed(_house, false) else FULL_PROMPT
+	add_item(empty_prompt if movers.is_empty() else PROMPT)
 	for worker in movers:
 		add_item("%s (%s)" % [worker.display_name, SettlerList.cell(worker, SettlerList.Column.HOME)])
 		set_item_metadata(item_count - 1, worker)

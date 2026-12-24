@@ -21,6 +21,7 @@ ExtResource("r_wool"): 2
 
 [resource]
 script = ExtResource("4_def")
+haul_load = 2
 id = &"weaver"
 display_name = "Weaver's workshop"
 footprint = Vector2i(2, 2)

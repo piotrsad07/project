@@ -222,14 +222,19 @@ func _handle_button(event: InputEvent) -> void:
 		cancel_focus()
 	elif event.is_action_released("camera_drag"):
 		_is_dragging = false
-	elif event.is_action_pressed("camera_zoom_in"):
+	elif event.is_action_pressed("camera_zoom_in") and not _wheel_over_interface(event):
 		zoom_by(-zoom_step)
-	elif event.is_action_pressed("camera_zoom_out"):
+	elif event.is_action_pressed("camera_zoom_out") and not _wheel_over_interface(event):
 		zoom_by(zoom_step)
 	elif event.is_action_pressed("camera_turn_left") and is_processing():
 		turn(1)
 	elif event.is_action_pressed("camera_turn_right") and is_processing():
 		turn(-1)
+
+
+## Panels hand the mouse wheel on to the map; it must not zoom while the mouse is on one.
+func _wheel_over_interface(event: InputEvent) -> bool:
+	return event is InputEventMouseButton and get_viewport().gui_get_hovered_control() != null
 
 
 ## Sets the area the camera may move in and moves it back inside if needed.

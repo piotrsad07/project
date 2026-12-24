@@ -82,6 +82,15 @@ func cancel() -> void:
 	_units = 0
 
 
+## The hunger to save: the food of a meal in progress is already out of the store, and tasks
+## aren't saved, so it counts as eaten.
+func hunger_to_save() -> float:
+	if not _taken:
+		return worker.hunger
+	var resource: ResourceDef = _choice["resource"]
+	return minf(worker.hunger + _units * resource.food_value * hunger_def.hunger_per_food_value, hunger_def.max_hunger)
+
+
 func label() -> String:
 	return "Eating" if worker.state == Worker.State.EATING else "Going to eat"
 

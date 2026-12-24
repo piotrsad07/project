@@ -56,7 +56,7 @@ func show_members(state: GameState, members: Array[Worker]) -> void:
 	for row in _list.get_children():
 		_list.remove_child(row)
 		row.queue_free()
-	_title.text = "%d settlers" % members.size()
+	_title.text = "1 settler" if members.size() == 1 else "%d settlers" % members.size()
 	for worker in members:
 		var row := Button.new()
 		row.text = _row_text(state, worker)

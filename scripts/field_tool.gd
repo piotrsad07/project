@@ -162,6 +162,11 @@ func _refusal_text(rect: Rect2i) -> String:
 	if not _state.fields.is_rect_in_reach(_building, rect):
 		return "Too far from the %s (at most %d tiles)" % [
 				_building.type.display_name.to_lower(), _building.type.max_field_distance]
+	var cells := _state.fields.cells_to_add(_building, rect).size()
+	var have := _state.fields.cells_of(_building).size()
+	if have + cells > _building.type.max_field_tiles:
+		return "Too many tiles: the %s can have %d (has %d, this adds %d)" % [
+				_building.type.display_name.to_lower(), _building.type.max_field_tiles, have, cells]
 	return "Can't make fields there"
 
 

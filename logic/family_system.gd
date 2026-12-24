@@ -47,6 +47,12 @@ func change_name(worker: Worker, first_name: String, surname: String, epithet: S
 	worker.state_changed.emit()
 
 
+## Too close to marry or have children: see SocialSystem.are_family, plus grandparents.
+func are_related(first: Worker, second: Worker) -> bool:
+	return SocialSystem.are_family(first, second) or second.settler_id in grandparents(first.settler_id) \
+			or first.settler_id in grandparents(second.settler_id)
+
+
 ## Marries the men and women who share a house and are both free.
 func update_couples() -> void:
 	for house in _state.buildings:
@@ -57,7 +63,7 @@ func update_couples() -> void:
 			if not _is_free_adult(woman) or not woman.is_female():
 				continue
 			for man in residents:
-				if _is_free_adult(man) and not man.is_female() and not SocialSystem.are_family(woman, man):
+				if _is_free_adult(man) and not man.is_female() and not are_related(woman, man):
 					_marry(woman, man)
 					break
 
@@ -155,6 +161,11 @@ func children(settler_id: int) -> Array[int]:
 
 func departed_to_array() -> Array:
 	return _departed.values()
+
+
+func reserve_names(names: NamePool) -> void:
+	for record in _departed.values():
+		names.reserve(str(record.get("first", "")))
 
 
 func load_departed(entries: Variant) -> void:

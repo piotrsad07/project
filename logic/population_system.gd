@@ -137,7 +137,7 @@ func _parents_in(house: PlacedBuilding) -> Array[Worker]:
 	var result: Array[Worker] = []
 	for woman: Worker in adults:
 		for man: Worker in adults:
-			if not woman.is_female() or man.is_female() or SocialSystem.are_family(woman, man):
+			if not woman.is_female() or man.is_female() or _system.family.are_related(woman, man):
 				continue
 			if woman.partner_id == man.settler_id:
 				return [woman, man]

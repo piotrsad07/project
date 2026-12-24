@@ -544,14 +544,16 @@ func _insert(building: PlacedBuilding) -> PlacedBuilding:
 
 ## A free spot for a building, as near as possible to `near` (searching in widening
 ## squares), where it can be placed and its entrance tile can be walked on. Null if none.
-func find_building_spot(type: BuildingDef, near: Vector2i, max_radius: int = 40) -> Variant:
+func find_building_spot(type: BuildingDef, near: Vector2i, max_radius: int = 40,
+		accept: Callable = Callable()) -> Variant:
 	for radius in range(0, max_radius + 1):
 		for dy in range(-radius, radius + 1):
 			for dx in range(-radius, radius + 1):
 				if maxi(absi(dx), absi(dy)) != radius:
 					continue
 				var corner := near + Vector2i(dx, dy)
-				if can_place(type, corner) and _entrance_is_free(type, corner):
+				if can_place(type, corner) and _entrance_is_free(type, corner) \
+						and (not accept.is_valid() or accept.call(corner)):
 					return corner
 	return null
 

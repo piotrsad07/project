@@ -36,6 +36,16 @@ func record(kind: String, resource: ResourceDef, amount: int) -> void:
 	changed.emit()
 
 
+## Takes a count back from today (an undone placement gives its goods back).
+func take_back(kind: String, resource: ResourceDef, amount: int) -> void:
+	_sync()
+	var counted: int = _today.get(kind, {}).get(resource.id, 0)
+	if amount <= 0 or counted <= 0:
+		return
+	_today[kind][resource.id] = maxi(counted - amount, 0)
+	changed.emit()
+
+
 func record_all(kind: String, amounts: Dictionary[ResourceDef, int]) -> void:
 	for resource in amounts:
 		record(kind, resource, amounts[resource])

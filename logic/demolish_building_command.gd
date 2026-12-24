@@ -2,7 +2,7 @@ class_name DemolishBuildingCommand
 extends Command
 ## "Demolish the building standing on this tile."
 ## Only valid if a building stands there (roads, trees, empty tiles and piles of goods do
-## nothing). Applying it removes the building and pays back part of its cost into the
+## nothing), and it isn't burning (that would save its goods from the fire). Applying it removes the building and pays back part of its cost into the
 ## warehouses. The share is `refund_ratio` of the active GameRulesDef, rounded down for each
 ## resource. Goods stored in a demolished warehouse fall on the ground as a pile (the pile
 ## type is `GameRulesDef.pile_type`), together with any refund that no warehouse has room for.
@@ -28,7 +28,7 @@ func _init(target_cell: Vector2i) -> void:
 
 func is_valid(state: GameState) -> bool:
 	var building := state.building_at(cell)
-	return building != null and not building.type.is_pile
+	return building != null and not building.type.is_pile and not building.is_burning()
 
 
 func apply(state: GameState) -> void:

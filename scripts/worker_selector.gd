@@ -73,7 +73,7 @@ func worker_near(ground_point: Vector3) -> Worker:
 	var best: Worker = null
 	var best_distance := pick_radius_tiles
 	for worker in _system.workers:
-		if worker.is_at_work():
+		if worker.is_indoors():
 			continue
 		var distance := worker.walker.position.distance_to(at)
 		if distance <= best_distance:

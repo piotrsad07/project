@@ -26,6 +26,9 @@ func forget(building: PlacedBuilding) -> void:
 func tick(delta: float) -> void:
 	for building in _state.buildings:
 		var def := building.type
+		if def.has_bard and not building.is_under_construction() and not building.work_paused:
+			for worker in _system.workers_inside(building):
+				worker.work_progress(delta)   # playing trains Music
 		var production := def.production
 		if building.is_under_construction() or def.output == null or production == null or production.interval_seconds <= 0.0:
 			continue
@@ -44,9 +47,15 @@ func tick(delta: float) -> void:
 			building.set_status(_shown_status(building, blocked) if not _state.assigned_workers(building).is_empty() else "")
 			if blocked != "":
 				continue   # missing inputs or output full: the timer waits
+		if not has_recipe and (def.hunts or def.requires_deposit != null):
+			# Nothing is killed or dug while there is no room for it.
+			if building.storage.free_space(def.output) == 0:
+				building.set_status("Output full")
+				continue
+			if building.status == "Output full":
+				building.set_status("")
 		if def.hunts and _system.life.def() != null:
-			var near := _state.life.animals.any(func(cell: Vector2i) -> bool:
-				return Vector2(cell - building.grid_position).length() <= def.work_radius)
+			var near := _state.life.animals.any(building.is_in_work_area)
 			building.set_status("" if near else "No game nearby")
 			if not near:
 				continue
@@ -64,10 +73,10 @@ func tick(delta: float) -> void:
 			timer -= production.interval_seconds
 			var amount := production.amount
 			if def.hunts and _system.life.def() != null:
-				if not Wildlife.hunt(_state, building.grid_position, def.work_radius):
+				if not Wildlife.hunt_in(_state, building):
 					break
 				amount += _system.life.def().dog_hunt_bonus if _state.life.dogs > 0 else 0
-			if def.requires_deposit != null:
+			if def.requires_deposit != null and building.storage.free_space(def.output) > 0:
 				amount = _state.underground.draw(building.cells(), def.requires_deposit, mini(amount, building.storage.free_space(def.output)))
 				building.set_status("" if amount > 0 else "Deposit empty")
 			_state.ledger.record(DailyLedger.MADE, def.output, building.storage.add_produced(def.output, amount))
@@ -111,7 +120,13 @@ func study(delta: float) -> void:
 		if _state.orders.is_stopped(building):
 			continue
 		var staffed := not _state.assigned_workers(building).is_empty()
-		building.set_status("No research picked" if staffed and _state.research.active == null else "")
+		var waiting := ""
+		if staffed and _state.research.active == null:
+			if not _state.research.queue.is_empty():
+				waiting = "Research waiting for goods"
+			elif _state.research.has_open():
+				waiting = "No research picked"
+		building.set_status(waiting)
 		for worker in _system.workers_inside(building):
 			if _state.research.active == null:
 				break

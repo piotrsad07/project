@@ -91,6 +91,7 @@ static func to_dictionary(session: GameSession, _ctx: SaveContext, display_name:
 		"fields": SaveFieldSerializer.write(session.state),
 		"orchards": SaveFieldSerializer.write_ages(session.state),
 		"soil": SaveFieldSerializer.write_soil(session.state),
+		"stumps": session.state.fields.export_stumps(),
 		"letters": SaveLetterSerializer.write(session.state.letters),
 		"stranger": SaveStrangerSerializer.write(session.state),
 		"effects": session.state.effects.export_list(),
@@ -157,12 +158,14 @@ static func from_dictionary(data: Dictionary, ctx: SaveContext) -> GameSession:
 	SaveStrangerSerializer.apply(data.get("stranger", {}), system, state, buildings, ctx)
 	system.next_settler_id = maxi(system.next_settler_id, int(data.get("next_settler_id", 1)))
 	system.family.load_departed(data.get("departed", []))
+	system.family.reserve_names(system.names)
 	session.path_wear = PathWearSystem.new(state, session.pathfinding, ctx.path_wear_def)
 	system.wear = session.path_wear
 	SaveWorldSerializer.apply_wear(data["world"], session.path_wear)
 	SaveWorldSerializer.apply_growth(data["world"], system.workplaces.growth)
 	SaveFieldSerializer.apply_soil(data.get("soil", []), state)
 	SaveFieldSerializer.apply(data.get("fields", []), data.get("orchards", []), state, ctx)
+	state.fields.import_stumps(data.get("stumps", []))
 	SaveChronicleSerializer.apply(data.get("chronicle", {}), state.chronicle)
 	state.life.read(data.get("life", {}))
 	state.life.find_wisher_ids(system.workers)

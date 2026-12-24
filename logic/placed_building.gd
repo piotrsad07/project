@@ -189,6 +189,11 @@ func set_work_area(rect: Rect2i) -> void:
 
 
 ## Short text about what is wrong, shown above the building (e.g. "No trees"); "" when all is well.
+## The status without the stop reason over it (for saving).
+func own_status() -> String:
+	return _status
+
+
 func set_status(text: String) -> void:
 	if text == _status:
 		return

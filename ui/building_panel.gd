@@ -789,6 +789,8 @@ func _auto_assign() -> void:
 	var worker := _system.best_free_worker(_building)
 	if worker != null:
 		_state.execute(AssignWorkerCommand.new(worker, _building))
+	else:
+		notice.emit("No free settler can take this place")
 
 
 func _copy_settings() -> void:
@@ -893,6 +895,9 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Asks first if the building has people, goods or animals (see DemolishWarning).
 func _demolish() -> void:
 	var building := _building
+	if building.is_burning():
+		notice.emit("It is on fire")
+		return
 	var question := ""
 	if confirm_dialog != null:
 		question = DemolishWarning.question(_state, building, _system.workers_of(building))

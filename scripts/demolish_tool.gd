@@ -220,6 +220,9 @@ func _demolish_each(targets: Array[PlacedBuilding]) -> void:
 			for resource in command.refund:
 				refund[resource] = refund.get(resource, 0) + command.refund[resource]
 	_set_hovered(null)
+	if count == 0 and targets.any(func(building: PlacedBuilding) -> bool: return building.is_burning()):
+		demolished.emit("It is on fire")
+		return
 	var refund_text := "refunded %s" % StockpileService.describe(refund) if not refund.is_empty() else "no refund"
 	demolished.emit("Demolished %d buildings, %s" % [count, refund_text])
 
@@ -233,6 +236,8 @@ func _demolish(building: PlacedBuilding) -> void:
 	if _state.execute(command):
 		_set_hovered(null)
 		demolished.emit(demolish_message(building, was_site, command))
+	elif building.is_burning():
+		demolished.emit("It is on fire")
 
 
 func _remove_hovered_road() -> void:

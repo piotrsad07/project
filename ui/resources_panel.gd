@@ -451,6 +451,8 @@ func _update_day_figures() -> void:
 			parts.append("+%d" % made)
 		if used > 0:
 			parts.append("−%d" % used)
+		if parts.is_empty() and rotted > 0:
+			parts.append("rot %d" % rotted)   # something to hover
 		_day_labels[res].text = "  ".join(parts)
 		_day_labels[res].tooltip_text = "Rotted: %d" % rotted if rotted > 0 else ""
 

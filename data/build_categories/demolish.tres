@@ -7,5 +7,5 @@ script = ExtResource("1_def")
 id = &"demolish"
 display_name = "Demolish"
 kind = 2
-description = "Tears down buildings, or removes a road or bridge (drag from it for a line). Half of what it cost comes back, rounded down; goods stored inside are lost."
+description = "Tears down buildings, or removes a road or bridge (drag from it for a line). Half of what it cost comes back, rounded down; goods stored inside are lost, except a storehouse's, which drop on the ground. A burning building can't be torn down."
 card_note = "Half the cost back"

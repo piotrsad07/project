@@ -8,6 +8,8 @@ var board: JobBoard
 var _state: GameState
 var _service: PathfindingService
 var _system: WorkerSystem
+## Goods short of a full load: [building, resource] -> [amount, the hour it was first seen].
+var _waiting: Dictionary = {}
 
 
 func _init(state: GameState, service: PathfindingService, system: WorkerSystem) -> void:
@@ -252,13 +254,28 @@ func _post_hauls(source: PlacedBuilding, resource: ResourceDef) -> void:
 
 
 ## How much to carry in the next job from this building: a full `job_size` from a producer
-## (nothing until it has that much), or whatever is left, up to `job_size`, from a pile.
+## (or the rest, once it has not grown for `GameRulesDef.part_load_after_hours`), or whatever
+## is left, up to `job_size`, from a pile.
 func _load_size(source: PlacedBuilding, resource: ResourceDef) -> int:
 	var available := board.unrequested_goods(source, resource)
 	if source.type.is_pile:
 		return mini(available, _system.job_size)
 	var full := source.type.haul_load if source.type.haul_load > 0 else _system.job_size
-	return full if available >= full else 0
+	if available >= full:
+		return full
+	return available if available > 0 and _has_waited(source, resource) else 0
+
+
+## True once this good has lain unchanged in the building for long enough: nothing more is
+## coming (another crop, paused, resting), so it is fetched as it is.
+func _has_waited(source: PlacedBuilding, resource: ResourceDef) -> bool:
+	var key := [source, resource]
+	var amount := source.storage.get_amount(resource)
+	var seen: Array = _waiting.get(key, [])
+	if seen.is_empty() or seen[0] != amount:
+		_waiting[key] = [amount, _state.clock.total_hours]
+		return false
+	return _state.clock.total_hours - (seen[1] as float) >= _state.rules.part_load_after_hours
 
 
 ## Warehouses that can take `amount` of the resource, cheapest walk from the source first.

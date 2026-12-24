@@ -147,6 +147,9 @@ func _add_good(resource: ResourceDef, open_now: bool) -> void:
 	var controls := _row()
 	controls.add_child(_label("Keep", &"ParchmentMutedLabel"))
 	_add_stepper(controls, str(_state.market.keep_of(resource)), change_keep, resource)
+	var reserve := _state.reserves.of(resource)
+	if reserve > _state.market.keep_of(resource):
+		_line("Stores keeps back %d, so only what is above that is sold." % reserve, &"ParchmentMutedLabel")
 	if open_now:
 		var spacer := Control.new()
 		spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL

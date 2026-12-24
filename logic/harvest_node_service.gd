@@ -66,6 +66,11 @@ func release_outside_area(building: PlacedBuilding) -> void:
 			_reserved.erase(cell)
 
 
+## True if the work area has nodes and colleagues have claimed them all.
+func all_claimed(building: PlacedBuilding) -> bool:
+	return free_in_range(building).is_empty() and building.work_area_cells().any(is_node)
+
+
 ## Nodes inside a building's work area that nobody has claimed.
 func free_in_range(building: PlacedBuilding) -> Array[Vector2i]:
 	var result: Array[Vector2i] = []

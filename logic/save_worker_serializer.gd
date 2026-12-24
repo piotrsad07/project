@@ -64,7 +64,7 @@ static func _write_worker(worker: Worker, state: GameState) -> Dictionary:
 		"mount": _index_of(state, worker.mount),
 		"carried_resource": carried_id,
 		"carried_amount": worker.carried_amount if carried_id != "" else 0,
-		"hunger": worker.hunger,
+		"hunger": (worker.task as EatTask).hunger_to_save() if worker.task is EatTask else worker.hunger,
 		"ill_days": worker.ill_days,
 		"untreated_days": worker.untreated_days,
 		"skills": worker.skills.to_dictionary(),

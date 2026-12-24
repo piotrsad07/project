@@ -20,6 +20,7 @@ ExtResource("r_wax"): 2
 
 [resource]
 script = ExtResource("def")
+haul_load = 2
 id = &"chandler"
 display_name = "Chandler's workshop"
 footprint = Vector2i(2, 2)

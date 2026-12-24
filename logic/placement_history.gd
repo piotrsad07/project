@@ -111,7 +111,10 @@ func _undo_road(state: GameState) -> void:
 	var cells := _road_cells(state)
 	for cell in cells:
 		state.remove_road(cell)
-	var leftover := state.stockpile.add(RoadLine.total_cost(_road, cells.size()))
+	var cost := RoadLine.total_cost(_road, cells.size())
+	for resource in cost:
+		state.ledger.take_back(DailyLedger.USED, resource, cost[resource])
+	var leftover := state.stockpile.add(cost)
 	if leftover.is_empty() or state.rules.pile_type == null:
 		return
 	var spot: Variant = state.find_building_spot(state.rules.pile_type, cells[0])

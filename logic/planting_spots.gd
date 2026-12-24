@@ -47,7 +47,8 @@ func is_plantable(cell: Vector2i, entrances: Dictionary = {}, stood_on: Dictiona
 func can_still_plant(cell: Vector2i) -> bool:
 	if not _state.is_on_map(cell):
 		return false
-	if _state.building_at(cell) != null or _state.road_at(cell) != null or _state.clearing.has(cell):
+	if _state.building_at(cell) != null or _state.road_at(cell) != null or _state.clearing.has(cell) \
+			or _state.is_entrance_tile(cell):
 		return false
 	var tile := _state.map.get_tile(cell.x, cell.y)
 	return tile == MapData.Tile.GRASS or tile == MapData.Tile.STUMP

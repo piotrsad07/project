@@ -27,6 +27,18 @@ func setup(state: GameState, map_view: MapView, camera_rig: CameraController) ->
 	layer.add_child(_name_box)
 
 
+## Esc, or a click anywhere else, closes the name box without naming anything.
+func _input(event: InputEvent) -> void:
+	if not _name_box.visible:
+		return
+	if event.is_action_pressed(&"ui_cancel"):
+		_name_box.hide()
+		get_viewport().set_input_as_handled()
+	elif event is InputEventMouseButton and event.is_pressed() \
+			and not _name_box.get_global_rect().has_point((event as InputEventMouseButton).position):
+		_name_box.hide()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if _state == null:
 		return

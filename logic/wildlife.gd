@@ -29,6 +29,15 @@ static func breed(state: GameState, def: LifeDef, rng: RandomNumberGenerator) ->
 		animals.append(animals[rng.randi() % animals.size()])
 
 
+## Takes one animal from the building's work area. False if there is none.
+static func hunt_in(state: GameState, building: PlacedBuilding) -> bool:
+	for i in state.life.animals.size():
+		if building.is_in_work_area(state.life.animals[i]):
+			state.life.animals.remove_at(i)
+			return true
+	return false
+
+
 ## Takes one animal within `radius` tiles of `from`. False if there is none.
 static func hunt(state: GameState, from: Vector2i, radius: int) -> bool:
 	for i in state.life.animals.size():

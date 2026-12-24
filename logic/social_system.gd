@@ -196,7 +196,7 @@ func _change_score(bond: Bond, first: Worker, second: Worker, amount: float) -> 
 func _could_be_couple(first: Worker, second: Worker) -> bool:
 	if first.is_child() or second.is_child() or first.is_female() == second.is_female():
 		return false
-	return not are_family(first, second)
+	return not _system.family.are_related(first, second)
 
 
 ## True if this settler already lives with an adult of the other gender who isn't family.

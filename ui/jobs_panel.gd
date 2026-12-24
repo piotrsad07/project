@@ -131,7 +131,7 @@ func _refresh_people() -> void:
 	var first_block := _people.get_child_count() - _blocks.size()
 	for i in _system.workers.size():
 		var worker := _system.workers[i]
-		var key := "%s %s" % [worker.is_child(), worker.skills.passions_to_dictionary()]
+		var key := "%s %s %s" % [worker.is_child(), worker.is_elder(), worker.skills.passions_to_dictionary()]
 		if _block_keys.get(worker, "") != key:
 			_drop_block(worker)
 			_add_block(worker)
@@ -151,7 +151,7 @@ func _add_block(worker: Worker) -> void:
 	_make_worker_hoverable(label, worker)
 	_worker_labels[worker] = label
 	_add_passion_row(worker, block)
-	if not worker.is_child():
+	if not worker.is_child() and not worker.is_elder():
 		_add_priority_row(worker, block)
 
 
@@ -175,7 +175,8 @@ func _drop_block(worker: Worker) -> void:
 static func profession_counts(workers: Array[Worker], catalog: ProfessionCatalog) -> String:
 	var parts: PackedStringArray = []
 	for profession in catalog.professions:
-		var count := workers.filter(func(w: Worker) -> bool: return w.profession() == profession).size()
+		var count := workers.filter(func(w: Worker) -> bool:
+			return not w.is_child() and w.profession() == profession).size()
 		parts.append("%s %d" % [profession.display_name, count])
 	return " · ".join(parts)
 
@@ -400,6 +401,9 @@ func _auto_assign(building: PlacedBuilding) -> void:
 	var worker := _system.best_free_worker(building)
 	if worker != null:
 		_state.execute(AssignWorkerCommand.new(worker, building))
+	else:
+		_fill_note = "No free settler can take a place at %s" % building.display_name
+		refresh.call_deferred()
 
 
 func _unassign(worker: Worker) -> void:

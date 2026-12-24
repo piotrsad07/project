@@ -251,17 +251,18 @@ static func gap_between(a: PlacedBuilding, b: PlacedBuilding) -> int:
 
 
 func _destroy(fire: FireDef, building: PlacedBuilding) -> void:
+	building.flames = 0.0
+	building.fire_damage = 0.0
+	if building.upgrade_site != null:
+		_state.remove_building(building.upgrade_site)
+	_state.remove_building(building)
+	# Counted after removing: cancelled hauls have put their loads back by now.
 	var saved: Dictionary[ResourceDef, int] = {}
 	if building.type.is_warehouse:
 		for resource in building.storage.resources_inside():
 			var amount := floori(building.storage.get_amount(resource) * fire.salvage_ratio)
 			if amount > 0:
 				saved[resource] = amount
-	building.flames = 0.0
-	building.fire_damage = 0.0
-	if building.upgrade_site != null:
-		_state.remove_building(building.upgrade_site)
-	_state.remove_building(building)
 	var pile_type := _state.rules.pile_type
 	if not saved.is_empty() and pile_type != null:
 		_state.add_pile(pile_type, DemolishBuildingCommand.pile_tile(building),

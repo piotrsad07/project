@@ -20,7 +20,7 @@ func next_task(worker: Worker, context: WorkplaceSystem) -> WorkerTask:
 		return null   # full: wait until haulers have taken some wood away
 	var found := context.trees.find_nearest(building, worker.tile)
 	if found.is_empty():
-		building.set_status(no_trees_status)
+		building.set_status("" if context.trees.all_claimed(building) else no_trees_status)
 		worker.state_changed.emit()   # its label says it is idle
 		return null
 	building.set_status("")
