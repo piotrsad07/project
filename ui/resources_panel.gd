@@ -253,9 +253,9 @@ func _arrange() -> void:
 ## Rebuilds the open card (there is at most one).
 func _fill_card() -> void:
 	if _card != null:
-		var frame := _card.get_parent()
-		frame.get_parent().remove_child(frame)
-		frame.queue_free()
+		var old_frame := _card.get_parent()
+		old_frame.get_parent().remove_child(old_frame)
+		old_frame.queue_free()
 		_card = null
 	if _info == null or not _blocks.has(_info):
 		return

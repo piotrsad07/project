@@ -147,14 +147,16 @@ static func _encode_dictionary(value: Dictionary, state: GameState, system: Work
 					value_script.resource_path if value_script != null else ""]}
 
 
-static func _encode_object(value: Object, state: GameState, system: WorkerSystem) -> Variant:
+static func _encode_object(value: Object, state: GameState, _system: WorkerSystem) -> Variant:
 	if value == null:
 		return null
 	if value is Worker:
 		return {"worker": (value as Worker).settler_id}
 	if value is PlacedBuilding:
 		var index := state.buildings.find(value)
-		return {"building": index} if index >= 0 else "?"
+		if index >= 0:
+			return {"building": index}
+		return "?"
 	if value is WorkerSystem:
 		return {"service": "system"}
 	for service: Array in [[PathfindingService, "pathfinding"], [FeastService, "feast"],

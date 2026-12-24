@@ -631,11 +631,15 @@ func show_due_question() -> void:
 func _answer_question(yes: bool) -> void:
 	var command: Command
 	if _question_kind == VillageNeeds.JOURNEY_KEY:
-		command = BlessJourneyCommand.new(stories) if yes else AskToStayCommand.new(stories)
+		command = BlessJourneyCommand.new(stories)
+		if not yes:
+			command = AskToStayCommand.new(stories)
 	elif _question_kind == VillageNeeds.QUARREL_KEY:
 		command = JudgeQuarrelCommand.new(stories, _quarrel_ids.x if yes else _quarrel_ids.y)
 	else:
-		command = AcceptMasterCommand.new(stories) if yes else DeclineMasterCommand.new(stories)
+		command = AcceptMasterCommand.new(stories)
+		if not yes:
+			command = DeclineMasterCommand.new(stories)
 	if game_state.execute(command):
 		question_scroll.close()
 

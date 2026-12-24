@@ -27,7 +27,7 @@ static func write(stories: LifeStories, state: GameState) -> Dictionary:
 	return result
 
 
-static func apply(data: Dictionary, stories: LifeStories, state: GameState,
+static func apply(data: Dictionary, stories: LifeStories, _state: GameState,
 		buildings: Array[PlacedBuilding], system: WorkerSystem, ctx: SaveContext) -> void:
 	var journey := stories.journey
 	journey.asker_id = int(data.get("asker", 0))

@@ -9,9 +9,9 @@ var _spots: Dictionary[int, Dictionary] = {}
 
 
 ## Remembers a view in slot 1 to COUNT: the point looked at, quarter turns and distance.
-func store(slot: int, point: Vector2, turns: int, distance: float) -> void:
+func store(slot: int, at: Vector2, quarter_turns: int, zoom: float) -> void:
 	if slot >= 1 and slot <= COUNT:
-		_spots[slot] = {"x": point.x, "z": point.y, "turns": turns, "distance": distance}
+		_spots[slot] = {"x": at.x, "z": at.y, "turns": quarter_turns, "distance": zoom}
 
 
 func has(slot: int) -> bool:

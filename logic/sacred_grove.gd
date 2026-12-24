@@ -103,11 +103,11 @@ func quiet_cells() -> Array[Vector2i]:
 
 
 ## True if building on any of these tiles would disturb the sacred grove.
-func would_disturb(cells: Array[Vector2i]) -> bool:
+func would_disturb(footprint: Array[Vector2i]) -> bool:
 	if def() == null or not is_sacred():
 		return false
 	var reach := def().quiet_radius
-	for cell in cells:
+	for cell in footprint:
 		for tree in _cells:
 			if maxi(absi(cell.x - tree.x), absi(cell.y - tree.y)) <= reach:
 				return true

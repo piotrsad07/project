@@ -102,9 +102,9 @@ func _hear(child: Worker, teller_id: int) -> void:
 			teller = worker
 	if teller == null or child.type.skills == null:
 		return
-	var lacking: Array = child.type.skills.skills.filter(func(skill: SkillDef) -> bool:
-		return skill.category != SkillDef.Category.COMBAT and not child.skills.passions.has(skill.id))
-	var shared := lacking.filter(func(skill: SkillDef) -> bool: return teller.skills.passions.has(skill.id))
+	var lacking: Array = child.type.skills.skills.filter(func(candidate: SkillDef) -> bool:
+		return candidate.category != SkillDef.Category.COMBAT and not child.skills.passions.has(candidate.id))
+	var shared := lacking.filter(func(candidate: SkillDef) -> bool: return teller.skills.passions.has(candidate.id))
 	var choices := lacking if shared.is_empty() else shared
 	if choices.is_empty():
 		return

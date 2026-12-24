@@ -90,7 +90,7 @@ func _choose(child: Worker) -> Worker:
 func _pass_passion(godparent: Worker, child: Worker) -> void:
 	var limit: int = _state.rules.passion_limit if _state.rules != null else 3
 	var lacking: Array = godparent.skills.passions.keys().filter(
-			func(id: StringName) -> bool: return not child.skills.passions.has(id))
+			func(key: StringName) -> bool: return not child.skills.passions.has(key))
 	if lacking.is_empty() or child.skills.passions.size() >= limit or rng.randf() >= def.godparent_passion_chance:
 		return
 	var id: StringName = lacking[rng.randi_range(0, lacking.size() - 1)]

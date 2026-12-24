@@ -19,9 +19,9 @@ static func village(state: GameState, summary: SettlementSummary) -> PackedStrin
 	lines.append(people)
 	if summary.has_happiness():
 		lines.append("Happiness: %d" % summary.average_happiness())
-	var eaten := summary.meals_eaten_per_day()
-	if eaten > 0.0:
-		lines.append("Food: about %d days" % int(summary.food_meals() / eaten))
+	var food_days := summary.food_days()
+	if food_days >= 0.0:
+		lines.append("Food: about %d days" % int(food_days))
 	lines.append("Idle: %d" % summary.idle())
 	if summary.silver() > 0:
 		lines.append("Silver: %d" % summary.silver())

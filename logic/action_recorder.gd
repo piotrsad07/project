@@ -19,7 +19,7 @@ var _frames: Array[int] = []
 
 ## Starts a new file. `start` says how the village began, `dice_seed` what seeded the dice.
 ## The last recording is kept beside it. Returns false if the file can't be written.
-func start(start: Dictionary, dice_seed: int, state: GameState, system: WorkerSystem, path: String = PATH) -> bool:
+func start(opening: Dictionary, dice_seed: int, state: GameState, system: WorkerSystem, path: String = PATH) -> bool:
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 	if path == PATH and FileAccess.file_exists(PATH):
 		DirAccess.rename_absolute(PATH, PREVIOUS_PATH)
@@ -28,7 +28,7 @@ func start(start: Dictionary, dice_seed: int, state: GameState, system: WorkerSy
 		return false
 	_state = state
 	_system = system
-	_write({"format": FORMAT, "start": start, "dice": dice_seed})
+	_write({"format": FORMAT, "start": opening, "dice": dice_seed})
 	_state.command_accepted.connect(_on_command)
 	return true
 

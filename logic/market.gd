@@ -78,9 +78,9 @@ static func spare_above_keep(state: GameState, resource: ResourceDef) -> int:
 
 
 ## About what the merchant would pay for all spare goods.
-static func spare_value(state: GameState, catalog: ResourceCatalog) -> int:
+static func spare_value(state: GameState, goods: ResourceCatalog) -> int:
 	var sum := 0.0
-	for resource in catalog.resources:
+	for resource in goods.resources:
 		if can_trade(resource):
 			sum += resource.silver_value * spare_above_keep(state, resource)
 	return int(floor(sum * state.rules.market.sell_share + 0.0001))

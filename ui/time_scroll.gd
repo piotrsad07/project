@@ -104,9 +104,9 @@ func _add_goal_part() -> void:
 	if goal.kind == PauseGoal.NONE:
 		_line("No goal is set.", &"ParchmentMutedLabel")
 	else:
-		var row := _row()
-		row.add_child(_label("Goal: %s" % goal.describe(_state)))
-		row.add_child(_button("Clear goal", clear_goal))
+		var goal_row := _row()
+		goal_row.add_child(_label("Goal: %s" % goal.describe(_state)))
+		goal_row.add_child(_button("Clear goal", clear_goal))
 	var kinds := _option("GoalKind", KIND_NAMES, KINDS.find(_kind))
 	kinds.item_selected.connect(func(index: int) -> void: choose_kind(KINDS[index]), CONNECT_DEFERRED)
 	content().add_child(kinds)

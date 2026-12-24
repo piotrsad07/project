@@ -52,6 +52,7 @@ signal stranger_welcomed(worker: Worker)
 ## A stranger left without joining: turned away, or tired of waiting.
 signal stranger_left(person: Worker, turned_away: bool)
 ## The player changed which strangers are welcomed automatically.
+@warning_ignore("unused_signal")
 signal welcome_rule_changed
 
 var map: MapData

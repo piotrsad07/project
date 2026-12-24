@@ -209,8 +209,8 @@ func departed_to_array() -> Array:
 
 
 func reserve_names(names: NamePool) -> void:
-	for record in _departed.values():
-		names.reserve(str(record.get("first", "")))
+	for entry in _departed.values():
+		names.reserve(str(entry.get("first", "")))
 
 
 func load_departed(entries: Variant) -> void:

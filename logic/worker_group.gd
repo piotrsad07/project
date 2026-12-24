@@ -10,8 +10,8 @@ var _members: Array[Worker] = []
 
 
 ## Replaces the group with these settlers.
-func set_members(members: Array[Worker]) -> void:
-	_members = members.duplicate()
+func set_members(chosen: Array[Worker]) -> void:
+	_members = chosen.duplicate()
 	changed.emit()
 
 
