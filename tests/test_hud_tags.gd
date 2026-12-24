@@ -51,7 +51,7 @@ func _test_tags() -> void:
 	_check(tags.tag_number(&"coins") == "0", "a new village has 0 silver")
 	_check(tags.tag_caption(&"happiness") == "happiness" and tags.tag_caption(&"coins") == "silver", "captions")
 	var meals := summary.food_meals()
-	_check(tags.tag_number(&"meals") == str(int(floor(meals))) and tags.tag_caption(&"meals") == "meals", "meals number: %s" % tags.tag_number(&"meals"))
+	_check(tags.tag_number(&"meals") == str(int(floor(meals))) and tags.tag_caption(&"meals").ends_with("day"), "meals number: %s" % tags.tag_number(&"meals"))
 	var berry_line := "Berries %d" % int(floor(summary.meals_of(_berries)))
 	_check(tags.tooltip_of(&"meals").contains(berry_line), "meals tooltip has '%s': %s" % [berry_line, tags.tooltip_of(&"meals")])
 	_check(tags.tooltip_of(&"meals").contains("Settlers eat about"), "meals tooltip has the per-day line")

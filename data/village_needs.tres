@@ -3,12 +3,16 @@
 [ext_resource type="Script" path="res://data/village_needs_def.gd" id="1_needs"]
 [ext_resource type="Script" path="res://data/resource_def.gd" id="2_res"]
 [ext_resource type="Resource" path="res://data/resources/flour.tres" id="3_flour"]
+[ext_resource type="Resource" path="res://data/resources/wood.tres" id="4_wood"]
 
 [resource]
 script = ExtResource("1_needs")
 low_food_meals = 4.0
 green_hold_hours = 6.0
 max_lines = 3
+chart_wood = ExtResource("4_wood")
+chart_samples_per_day = 4
+chart_days = 12
 recompute_seconds = 0.5
 slow_after_hours = 24.0
 no_store_text = "No storehouse takes %s"

@@ -231,6 +231,7 @@ func _on_wish_granted(settler_id: int) -> void:
 	var worker := worker_by_id(settler_id)
 	if worker != null and happiness.def() != null:
 		happiness.add_moment(worker, "Wish granted", happiness.def().wish_points)
+		happiness.refresh()   # the clock stands still behind the Village scroll
 
 
 func _on_feast_held(settlers: Array[Worker]) -> void:

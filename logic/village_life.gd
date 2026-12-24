@@ -64,6 +64,15 @@ func night_bonus() -> float:
 	return total
 
 
+## A rest day comes every so many days (0 = never): nobody gets hungry then.
+func rest_every_days() -> int:
+	var every := 0
+	for rule in _active_rules():
+		if rule.rest_every_days > 0:
+			every = rule.rest_every_days if every == 0 else mini(every, rule.rest_every_days)
+	return every
+
+
 func hunger_multiplier() -> float:
 	var total := 1.0
 	for rule in _active_rules():

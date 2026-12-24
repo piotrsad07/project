@@ -13,6 +13,8 @@ const IDLE_KEY := "idle"
 const STRANGER_KEY := "stranger"
 
 signal changed
+## Sent after every recheck, changed or not.
+signal rechecked
 
 
 class Line extends RefCounted:
@@ -39,6 +41,8 @@ var _since: Dictionary[String, float] = {}
 ## key -> Line of a green "finished" note, kept for green_hold_hours.
 var _greens: Dictionary[String, Line] = {}
 var _lines: Array[Line] = []
+## Every line, also those the note has no room for.
+var _all: Array[Line] = []
 var _signature: String = ""
 var _accumulated: float = 0.0
 
@@ -88,6 +92,16 @@ func lines() -> Array[Line]:
 	return _lines
 
 
+## Every need, not only the ones the note has room for (same order).
+func all_lines() -> Array[Line]:
+	return _all
+
+
+## Problems (red and amber) that did not fit on the note.
+func more_count() -> int:
+	return _all.slice(_lines.size()).filter(func(line: Line) -> bool: return line.severity != Severity.GREEN).size()
+
+
 ## A finished watchtower sees tomorrow's storm or flood coming.
 func _collect_warnings(found: Array[Line]) -> void:
 	var tower: PlacedBuilding = null
@@ -130,9 +144,11 @@ func _recompute() -> void:
 			seen[line.key] = line.since_hours
 	_since = seen
 	found.sort_custom(_is_before)
+	_all = found
 	_lines = found.slice(0, _def.max_lines)
 	_add_goal()
 	_emit_if_visible_changed()
+	rechecked.emit()
 
 
 ## The next thing to work towards, when the note has room for it.
@@ -354,6 +370,9 @@ func _is_before(a: Line, b: Line) -> bool:
 func _emit_if_visible_changed() -> void:
 	var parts: Array[String] = []
 	for line in _lines:
+		parts.append("%s|%s" % [line.key, line.text])
+	parts.append("+")
+	for line in _all:
 		parts.append("%s|%s" % [line.key, line.text])
 	var signature := "\n".join(parts)
 	if signature != _signature:

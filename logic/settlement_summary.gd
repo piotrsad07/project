@@ -7,6 +7,9 @@ extends RefCounted
 
 signal changed
 
+## food_days() stops counting here.
+const MAX_FOOD_DAYS := 999
+
 var _state: GameState
 var _system: WorkerSystem
 var _hunger: HungerDef
@@ -135,9 +138,54 @@ func meals_of(res: ResourceDef) -> float:
 	return meals_from(_state.stockpile, res, _hunger)
 
 
-## Meals the settlers eat in one game day, if everyone eats as hunger drops.
+## Meals the settlers eat in one game day, if everyone eats as hunger drops: the same rules as
+## HungerSystem (sleeping at home, traits, the charter and its rest days).
 func meals_eaten_per_day() -> float:
-	return settlers() * _hunger.loss_per_game_hour * _hours_per_day / _hunger.max_hunger
+	var routine: DailyRoutineDef = _system.routine.def if _system.routine != null else null
+	var asleep_hours := 0
+	if routine != null:
+		asleep_hours = posmod(routine.work_start_hour - routine.sleep_hour, _hours_per_day)
+	var total := 0.0
+	for worker in _system.workers:
+		var hours := float(_hours_per_day)
+		if routine != null and worker.home != null:
+			hours -= asleep_hours * (1.0 - routine.sleep_hunger_multiplier)
+		total += hours * HungerSystem.appetite(worker)
+	total *= _hunger.loss_per_game_hour * _system.life.hunger_multiplier() / _hunger.max_hunger
+	var rest_every := _system.life.rest_every_days()
+	if rest_every > 0:
+		total *= 1.0 - 1.0 / rest_every
+	return total
+
+
+## How many game days the stored food lasts if only the settlers eat and nothing new comes in,
+## counting what rots in the storehouses. -1.0 when nobody eats.
+func food_days() -> float:
+	var eaten := meals_eaten_per_day()
+	if eaten <= 0.0:
+		return -1.0
+	var stored := food_meals()
+	var rot := 0.0
+	if _state.rules != null and _state.rules.life != null and stored > 0.0:
+		rot = Spoilage.rate(_state, _state.rules.life) * _warehouse_share()
+	var days := 0.0
+	while stored > 0.0 and days < MAX_FOOD_DAYS:
+		if stored < eaten:
+			return days + stored / eaten
+		stored = (stored - eaten) * (1.0 - rot)
+		days += 1.0
+	return days
+
+
+## The part of the stored meals that lies in storehouses (only those rot).
+func _warehouse_share() -> float:
+	var inside := 0.0
+	var total := 0.0
+	for resource in _foods:
+		total += _state.stockpile.total(resource) * resource.food_value
+		for building in _state.stockpile.warehouses():
+			inside += building.storage.available_to_take(resource) * resource.food_value
+	return 0.0 if total <= 0.0 else clampf(inside / total, 0.0, 1.0)
 
 
 ## Meals one resource gives: amount x food value x hunger restored per value / a full stomach.
