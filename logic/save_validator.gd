@@ -75,6 +75,11 @@ const SHAPE: Dictionary = {
 		"today": {"made": {"*": "num"}, "used": {"*": "num"}, "rotted": {"*": "num"}},
 		"yesterday": {"made": {"*": "num"}, "used": {"*": "num"}, "rotted": {"*": "num"}},
 	},
+	"history": {
+		"first_day": "num",
+		"days": {"*": {"made": {"*": "num"}, "used": {"*": "num"}, "rotted": {"*": "num"}}},
+		"samples": [["num", "num", "num", "num"]],
+	},
 	"treasury": {"silver": "num"},
 	"market": {
 		"keep": {"*": "num"}, "visit_day": "num", "purse": "num", "stock": {"*": "num"},

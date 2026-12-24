@@ -8,6 +8,8 @@ extends PanelContainer
 
 ## A line with a target was clicked.
 signal line_clicked(line: VillageNeeds.Line)
+## The "N more needs" line was clicked.
+signal more_requested
 
 const DIAMOND_SIZE := 12.0
 const NAIL_RADIUS := 4.5
@@ -17,6 +19,8 @@ const NAIL_CENTER := Vector2(14.5, 12.5)
 var _needs: VillageNeeds
 var _lines: Array[VillageNeeds.Line] = []
 var _rows: Array[Control] = []
+## The "N more needs" line, or null while everything fits.
+var _more: Label
 var _box: VBoxContainer
 ## Controls kept below the lines (see add_footer).
 var _footers: Array[Control] = []
@@ -62,11 +66,19 @@ func refresh() -> void:
 		_box.remove_child(row)
 		row.queue_free()
 	_rows.clear()
+	if _more != null:
+		_box.remove_child(_more)
+		_more.queue_free()
+		_more = null
 	_lines = _needs.lines() if _needs != null else []
 	for line in _lines:
 		var row := _make_row(line)
 		_box.add_child(row)
 		_rows.append(row)
+	var more := _needs.more_count() if _needs != null else 0
+	if more > 0:
+		_more = _make_more(more)
+		_box.add_child(_more)
 	for footer in _footers:
 		_box.move_child(footer, -1)
 	_update_visible()
@@ -85,6 +97,33 @@ func line_texts() -> Array[String]:
 	for line in _lines:
 		texts.append(line.text)
 	return texts
+
+
+## The "N more needs" text ("" while everything fits). Used by tests.
+func more_text() -> String:
+	return _more.text if _more != null else ""
+
+
+## Sends a left click to the "N more needs" line (for tests).
+func click_more() -> void:
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	_more.gui_input.emit(click)
+
+
+func _make_more(count: int) -> Label:
+	var label := Label.new()
+	label.theme_type_variation = &"ParchmentLinkLabel"
+	label.text = "%d more %s" % [count, "need" if count == 1 else "needs"]
+	label.tooltip_text = "Show every need"
+	label.mouse_filter = Control.MOUSE_FILTER_STOP
+	label.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	label.gui_input.connect(func(event: InputEvent) -> void:
+		if event.is_action_pressed("select_building"):
+			label.accept_event()
+			more_requested.emit())
+	return label
 
 
 ## The colour of a severity's diamond.

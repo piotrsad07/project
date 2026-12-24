@@ -133,12 +133,21 @@ func _show_silver() -> void:
 
 func _show_meals() -> void:
 	var tag := _tags[&"meals"]
-	tag.set_texts(str(int(floor(_summary.food_meals()))), "meals")
+	var days := _summary.food_days()
+	tag.set_texts(str(int(floor(_summary.food_meals()))), "meals" if days < 0.0 else _days_caption(days))
 	var lines: PackedStringArray = []
 	for resource in _summary.food_types():
 		lines.append("%s %d" % [resource.display_name, int(floor(_summary.meals_of(resource)))])
 	lines.append("Settlers eat about %s meals a day" % _format_per_day(_summary.meals_eaten_per_day()))
+	if days >= 0.0:
+		lines.append("About %s of food, if only settlers eat and nothing new comes in" % _days_caption(days))
 	tag.tooltip_text = "\n".join(lines)
+
+
+func _days_caption(days: float) -> String:
+	if days < 1.0:
+		return "<1 day"
+	return "1 day" if days < 2.0 else "%d days" % int(days)
 
 
 func _format_per_day(value: float) -> String:

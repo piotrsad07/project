@@ -69,6 +69,8 @@ var reserves: ResourceReserves = ResourceReserves.new()
 var food_order: FoodOrder = FoodOrder.new()
 ## How much of each resource was made and used per day (see DailyLedger).
 var ledger: DailyLedger
+## Day by day counts and samples behind the season report and year chart.
+var season_log: SeasonLog
 ## Paused workplaces and production limits.
 var orders: WorkOrders = WorkOrders.new(stockpile)
 ## Trees and stumps the player marked to be cleared.
@@ -138,6 +140,7 @@ func _init(game_map: MapData) -> void:
 	chronicle = Chronicle.new(self)
 	messages = MessageLog.new(self)
 	ledger = DailyLedger.new(self)
+	season_log = SeasonLog.new(self)
 	stockpile.spent.connect(func(cost: Dictionary[ResourceDef, int]) -> void: ledger.record_all(DailyLedger.USED, cost))
 	research = ResearchService.new(self)
 	ranks = RankService.new(self)

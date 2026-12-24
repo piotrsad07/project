@@ -113,6 +113,8 @@ var message_recorder: MessageRecorder
 @export var feast_def: FeastDef = load("res://data/feast.tres")
 ## The problems and news shown on the Village needs note (rebuilt each game, never saved).
 var village_needs: VillageNeeds
+var season_report: SeasonReportPanel
+var _report_button: ReportButton
 const PINNED_GAP := 16.0
 ## Which resources are pinned to the bottom-right stack (remembered in user://ui_settings.cfg).
 var resource_pins: ResourcePins
@@ -285,6 +287,7 @@ func _ready() -> void:
 	_add_stranger_scroll()
 	_add_summary_scroll()
 	_add_market()
+	_add_season_report()
 	help = NewPlayerHelp.new()
 	add_child(help)
 	help.make_scrolls($UI, _pause_menu)
@@ -292,7 +295,7 @@ func _ready() -> void:
 	_add_time_controls()
 	var all_scrolls: Array = [time_scroll, _jobs_panel, _resources_panel, _research_panel, _world_map_panel, letter_scroll,
 			_chronicle_panel, _village_panel, settler_list, stranger_scroll, market_panel,
-			summary_scroll]
+			summary_scroll, season_report]
 	all_scrolls.append_array(help.scrolls())
 	_scrolls.setup(all_scrolls, letter_scroll)
 	help.setup(game_state, worker_system, _needs_note)
@@ -507,6 +510,32 @@ func _update_market_lock() -> void:
 
 
 ## The stranger's parchment sits under the pause menu, like the letter.
+func _add_season_report() -> void:
+	season_report = preload("res://ui/SeasonReportPanel.tscn").instantiate()
+	$UI.add_child(season_report)
+	$UI.move_child(season_report, _pause_menu.get_index())
+	season_report.setup(game_state, resource_catalog)
+	season_report.opened.connect(_report_button.mark_read)
+
+
+## Opens the season report, over the Village scroll too.
+func open_season_report() -> void:
+	if _scrolls.can_replace() and not is_menu_open():
+		season_report.open()
+
+
+## "N more needs": the Village scroll lists them all.
+func _on_more_needs() -> void:
+	if _scrolls.can_replace() and not is_menu_open():
+		_village_panel.open()
+
+
+## A need clicked in the Village scroll: roll it up first, or the camera stays put.
+func _on_listed_need_clicked(line: VillageNeeds.Line) -> void:
+	_scrolls.close()
+	_on_need_clicked(line)
+
+
 func _add_stranger_scroll() -> void:
 	stranger_scroll = (load("res://ui/StrangerScroll.tscn") as PackedScene).instantiate() as StrangerScroll
 	$UI.add_child(stranger_scroll)
@@ -1029,6 +1058,13 @@ func _setup_hud() -> void:
 	feast_button.held.connect(_message_label.show_message)
 	_needs_note.add_footer(feast_button)
 	feast_button.setup(game_state, FeastService.new(feast_def, hunger_def, resource_catalog, worker_system))
+	var firewood_line := FirewoodLine.new()
+	_needs_note.add_footer(firewood_line)
+	firewood_line.setup(warmth_system, village_needs)
+	_report_button = ReportButton.new()
+	_needs_note.add_footer(_report_button)
+	_report_button.setup(game_state, village_needs)
+	_report_button.pressed.connect(open_season_report)
 	hud_tags.position = HUD_TAGS_POSITION
 	hud_tags.setup(settlement_summary)
 	population = PopulationSystem.new(population_def, game_state, worker_system, start_settings.starting_worker_unit,
@@ -1068,6 +1104,11 @@ func _setup_hud() -> void:
 	_follow_panel(&"chronicle", _chronicle_panel)
 	_follow_panel(&"research", _research_panel)
 	_village_panel.setup(game_state, worker_system)
+	_village_panel.set_needs(village_needs)
+	_village_panel.need_clicked.connect(_on_listed_need_clicked)
+	_village_panel.settler_clicked.connect(jump_to_worker)
+	_village_panel.report_requested.connect(open_season_report)
+	_needs_note.more_requested.connect(_on_more_needs)
 	_follow_panel(&"happiness", _village_panel)
 
 
@@ -1195,6 +1236,17 @@ func simulate(step: float) -> void:
 	hunger_system.multiplier = worker_system.life.hunger_multiplier()
 	hunger_system.tick(worker_system.workers, step)
 	village_needs.tick(step)
+	_note_history()
+
+
+## Food, wood and people for the season report's year chart, a few times a game day.
+func _note_history() -> void:
+	var def := village_needs_def
+	if not game_state.season_log.wants_sample(def.chart_samples_per_day):
+		return
+	game_state.season_log.sample(def.chart_samples_per_day, def.chart_days,
+			int(settlement_summary.food_meals()), game_state.stockpile.total(def.chart_wood),
+			settlement_summary.settlers())
 
 
 ## Hovering a name in the Jobs tab highlights that building or worker in the world; clicking

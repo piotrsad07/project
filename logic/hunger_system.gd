@@ -29,7 +29,7 @@ func tick(workers: Array[Worker], game_delta: float) -> void:
 		var asleep := worker.is_asleep()
 		var drain := worker.routine.def.sleep_hunger_multiplier if asleep else 1.0
 		if worker.environment_multiplier > 0.0:   # a day of rest or a flood: no hungrier
-			worker.hunger = maxf(0.0, worker.hunger - loss * drain * worker.stat(Stats.HUNGER_DRAIN) * worker.village_factor(Stats.HUNGER_DRAIN))
+			worker.hunger = maxf(0.0, worker.hunger - loss * drain * appetite(worker))
 		var catalog := worker.type.skills
 		if catalog != null:
 			if not fading.has(catalog):
@@ -38,6 +38,11 @@ func tick(workers: Array[Worker], game_delta: float) -> void:
 			worker.skills.fade(fading[catalog], 0.0 if asleep else hours)   # no fading asleep
 		if int(worker.hunger) != before:
 			worker.state_changed.emit()
+
+
+## How fast this settler gets hungry compared with the others (traits, skills, village bonuses).
+static func appetite(worker: Worker) -> float:
+	return worker.stat(Stats.HUNGER_DRAIN) * worker.village_factor(Stats.HUNGER_DRAIN)
 
 
 func is_hungry(worker: Worker) -> bool:

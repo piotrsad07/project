@@ -33,6 +33,7 @@ func record(kind: String, resource: ResourceDef, amount: int) -> void:
 	if not _today.has(kind):
 		_today[kind] = {}
 	_today[kind][resource.id] = _today[kind].get(resource.id, 0) + amount
+	_state.season_log.record(kind, resource.id, amount)
 	changed.emit()
 
 
@@ -43,6 +44,7 @@ func take_back(kind: String, resource: ResourceDef, amount: int) -> void:
 	if amount <= 0 or counted <= 0:
 		return
 	_today[kind][resource.id] = maxi(counted - amount, 0)
+	_state.season_log.record(kind, resource.id, -mini(amount, counted))
 	changed.emit()
 
 

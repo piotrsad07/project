@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://ui/ParchmentScroll.tscn" id="1_base"]
+[ext_resource type="Script" path="res://ui/season_report_panel.gd" id="2_report"]
+
+[node name="SeasonReportPanel" instance=ExtResource("1_base")]
+script = ExtResource("2_report")
+title = "Season report"
+subtitle = "What the season brought"

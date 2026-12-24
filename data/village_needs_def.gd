@@ -20,3 +20,9 @@ extends Resource
 @export var unused_goods_text: Dictionary[ResourceDef, String] = {}
 ## Building statuses that are normal and never listed.
 @export var ignored_statuses: PackedStringArray = ["Waiting for spring"]
+## The wood line of the season report's year chart.
+@export var chart_wood: ResourceDef
+## How often a game day the year chart notes food, wood and people.
+@export_range(1, 24) var chart_samples_per_day: int = 4
+## How many game days the year chart goes back.
+@export_range(1, 100) var chart_days: int = 12

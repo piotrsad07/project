@@ -94,6 +94,58 @@ func shortfall_for_next_season() -> int:
 	return maxi(per_day * next.length_days - stored, 0)
 
 
+## How the stored fuel covers the rest of a heating season: {"burns_left": mornings still to
+## heat, "covered": how many of them every lived-in house can, "cold": homes without fire now}.
+## Empty outside a heating season or with no lived-in house.
+func forecast() -> Dictionary:
+	if not is_heating_season():
+		return {}
+	var houses := _lived_in_houses()
+	if houses.is_empty():
+		return {}
+	var burns_left := maxi(_state.clock.season().length_days - _state.clock.day_in_season(), 0)
+	var stock := _fuel_stock()
+	var cold := houses.filter(func(house: PlacedBuilding) -> bool: return house.is_cold).size()
+	var covered := 0
+	while covered < burns_left and houses.all(func(house: PlacedBuilding) -> bool:
+			return _take(stock, house.type.heat_per_day)):
+		covered += 1
+	return {"burns_left": burns_left, "covered": covered, "cold": cold}
+
+
+func _fuel_stock() -> Dictionary[ResourceDef, int]:
+	var stock: Dictionary[ResourceDef, int] = {}
+	for fuel in _fuels:
+		stock[fuel] = _state.stockpile.total(fuel)
+	return stock
+
+
+## One burn taken out of a pretend stock. False (and nothing taken) if it can't pay.
+func _take(stock: Dictionary[ResourceDef, int], need: int) -> bool:
+	if need <= 0:
+		return true
+	var cost := _cost_of(stock, need)
+	for fuel in cost:
+		stock[fuel] -= cost[fuel]
+	return not cost.is_empty()
+
+
+## The fuel one burn of `need` takes out of `stock`, the warmest first; empty if not enough.
+func _cost_of(stock: Dictionary[ResourceDef, int], need: int) -> Dictionary[ResourceDef, int]:
+	var cost: Dictionary[ResourceDef, int] = {}
+	var left := need
+	for fuel in _fuels:
+		if left <= 0:
+			break
+		var units := mini(stock[fuel], ceili(float(left) / fuel.heat_value))
+		if units > 0:
+			cost[fuel] = units
+			left -= units * fuel.heat_value
+	if left > 0:
+		cost.clear()
+	return cost
+
+
 func _lived_in_houses() -> Array[PlacedBuilding]:
 	return _state.buildings.filter(func(building: PlacedBuilding) -> bool:
 		return building.type.is_house() and not building.is_under_construction() \
@@ -117,13 +169,5 @@ func _heat(houses: Array) -> void:
 func _burn(need: int) -> bool:
 	if need <= 0:
 		return true
-	var cost: Dictionary[ResourceDef, int] = {}
-	var left := need
-	for fuel in _fuels:
-		if left <= 0:
-			break
-		var units := mini(_state.stockpile.total(fuel), ceili(float(left) / fuel.heat_value))
-		if units > 0:
-			cost[fuel] = units
-			left -= units * fuel.heat_value
-	return left <= 0 and _state.stockpile.spend(cost)
+	var cost := _cost_of(_fuel_stock(), need)
+	return not cost.is_empty() and _state.stockpile.spend(cost)

@@ -1,19 +1,38 @@
 class_name VillagePanel
 extends ParchmentScroll
-## The Village scroll: happiness, wishes to grant, the charter, the village's beauty and animals, named
-## places, masterworks and the memorial. Buttons run commands; rebuilt each time it opens.
+## The Village scroll: every village need, happiness (click a reason to see who has it), wishes to
+## grant, the charter, the village's beauty and animals, named places, masterworks and the
+## memorial. Buttons run commands; rebuilt each time it opens. It only reads the game.
+
+## A need with somewhere to go was clicked.
+signal need_clicked(line: VillageNeeds.Line)
+## A settler's name under a happiness reason was clicked.
+signal settler_clicked(worker: Worker)
+## "Season report and year chart" was pressed.
+signal report_requested
 
 ## How many of the newest masterworks and memorials are listed.
 const LIST_LENGTH := 10
 
 var _state: GameState
 var _system: WorkerSystem
+var _needs: VillageNeeds
+## The happiness reason whose settlers are listed ("" = none).
+var _shown_reason := ""
 
 
 func setup(state: GameState, system: WorkerSystem) -> void:
 	_state = state
 	_system = system
 	opened.connect(refresh)
+
+
+## Lists every need at the top of the scroll. Call once.
+func set_needs(needs: VillageNeeds) -> void:
+	_needs = needs
+	needs.changed.connect(func() -> void:
+		if is_open():
+			refresh.call_deferred())
 
 
 func refresh() -> void:
@@ -26,6 +45,8 @@ func refresh() -> void:
 	var life := _state.life
 	if life.won:
 		_line("The Great Banner Hall stands. You have won!", &"ParchmentHeadingLabel")
+	_add_report_button()
+	_add_needs()
 	_add_rank()
 	_add_happiness()
 	_add_grove()
@@ -79,13 +100,66 @@ func _add_rank() -> void:
 func _add_happiness() -> void:
 	if _system.happiness.def() == null or _system.workers.is_empty():
 		return
-	_system.happiness.refresh()
 	_heading("Happiness")
 	_line("Village average %d of 100. %d happy, %d unhappy." % [HappinessSystem.average_of(_system.workers),
 			_system.happiness.happy_count(), _system.happiness.unhappy_count()])
 	for reason in HappinessSystem.common_reasons(_system.workers):
-		var effect := HappinessReason.new(reason["text"], reason["points"])
-		_line("%s (%d %s)" % [effect.line(), reason["count"], "settler" if reason["count"] == 1 else "settlers"], &"ParchmentMutedLabel")
+		_add_reason(reason)
+
+
+## A reason and how many have it; clicking it lists them by name.
+func _add_reason(reason: Dictionary) -> void:
+	var text: String = reason["text"]
+	var effect := HappinessReason.new(text, reason["points"])
+	var row := _link("%s (%d %s)" % [effect.line(), reason["count"], "settler" if reason["count"] == 1 else "settlers"],
+			func() -> void:
+				_shown_reason = "" if _shown_reason == text else text
+				refresh.call_deferred())
+	row.tooltip_text = "Click to see who"
+	if _shown_reason != text:
+		return
+	for worker in settlers_with(text):
+		var name_line := _link("    %s" % worker.display_name, func() -> void: settler_clicked.emit(worker))
+		name_line.tooltip_text = "Click to go there"
+
+
+## The settlers who have this happiness reason.
+func settlers_with(reason_text: String) -> Array[Worker]:
+	return _system.workers.filter(func(worker: Worker) -> bool:
+		return worker.happiness_reasons.any(func(reason: HappinessReason) -> bool: return reason.text == reason_text))
+
+
+func _add_report_button() -> void:
+	var button := Button.new()
+	button.text = "Season report and year chart"
+	button.focus_mode = Control.FOCUS_NONE
+	button.pressed.connect(report_requested.emit)
+	content().add_child(button)
+
+
+func _add_needs() -> void:
+	if _needs == null:
+		return
+	_heading("Village needs")
+	if _needs.all_lines().is_empty():
+		_line("Nothing is needed right now.")
+	for need in _needs.all_lines():
+		if need.building != null or need.has_cell or need.key == VillageNeeds.IDLE_KEY:
+			_link(need.text, func() -> void: need_clicked.emit(need))
+		else:
+			_line(need.text)
+
+
+## A clickable line.
+func _link(text: String, clicked: Callable) -> Label:
+	var label := _line(text, &"ParchmentLinkLabel")
+	label.mouse_filter = Control.MOUSE_FILTER_PASS
+	label.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	label.gui_input.connect(func(event: InputEvent) -> void:
+		if event.is_action_pressed("select_building"):
+			label.accept_event()
+			clicked.call())
+	return label
 
 
 func _add_grove() -> void:
@@ -119,12 +193,13 @@ func _heading(text: String) -> void:
 	_line(text, &"ParchmentHeadingLabel")
 
 
-func _line(text: String, variation: StringName = &"ParchmentLabel") -> void:
+func _line(text: String, variation: StringName = &"ParchmentLabel") -> Label:
 	var label := Label.new()
 	label.theme_type_variation = variation
 	label.text = text
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	content().add_child(label)
+	return label
 
 
 func _button(text: String, command: Command) -> Button:
