@@ -34,6 +34,8 @@ func _init(state: GameState, system: WorkerSystem, population: PopulationSystem,
 		_log.add(&"village", "The sacred grove was felled. Its blessing is gone"))
 	state.grove.matured.connect(func() -> void:
 		_log.add(&"village", "The sacred grove has stood a year. The sick mend faster"))
+	state.construction_finished.connect(func(building: PlacedBuilding, _site: ConstructionSite) -> void:
+		_log.add(&"built", "%s is finished" % building.display_name, null, building))
 	state.research.completed.connect(func(research: ResearchDef) -> void:
 		_log.add(&"research", "Research done: %s" % research.display_name))
 	state.ranks.promoted.connect(func(rank: RankDef) -> void:
@@ -41,6 +43,11 @@ func _init(state: GameState, system: WorkerSystem, population: PopulationSystem,
 	state.letter_answered.connect(func(_letter: LetterDef, choice: LetterChoiceDef, _arrived: Array[Worker]) -> void:
 		if not choice.story.is_empty():
 			_log.add(&"letter", choice.story))
+
+
+## Also logs the food running low, as the village needs note sees it.
+func connect_needs(needs: VillageNeeds) -> void:
+	needs.food_ran_low.connect(func(text: String) -> void: _log.add(&"food_low", text))
 
 
 ## A death from old age is already logged as village news: only give that line its kind.

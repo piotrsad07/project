@@ -144,6 +144,12 @@ var soil_view: SoilView
 
 ## Market day's rules, and the scroll the Trade banner opens (made in code).
 var market: Market
+var time_scroll: TimeScroll
+var pause_watch: PauseWatch
+## What pauses the game and faster nights (the settings file). Tests may replace it.
+var pause_settings := PauseSettings.new()
+## Off while an action recording is replayed: its own pauses are in the recording.
+var auto_pause_enabled := true
 var market_panel: MarketPanel
 
 ## Which parchment scroll is open, and what opening one does to the game.
@@ -283,7 +289,8 @@ func _ready() -> void:
 	add_child(help)
 	help.make_scrolls($UI, _pause_menu)
 	help.message.connect(_message_label.show_message)
-	var all_scrolls: Array = [_jobs_panel, _resources_panel, _research_panel, _world_map_panel, letter_scroll,
+	_add_time_controls()
+	var all_scrolls: Array = [time_scroll, _jobs_panel, _resources_panel, _research_panel, _world_map_panel, letter_scroll,
 			_chronicle_panel, _village_panel, settler_list, stranger_scroll, market_panel,
 			summary_scroll]
 	all_scrolls.append_array(help.scrolls())
@@ -718,6 +725,20 @@ func _on_hour_changed(hour: int) -> void:
 				"A merchant has come to trade. %sOpen Trade before %d:00." % [orders, market.def.leave_hour])
 
 
+## The sundial's coming days and its Time scroll (pause goal, pause boxes, faster nights).
+func _add_time_controls() -> void:
+	pause_settings.load_or_default()
+	_clock_panel.set_calendar(worker_system, market,
+			FeastService.new(feast_def, hunger_def, resource_catalog, worker_system))
+	time_scroll = (load("res://ui/TimeScroll.tscn") as PackedScene).instantiate() as TimeScroll
+	$UI.add_child(time_scroll)
+	$UI.move_child(time_scroll, _resources_panel.get_index())
+	time_scroll.setup(game_state, worker_system, resource_catalog, pause_settings)
+	_clock_panel.time_pressed.connect(func() -> void:
+		if _scrolls.can_replace() and not _pause_menu.is_open():
+			time_scroll.toggle())
+
+
 ## Shows a new line of the message log at the bottom of the screen. News about someone or
 ## something can be clicked to go there.
 func _show_news(entry: MessageEntry, who: Worker, where: PlacedBuilding) -> void:
@@ -1023,6 +1044,8 @@ func _setup_hud() -> void:
 	chronicle_recorder.connect_features(social, warmth_system, worker_system.routine)
 	chronicle_recorder.connect_illness(illness)
 	message_recorder = MessageRecorder.new(game_state, worker_system, population, illness, chronicle_def)
+	message_recorder.connect_needs(village_needs)
+	pause_watch = PauseWatch.new(game_state, worker_system)
 	game_state.messages.added.connect(_show_news)
 	_chronicle_panel.setup(game_state.chronicle, func(settler_id: int) -> bool: return worker_system.worker_by_id(settler_id) != null)
 	_chronicle_panel.settler_clicked.connect(jump_to_settler)
@@ -1136,7 +1159,9 @@ func _each_resource(amount: int) -> Dictionary[ResourceDef, int]:
 func _process(delta: float) -> void:
 	if _pause_menu.is_open() or _window_unfocused:
 		return   # the game stands still while the menu is open or the player is elsewhere
-	step_frame(roundi(delta * 1000000.0))
+	var night := NightSpeed.factor(game_state, worker_system, pause_settings.faster_nights)
+	_clock_panel.set_night_factor(night)
+	step_frame(roundi(delta * 1000000.0) * night)
 	worker_system.set_render_blend(game_state.clock.slice_fraction())
 	if _autosave_due:
 		_autosave_due = false
@@ -1148,13 +1173,18 @@ func _process(delta: float) -> void:
 ## One frame's worth of game time. Takes whole millionths of a second, so a replay can feed the
 ## game exactly the same numbers.
 func step_frame(microseconds: int) -> void:
+	pause_watch.begin_frame()
 	game_state.set_simulating(true)
-	var game_delta := game_state.clock.advance(microseconds / 1000000.0)
-	if game_delta > 0.0:
+	if not game_state.clock.paused and microseconds > 0:
 		action_recorder.frame(microseconds)
-	for step in game_state.clock.sim_steps(game_delta):
+	for step in game_state.clock.frame_steps(microseconds / 1000000.0):
+		game_state.clock.pass_time(step)
 		simulate(step)
+		pause_watch.check_goal()
 	game_state.set_simulating(false)
+	# Outside the simulation, so the recording has the pause in it.
+	if auto_pause_enabled and pause_watch.wants_pause(pause_settings.events):
+		game_state.execute(PauseGameCommand.new())
 
 
 ## One slice of game time for everything that moves or counts down (tests can call it too).

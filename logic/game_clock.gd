@@ -62,10 +62,24 @@ func advance(real_delta: float) -> float:
 	if paused or real_delta <= 0.0:
 		return 0.0
 	var game_delta := real_delta * float(speed)
-	var old_hours := int(floor(total_hours))
-	total_hours += game_delta / def.seconds_per_game_hour
-	_emit_changes(old_hours, int(floor(total_hours)))
+	pass_time(game_delta)
 	return game_delta
+
+
+## The simulation slices for `real_delta` real seconds, without moving the time yet: run each one
+## with `pass_time(step)` just before simulating it, so the clock never runs ahead of the village
+## and every speed gives the same result. Empty while paused.
+func frame_steps(real_delta: float) -> Array[float]:
+	if paused or real_delta <= 0.0:
+		return []
+	return sim_steps(real_delta * float(speed))
+
+
+## Moves the time on by `game_seconds` and sends the new hours, days and seasons.
+func pass_time(game_seconds: float) -> void:
+	var old_hours := int(floor(total_hours))
+	total_hours += game_seconds / def.seconds_per_game_hour
+	_emit_changes(old_hours, int(floor(total_hours)))
 
 
 ## Cuts game time into slices of at most `max_step_seconds`. Time that does not fill a whole

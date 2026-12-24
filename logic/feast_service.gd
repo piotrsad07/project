@@ -21,6 +21,11 @@ func _init(feast_def: FeastDef, hunger_def: HungerDef, catalog: ResourceCatalog,
 			_foods.append(resource)
 
 
+## The season the feast belongs to.
+func season_id() -> StringName:
+	return def.season_id
+
+
 ## True during the feast's season while no feast was held this year and someone lives here.
 func is_offered(state: GameState) -> bool:
 	var season := state.clock.season()

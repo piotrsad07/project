@@ -1,13 +1,22 @@
 class_name ClockPanel
 extends VBoxContainer
 ## Top right: a sundial whose sun follows the game hour, a ribbon with the season, day and time
-## ("Paused" and red while paused), a pause button and one button per speed step (1x to 5x, the
-## active one is pressed in). Buttons run commands; the panel never changes the clock itself.
+## ("Paused" and red while paused), a pause button, one button per speed step (1x to 5x, the
+## active one is pressed in), a Time button (the Time scroll) and short lines about what is coming.
+## Buttons run commands; the panel never changes the clock itself.
+
+signal time_pressed
 
 const PAUSED_TEXT := "Paused"
+const NOTE_WIDTH := 214.0
 
 var _state: GameState
 var _speed_buttons: Dictionary[int, Button] = {}
+var _system: WorkerSystem
+var _market: Market
+var _feast: FeastService
+var _notes: Label
+var _night_factor := 1
 
 @onready var _dial: SundialFace = $Sundial
 @onready var _ribbon: RibbonLabel = $Ribbon
@@ -22,8 +31,34 @@ func setup(state: GameState) -> void:
 		_add_speed_button(step)
 	state.clock.speed_changed.connect(_on_clock_changed)
 	state.clock.paused_changed.connect(_on_clock_changed)
+	_add_time_button()
+	_notes = Label.new()
+	_notes.theme_type_variation = &"SundialNote"
+	_notes.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_notes.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_notes.custom_minimum_size.x = NOTE_WIDTH
+	_notes.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	add_child(_notes)
 	_refresh_buttons()
 	refresh_time()
+
+
+## What the lines about the market day and the feast are worked out from.
+func set_calendar(system: WorkerSystem, market: Market, feast: FeastService) -> void:
+	_system = system
+	_market = market
+	_feast = feast
+	refresh_time()
+
+
+## How many times faster the night is running right now (1 = not).
+func set_night_factor(factor: int) -> void:
+	_night_factor = factor
+
+
+## The lines under the buttons.
+func note_text() -> String:
+	return _notes.text
 
 
 func _process(_delta: float) -> void:
@@ -38,6 +73,31 @@ func refresh_time() -> void:
 	_dial.set_time(hour_now, clock.def.sunrise_hour, clock.def.sunset_hour)
 	_ribbon.paused = clock.paused
 	_ribbon.text = PAUSED_TEXT if clock.paused else _time_text(clock)
+	_refresh_notes()
+
+
+func _refresh_notes() -> void:
+	var lines: PackedStringArray = []
+	for line in [CalendarLines.season_line(_state.clock),
+			CalendarLines.events_line(_state, _market, _feast)]:
+		if not line.is_empty():
+			lines.append(line)
+	if _night_factor > 1 and not _state.clock.paused:
+		lines.append("Everyone sleeps: %d times faster" % _night_factor)
+	var text := "\n".join(lines)
+	if _notes.text != text:
+		_notes.text = text
+
+
+func _add_time_button() -> void:
+	var button := Button.new()
+	button.name = "TimeButton"
+	button.text = "Time"
+	button.tooltip_text = "Pause at a goal or on news, faster nights"
+	button.focus_mode = Control.FOCUS_NONE
+	button.theme_type_variation = &"SpeedButton"
+	button.pressed.connect(func() -> void: time_pressed.emit())
+	_row.add_child(button)
 
 
 ## The season and time, with today's weather after it unless it is fine.

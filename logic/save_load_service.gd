@@ -102,6 +102,7 @@ static func to_dictionary(session: GameSession, _ctx: SaveContext, display_name:
 		"fire": {"last_day": session.state.last_fire_day},
 		"chronicle": SaveChronicleSerializer.write(session.state.chronicle),
 		"messages": SaveMessageSerializer.write(session.state.messages),
+		"pause_goal": session.state.pause_goal.to_dictionary(),
 		"research": session.state.research.write(),
 		"rank": session.state.ranks.write(),
 		"grove": session.state.grove.to_dictionary(),
@@ -169,6 +170,7 @@ static func from_dictionary(data: Dictionary, ctx: SaveContext) -> GameSession:
 	state.fields.import_stumps(data.get("stumps", []))
 	SaveChronicleSerializer.apply(data.get("chronicle", {}), state.chronicle)
 	SaveMessageSerializer.apply(data.get("messages", []), state.messages)
+	state.pause_goal.read(data.get("pause_goal", {}), ctx.find_resource)   # older saves have none
 	state.life.read(data.get("life", {}))
 	state.life.find_wisher_ids(system.workers)
 	state.food_order.read(data.get("food_order", []))

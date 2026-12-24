@@ -23,6 +23,7 @@ func play(tree: SceneTree, path: String, stop_after_frames: int = 0) -> bool:
 		return false
 	if not await _begin(tree, header):
 		return false
+	main.auto_pause_enabled = false
 	var services: Dictionary = main.command_services()
 	while not file.eof_reached():
 		var line := file.get_line()

@@ -164,7 +164,9 @@ func _test_focus_pause() -> void:
 		await process_frame
 	_check(is_equal_approx(main.game_state.clock.total_hours, hours), "the game stands still in another window")
 	main.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
-	for i in 5:
+	# The clock moves a whole simulation slice at a time, so give it a few real frames.
+	var deadline := Time.get_ticks_msec() + 2000
+	while is_equal_approx(main.game_state.clock.total_hours, hours) and Time.get_ticks_msec() < deadline:
 		await process_frame
 	_check(main.game_state.clock.total_hours > hours, "and goes on when the player is back")
 	await _drop(main)

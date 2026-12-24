@@ -18,4 +18,7 @@ extends Resource
 	&"rank": "Village rank",
 	&"merchant": "Merchant",
 	&"letter": "Letter answers",
+	&"built": "Finished buildings",
+	&"food_low": "Low food",
+	&"goal": "Goals reached",
 }

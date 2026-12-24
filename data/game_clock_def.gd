@@ -17,5 +17,20 @@ extends Resource
 ## The hour the sun rises and sets on the clock's sundial (only a display, no game rule).
 @export_range(0.0, 24.0) var sunrise_hour: float = 6.0
 @export_range(0.0, 24.0) var sunset_hour: float = 20.0
+## With "Faster nights" on, the chosen speed is multiplied by this while everyone sleeps.
+@export_range(1, 10) var night_speed_multiplier: int = 3
+## What the player can tick to pause the game: a message log kind -> the words on the tick box.
+@export var pause_events: Dictionary[StringName, String] = {
+	&"stranger": "A stranger waits at the gate",
+	&"fire": "A fire starts",
+	&"illness": "Someone falls ill",
+	&"death": "Someone dies",
+	&"birth": "A child is born",
+	&"food_low": "Food runs low",
+	&"merchant": "A merchant comes",
+	&"built": "A building is finished",
+	&"research": "A research is done",
+	&"rank": "The village gets a new rank",
+}
 ## The seasons in order (spring, summer...). Empty = no seasons (growth always x1).
 @export var season_catalog: SeasonCatalog

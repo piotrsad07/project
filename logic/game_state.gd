@@ -111,6 +111,8 @@ var last_fire_day: int = 0
 var chronicle: Chronicle
 ## The news shown to the player (see MessageLog).
 var messages: MessageLog
+## "Pause when this is reached" (see PauseGoal).
+var pause_goal := PauseGoal.new()
 ## Which building stands on each taken tile.
 var _occupied: Dictionary[Vector2i, PlacedBuilding] = {}
 ## Which road lies on each road tile. Roads sit on top of the terrain (always grass).

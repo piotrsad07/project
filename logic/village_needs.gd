@@ -13,6 +13,8 @@ const IDLE_KEY := "idle"
 const STRANGER_KEY := "stranger"
 
 signal changed
+## Food became short or someone is hungry. Sent again only after a whole day without either.
+signal food_ran_low(text: String)
 
 
 class Line extends RefCounted:
@@ -41,6 +43,9 @@ var _greens: Dictionary[String, Line] = {}
 var _lines: Array[Line] = []
 var _signature: String = ""
 var _accumulated: float = 0.0
+
+var _food_looked := false
+var _food_last_low := -INF
 
 
 func setup(state: GameState, system: WorkerSystem, def: VillageNeedsDef, hunger_def: HungerDef, catalog: ResourceCatalog) -> void:
@@ -129,10 +134,22 @@ func _recompute() -> void:
 			line.since_hours = _since.get(line.key, now)
 			seen[line.key] = line.since_hours
 	_since = seen
+	_watch_food(found, now)
 	found.sort_custom(_is_before)
 	_lines = found.slice(0, _def.max_lines)
 	_add_goal()
 	_emit_if_visible_changed()
+
+
+func _watch_food(found: Array[Line], now: float) -> void:
+	for line in found:
+		if line.key == "low_food" or line.key == "hungry":
+			# The first look (a new or loaded village) only takes note.
+			if _food_looked and now - _food_last_low >= _state.clock.def.hours_per_day:
+				food_ran_low.emit(line.text)
+			_food_last_low = now
+			break
+	_food_looked = true
 
 
 ## The next thing to work towards, when the note has room for it.

@@ -37,6 +37,24 @@ func start_in(season_id: StringName) -> void:
 		days += season.length_days
 
 
+## Days from today to the first day of that season (a whole year if it starts today), or -1 if
+## there is no such season.
+func days_until(season_id: StringName, total_hours: float) -> int:
+	if not has_seasons():
+		return -1
+	var start := 0
+	for season in catalog.seasons:
+		if season == null:
+			continue
+		if season.id == season_id:
+			var year := catalog.days_per_year()
+			var today := (_day_number(total_hours) - 1 + offset_days) % year
+			var left := posmod(start - today, year)
+			return year if left == 0 else left
+		start += season.length_days
+	return -1
+
+
 ## Index (0 = first season) of the season at that time, or -1 with no seasons.
 func season_index_at(total_hours: float) -> int:
 	if not has_seasons():
