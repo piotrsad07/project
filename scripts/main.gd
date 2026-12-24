@@ -60,6 +60,8 @@ const QUIT_SAVE_NAME := "Saved on quit"
 static var pending_session: GameSession
 ## Set right before the scene is reloaded for a new game with a chosen start (null = the default).
 static var pending_start: StartSettings
+## Set when the player loads from the Load screen, so the next Main shows the summary scroll.
+static var pending_summary := false
 ## Where the next Main writes its action recording (tests set it; the running game uses
 ## ActionRecorder.PATH), and the dice seed to use (-1 = a new one).
 static var pending_recording: String = ""
@@ -122,6 +124,10 @@ var world_dim: ColorRect:
 var letter_scroll: LetterScroll
 ## Opened by the settlers tag.
 var settler_list: SettlerListPanel
+## The scroll shown after loading from the Load screen (made in code).
+var summary_scroll: LoadSummaryScroll
+## It waits until nothing else is open.
+var _summary_due := false
 ## The parchment about the stranger at the gate (made in code).
 var stranger_scroll: StrangerScroll
 ## The stranger standing at a door (made in code).
@@ -271,13 +277,15 @@ func _ready() -> void:
 	_add_letter_scroll()
 	_add_settler_list()
 	_add_stranger_scroll()
+	_add_summary_scroll()
 	_add_market()
 	help = NewPlayerHelp.new()
 	add_child(help)
 	help.make_scrolls($UI, _pause_menu)
 	help.message.connect(_message_label.show_message)
 	var all_scrolls: Array = [_jobs_panel, _resources_panel, _research_panel, _world_map_panel, letter_scroll,
-			_chronicle_panel, _village_panel, settler_list, stranger_scroll, market_panel]
+			_chronicle_panel, _village_panel, settler_list, stranger_scroll, market_panel,
+			summary_scroll]
 	all_scrolls.append_array(help.scrolls())
 	_scrolls.setup(all_scrolls, letter_scroll)
 	help.setup(game_state, worker_system, _needs_note)
@@ -297,7 +305,7 @@ func _ready() -> void:
 	_add_camera_extras()
 	_pause_menu.resume_requested.connect(close_menu)
 	_pause_menu.save_requested.connect(save_to_slot)
-	_pause_menu.load_requested.connect(load_from_slot)
+	_pause_menu.load_requested.connect(load_from_menu)
 	_pause_menu.quit_requested.connect(save_and_quit)
 	get_tree().set_auto_accept_quit(false)   # closing the window saves first (_notification)
 	quit_game = get_tree().quit
@@ -314,6 +322,8 @@ func _ready() -> void:
 	pending_dice_seed = -1
 	if loaded != null:
 		_message_label.show_message("Loaded")
+		_summary_due = pending_summary
+		pending_summary = false
 	else:
 		_place_start()
 	_start_recording(loaded, dice_seed)
@@ -378,6 +388,7 @@ func _add_tools() -> void:
 	_settler_panel.close_requested.connect(worker_selector.deselect)
 	_settler_panel.settler_clicked.connect(jump_to_worker)
 	_settler_panel.building_clicked.connect(open_building)
+	_settler_panel.story_requested.connect(save_life_story)
 	_settler_panel.step_requested.connect(_step_settler)
 	worker_selector.selection_changed.connect(_on_worker_selection_changed)
 
@@ -738,6 +749,61 @@ func quick_load() -> void:
 			load_from_slot.bind(SaveSlots.QUICK_NAME))
 
 
+## A load picked on the Load screen: like load_from_slot, then the summary scroll (not after F4).
+func load_from_menu(slot_name: String) -> void:
+	var view_settings := ViewSettings.new()
+	view_settings.load_or_default()
+	pending_summary = view_settings.load_summary
+	load_from_slot(slot_name)
+	if pending_session == null:
+		pending_summary = false
+
+
+## Unrolls the summary once no other scroll or menu is open (after What is new, before a letter).
+func show_due_summary() -> void:
+	if not _summary_due or _scrolls.is_open() or is_menu_open():
+		return
+	_summary_due = false
+	village_needs.tick(village_needs_def.recompute_seconds)
+	var needs := PackedStringArray()
+	for line in village_needs.lines():
+		needs.append(line.text)
+	summary_scroll.show_summary(LoadSummary.village(game_state, settlement_summary), needs,
+			LoadSummary.lately(game_state.chronicle))
+
+
+func _add_summary_scroll() -> void:
+	summary_scroll = (load("res://ui/LoadSummaryScroll.tscn") as PackedScene).instantiate() as LoadSummaryScroll
+	$UI.add_child(summary_scroll)
+	$UI.move_child(summary_scroll, _pause_menu.get_index())
+	var view_settings := ViewSettings.new()
+	view_settings.load_or_default()
+	_pause_menu.set_load_summary(view_settings.load_summary)
+	_pause_menu.load_summary_toggled.connect(_set_load_summary)
+	summary_scroll.turn_off_pressed.connect(func() -> void:
+		_set_load_summary(false)
+		_pause_menu.set_load_summary(false)
+		summary_scroll.close())
+
+
+func _set_load_summary(on: bool) -> void:
+	var view_settings := ViewSettings.new()
+	view_settings.load_or_default()
+	view_settings.set_load_summary(on)
+
+
+## Writes a settler's life story into a file; the message opens its folder.
+func save_life_story(settler_id: int, folder: String = LifeStoryFile.FOLDER) -> String:
+	var path := LifeStoryFile.write(game_state, worker_system, settler_id, folder)
+	if path.is_empty():
+		_message_label.show_message("Could not save the life story")
+		return ""
+	var full := ProjectSettings.globalize_path(path)
+	_message_label.show_message("Saved %s. Click to open the folder." % full.get_file(),
+			func() -> void: _pause_menu.open_folder.call(full.get_base_dir()))
+	return path
+
+
 ## Builds the saved game in logic, then reloads the scene so every view is made fresh for it.
 func load_from_slot(slot_name: String) -> void:
 	if not SaveSlots.exists(slot_name):
@@ -960,6 +1026,9 @@ func _setup_hud() -> void:
 	game_state.messages.added.connect(_show_news)
 	_chronicle_panel.setup(game_state.chronicle, func(settler_id: int) -> bool: return worker_system.worker_by_id(settler_id) != null)
 	_chronicle_panel.settler_clicked.connect(jump_to_settler)
+	_chronicle_panel.setup_archive(game_state.letters, game_state.messages)
+	_chronicle_panel.cell_clicked.connect(_on_log_cell_clicked)
+	_chronicle_panel.story_requested.connect(save_life_story)
 	hud_banners.position = HUD_BANNERS_POSITION
 	hud_banners.setup(hud_banner_catalog)
 	hud_banners.banner_pressed.connect(_on_banner_pressed)
@@ -977,6 +1046,14 @@ func _setup_hud() -> void:
 	_follow_panel(&"research", _research_panel)
 	_village_panel.setup(game_state, worker_system)
 	_follow_panel(&"happiness", _village_panel)
+
+
+## A message about a building: rolls up the scroll and goes there.
+func _on_log_cell_clicked(cell: Vector2i) -> void:
+	if not _scrolls.can_replace():
+		return
+	_scrolls.close()
+	focus_camera_on_cell(cell)
 
 
 ## Keeps a banner hanging low while its panel is open, however the panel was opened.
@@ -1064,6 +1141,7 @@ func _process(delta: float) -> void:
 	if _autosave_due:
 		_autosave_due = false
 		autosave()
+	show_due_summary()
 	show_due_letter()
 
 

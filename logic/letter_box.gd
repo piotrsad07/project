@@ -12,6 +12,8 @@ var waiting_id: StringName = &""
 var next_day: int = 0
 ## Letters already delivered in this round. Emptied once every letter has been seen.
 var seen: Array[StringName] = []
+## Letters answered, oldest first, so they can be read again.
+var answered: Array[AnsweredLetter] = []
 
 
 func _init() -> void:
@@ -39,6 +41,22 @@ func update(clock: GameClock) -> bool:
 	waiting_id = letter.id
 	seen.append(letter.id)
 	return true
+
+
+## Remembers an answer, keeping only the newest `letters_kept`.
+func remember(letter_id: StringName, day: int, choice_label: String, story: String) -> void:
+	var past := AnsweredLetter.new()
+	past.letter_id = letter_id
+	past.day = day
+	past.choice_label = choice_label
+	past.story = story
+	answered.append(past)
+	trim_answered()
+
+
+func trim_answered() -> void:
+	while catalog != null and answered.size() > maxi(catalog.letters_kept, 0):
+		answered.remove_at(0)
 
 
 ## Puts the waiting letter away and sets the day of the next one.

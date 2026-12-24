@@ -32,3 +32,26 @@ extends Resource
 @export var burned_text: String = "{building} burned to the ground."
 ## Skill levels that are worth a line in the chronicle.
 @export var story_skill_levels: Array[int] = [25, 50, 75, 100]
+
+@export_group("Filters and size")
+## Which Chronicle filter a kind of line belongs to: family, work, hardship or village.
+## A new kind is one line here; a kind that is not listed counts as village.
+@export var kind_filters: Dictionary[StringName, StringName] = {
+	&"founding": &"family", &"birth": &"family", &"newcomer": &"family", &"stranger": &"family",
+	&"of_age": &"family", &"name": &"family", &"bond": &"family",
+	&"first_job": &"work", &"skill": &"work", &"first_harvest": &"work",
+	&"illness": &"hardship", &"death": &"hardship", &"cold": &"hardship", &"fire": &"hardship",
+	&"fire_out": &"hardship", &"burned": &"hardship",
+	&"feast": &"village", &"rank": &"village", &"grove": &"village", &"tavern": &"village",
+	&"letter": &"village",
+}
+## The most lines the chronicle keeps.
+@export var max_entries: int = 5000
+## Dropped first when the chronicle is full, oldest first.
+@export var minor_kinds: Array[StringName] = [&"skill", &"first_harvest", &"cold", &"fire", &"fire_out", &"burned"]
+## Never dropped (the game looks for some of these so as not to write them twice).
+@export var kept_kinds: Array[StringName] = [&"founding", &"death", &"first_job", &"tavern"]
+
+
+func filter_of(kind: StringName) -> StringName:
+	return kind_filters.get(kind, &"village")

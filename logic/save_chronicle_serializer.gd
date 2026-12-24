@@ -20,5 +20,6 @@ static func apply(data: Dictionary, chronicle: Chronicle) -> void:
 		for id in saved.get("people", []):
 			entry.people.append(int(id))
 		chronicle.entries.append(entry)
+	chronicle.trim()
 	for key in data.get("harvests", []):
 		chronicle.recorded_harvests[String(key)] = true

@@ -5,6 +5,7 @@ extends RefCounted
 
 signal entry_added(entry: ChronicleEntry)
 
+var def: ChronicleDef = preload("res://data/chronicle.tres")
 var entries: Array[ChronicleEntry] = []
 ## Harvests already written down, as "<crop id>:<year>" (see ChronicleRecorder).
 var recorded_harvests: Dictionary[String, bool] = {}
@@ -23,8 +24,26 @@ func add(kind: StringName, text: String, people: Array[Worker] = []) -> Chronicl
 		if worker != null:
 			entry.people.append(worker.settler_id)
 	entries.append(entry)
+	trim()
 	entry_added.emit(entry)
 	return entry
+
+
+## Brings the chronicle down to `max_entries`: minor lines go first, then the oldest of the
+## rest. Lines of `kept_kinds` always stay.
+func trim() -> void:
+	var excess := entries.size() - def.max_entries
+	if excess <= 0:
+		return
+	for minor_only: bool in [true, false]:
+		var left: Array[ChronicleEntry] = []
+		for entry in entries:
+			var droppable := def.minor_kinds.has(entry.kind) if minor_only else not def.kept_kinds.has(entry.kind)
+			if excess > 0 and droppable:
+				excess -= 1
+			else:
+				left.append(entry)
+		entries = left
 
 
 ## This settler's life story: every line about them, oldest first.

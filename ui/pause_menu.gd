@@ -14,6 +14,8 @@ signal new_game_requested(seed_value: int, start: StartSettings)
 signal show_all_names_toggled(on: bool)
 ## The "Move camera at screen edge" box was ticked or unticked.
 signal edge_scroll_toggled(on: bool)
+## "Summary after loading" was ticked or unticked.
+signal load_summary_toggled(on: bool)
 ## A button on the Help page: &"first_steps", &"news" or &"credits".
 signal guide_requested(page: StringName)
 ## "Make the report file", with what the player typed.
@@ -43,6 +45,7 @@ var _seed_edit: LineEdit
 var _seed_label: Label
 var _names_box: CheckBox
 var _edge_box: CheckBox
+var _summary_box: CheckBox
 var _help_box: VBoxContainer
 var _report_box: VBoxContainer
 var _report_edit: TextEdit
@@ -173,6 +176,10 @@ func set_show_all_names(on: bool) -> void:
 ## Ticks the "Move camera at screen edge" box without sending the signal.
 func set_edge_scroll(on: bool) -> void:
 	_edge_box.set_pressed_no_signal(on)
+
+
+func set_load_summary(on: bool) -> void:
+	_summary_box.set_pressed_no_signal(on)
 
 
 ## Start a new village from what is in the seed box. It asks first (`confirmed` skips that).
@@ -359,6 +366,11 @@ func _build_main_box(parent: Control) -> void:
 	_edge_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_edge_box.toggled.connect(func(on: bool) -> void: edge_scroll_toggled.emit(on))
 	_main_box.add_child(_edge_box)
+	_summary_box = CheckBox.new()
+	_summary_box.text = "Summary after loading"
+	_summary_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_summary_box.toggled.connect(func(on: bool) -> void: load_summary_toggled.emit(on))
+	_main_box.add_child(_summary_box)
 	_main_box.add_child(FrameRateSwitch.new())
 	_add_button(_main_box, "Help", show_help)
 	_add_button(_main_box, "Save and quit to desktop", func() -> void: quit_requested.emit())

@@ -15,6 +15,8 @@ extends PanelContainer
 ## The close button was pressed.
 signal close_requested
 ## Something the player should read (a move left a child behind).
+## "Save as text file" on the Story tab.
+signal story_requested(settler_id: int)
 signal notice(message: String)
 ## A friend's or rival's name was clicked.
 signal settler_clicked(worker: Worker)
@@ -614,7 +616,17 @@ func _make_story() -> Control:
 	_story_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_story_box.add_theme_constant_override("separation", 6)
 	scroll.add_child(_story_box)
-	return scroll
+	var page := VBoxContainer.new()
+	page.add_child(scroll)
+	var save := Button.new()
+	save.name = "SaveStory"
+	save.text = "Save as text file"
+	save.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	save.pressed.connect(func() -> void:
+		if _worker != null:
+			story_requested.emit(_worker.settler_id))
+	page.add_child(save)
+	return page
 
 
 func _build_story() -> void:

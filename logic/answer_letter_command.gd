@@ -40,6 +40,7 @@ func apply(state: GameState) -> void:
 	_give(state, choice.reward)
 	_let_in(state, choice.newcomers)
 	_add_effect(state, letter, choice)
+	state.letters.remember(letter.id, state.clock.day(), choice.label, choice.story)
 	state.letters.close_waiting(state.clock.day())
 	state.letter_answered.emit(letter, choice, arrived)
 

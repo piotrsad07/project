@@ -46,7 +46,10 @@ const SHAPE: Dictionary = {
 	"orchards": [TRIPLE],
 	"soil": [["num", "num", "str", "num"]],
 	"stumps": [CELL],
-	"letters": {"waiting": "str", "next_day": "num", "seen": ["str"]},
+	"letters": {
+		"waiting": "str", "next_day": "num", "seen": ["str"],
+		"answered": [{"id": "str", "day": "num", "choice": "str", "story": "str"}],
+	},
 	"stranger": {
 		"unit": "str", "name": "str", "home": "num", "gender": "str", "age": "num",
 		"year_days": "num", "traits": ["str"], "days_left": "num", "hours_since_meal": "num",

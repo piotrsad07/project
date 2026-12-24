@@ -14,6 +14,8 @@ extends Resource
 @export_range(1, 24) var latest_hour: int = 19
 ## The kind of pile used for reward goods that don't fit in the storehouses.
 @export var overflow_pile: BuildingDef
+## How many answered letters are kept to read again.
+@export var letters_kept: int = 50
 
 
 ## Finds a letter by its id, or null.
