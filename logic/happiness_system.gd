@@ -90,6 +90,8 @@ func _refresh_worker(worker: Worker, happiness: HappinessDef, beauty: int, bard:
 	var reasons: Array[HappinessReason] = []
 	_add_living(reasons, worker, happiness)
 	_add_meals(reasons, worker, happiness)
+	if worker.ambition_done:
+		reasons.append(HappinessReason.new("A dream come true", happiness.ambition_points))
 	if worker.has_warm_clothes():
 		reasons.append(HappinessReason.new("Warm clothes", happiness.clothes_points))
 	if _system.candles.has_light(worker.home):
@@ -97,7 +99,7 @@ func _refresh_worker(worker: Worker, happiness: HappinessDef, beauty: int, bard:
 	if worker.has_friend:
 		reasons.append(HappinessReason.new("Has a friend", happiness.friend_points))
 	if worker.has_rival_at_work:
-		reasons.append(HappinessReason.new("Works beside a rival", happiness.rival_points))
+		reasons.append(HappinessReason.new("Works beside someone they feud with", happiness.rival_points))
 	if beauty > 0:
 		reasons.append(HappinessReason.new("Gardens and statues", beauty))
 	if bard:

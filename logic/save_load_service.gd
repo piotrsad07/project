@@ -98,6 +98,7 @@ static func to_dictionary(session: GameSession, _ctx: SaveContext, display_name:
 		"production_limits": _write_limits(session.state.orders),
 		"next_settler_id": session.worker_system.next_settler_id,
 		"bonds": session.social.to_array() if session.social != null else [],
+		"stories": SaveStoriesSerializer.write(session.stories, session.state),
 		"feast": {"last_year": session.state.last_feast_year},
 		"fire": {"last_day": session.state.last_fire_day},
 		"chronicle": SaveChronicleSerializer.write(session.state.chronicle),
@@ -190,6 +191,8 @@ static func from_dictionary(data: Dictionary, ctx: SaveContext) -> GameSession:
 		var bonds: Variant = data.get("bonds", [])   # older saves have none
 		if bonds is Array:
 			session.social.load_array(bonds)
+	session.stories = LifeStories.new(state, system, session.social, ctx.find_unit(&"worker"))
+	SaveStoriesSerializer.apply(data.get("stories", {}), session.stories, state, buildings, system, ctx)
 	session.warmth_system = WarmthSystem.new(ctx.warmth_def, state, system, ctx.resource_catalog)
 	session.warmth_system.apply()
 	system.happiness.refresh()

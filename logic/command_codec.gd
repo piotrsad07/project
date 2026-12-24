@@ -5,6 +5,10 @@ extends RefCounted
 ## in the same order. A new command needs a new line here (test_action_replay checks that).
 
 const ARGS: Dictionary[String, Array] = {
+	"accept_master_command": ["_stories"],
+	"ask_to_stay_command": ["_stories"],
+	"bless_journey_command": ["_stories"],
+	"decline_master_command": ["_stories"],
 	"add_resources_command": ["amounts"],
 	"answer_letter_command": ["choice_index", "_system", "_pathfinding", "_unit"],
 	"assign_worker_command": ["worker", "building"],
@@ -151,7 +155,7 @@ static func _encode_object(value: Object, state: GameState, system: WorkerSystem
 	if value is WorkerSystem:
 		return {"service": "system"}
 	for service: Array in [[PathfindingService, "pathfinding"], [FeastService, "feast"],
-			[Market, "market"], [FireSystem, "fire"]]:
+			[Market, "market"], [FireSystem, "fire"], [LifeStories, "stories"]]:
 		if is_instance_of(value, service[0]):
 			return {"service": service[1]}
 	if value is Resource and not (value as Resource).resource_path.is_empty():

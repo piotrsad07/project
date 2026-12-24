@@ -47,7 +47,7 @@ func _best_house_for(worker: Worker, residents: Dictionary) -> PlacedBuilding:
 			continue
 		var same_age := _residents_of(residents, building).filter(
 				func(other: Worker) -> bool: return other.is_child() == child)
-		if same_age.size() >= (building.type.child_beds if child else building.type.adult_beds):
+		if same_age.size() >= (building.type.child_beds if child else building.type.adult_beds - building.guests):
 			continue
 		if not child and same_age.size() == 1 and same_age[0].is_female() != worker.is_female():
 			return building
@@ -81,7 +81,7 @@ func house_with_free_bed(child: bool) -> PlacedBuilding:
 func has_free_bed(building: PlacedBuilding, child: bool) -> bool:
 	if not building.type.is_house() or building.is_under_construction():
 		return false
-	var beds := building.type.child_beds if child else building.type.adult_beds
+	var beds := building.type.child_beds if child else building.type.adult_beds - building.guests
 	var used := _system.workers_of(building).filter(func(worker: Worker) -> bool: return worker.is_child() == child)
 	return used.size() < beds
 

@@ -46,6 +46,9 @@ var _state: GameState
 var _system: WorkerSystem
 var _worker: Worker
 var _social: SocialSystem
+var _stories: LifeStories
+## The dream for life and the craft rival.
+var _story_lines: Label
 var _social_label: Label
 ## The friend and rival names as links (the plain label shows when there are none).
 var _social_links: HFlowContainer
@@ -126,6 +129,30 @@ func set_social(social: SocialSystem) -> void:
 	refresh()
 
 
+## Gives the panel the ambitions and craft rivals to show.
+func set_stories(stories: LifeStories) -> void:
+	_stories = stories
+	refresh()
+
+
+## The dream and craft rival lines. Used by tests.
+func stories_text() -> String:
+	return _story_lines.text
+
+
+func _refresh_stories() -> void:
+	var lines: PackedStringArray = []
+	if _stories != null:
+		var dream := _stories.ambitions.describe(_worker)
+		if not dream.is_empty():
+			lines.append(dream)
+		var rival := _stories.rivalry.rival_of(_worker)
+		if rival != null:
+			lines.append("Craft rival: %s" % rival.display_name)
+	_story_lines.text = "\n".join(lines)
+	_story_lines.visible = not lines.is_empty()
+
+
 ## Shows this settler (null hides the panel).
 func show_worker(worker: Worker) -> void:
 	if _worker != null and _worker.state_changed.is_connected(refresh):
@@ -188,6 +215,7 @@ func refresh() -> void:
 	_profession_label.text = "Profession: %s" % _worker.profession_name()
 	_workplace_label.text = "Workplace: %s" % _values["works_at"].text
 	_refresh_social()
+	_refresh_stories()
 	_refresh_skill_rows()
 	if _system != null:
 		_family_page.show_family(_system.family, _worker.settler_id)
@@ -244,7 +272,7 @@ func _refresh_social() -> void:
 			_social_links.remove_child(child)
 			child.queue_free()
 		_friend_link = _add_social_link("Friend:", friend)
-		_rival_link = _add_social_link("Rival:", rival)
+		_rival_link = _add_social_link("Feud with:", rival)
 	_social_links.visible = ids != Vector2i.ZERO
 	_social_label.visible = ids == Vector2i.ZERO
 
@@ -502,6 +530,10 @@ func _make_overview() -> Control:
 	_social_links = HFlowContainer.new()
 	_social_links.visible = false
 	page.add_child(_social_links)
+	_story_lines = _label("", "")
+	_story_lines.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_story_lines.visible = false
+	page.add_child(_story_lines)
 	_add_happiness(page)
 	return page
 

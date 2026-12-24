@@ -80,6 +80,13 @@ var worker_system: WorkerSystem
 var path_wear: PathWearSystem
 var hunger_system: HungerSystem
 var social: SocialSystem
+## Ambitions, craft rivals, fortune seekers and the wandering master.
+var stories: LifeStories
+## Their questions on parchment (made in code).
+var question_scroll: QuestionScroll
+var _question_kind: String = ""
+## The question already unrolled on its own, so closing it doesn't bring it back.
+var _question_shown: String = ""
 @export var social_def: SocialDef = load("res://data/social.tres")
 var warmth_system: WarmthSystem
 ## Click-to-select for placed buildings (shows a woodcutter's work radius).
@@ -283,6 +290,7 @@ func _ready() -> void:
 	_add_letter_scroll()
 	_add_settler_list()
 	_add_stranger_scroll()
+	_add_question_scroll()
 	_add_summary_scroll()
 	_add_market()
 	help = NewPlayerHelp.new()
@@ -292,7 +300,7 @@ func _ready() -> void:
 	_add_time_controls()
 	var all_scrolls: Array = [time_scroll, _jobs_panel, _resources_panel, _research_panel, _world_map_panel, letter_scroll,
 			_chronicle_panel, _village_panel, settler_list, stranger_scroll, market_panel,
-			summary_scroll]
+			summary_scroll, question_scroll]
 	all_scrolls.append_array(help.scrolls())
 	_scrolls.setup(all_scrolls, letter_scroll)
 	help.setup(game_state, worker_system, _needs_note)
@@ -302,6 +310,7 @@ func _ready() -> void:
 	_road_placer.placement_problem.connect(_message_label.show_message)
 	_add_tools()
 	_add_stranger_view()
+	_add_master_view()
 	_add_worker_names()
 	_add_building_panel()
 	_add_undo_button()
@@ -325,7 +334,7 @@ func _ready() -> void:
 	var dice_seed := pending_dice_seed if pending_dice_seed >= 0 else randi()
 	ActionRecorder.seed_dice(dice_seed, [population, illness, social, worker_system.life, worker_system.fire,
 			worker_system.herds, game_state.letters, worker_system.routine, worker_system.names,
-			worker_system.family])
+			worker_system.family] + stories.dice())
 	pending_dice_seed = -1
 	if loaded != null:
 		_message_label.show_message("Loaded")
@@ -333,6 +342,7 @@ func _ready() -> void:
 		pending_summary = false
 	else:
 		_place_start()
+	stories.ambitions.assign_missing()
 	_start_recording(loaded, dice_seed)
 	if autosave_enabled and DisplayServer.get_name() != "headless":
 		help.enable.call_deferred(not SaveSlots.list().is_empty())
@@ -359,6 +369,7 @@ func _exit_tree() -> void:
 ## The helper objects a recorded command may need again (see CommandCodec).
 func command_services() -> Dictionary:
 	return {"pathfinding": pathfinding, "market": market, "fire": worker_system.fire,
+			"stories": stories,
 			"feast": FeastService.new(feast_def, hunger_def, resource_catalog, worker_system)}
 
 
@@ -392,6 +403,7 @@ func _add_tools() -> void:
 	_settler_panel.setup(game_state, worker_system)
 	_settler_panel.notice.connect(_message_label.show_message)
 	_settler_panel.set_social(social)
+	_settler_panel.set_stories(stories)
 	_settler_panel.close_requested.connect(worker_selector.deselect)
 	_settler_panel.settler_clicked.connect(jump_to_worker)
 	_settler_panel.building_clicked.connect(open_building)
@@ -515,6 +527,62 @@ func _add_stranger_scroll() -> void:
 	stranger_scroll.turn_away_pressed.connect(_answer_stranger.bind(TurnAwayStrangerCommand.new()))
 
 
+## The questions of fortune seekers and the wandering master, under the pause menu too.
+func _add_question_scroll() -> void:
+	question_scroll = (load("res://ui/QuestionScroll.tscn") as PackedScene).instantiate() as QuestionScroll
+	$UI.add_child(question_scroll)
+	$UI.move_child(question_scroll, _pause_menu.get_index())
+	question_scroll.yes_pressed.connect(_answer_question.bind(true))
+	question_scroll.no_pressed.connect(_answer_question.bind(false))
+
+
+func _add_master_view() -> void:
+	var view := MasterView.new()
+	view.name = "MasterView"
+	add_child(view)
+	view.setup(stories, _map_view)
+
+
+## Unrolls a waiting question (VillageNeeds.JOURNEY_KEY or MASTER_KEY), if it still waits.
+func show_question(kind: String) -> void:
+	if _scrolls.is_open() or is_menu_open():
+		return
+	_question_kind = kind
+	if kind == VillageNeeds.JOURNEY_KEY and stories.journey.asker() != null:
+		question_scroll.show_journey(stories.journey.asker(), stories.journey.ask_days_left)
+	elif kind == VillageNeeds.MASTER_KEY and stories.master.phase == MasterSystem.Phase.ASKING:
+		var master := stories.master
+		question_scroll.show_master(master.skill, master.days_left, master.def.stay_days, master.can_accept())
+
+
+## A new question unrolls by itself once, like a letter.
+func show_due_question() -> void:
+	var kind := ""
+	var key := ""
+	if stories.journey.asker() != null:
+		kind = VillageNeeds.JOURNEY_KEY
+		key = "journey %d" % stories.journey.asker_id
+	elif stories.master.phase == MasterSystem.Phase.ASKING:
+		kind = VillageNeeds.MASTER_KEY
+		key = "master %d" % stories.master.last_year
+	if key.is_empty():
+		_question_shown = ""
+	if key.is_empty() or key == _question_shown or _scrolls.is_open() or is_menu_open():
+		return
+	_question_shown = key
+	show_question(kind)
+
+
+func _answer_question(yes: bool) -> void:
+	var command: Command
+	if _question_kind == VillageNeeds.JOURNEY_KEY:
+		command = BlessJourneyCommand.new(stories) if yes else AskToStayCommand.new(stories)
+	else:
+		command = AcceptMasterCommand.new(stories) if yes else DeclineMasterCommand.new(stories)
+	if game_state.execute(command):
+		question_scroll.close()
+
+
 ## The stranger's figure. Added after the selectors, so a click on it reaches it first.
 func _add_stranger_view() -> void:
 	stranger_view = StrangerView.new()
@@ -615,6 +683,7 @@ func _create_new_game() -> void:
 	worker_system.wear = path_wear
 	hunger_system = HungerSystem.new(hunger_def, game_clock_def.seconds_per_game_hour)
 	social = SocialSystem.new(social_def, game_state, worker_system)
+	stories = LifeStories.new(game_state, worker_system, social, start_settings.starting_worker_unit)
 	warmth_system = WarmthSystem.new(warmth_def, game_state, worker_system, resource_catalog)
 
 
@@ -626,6 +695,7 @@ func _use_session(session: GameSession) -> void:
 	path_wear = session.path_wear
 	hunger_system = session.hunger_system
 	social = session.social
+	stories = session.stories
 	warmth_system = session.warmth_system
 
 
@@ -708,6 +778,7 @@ func _save_paused_free(write: Callable) -> bool:
 	var holding := _scrolls.clock_hold.is_holding()
 	_scrolls.clock_hold.release(game_state)
 	session.social = social
+	session.stories = stories
 	session.warmth_system = warmth_system
 	session.picture = _menu_picture if is_menu_open() else SavePicture.capture(get_viewport())
 	var saved: bool = write.call(session)
@@ -1037,8 +1108,10 @@ func _setup_hud() -> void:
 	illness = IllnessSystem.new(illness_def, game_state, worker_system)
 	game_state.clock.day_changed.connect(func(_day: int) -> void: illness.on_new_day())
 	village_needs.set_illness(illness)
+	village_needs.set_stories(stories)
 	# After the population, so newcomers and newly grown adults are counted the same day.
 	game_state.clock.day_changed.connect(func(_day: int) -> void: social.on_new_day())
+	game_state.clock.day_changed.connect(func(_day: int) -> void: stories.on_new_day())
 	chronicle_recorder = ChronicleRecorder.new(chronicle_def, game_state, worker_system, population)
 	social.connect_routine(worker_system.routine)
 	chronicle_recorder.connect_features(social, warmth_system, worker_system.routine)
@@ -1168,6 +1241,7 @@ func _process(delta: float) -> void:
 		autosave()
 	show_due_summary()
 	show_due_letter()
+	show_due_question()
 
 
 ## One frame's worth of game time. Takes whole millionths of a second, so a replay can feed the
@@ -1279,6 +1353,8 @@ func _on_need_clicked(line: VillageNeeds.Line) -> void:
 	elif line.key == VillageNeeds.STRANGER_KEY:
 		focus_camera_on_building(line.building)
 		show_stranger()
+	elif line.key == VillageNeeds.JOURNEY_KEY or line.key == VillageNeeds.MASTER_KEY:
+		show_question(line.key)
 	elif line.building != null:
 		focus_camera_on_building(line.building)
 	elif line.has_cell:

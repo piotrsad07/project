@@ -120,8 +120,8 @@ func describe(worker: Worker) -> String:
 		parts.append("Friend: %s." % friend.display_name)
 	var rival := worst_rival(worker)
 	if rival != null:
-		parts.append("Rival: %s." % rival.display_name)
-	return " ".join(parts) if not parts.is_empty() else "No close friends or rivals yet"
+		parts.append("Feud with: %s." % rival.display_name)
+	return " ".join(parts) if not parts.is_empty() else "No close friends or feuds yet"
 
 
 ## Sets every worker's work speed from the friends and rivals at their workplace.
@@ -257,7 +257,7 @@ func _can_leave(worker: Worker) -> bool:
 
 func _empty_house() -> PlacedBuilding:
 	for building in _state.buildings:
-		if building.type.is_house() and building.type.adult_beds >= 2 \
+		if building.type.is_house() and building.type.adult_beds - building.guests >= 2 \
 				and _system.has_free_bed(building, false) and _adults_in(building) == 0:
 			return building
 	return null

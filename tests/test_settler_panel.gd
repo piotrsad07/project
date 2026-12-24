@@ -112,7 +112,7 @@ func _has_label(panel: SettlerPanel, text: String) -> bool:
 func _test_social_line(panel: SettlerPanel, worker: Worker, state: GameState, system: WorkerSystem) -> void:
 	var social := SocialSystem.new(load("res://data/social.tres"), state, system)
 	panel.set_social(social)
-	_check(panel.social_text() == "No close friends or rivals yet", "no friends yet")
+	_check(panel.social_text() == "No close friends or feuds yet", "no friends yet")
 	var other := system.spawn_worker_at(_unit, Vector2i(10, 10))
 	social.add_affinity(worker, other, 15.0)
 	panel.refresh()

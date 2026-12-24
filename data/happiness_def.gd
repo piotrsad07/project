@@ -38,6 +38,8 @@ extends Resource
 @export_group("Company")
 @export var friend_points: int = 5
 @export var rival_points: int = -5
+## For good, once a settler's ambition has come true.
+@export var ambition_points: int = 5
 
 @export_group("Village")
 ## Each point of beauty (gardens, statues) adds one, up to this.

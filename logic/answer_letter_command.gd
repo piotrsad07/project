@@ -85,7 +85,7 @@ func _bed_houses(state: GameState) -> Array[PlacedBuilding]:
 		if not _system.has_free_bed(house, false) or not _pathfinding.is_entrance_open(house):
 			continue
 		var adults := _system.workers_of(house).filter(func(w: Worker) -> bool: return not w.is_child())
-		for i in house.type.adult_beds - adults.size():
+		for i in house.type.adult_beds - house.guests - adults.size():
 			beds.append(house)
 	return beds
 

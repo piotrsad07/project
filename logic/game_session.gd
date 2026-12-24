@@ -12,6 +12,8 @@ var hunger_system: HungerSystem
 ## Friendships and feuds (null without a SocialDef).
 var social: SocialSystem
 var warmth_system: WarmthSystem
+## Ambitions, craft rivals, fortune seekers and the wandering master.
+var stories: LifeStories
 ## A small picture of the screen for the save list (base64 PNG), "" for none. Only written out.
 var picture: String = ""
 ## The save file's text this game was loaded from ("" for a new game). For the action recording.

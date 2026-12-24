@@ -39,6 +39,7 @@ const SHAPE: Dictionary = {
 		"workplace": "num", "joined": "num", "mount": "num", "carried_resource": "str",
 		"carried_amount": "num", "hunger": "num", "ill_days": "num", "untreated_days": "num",
 		"tool_left": "num", "clothes_left": "num", "gender": "str", "age": "num", "year_days": "num", "traits": ["str"],
+		"ambition": "str", "ambition_skill": "str", "ambition_done": "bool", "rival": "num", "rival_since": "num",
 		"last_meal": "str", "hours_since_meal": "num", "recent_meals": ["str"],
 		"moments": [{"text": "str", "points": "num", "until_hours": "num"}],
 	}],
@@ -60,6 +61,11 @@ const SHAPE: Dictionary = {
 	"next_settler_id": "num",
 	"bonds": [{"a": "num", "b": "num", "chemistry": "num", "score": "num"}],
 	"feast": {"last_year": "num"},
+	"stories": {
+		"asker": "num", "ask_days": "num", "left_day": "num", "return_day": "num",
+		"away": {"id": "num", "unit": "str", "name": "str", "age": "num", "year_days": "num", "traits": ["str"]},
+		"master": {"phase": "num", "skill": "str", "days": "num", "house": "num", "last_year": "num"},
+	},
 	"grove": {"cells": [CELL], "days_at_peace": "num", "felled_day": "num"},
 	"fire": {"last_day": "num"},
 	"chronicle": {

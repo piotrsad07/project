@@ -80,6 +80,11 @@ static func _write_worker(worker: Worker, state: GameState) -> Dictionary:
 		"tool_left": worker.tool_left,
 		"clothes_left": worker.clothes_left,
 		"priorities": worker.priorities.to_dictionary(),
+		"ambition": String(worker.ambition),
+		"ambition_skill": String(worker.ambition_skill),
+		"ambition_done": worker.ambition_done,
+		"rival": worker.rival_id,
+		"rival_since": worker.rival_since,
 	}
 
 
@@ -182,6 +187,7 @@ static func _restore_worker(entry: Dictionary, system: WorkerSystem, state: Game
 	var saved_passions: Variant = entry.get("passions", {})
 	if saved_passions is Dictionary:
 		worker.skills.load_passions(saved_passions, worker.type.passions)
+	_restore_story(entry, worker)
 	worker.refresh_move_speed()
 	var workplace := _building_at(buildings, int(entry.get("workplace", -1)))
 	if workplace != null and not worker.is_child():
@@ -192,6 +198,15 @@ static func _restore_worker(entry: Dictionary, system: WorkerSystem, state: Game
 	# After the job, so taking it doesn't empty the hands; SaveLoadService puts the goods away.
 	_restore_carried(entry, worker, ctx)
 	return worker
+
+
+## Older saves have none of these: a dream is picked later, and there is no rival.
+static func _restore_story(entry: Dictionary, worker: Worker) -> void:
+	worker.ambition = StringName(str(entry.get("ambition", "")))
+	worker.ambition_skill = StringName(str(entry.get("ambition_skill", "")))
+	worker.ambition_done = bool(entry.get("ambition_done", false))
+	worker.rival_id = int(entry.get("rival", 0))
+	worker.rival_since = int(entry.get("rival_since", 0))
 
 
 ## Older saves have neither: no remembered meals or moments.

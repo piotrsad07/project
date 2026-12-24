@@ -21,4 +21,5 @@ extends Resource
 	&"built": "Finished buildings",
 	&"food_low": "Low food",
 	&"goal": "Goals reached",
+	&"people": "Settlers' lives",
 }
