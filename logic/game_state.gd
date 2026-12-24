@@ -109,6 +109,8 @@ var stranger: Stranger
 var last_fire_day: int = 0
 ## The village's history (see Chronicle).
 var chronicle: Chronicle
+## The news shown to the player (see MessageLog).
+var messages: MessageLog
 ## Which building stands on each taken tile.
 var _occupied: Dictionary[Vector2i, PlacedBuilding] = {}
 ## Which road lies on each road tile. Roads sit on top of the terrain (always grass).
@@ -132,6 +134,7 @@ func _init(game_map: MapData) -> void:
 	map = game_map
 	fields = FieldService.new(self)
 	chronicle = Chronicle.new(self)
+	messages = MessageLog.new(self)
 	ledger = DailyLedger.new(self)
 	stockpile.spent.connect(func(cost: Dictionary[ResourceDef, int]) -> void: ledger.record_all(DailyLedger.USED, cost))
 	research = ResearchService.new(self)

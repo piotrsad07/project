@@ -63,6 +63,7 @@ const SHAPE: Dictionary = {
 		"entries": [{"day": "num", "kind": "str", "text": "str", "people": ["num"]}],
 		"harvests": ["str"],
 	},
+	"messages": [{"day": "num", "hour": "num", "kind": "str", "text": "str", "who": "num", "cell": CELL}],
 	"food_order": ["str"],
 	"mix_foods": "bool",
 	"day_tally": {

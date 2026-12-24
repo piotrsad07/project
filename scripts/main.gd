@@ -102,6 +102,8 @@ var population: PopulationSystem
 var illness: IllnessSystem
 ## Writes what happens into the village chronicle.
 var chronicle_recorder: ChronicleRecorder
+## Turns what happens into news for the message log.
+var message_recorder: MessageRecorder
 @export var population_def: PopulationDef = load("res://data/population.tres")
 ## Illness and healing numbers.
 @export var illness_def: IllnessDef = load("res://data/illness.tres")
@@ -214,7 +216,6 @@ func _ready() -> void:
 	pathfinding.set_slopes(_map_view.heights, _map_view.settings.hill_slowdown)
 	_camera_rig.ground_height = _map_view.ground_height
 	game_state.research.catalog = research_catalog
-	game_state.research.completed.connect(_on_research_completed)
 	if game_state.ranks.catalog == null:
 		game_state.ranks.catalog = rank_catalog
 	if loaded == null:
@@ -232,18 +233,9 @@ func _ready() -> void:
 	var life_view := LifeView.new()
 	add_child(life_view)
 	life_view.setup(game_state, _map_view)
-	worker_system.life.news.connect(_jumps.settler_news)
 	var fire_view := FireView.new()
 	add_child(fire_view)
 	fire_view.setup(worker_system, _map_view)
-	worker_system.fire.fire_started.connect(func(where: PlacedBuilding, spread: bool) -> void:
-		_jumps.building_news("The fire spreads to %s!" % where.display_name if spread else "Fire at %s!" % where.display_name, where))
-	worker_system.fire.fire_put_out.connect(func(where: PlacedBuilding) -> void:
-		_jumps.building_news("The fire at %s is out" % where.display_name, where))
-	worker_system.fire.building_burned.connect(func(where: PlacedBuilding) -> void:
-		_jumps.building_news("%s burned down" % where.display_name, where))
-	game_state.grove.felled.connect(func() -> void: _message_label.show_message("The sacred grove was felled. Its blessing is gone"))
-	game_state.grove.matured.connect(func() -> void: _message_label.show_message("The sacred grove has stood a year. The sick mend faster"))
 	var sky := SkyView.new()
 	add_child(sky)
 	sky.setup(game_state, $DirectionalLight3D, _camera_rig)
@@ -273,7 +265,6 @@ func _ready() -> void:
 	_build_panel.start_all_requested.connect(_tools.start_all_planned)
 	_research_panel.setup(game_state)
 	_jobs_panel.setup(game_state, worker_system, profession_catalog)
-	worker_system.worker_levelled_up.connect(_on_worker_levelled_up)
 	_setup_hud()
 	_world_map_panel.setup(game_state, func() -> int: return settlement_summary.settlers())
 	_world_map_panel.merged.connect(_message_label.show_message)
@@ -574,12 +565,10 @@ func _answer_command(index: int) -> AnswerLetterCommand:
 
 
 func _on_letter_choice(index: int) -> void:
-	var choice := game_state.letters.waiting().choices[index]
 	var command := _answer_command(index)
 	if not game_state.execute(command):
 		return
 	letter_scroll.close()
-	_message_label.show_message(choice.story)
 
 
 ## A world cell was merged: the camera may now go as far as the bigger map.
@@ -587,24 +576,11 @@ func _on_world_cell_merged(_cell: Vector2i) -> void:
 	_camera_rig.set_map_bounds(_map_view.get_world_bounds())
 
 
-func _on_research_completed(research: ResearchDef) -> void:
-	_message_label.show_message("Research done: %s" % research.display_name)
-
-
 func _show_rank() -> void:
 	hud_banners.set_rank(game_state.ranks.current().display_name)
 
 
-func _on_promoted(rank: RankDef) -> void:
-	_message_label.show_message("Thornvale is now a %s! See the Village scroll." % rank.display_name)
-
-
 ## A fresh game: a new state on the generated map, with all the rule systems.
-## A worker got better at its work: say so in the message label.
-func _on_worker_levelled_up(worker: Worker, skill: SkillDef, reached: int) -> void:
-	_jumps.settler_news(worker.level_up_message(skill, reached), worker)
-
-
 func _create_new_game() -> void:
 	game_state = GameState.new(_map_view.map)
 	game_state.rules = game_rules
@@ -727,9 +703,22 @@ func _on_hour_changed(hour: int) -> void:
 		_autosave_due = true
 	if market != null and market.def != null and hour == market.def.arrive_hour and market.is_open(game_state):
 		var orders := MarketOrders.run(market, game_state)
+		game_state.messages.add(&"merchant",
+				"A merchant has come to trade. %sOpen Trade before %d:00." % [orders, market.def.leave_hour])
+
+
+## Shows a new line of the message log at the bottom of the screen. News about someone or
+## something can be clicked to go there.
+func _show_news(entry: MessageEntry, who: Worker, where: PlacedBuilding) -> void:
+	if who != null:
+		_jumps.settler_news(entry.text, who)
+	elif where != null:
+		_jumps.building_news(entry.text, where)
+	elif entry.kind == &"merchant":
 		# Clickable, so the "Autosaved" of the same hour doesn't cover it.
-		_message_label.show_message("A merchant has come to trade. %sOpen Trade before %d:00." % [orders, market.def.leave_hour],
-				func() -> void: hud_banners.press(&"trade"))
+		_message_label.show_message(entry.text, func() -> void: hud_banners.press(&"trade"))
+	else:
+		_message_label.show_message(entry.text)
 
 
 ## Throws the running village away and starts a new one on the map of `seed_value`.
@@ -960,20 +949,15 @@ func _setup_hud() -> void:
 	game_state.clock.day_changed.connect(func(_day: int) -> void: population.on_new_day())
 	illness = IllnessSystem.new(illness_def, game_state, worker_system)
 	game_state.clock.day_changed.connect(func(_day: int) -> void: illness.on_new_day())
-	illness.fell_ill.connect(func(who: Worker, _first: bool) -> void: _jumps.settler_news(illness_def.fell_ill_text.format({"name": who.display_name}), who))
-	illness.died.connect(func(who: Worker, line: String) -> void: _jumps.settler_news(line, who))
 	village_needs.set_illness(illness)
 	# After the population, so newcomers and newly grown adults are counted the same day.
 	game_state.clock.day_changed.connect(func(_day: int) -> void: social.on_new_day())
-	population.stranger_arrived.connect(func(who: Worker) -> void: _message_label.show_message("%s waits at the gate" % who.display_name))
-	population.newcomer_arrived.connect(func(who: Worker) -> void: _jumps.settler_news("%s has arrived" % who.display_name, who))
-	population.child_born.connect(func(who: Worker, _mother: Worker, _father: Worker) -> void: _jumps.settler_news("%s was born" % who.display_name, who))
 	chronicle_recorder = ChronicleRecorder.new(chronicle_def, game_state, worker_system, population)
-	worker_system.earned.name_earned.connect(func(who: Worker, old_name: String) -> void:
-		_message_label.show_message(chronicle_def.earned_name_text.format({"old": old_name, "name": who.display_name})))
 	social.connect_routine(worker_system.routine)
 	chronicle_recorder.connect_features(social, warmth_system, worker_system.routine)
 	chronicle_recorder.connect_illness(illness)
+	message_recorder = MessageRecorder.new(game_state, worker_system, population, illness, chronicle_def)
+	game_state.messages.added.connect(_show_news)
 	_chronicle_panel.setup(game_state.chronicle, func(settler_id: int) -> bool: return worker_system.worker_by_id(settler_id) != null)
 	_chronicle_panel.settler_clicked.connect(jump_to_settler)
 	hud_banners.position = HUD_BANNERS_POSITION
@@ -981,7 +965,6 @@ func _setup_hud() -> void:
 	hud_banners.banner_pressed.connect(_on_banner_pressed)
 	_show_rank()
 	game_state.ranks.changed.connect(_show_rank)
-	game_state.ranks.promoted.connect(_on_promoted)
 	_build_panel.visible = false
 	resource_pins = ResourcePins.new(resource_catalog)
 	resource_pins.load_or_default()

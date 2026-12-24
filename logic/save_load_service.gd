@@ -101,6 +101,7 @@ static func to_dictionary(session: GameSession, _ctx: SaveContext, display_name:
 		"feast": {"last_year": session.state.last_feast_year},
 		"fire": {"last_day": session.state.last_fire_day},
 		"chronicle": SaveChronicleSerializer.write(session.state.chronicle),
+		"messages": SaveMessageSerializer.write(session.state.messages),
 		"research": session.state.research.write(),
 		"rank": session.state.ranks.write(),
 		"grove": session.state.grove.to_dictionary(),
@@ -167,6 +168,7 @@ static func from_dictionary(data: Dictionary, ctx: SaveContext) -> GameSession:
 	SaveFieldSerializer.apply(data.get("fields", []), data.get("orchards", []), state, ctx)
 	state.fields.import_stumps(data.get("stumps", []))
 	SaveChronicleSerializer.apply(data.get("chronicle", {}), state.chronicle)
+	SaveMessageSerializer.apply(data.get("messages", []), state.messages)
 	state.life.read(data.get("life", {}))
 	state.life.find_wisher_ids(system.workers)
 	state.food_order.read(data.get("food_order", []))
