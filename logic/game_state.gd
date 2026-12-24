@@ -121,6 +121,8 @@ var stranger: Stranger
 var last_fire_day: int = 0
 ## The village's history (see Chronicle).
 var chronicle: Chronicle
+## Kitchen gardens and fire stories (see FreeTime).
+var free_time: FreeTimeState
 ## The news shown to the player (see MessageLog).
 var messages: MessageLog
 ## "Pause when this is reached" (see PauseGoal).
@@ -148,6 +150,7 @@ func _init(game_map: MapData) -> void:
 	map = game_map
 	fields = FieldService.new(self)
 	chronicle = Chronicle.new(self)
+	free_time = FreeTimeState.new(self)
 	messages = MessageLog.new(self)
 	ledger = DailyLedger.new(self)
 	season_log = SeasonLog.new(self)

@@ -39,6 +39,7 @@ extends Resource
 @export var kind_filters: Dictionary[StringName, StringName] = {
 	&"founding": &"family", &"birth": &"family", &"newcomer": &"family", &"stranger": &"family",
 	&"of_age": &"family", &"name": &"family", &"bond": &"family",
+	&"story": &"family",
 	&"first_job": &"work", &"skill": &"work", &"first_harvest": &"work",
 	&"illness": &"hardship", &"death": &"hardship", &"cold": &"hardship", &"fire": &"hardship",
 	&"fire_out": &"hardship", &"burned": &"hardship",

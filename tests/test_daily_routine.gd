@@ -53,6 +53,7 @@ func _make_world(routine: DailyRoutineDef) -> World:
 func _routine(tavern_chance: float) -> DailyRoutineDef:
 	var def: DailyRoutineDef = _routine_def.duplicate()
 	def.tavern_chance = tavern_chance
+	def.free_time = null   # pastimes have their own test (test_free_time)
 	return def
 
 
