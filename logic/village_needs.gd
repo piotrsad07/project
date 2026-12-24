@@ -13,6 +13,8 @@ const IDLE_KEY := "idle"
 const STRANGER_KEY := "stranger"
 ## The "a wish can be granted" line (clicking it opens the Village scroll).
 const WISH_KEY := "wish"
+const JOURNEY_KEY := "journey"
+const MASTER_KEY := "master"
 
 signal changed
 ## Food became short or someone is hungry. Sent again only after a whole day without either.
@@ -45,6 +47,7 @@ var _warmth: WarmthSystem
 var _links: WeakestLink
 var _illness: IllnessSystem
 var _population: PopulationSystem
+var _stories: LifeStories
 ## key -> game hours when the problem was first seen.
 var _since: Dictionary[String, float] = {}
 ## key -> Line of a green "finished" note, kept for green_hold_hours.
@@ -225,11 +228,21 @@ func _collect_illness(found: Array[Line]) -> void:
 		found.append(_make_line(Severity.AMBER, "%d %s ill, in care" % [ill, _settlers_word(ill)], "ill"))
 
 
+## Gives the note the questions of fortune seekers and the wandering master.
+func set_stories(stories: LifeStories) -> void:
+	_stories = stories
+
+
 func _collect_amber(found: Array[Line]) -> void:
 	if _state.stranger != null:
 		var blocker := _population.welcome_blocker() if _population != null else ""
 		var waiting := "A stranger waits at the gate" if blocker == "" else "Stranger waits: %s" % blocker
 		found.append(_make_line(Severity.AMBER, waiting, STRANGER_KEY, _state.stranger.person.home))
+	if _stories != null and _stories.journey.asker() != null:
+		var who := _stories.journey.asker()
+		found.append(_make_line(Severity.AMBER, "%s asks to leave" % who.first_name, JOURNEY_KEY, null))
+	if _stories != null and _stories.master.phase == MasterSystem.Phase.ASKING:
+		found.append(_make_line(Severity.AMBER, "A master asks to stay", MASTER_KEY, null))
 	var food_low := _system.workers.size() > 0 and not _state.stockpile.warehouses().is_empty() \
 			and _food_meals() < _def.low_food_meals
 	var why: WeakestLink.Finding = _links.for_food(_foods) if food_low and _links != null else null

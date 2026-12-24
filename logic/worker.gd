@@ -145,6 +145,17 @@ var elder_help_factor: float = 1.0
 var is_cold: bool = false
 var cold_work_multiplier: float = 1.0
 var cold_walk_multiplier: float = 1.0
+## The dream for life (an AmbitionDef id, "" for none), its craft skill, and if it came true.
+var ambition: StringName = &""
+var ambition_skill: StringName = &""
+var ambition_done: bool = false
+## settler_id of the craft rival (0 = none), the day it began, and the work speed it gives.
+var rival_id: int = 0
+var rival_since: int = 0
+var rivalry_work_factor: float = 1.0
+## The skill a wandering master teaches and how much faster it grows (MasterSystem sets both).
+var lesson_skill: StringName = &""
+var lesson_multiplier: float = 1.0
 ## Days of illness left (0 = healthy) and days in a row without care (IllnessSystem).
 var ill_days: int = 0
 var untreated_days: int = 0
@@ -315,6 +326,7 @@ func work_speed_multiplier() -> float:
 	if hunger_def != null and hunger < hunger_def.eat_below:
 		speed *= hunger_def.hungry_work_multiplier
 	speed *= social_work_factor
+	speed *= rivalry_work_factor
 	speed *= elder_help_factor
 	speed *= happiness_work_multiplier
 	speed *= tool_work_multiplier()
@@ -423,7 +435,8 @@ func work_progress(delta: float) -> float:
 	var progress := delta * work_speed_multiplier()
 	if not _is_helping_out():
 		var skill := current_skill()
-		skills.add_xp(skill, delta * xp_multiplier, stat(Stats.XP_RATE, skill))
+		var lesson := lesson_multiplier if skill != null and skill.id == lesson_skill else 1.0
+		skills.add_xp(skill, delta * xp_multiplier * lesson, stat(Stats.XP_RATE, skill))
 	_train_general(SkillDef.Training.ANY_WORK, delta)
 	return progress
 

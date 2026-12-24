@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="AmbitionCatalog" format=3]
+
+[ext_resource type="Script" path="res://data/ambition_catalog.gd" id="1_cat"]
+[ext_resource type="Script" path="res://data/ambition_def.gd" id="2_def"]
+[ext_resource type="Resource" path="res://data/ambitions/home_by_water.tres" id="a1"]
+[ext_resource type="Resource" path="res://data/ambitions/master_craft.tres" id="a2"]
+[ext_resource type="Resource" path="res://data/ambitions/own_family.tres" id="a3"]
+[ext_resource type="Resource" path="res://data/ambitions/close_friends.tres" id="a4"]
+
+[resource]
+script = ExtResource("1_cat")
+ambitions = Array[ExtResource("2_def")]([ExtResource("a1"), ExtResource("a2"), ExtResource("a3"), ExtResource("a4")])

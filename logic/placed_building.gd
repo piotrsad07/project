@@ -10,6 +10,8 @@ signal owner_changed
 signal work_area_changed
 
 var type: BuildingDef
+## Adult beds held by someone who is not a settler (the wandering master).
+var guests: int = 0
 ## Grid tile of the building's top-left corner (after rotating).
 var grid_position: Vector2i
 ## Clockwise rotation in degrees: 0, 90, 180 or 270.

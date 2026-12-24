@@ -18,7 +18,7 @@ extends Resource
 @export var grove_matured_text: String = "The sacred grove has stood a year in peace. The sick mend faster."
 @export var feast_text: String = "The village held a harvest feast."
 @export var friends_text: String = "{first} and {second} became friends."
-@export var rivals_text: String = "{first} and {second} became rivals."
+@export var rivals_text: String = "{first} and {second} are now in a feud."
 @export var couple_text: String = "{first} and {second} became a couple."
 @export var married_name_text: String = "{old} took the name {surname}."
 @export var earned_name_text: String = "{old} is now called {name}."
@@ -44,6 +44,7 @@ extends Resource
 	&"fire_out": &"hardship", &"burned": &"hardship",
 	&"feast": &"village", &"rank": &"village", &"grove": &"village", &"tavern": &"village",
 	&"letter": &"village",
+	&"ambition": &"family", &"journey": &"family", &"rivalry": &"work", &"master": &"work",
 }
 ## The most lines the chronicle keeps.
 @export var max_entries: int = 5000

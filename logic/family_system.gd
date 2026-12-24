@@ -104,6 +104,30 @@ func record_departed(worker: Worker) -> void:
 	_departed[worker.settler_id] = _record_of(worker)
 
 
+## Marks a departed record as away (seeking their fortune), not dead.
+func mark_away(settler_id: int) -> void:
+	if _departed.has(settler_id):
+		_departed[settler_id]["away"] = true
+
+
+## True while this settler is away and will come home. They are not dead.
+func is_away(settler_id: int) -> bool:
+	return _departed.get(settler_id, {}).get("away", false)
+
+
+## Drops the departed record of a settler who is back.
+func forget_departed(settler_id: int) -> void:
+	_departed.erase(settler_id)
+
+
+## True if anyone, living, away or dead, was born to this settler. Cheaper than children().
+func has_child(settler_id: int) -> bool:
+	if _system.workers.any(func(w: Worker) -> bool: return w.mother_id == settler_id or w.father_id == settler_id):
+		return true
+	return _departed.values().any(func(gone: Dictionary) -> bool:
+		return gone["mother"] == settler_id or gone["father"] == settler_id)
+
+
 ## Name and relatives of a settler, living or dead; empty if unknown.
 func record(settler_id: int) -> Dictionary:
 	var worker := _system.worker_by_id(settler_id)
@@ -179,6 +203,8 @@ func load_departed(entries: Variant) -> void:
 			"first": str(entry.get("first", "")), "surname": str(entry.get("surname", "")),
 			"epithet": str(entry.get("epithet", "")), "mother": int(entry.get("mother", 0)),
 			"father": int(entry.get("father", 0)), "partner": int(entry.get("partner", 0))}
+		if entry.get("away", false) == true:
+			_departed[settler_id]["away"] = true
 
 
 func _record_of(worker: Worker) -> Dictionary:

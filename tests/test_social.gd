@@ -68,7 +68,7 @@ func _test_days_together() -> void:
 	for day in 4:
 		world.social.on_new_day()
 	_check(not world.social.are_friends(first, second), "4 days are not enough for a friendship")
-	_check(world.social.describe(first) == "No close friends or rivals yet", "the empty line")
+	_check(world.social.describe(first) == "No close friends or feuds yet", "the empty line")
 	world.social.on_new_day()
 	_check(world.social.are_friends(first, second), "5 days under one roof make friends")
 	_check(world.social.bond_of(first, stranger) == null, "no bond without a shared house or workplace")
@@ -90,7 +90,7 @@ func _test_work_speed() -> void:
 	_check(is_equal_approx(first.work_speed_multiplier(), at_work * 1.1) and plain > 0.0, "it speeds up the work")
 	world.social.add_affinity(first, second, -20.0)
 	_check(world.social.are_rivals(first, second) and is_equal_approx(first.social_work_factor, 0.9), "a rival at work: 0.9x")
-	_check(world.social.describe(second) == "Rival: %s." % first.display_name, "the rival is named")
+	_check(world.social.describe(second) == "Feud with: %s." % first.display_name, "the rival is named")
 	second.workplace = null
 	world.social.refresh_work_factors()
 	_check(is_equal_approx(first.social_work_factor, 1.0), "apart again: normal speed")

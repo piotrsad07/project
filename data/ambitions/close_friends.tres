@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="AmbitionDef" format=3]
+
+[ext_resource type="Script" path="res://data/ambition_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"close_friends"
+display_name = "Two close friends"
+goal = 3
+done_text = "{name} has found friends for life."

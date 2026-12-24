@@ -13,6 +13,9 @@ static func text(state: GameState, system: WorkerSystem, settler_id: int) -> Str
 	var lines := PackedStringArray([title, "A life in Thornvale, written down on day %d." % state.clock.day()])
 	if worker != null:
 		_about(worker, lines)
+	elif system.family.is_away(settler_id):
+		lines.append("")
+		lines.append("Away, seeking their fortune.")
 	_family(system.family, settler_id, lines)
 	_story(state.chronicle, settler_id, lines)
 	return "\n".join(lines) + "\n"

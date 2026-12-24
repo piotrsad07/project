@@ -427,9 +427,28 @@ func _roll_worker(worker: Worker, gender: int) -> Worker:
 	return worker
 
 
-func _register_worker(worker: Worker) -> Worker:
-	worker.settler_id = next_settler_id
-	next_settler_id += 1
+## Brings back a settler taken out with remove_worker (or loaded as away), under the same
+## number. `house` may be null (homeless).
+func rejoin(worker: Worker, house: PlacedBuilding, cell: Vector2i) -> void:
+	# The old listeners would be connected twice; everyone listens again on worker_spawned.
+	for link: Signal in [worker.tile_entered, worker.deed_done, worker.gathered, worker.skills.level_up]:
+		for connection in link.get_connections():
+			link.disconnect(connection["callable"])
+	worker.home = house
+	worker.home_chosen = false
+	worker.tile = cell
+	worker.walker.position = Worker.tile_centre(cell)
+	worker.walker.previous_position = worker.walker.position
+	_register_worker(worker, worker.settler_id)
+
+
+## `keep_id` > 0 is a returning settler's old number.
+func _register_worker(worker: Worker, keep_id: int = 0) -> Worker:
+	if keep_id > 0:
+		worker.settler_id = keep_id
+	else:
+		worker.settler_id = next_settler_id
+		next_settler_id += 1
 	worker.use_service(_service)
 	_state.village_orders.apply_to(worker)
 	worker.village_effects = _state.effects

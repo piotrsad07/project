@@ -6,6 +6,7 @@ extends ScrollContainer
 ## A living relative's name was clicked.
 signal relative_clicked(settler_id: int)
 
+const AWAY_TEXT := " (away)"
 const DIED_TEXT := " (died)"
 const NOBODY_TEXT := "No family yet."
 const HEIGHT := 260.0
@@ -48,7 +49,7 @@ func show_family(family: FamilySystem, settler_id: int) -> void:
 		styles.append(&"MutedLabel")
 		ids.append(0)
 		for relative in group[1]:
-			lines.append(family.full_name(relative) + ("" if family.is_alive(relative) else DIED_TEXT))
+			lines.append(family.full_name(relative) + ("" if family.is_alive(relative) else (AWAY_TEXT if family.is_away(relative) else DIED_TEXT)))
 			styles.append(&"CardNameLabel")
 			ids.append(relative if family.is_alive(relative) else 0)
 	if lines.is_empty():
