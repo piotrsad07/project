@@ -26,6 +26,8 @@ var rng := RandomNumberGenerator.new()
 var workers: Array[Worker]
 ## True while the charter's "Long days" rule keeps everyone working past evening.
 var works_late := false
+## Work ends this many hours early today (a wedding). Weddings sets it.
+var early_hours: int = 0
 
 var _state: GameState
 var _service: PathfindingService
@@ -43,15 +45,15 @@ func _init(routine_def: DailyRoutineDef, state: GameState, service: PathfindingS
 
 func phase() -> Phase:
 	var hour := _state.clock.hour()
-	if _is_between(hour, def.work_start_hour, def.work_end_hour):
+	if _is_between(hour, def.work_start_hour, def.work_end_hour - early_hours):
 		return Phase.WORK
-	if _is_between(hour, def.work_end_hour, def.sleep_hour):
+	if _is_between(hour, def.work_end_hour - early_hours, def.sleep_hour):
 		return Phase.EVENING
 	return Phase.NIGHT
 
 
 func is_off_duty() -> bool:
-	return rest_day or (phase() != Phase.WORK and not works_late)
+	return rest_day or (phase() != Phase.WORK and (not works_late or early_hours > 0))
 
 
 ## Call once per simulation step.

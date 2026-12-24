@@ -167,6 +167,12 @@ var sick_work_multiplier: float = 1.0
 var sick_walk_multiplier: float = 1.0
 ## Work speed from night, weather and floods (WorkerSystem sets it). 0 = resting.
 var environment_multiplier: float = 1.0
+## The settler id of the godparent (0 = none).
+var godparent_id: int = 0
+## The heirloom held: {"name", "skill", "family"}, or empty.
+var heirloom: Dictionary = {}
+## Family tie numbers (null = none). WorkerSystem sets it.
+var ties_def: TiesDef
 ## The tool rules (null = no tools). WorkerSystem sets it.
 var tool_def: ToolDef
 ## Days of work left in the settler's tool (0 = worn out).
@@ -331,7 +337,16 @@ func work_speed_multiplier() -> float:
 	speed *= elder_help_factor
 	speed *= happiness_work_multiplier
 	speed *= tool_work_multiplier()
+	speed *= heirloom_work_multiplier()
 	return speed
+
+
+## Faster at the skill the heirloom was made for (1.0 otherwise).
+func heirloom_work_multiplier() -> float:
+	var skill := current_skill()
+	if ties_def == null or skill == null or heirloom.get("skill", "") != String(skill.id):
+		return 1.0
+	return 1.0 + ties_def.heirloom_work_bonus
 
 
 ## True if the current profession works with a tool.

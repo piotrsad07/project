@@ -6,6 +6,9 @@ extends RefCounted
 ## A woman took her husband's surname. `old_name` is what she was called before.
 signal married_name_taken(worker: Worker, old_name: String)
 
+## A man and a woman have just married.
+signal married(woman: Worker, man: Worker)
+
 ## The dice for surnames. Set rng.seed in tests.
 var rng := RandomNumberGenerator.new()
 var _state: GameState
@@ -47,9 +50,11 @@ func change_name(worker: Worker, first_name: String, surname: String, epithet: S
 	worker.state_changed.emit()
 
 
-## Too close to marry or have children: see SocialSystem.are_family, plus grandparents.
+## Too close to marry or have children: see SocialSystem.are_family, plus grandparents and
+## godparent with godchild.
 func are_related(first: Worker, second: Worker) -> bool:
-	return SocialSystem.are_family(first, second) or second.settler_id in grandparents(first.settler_id) \
+	return SocialSystem.are_family(first, second) or first.godparent_id == second.settler_id \
+			or second.godparent_id == first.settler_id or second.settler_id in grandparents(first.settler_id) \
 			or first.settler_id in grandparents(second.settler_id)
 
 
@@ -78,11 +83,11 @@ func _is_free_adult(worker: Worker) -> bool:
 func _marry(woman: Worker, man: Worker) -> void:
 	woman.partner_id = man.settler_id
 	man.partner_id = woman.settler_id
-	if man.surname.is_empty() or man.surname == woman.surname:
-		return
-	var old_name := woman.display_name
-	change_name(woman, woman.first_name, man.surname, woman.epithet)
-	married_name_taken.emit(woman, old_name)
+	if not man.surname.is_empty() and man.surname != woman.surname:
+		var old_name := woman.display_name
+		change_name(woman, woman.first_name, man.surname, woman.epithet)
+		married_name_taken.emit(woman, old_name)
+	married.emit(woman, man)
 
 
 ## "the Millers" when every adult in the house has the same surname, else "".
@@ -183,6 +188,22 @@ func children(settler_id: int) -> Array[int]:
 	return _everyone().filter(func(other: int) -> bool: return parents(other).has(settler_id))
 
 
+## The godparent's id, living or dead; 0 if none or unknown.
+func godparent(settler_id: int) -> int:
+	var id: int = record(settler_id).get("godparent", 0)
+	return id if not record(id).is_empty() else 0
+
+
+func godchildren(settler_id: int) -> Array[int]:
+	return _everyone().filter(func(other: int) -> bool: return record(other).get("godparent", 0) == settler_id)
+
+
+## The name of the heirloom this settler holds, or "".
+func heirloom_name(settler_id: int) -> String:
+	var worker := _system.worker_by_id(settler_id)
+	return worker.heirloom.get("name", "") if worker != null else ""
+
+
 func departed_to_array() -> Array:
 	return _departed.values()
 
@@ -202,7 +223,8 @@ func load_departed(entries: Variant) -> void:
 		_departed[settler_id] = {"id": settler_id,
 			"first": str(entry.get("first", "")), "surname": str(entry.get("surname", "")),
 			"epithet": str(entry.get("epithet", "")), "mother": int(entry.get("mother", 0)),
-			"father": int(entry.get("father", 0)), "partner": int(entry.get("partner", 0))}
+			"father": int(entry.get("father", 0)), "partner": int(entry.get("partner", 0)),
+			"godparent": int(entry.get("godparent", 0))}
 		if entry.get("away", false) == true:
 			_departed[settler_id]["away"] = true
 
@@ -210,7 +232,7 @@ func load_departed(entries: Variant) -> void:
 func _record_of(worker: Worker) -> Dictionary:
 	return {"id": worker.settler_id, "first": worker.first_name, "surname": worker.surname,
 		"epithet": worker.epithet, "mother": worker.mother_id, "father": worker.father_id,
-		"partner": worker.partner_id}
+		"partner": worker.partner_id, "godparent": worker.godparent_id}
 
 
 ## Every settler id, living and dead, oldest first.

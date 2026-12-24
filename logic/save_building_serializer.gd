@@ -38,6 +38,8 @@ static func apply(data: Array, state: GameState, ctx: SaveContext) -> Array[Plac
 	for entry in data:
 		var building := _apply_one(entry, state, ctx, result)
 		result.append(building)
+		if building != null:
+			_apply_past(building, entry)
 		if building != null and not _apply_name(building, entry):
 			unnamed.append(building)
 	# Second pass, so a fresh name never collides with a saved one.
@@ -89,6 +91,8 @@ static func _write_one(building: PlacedBuilding, state: GameState,
 		entry["closed_places"] = building.closed_places
 	if building.construction != null and building.construction.builder_choice > 0:
 		entry["builders"] = building.construction.builder_choice
+	if not building.past.is_empty():
+		entry["past"] = building.past.duplicate(true)
 	if building.candle_days > 0:
 		entry["candle_days"] = building.candle_days
 	if building.crop != null:
@@ -105,6 +109,13 @@ static func _write_one(building: PlacedBuilding, state: GameState,
 
 
 ## True if the entry had a name and it was applied.
+static func _apply_past(building: PlacedBuilding, entry: Dictionary) -> void:
+	for past: Dictionary in entry.get("past", []):
+		building.past.append({"id": int(past.get("id", 0)), "name": str(past.get("name", "")),
+				"from": int(past.get("from", 0)), "to": int(past.get("to", 0)),
+				"born": bool(past.get("born", false)), "end": str(past.get("end", ""))})
+
+
 static func _apply_name(building: PlacedBuilding, entry: Dictionary) -> bool:
 	var saved := String(entry.get("name", ""))
 	if saved.is_empty() or SaveContext.RENAMED_BUILDINGS.has(StringName(str(entry.get("type", "")))):

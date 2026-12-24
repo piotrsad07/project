@@ -30,11 +30,13 @@ const SHAPE: Dictionary = {
 		"progress": "num", "storage": {"*": "num"}, "has_custom_work_area": "bool",
 		"work_area": ["num"], "owner_worker": "num", "name": "str", "cold": "bool", "work_paused": "bool", "status": "str", "stop_reason": "str",
 		"closed_places": "num", "builders": "num",
+		"past": [{"id": "num", "name": "str", "from": "num", "to": "num", "born": "bool", "end": "str"}],
 		"flames": "num", "fire_damage": "num", "crop": "str", "fields_resting": "bool",
 		"herd": {"count": "num", "hungry_days": "num", "care": "num", "care_yield": "num", "pending": "num"},
 	}],
 	"workers": [{
-		"id": "num", "mother": "num", "father": "num", "unit": "str", "name": "str", "x": "num",
+		"id": "num", "mother": "num", "father": "num", "godparent": "num",
+		"heirloom": {"name": "str", "skill": "str", "family": "str"}, "unit": "str", "name": "str", "x": "num",
 		"y": "num", "home": "num", "home_chosen": "bool", "pinned": "bool",
 		"workplace": "num", "joined": "num", "mount": "num", "carried_resource": "str",
 		"carried_amount": "num", "hunger": "num", "ill_days": "num", "untreated_days": "num",
@@ -67,6 +69,10 @@ const SHAPE: Dictionary = {
 	"next_settler_id": "num",
 	"bonds": [{"a": "num", "b": "num", "chemistry": "num", "score": "num"}],
 	"feast": {"last_year": "num"},
+	"ties": {
+		"weddings": [["num", "num"]], "last_wedding_day": "num",
+		"held": [{"owner": "num", "item": {"name": "str", "skill": "str", "family": "str"}}],
+	},
 	"stories": {
 		"asker": "num", "ask_days": "num", "left_day": "num", "return_day": "num",
 		"away": {"id": "num", "unit": "str", "name": "str", "age": "num", "year_days": "num", "traits": ["str"]},

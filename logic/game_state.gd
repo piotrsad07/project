@@ -107,6 +107,8 @@ var buildings: Array[PlacedBuilding] = []
 var grove: SacredGrove
 ## Temporary village-wide bonuses and penalties (see VillageEffects).
 var effects: VillageEffects = VillageEffects.new()
+## Weddings to be held and heirlooms waiting for an heir.
+var ties := TiesState.new()
 ## The year of the last harvest feast (0 = never held).
 var last_feast_year: int = 0
 ## What travellers say about how strangers are treated here (see RoadWord).

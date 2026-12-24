@@ -70,6 +70,10 @@ var has_custom_work_area: bool = false
 var display_name: String = ""
 
 
+## Who was born, lived and died here (see HouseMemory). Only houses fill it.
+var past: Array[Dictionary] = []
+
+
 func _init(building_type: BuildingDef, position_on_grid: Vector2i, rotation: int = 0) -> void:
 	type = building_type
 	display_name = building_type.display_name

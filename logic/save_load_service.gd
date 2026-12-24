@@ -76,6 +76,7 @@ static func load_game(ctx: SaveContext, path: String = QUICKSAVE_PATH) -> GameSe
 ## Plain-data round trip, used by tests (no file).
 static func to_dictionary(session: GameSession, _ctx: SaveContext, display_name: String = "") -> Dictionary:
 	var growth: TileGrowthService = session.worker_system.workplaces.growth
+	session.worker_system.ties.settle()
 	var result := {
 		"version": SAVE_VERSION,
 		# Only for the save list (not needed to load): the name, the game time and the real time.
@@ -103,6 +104,7 @@ static func to_dictionary(session: GameSession, _ctx: SaveContext, display_name:
 		"bonds": session.social.to_array() if session.social != null else [],
 		"stories": SaveStoriesSerializer.write(session.stories, session.state),
 		"feast": {"last_year": session.state.last_feast_year},
+		"ties": session.state.ties.to_dictionary(),
 		"fire": {"last_day": session.state.last_fire_day},
 		"chronicle": SaveChronicleSerializer.write(session.state.chronicle),
 		"free_time": session.state.free_time.to_dictionary(),
@@ -194,6 +196,7 @@ static func from_dictionary(data: Dictionary, ctx: SaveContext) -> GameSession:
 	state.reserves.read(data.get("reserve", {}), ctx.find_resource)   # older saves have none
 	state.season_log.read(data.get("history", {}))   # older saves have none
 	state.free_time.read(data.get("free_time", {}))   # older saves have none
+	state.ties.read(data.get("ties", {}))   # older saves have none
 	# Delivery orders aren't saved. Last, so a ground pile can't land on a field or sapling.
 	for worker in system.workers:
 		if worker.carried_amount > 0:

@@ -62,6 +62,14 @@ func _on_feast_held(settlers: Array[Worker]) -> void:
 	refresh_work_factors()
 
 
+## Every pair in a group grows closer (a feast, a wedding).
+func add_group_affinity(settlers: Array, amount: float) -> void:
+	for i in settlers.size():
+		for j in range(i + 1, settlers.size()):
+			_change_score(_bond_between(settlers[i], settlers[j]), settlers[i], settlers[j], amount)
+	refresh_work_factors()
+
+
 func _on_tavern_visited(visitor: Worker, tavern: PlacedBuilding) -> void:
 	for other in _system.workers:
 		if other != visitor and other.state == Worker.State.AT_TAVERN and other.indoor_building() == tavern:

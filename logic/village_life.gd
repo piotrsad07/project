@@ -8,6 +8,7 @@ extends RefCounted
 signal news(text: String, who: Worker)
 ## Sent when a settler dies of old age (the chronicle writes it down).
 signal died(worker: Worker, line: String)
+signal masterwork_made(worker: Worker, skill: SkillDef)
 
 var rng := RandomNumberGenerator.new()
 var _state: GameState
@@ -189,6 +190,7 @@ func _maybe_masterworks(life: LifeDef) -> void:
 		var line := "%s's masterwork of %s" % [worker.display_name, skill.display_name.to_lower()]
 		_state.life.masterworks.append(line)
 		news.emit(line, worker)
+		masterwork_made.emit(worker, skill)
 
 
 func _on_construction_finished(building: PlacedBuilding, _site: ConstructionSite) -> void:

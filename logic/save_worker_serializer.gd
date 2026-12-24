@@ -52,6 +52,8 @@ static func _write_worker(worker: Worker, state: GameState) -> Dictionary:
 		"surname": worker.surname,
 		"epithet": worker.epithet,
 		"partner": worker.partner_id,
+		"godparent": worker.godparent_id,
+		"heirloom": worker.heirloom.duplicate(),
 		"look": worker.look_name,
 		"deeds": _deeds(worker),
 		"x": worker.tile.x,
@@ -154,6 +156,8 @@ static func _restore_names(entry: Dictionary, worker: Worker, system: WorkerSyst
 	worker.surname = str(entry["surname"]) if entry.has("surname") else system.family.pick_surname(worker.type)
 	worker.epithet = str(entry.get("epithet", ""))
 	worker.partner_id = int(entry.get("partner", 0))
+	worker.godparent_id = int(entry.get("godparent", 0))
+	worker.heirloom = TiesState.read_item(entry.get("heirloom", {}))
 	worker.look_name = str(entry.get("look", worker.first_name))
 	var saved: Variant = entry.get("deeds", {})
 	if saved is Dictionary:

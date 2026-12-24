@@ -9,6 +9,8 @@ signal fire_started(building: PlacedBuilding, spread: bool)
 signal fire_put_out(building: PlacedBuilding)
 ## The building is gone (already removed from the state).
 signal building_burned(building: PlacedBuilding)
+## A building is about to be destroyed by fire; those who live there still do.
+signal burning_down(building: PlacedBuilding)
 
 ## Seconds between calling more settlers to a fire.
 const CALL_INTERVAL := 0.5
@@ -251,6 +253,7 @@ static func gap_between(a: PlacedBuilding, b: PlacedBuilding) -> int:
 
 
 func _destroy(fire: FireDef, building: PlacedBuilding) -> void:
+	burning_down.emit(building)
 	building.flames = 0.0
 	building.fire_damage = 0.0
 	if building.upgrade_site != null:

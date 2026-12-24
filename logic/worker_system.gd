@@ -39,6 +39,8 @@ var fire: FireSystem
 var herds: HerdSystem
 ## Surnames, couples and relatives.
 var family: FamilySystem
+## Godparents, house memory, heirlooms and weddings.
+var ties: FamilyTies
 ## Names earned by work.
 var earned: EarnedNames
 var workers: Array[Worker] = []
@@ -112,6 +114,7 @@ func _init(state: GameState, service: PathfindingService) -> void:
 	state.feast_held.connect(_on_feast_held)
 	fire = FireSystem.new(state, self, service)
 	herds = HerdSystem.new(state, self)
+	ties = FamilyTies.new(state, self)
 
 
 ## True if the door tile is free to walk on (and no sapling will grow there) and some worker
@@ -186,6 +189,7 @@ func tick(delta: float) -> void:
 	life.tick(delta)
 	_state.ranks.tick(delta, self)
 	_apply_environment()
+	ties.tick(delta)
 	if routine != null:
 		routine.tick()
 	production.tick(delta)
@@ -464,6 +468,7 @@ func _register_worker(worker: Worker, keep_id: int = 0) -> Worker:
 	_state.village_orders.apply_to(worker)
 	worker.village_effects = _state.effects
 	worker.life_def = life.def()
+	worker.ties_def = ties.def
 	worker.refresh_move_speed()
 	worker.homeless_work_multiplier = _state.rules.homeless_work_multiplier if _state.rules != null else 1.0
 	_apply_hunger_def(worker, true)

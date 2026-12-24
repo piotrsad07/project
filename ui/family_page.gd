@@ -1,6 +1,7 @@
 class_name FamilyPage
 extends ScrollContainer
-## The Family tab of the settler panel: a small family tree as text, oldest generation first.
+## The Family tab of the settler panel: a small family tree as text, oldest generation first,
+## then godparents and the heirloom.
 ## Living relatives are links.
 
 ## A living relative's name was clicked.
@@ -41,6 +42,8 @@ func show_family(family: FamilySystem, settler_id: int) -> void:
 		["Husband or wife", partners],
 		["Brothers and sisters", family.siblings(settler_id)],
 		["Children", family.children(settler_id)],
+		["Godparent", [family.godparent(settler_id)] if family.godparent(settler_id) != 0 else []],
+		["Godchildren", family.godchildren(settler_id)],
 	]
 	for group in groups:
 		if (group[1] as Array).is_empty():
@@ -52,6 +55,14 @@ func show_family(family: FamilySystem, settler_id: int) -> void:
 			lines.append(family.full_name(relative) + ("" if family.is_alive(relative) else (AWAY_TEXT if family.is_away(relative) else DIED_TEXT)))
 			styles.append(&"CardNameLabel")
 			ids.append(relative if family.is_alive(relative) else 0)
+	var heirloom := family.heirloom_name(settler_id)
+	if heirloom != "":
+		lines.append("Heirloom")
+		styles.append(&"MutedLabel")
+		ids.append(0)
+		lines.append(heirloom)
+		styles.append(&"CardNameLabel")
+		ids.append(0)
 	if lines.is_empty():
 		lines.append(NOBODY_TEXT)
 		styles.append(&"MutedLabel")

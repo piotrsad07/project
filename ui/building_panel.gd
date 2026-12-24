@@ -443,6 +443,8 @@ func _signature_of(workers: Array[Worker], residents: Array[Worker]) -> String:
 			str(_can_copy())]
 	if _why != null:
 		parts.append(_why.text())
+	for entry in _past_entries():
+		parts.append(_past_line(entry, _system.worker_by_id(entry["id"])))
 	var site := _shown_site()
 	if site != null:
 		parts.append(str(site.builder_limit()))
@@ -514,6 +516,7 @@ func _rebuild_body(workers: Array[Worker], residents: Array[Worker]) -> void:
 		for worker in residents:
 			_add_worker_row(worker, false)
 		_add_resident_picker()
+		_add_past()
 		if warmth != null and type.heat_per_day > 0:
 			_body.add_child(_label("Winter fuel: %s a day" % warmth.fuel_text(type), "MutedLabel"))
 	if type.burns and _system.fire.def() != null:
@@ -606,6 +609,48 @@ func _add_auto_assign() -> void:
 
 
 ## A house's "Move someone in..." drop-down.
+## "Who has lived here": those born in the house and those who are gone from it.
+func _add_past() -> void:
+	var lines := _past_entries()
+	if lines.is_empty():
+		return
+	_add_heading("Who has lived here")
+	for entry in lines:
+		var worker := _system.worker_by_id(entry["id"])
+		var text := _past_line(entry, worker)
+		if worker == null:
+			var label := _label(text, "CardNameLabel")
+			label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			_body.add_child(label)
+			continue
+		var link := LinkButton.new()
+		link.text = text
+		link.theme_type_variation = &"NameLink"
+		link.tooltip_text = "Click to go there"
+		link.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		link.pressed.connect(func() -> void: worker_clicked.emit(worker))
+		_body.add_child(link)
+
+
+func _past_entries() -> Array:
+	return _building.past.filter(func(entry: Dictionary) -> bool: return entry["born"] or entry["end"] != "")
+
+
+func _past_line(entry: Dictionary, worker: Worker) -> String:
+	var called: String = worker.display_name if worker != null else _system.family.full_name(entry["id"])
+	var parts: PackedStringArray = [called if not called.is_empty() else entry["name"]]
+	if entry["born"]:
+		parts.append("born here on day %d" % entry["from"])
+	match entry["end"]:
+		HouseMemory.MOVED:
+			parts.append("moved out on day %d" % entry["to"])
+		HouseMemory.DIED:
+			parts.append("died on day %d" % entry["to"])
+		HouseMemory.LEFT:
+			parts.append("left to seek their fortune on day %d" % entry["to"])
+	return ", ".join(parts)
+
+
 func _add_resident_picker() -> void:
 	_resident_picker = ResidentPicker.new(_state, _system, _building)
 	_resident_picker.name = "MoveIn"

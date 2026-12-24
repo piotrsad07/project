@@ -9,10 +9,13 @@ var journey: JourneySystem
 var master: MasterSystem
 var speaker: SpeakerSystem
 var quarrels: QuarrelSystem
+var _system: WorkerSystem
 
 
 ## `social` may be null (then there are no friends, feuds or craft rivals).
 func _init(state: GameState, system: WorkerSystem, social: SocialSystem, unit: UnitDef) -> void:
+	_system = system
+	system.ties.connect_social(social)
 	ambitions = AmbitionSystem.new(state, system, social)
 	rivalry = RivalrySystem.new(state, system, social)
 	journey = JourneySystem.new(state, system, unit)
@@ -33,4 +36,4 @@ func on_new_day() -> void:
 
 ## The dice, for ActionRecorder.seed_dice.
 func dice() -> Array:
-	return [rivalry, journey, master, quarrels]
+	return [rivalry, journey, master, quarrels, _system.ties.godparents]
