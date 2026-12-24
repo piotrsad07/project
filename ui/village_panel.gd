@@ -49,6 +49,7 @@ func refresh() -> void:
 	_add_needs()
 	_add_rank()
 	_add_happiness()
+	_add_newcomers()
 	_add_grove()
 	_heading("Wishes")
 	if life.wishes.is_empty():
@@ -129,6 +130,16 @@ func settlers_with(reason_text: String) -> Array[Worker]:
 		return worker.happiness_reasons.any(func(reason: HappinessReason) -> bool: return reason.text == reason_text))
 
 
+func _add_newcomers() -> void:
+	_heading("Newcomers")
+	_line("Welcome strangers automatically, if there is a bed and food:")
+	var choice := WelcomeChoice.new(_state.village_orders.welcome)
+	choice.chosen.connect(func(rule: int) -> void:
+		_state.execute(SetAutoWelcomeCommand.new(rule))
+		refresh.call_deferred())
+	content().add_child(choice)
+
+
 func _add_report_button() -> void:
 	var button := Button.new()
 	button.text = "Season report and year chart"
@@ -144,7 +155,8 @@ func _add_needs() -> void:
 	if _needs.all_lines().is_empty():
 		_line("Nothing is needed right now.")
 	for need in _needs.all_lines():
-		if need.building != null or need.has_cell or need.key == VillageNeeds.IDLE_KEY:
+		# The wishes are listed in this scroll already.
+		if need.is_clickable() and need.key != VillageNeeds.WISH_KEY:
 			_link(need.text, func() -> void: need_clicked.emit(need))
 		else:
 			_line(need.text)

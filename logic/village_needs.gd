@@ -11,6 +11,8 @@ const MAX_TEXT := 40
 ## The "idle settlers, jobs open" line (clicking it goes to one).
 const IDLE_KEY := "idle"
 const STRANGER_KEY := "stranger"
+## The "a wish can be granted" line (clicking it opens the Village scroll).
+const WISH_KEY := "wish"
 
 signal changed
 ## Food became short or someone is hungry. Sent again only after a whole day without either.
@@ -28,6 +30,10 @@ class Line extends RefCounted:
 	var cell: Vector2i = Vector2i.ZERO
 	var has_cell: bool = false
 
+	## True if a click on the line goes somewhere.
+	func is_clickable() -> bool:
+		return building != null or has_cell or key == VillageNeeds.IDLE_KEY or key == VillageNeeds.WISH_KEY
+
 
 var _state: GameState
 var _system: WorkerSystem
@@ -38,6 +44,7 @@ var _resources: Array[ResourceDef] = []
 var _warmth: WarmthSystem
 var _links: WeakestLink
 var _illness: IllnessSystem
+var _population: PopulationSystem
 ## key -> game hours when the problem was first seen.
 var _since: Dictionary[String, float] = {}
 ## key -> Line of a green "finished" note, kept for green_hold_hours.
@@ -59,6 +66,8 @@ func setup(state: GameState, system: WorkerSystem, def: VillageNeedsDef, hunger_
 	_hunger = hunger_def
 	_resources = catalog.resources
 	state.stranger_changed.connect(_recompute)
+	state.welcome_rule_changed.connect(_recompute)
+	state.wish_granted.connect(_recompute.unbind(1))
 	for resource in catalog.resources:
 		if resource.food_value > 0.0:
 			_foods.append(resource)
@@ -84,6 +93,12 @@ func set_illness(illness: IllnessSystem) -> void:
 	_recompute()
 
 
+## Lets the stranger's line say why the automatic welcome holds back.
+func set_population(population: PopulationSystem) -> void:
+	_population = population
+	_recompute()
+
+
 ## Call with the game seconds that passed; the lines are rechecked every recompute_seconds.
 func tick(game_seconds: float) -> void:
 	_accumulated += game_seconds
@@ -102,9 +117,9 @@ func all_lines() -> Array[Line]:
 	return _all
 
 
-## Problems (red and amber) that did not fit on the note.
+## Problems (red and amber), and the wish reminder, that did not fit on the note.
 func more_count() -> int:
-	return _all.slice(_lines.size()).filter(func(line: Line) -> bool: return line.severity != Severity.GREEN).size()
+	return _all.slice(_lines.size()).filter(func(line: Line) -> bool: return line.severity != Severity.GREEN or line.key == WISH_KEY).size()
 
 
 ## A finished watchtower sees tomorrow's storm or flood coming.
@@ -212,7 +227,9 @@ func _collect_illness(found: Array[Line]) -> void:
 
 func _collect_amber(found: Array[Line]) -> void:
 	if _state.stranger != null:
-		found.append(_make_line(Severity.AMBER, "A stranger waits at the gate", STRANGER_KEY, _state.stranger.person.home))
+		var blocker := _population.welcome_blocker() if _population != null else ""
+		var waiting := "A stranger waits at the gate" if blocker == "" else "Stranger waits: %s" % blocker
+		found.append(_make_line(Severity.AMBER, waiting, STRANGER_KEY, _state.stranger.person.home))
 	var food_low := _system.workers.size() > 0 and not _state.stockpile.warehouses().is_empty() \
 			and _food_meals() < _def.low_food_meals
 	var why: WeakestLink.Finding = _links.for_food(_foods) if food_low and _links != null else null
@@ -329,6 +346,7 @@ func _collect_dry(found: Array[Line]) -> void:
 ## Greens that are still fresh stay; old ones are forgotten. The feast's line lasts as long as
 ## its bonus does.
 func _collect_green(found: Array[Line], now: float) -> void:
+	_collect_wishes(found)
 	if _state.effects.has(FeastService.EFFECT_ID):
 		found.append(_make_line(Severity.GREEN, "Feast cheer: faster work", "feast"))
 	for key in _greens.keys():
@@ -337,6 +355,20 @@ func _collect_green(found: Array[Line], now: float) -> void:
 			_greens.erase(key)
 		else:
 			found.append(line)
+
+
+## Wishes the stores can pay for now. Nothing is given automatically.
+func _collect_wishes(found: Array[Line]) -> void:
+	if _state.rules == null or _state.rules.life == null:
+		return
+	var ready: Array[String] = []
+	for i in _state.life.wishes.size():
+		if GrantWishCommand.new(i).is_valid(_state):
+			ready.append(_state.life.wishes[i]["who"])
+	if ready.is_empty():
+		return
+	var text := "%s's wish can be granted" % ready[0] if ready.size() == 1 else "%d wishes can be granted" % ready.size()
+	found.append(_make_line(Severity.GREEN, text, WISH_KEY))
 
 
 ## Settlers with no workplace that stand idle (haulers busy hauling or building are not idle).

@@ -51,6 +51,8 @@ signal stranger_changed
 signal stranger_welcomed(worker: Worker)
 ## A stranger left without joining: turned away, or tired of waiting.
 signal stranger_left(person: Worker, turned_away: bool)
+## The player changed which strangers are welcomed automatically.
+signal welcome_rule_changed
 
 var map: MapData
 ## True while game time is being stepped (see command_accepted).
@@ -73,6 +75,8 @@ var ledger: DailyLedger
 var season_log: SeasonLog
 ## Paused workplaces and production limits.
 var orders: WorkOrders = WorkOrders.new(stockpile)
+## Priorities for everyone and the automatic welcome.
+var village_orders: VillageOrders = VillageOrders.new()
 ## Trees and stumps the player marked to be cleared.
 var clearing: ClearingMarks = ClearingMarks.new()
 ## Views the player has remembered (the camera's, saved with the village).

@@ -431,6 +431,7 @@ func _register_worker(worker: Worker) -> Worker:
 	worker.settler_id = next_settler_id
 	next_settler_id += 1
 	worker.use_service(_service)
+	_state.village_orders.apply_to(worker)
 	worker.village_effects = _state.effects
 	worker.life_def = life.def()
 	worker.refresh_move_speed()

@@ -5,13 +5,16 @@ extends ParchmentScroll
 
 signal welcome_pressed
 signal turn_away_pressed
+## The player chose which strangers are welcomed automatically (VillageOrders.Welcome).
+signal welcome_rule_chosen(rule: int)
 
 var _welcome: Button
 var _turn_away: Button
+var _rule: WelcomeChoice
 
 
-## `can_welcome` = there is a free bed for them.
-func show_stranger(stranger: Stranger, can_welcome: bool) -> void:
+## `can_welcome` = there is a free bed for them. `rule` = the automatic welcome now.
+func show_stranger(stranger: Stranger, can_welcome: bool, rule: int = 0) -> void:
 	var person := stranger.person
 	title = "A stranger at the gate"
 	subtitle = person.display_name
@@ -35,6 +38,10 @@ func show_stranger(stranger: Stranger, can_welcome: bool) -> void:
 	if not can_welcome:
 		_add_text("Not enough free beds.", &"ParchmentMutedLabel")
 	_turn_away = _add_button("Turn them away", turn_away_pressed)
+	_add_text("Welcome strangers automatically", &"ParchmentMutedLabel")
+	_rule = WelcomeChoice.new(rule)
+	_rule.chosen.connect(func(chosen_rule: int) -> void: welcome_rule_chosen.emit(chosen_rule))
+	content().add_child(_rule)
 	open()
 
 
@@ -44,6 +51,11 @@ func welcome_button() -> Button:
 
 func turn_away_button() -> Button:
 	return _turn_away
+
+
+## The automatic welcome drop-down (for tests).
+func welcome_choice() -> WelcomeChoice:
+	return _rule
 
 
 ## The skills this person has a passion for.

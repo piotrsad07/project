@@ -46,6 +46,8 @@ const ARGS: Dictionary[String, Array] = {
 	"set_reserve_command": ["resource", "amount"],
 	"set_standing_order_command": ["resource", "order", "target"],
 	"set_storehouse_goods_command": ["cell", "resources", "accept"],
+	"set_auto_welcome_command": ["welcome"],
+	"set_village_priority_command": ["_system", "kind", "level"],
 	"set_work_area_command": ["building", "rect"],
 	"set_work_priority_command": ["worker", "kind", "level"],
 	"set_worker_places_command": ["cell", "places"],

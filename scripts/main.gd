@@ -542,6 +542,12 @@ func _add_stranger_scroll() -> void:
 	$UI.move_child(stranger_scroll, _pause_menu.get_index())
 	stranger_scroll.welcome_pressed.connect(_answer_stranger.bind(WelcomeStrangerCommand.new(worker_system)))
 	stranger_scroll.turn_away_pressed.connect(_answer_stranger.bind(TurnAwayStrangerCommand.new()))
+	stranger_scroll.welcome_rule_chosen.connect(func(rule: int) -> void:
+		game_state.execute(SetAutoWelcomeCommand.new(rule)))
+	# Also when the automatic welcome lets them in: the parchment is about nobody then.
+	game_state.stranger_changed.connect(func() -> void:
+		if game_state.stranger == null:
+			stranger_scroll.close())
 
 
 ## The stranger's figure. Added after the selectors, so a click on it reaches it first.
@@ -557,7 +563,8 @@ func _add_stranger_view() -> void:
 func show_stranger() -> void:
 	if game_state.stranger == null or _scrolls.is_open() or is_menu_open():
 		return
-	stranger_scroll.show_stranger(game_state.stranger, WelcomeStrangerCommand.new(worker_system).is_valid(game_state))
+	stranger_scroll.show_stranger(game_state.stranger, WelcomeStrangerCommand.new(worker_system).is_valid(game_state),
+			game_state.village_orders.welcome)
 
 
 func _answer_stranger(command: Command) -> void:
@@ -1079,6 +1086,7 @@ func _setup_hud() -> void:
 	social.connect_routine(worker_system.routine)
 	chronicle_recorder.connect_features(social, warmth_system, worker_system.routine)
 	chronicle_recorder.connect_illness(illness)
+	village_needs.set_population(population)
 	message_recorder = MessageRecorder.new(game_state, worker_system, population, illness, chronicle_def)
 	message_recorder.connect_needs(village_needs)
 	pause_watch = PauseWatch.new(game_state, worker_system)
@@ -1331,6 +1339,8 @@ func _on_need_clicked(line: VillageNeeds.Line) -> void:
 	elif line.key == VillageNeeds.STRANGER_KEY:
 		focus_camera_on_building(line.building)
 		show_stranger()
+	elif line.key == VillageNeeds.WISH_KEY:
+		_on_more_needs()   # the Village scroll, where wishes are given
 	elif line.building != null:
 		focus_camera_on_building(line.building)
 	elif line.has_cell:

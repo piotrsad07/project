@@ -103,6 +103,7 @@ static func to_dictionary(session: GameSession, _ctx: SaveContext, display_name:
 		"chronicle": SaveChronicleSerializer.write(session.state.chronicle),
 		"messages": SaveMessageSerializer.write(session.state.messages),
 		"pause_goal": session.state.pause_goal.to_dictionary(),
+		"village_orders": session.state.village_orders.to_dictionary(),
 		"research": session.state.research.write(),
 		"rank": session.state.ranks.write(),
 		"grove": session.state.grove.to_dictionary(),
@@ -150,6 +151,7 @@ static func from_dictionary(data: Dictionary, ctx: SaveContext) -> GameSession:
 	state.camera_spots.read(data.get("camera_spots", {}))
 	var buildings: Array[PlacedBuilding] = SaveBuildingSerializer.apply(data["buildings"], state, ctx)
 	_read_limits(data.get("production_limits", {}), state.orders, ctx)
+	state.village_orders.read(data.get("village_orders", {}))   # older saves have none
 	session.pathfinding = PathfindingService.new(state, ctx.terrain_catalog)
 	var system: WorkerSystem = WorkerSystem.new(state, session.pathfinding)
 	system.set_hunger_def(ctx.hunger_def)

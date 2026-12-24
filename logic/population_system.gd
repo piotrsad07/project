@@ -30,6 +30,9 @@ func _init(population_def: PopulationDef, state: GameState, system: WorkerSystem
 	rng.randomize()
 	state.stranger_welcomed.connect(_on_stranger_welcomed)
 	state.building_removed.connect(_on_building_removed)
+	state.welcome_rule_changed.connect(welcome_if_promising)
+	state.construction_finished.connect(func(_building: PlacedBuilding, _site: ConstructionSite) -> void:
+		welcome_if_promising())
 
 
 ## Call when a new game day starts.
@@ -61,7 +64,30 @@ func _enough_food() -> bool:
 	return _meals.is_valid() and float(_meals.call()) >= (_system.workers.size() + 1) * def.meals_per_settler
 
 
+## Why the waiting stranger, who passes the welcome rule, still has to wait: "no free bed",
+## "food is low" or "" (nothing is in the way, or the rule doesn't pick them).
+func welcome_blocker() -> String:
+	if _state.stranger == null or not _state.village_orders.is_promising(_state.stranger.person):
+		return ""
+	if not WelcomeStrangerCommand.new(_system).is_valid(_state):
+		return "no free bed"
+	return "" if _enough_food() else "food is low"
+
+
+## Lets the waiting stranger in if the player's rule picks them and there is a bed and food.
+## Applied directly, not through execute(): it isn't a player action, so it is never recorded.
+## Nobody is ever turned away here.
+func welcome_if_promising() -> void:
+	if _state.stranger == null or not _state.village_orders.is_promising(_state.stranger.person):
+		return
+	if welcome_blocker() == "":
+		WelcomeStrangerCommand.new(_system).apply(_state)
+
+
 func _wait_another_day() -> void:
+	welcome_if_promising()
+	if _state.stranger == null:
+		return
 	_state.stranger.days_left -= 1
 	if _state.stranger.days_left <= 0:
 		_state.end_stranger(false)
@@ -85,6 +111,7 @@ func _maybe_stranger() -> void:
 	_state.stranger = Stranger.new(person, def.stranger_wait_days)
 	_state.stranger_changed.emit()
 	stranger_arrived.emit(person)
+	welcome_if_promising()
 
 
 func _on_stranger_welcomed(worker: Worker) -> void:

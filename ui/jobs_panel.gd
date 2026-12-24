@@ -43,6 +43,8 @@ var _priority_buttons: Dictionary[Worker, Array] = {}
 ## The kept top part of the list: its heading lines and one block of rows per settler.
 var _people: VBoxContainer
 var _people_heading: Label
+## The "Everyone" priority buttons, in WorkPriorities.Kind order.
+var _everyone_buttons: Array[Button] = []
 var _people_counts: Label
 var _blocks: Dictionary[Worker, VBoxContainer] = {}
 ## What each block was made from (grown-up or child, passions); a change means a new block.
@@ -116,10 +118,36 @@ func _build_people() -> void:
 		_people_counts = _add_label("", &"ParchmentMutedLabel", _people)
 	_add_label("Free settlers help out in this order: 1 is first. Click to change.", &"ParchmentMutedLabel", _people)
 	_add_label("To trade jobs, press Swap on one settler, then Swap with on another.", &"ParchmentMutedLabel", _people)
+	_add_everyone_row()
+
+
+func _add_everyone_row() -> void:
+	_add_label("Everyone (changes all settlers, and newcomers start with it):", &"ParchmentLabel", _people)
+	var row := HBoxContainer.new()
+	_people.add_child(row)
+	for kind: int in WorkPriorities.Kind.values():
+		var button := _make_button(row, "")
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.pressed.connect(_cycle_everyone.bind(kind))
+		_everyone_buttons.append(button)
+
+
+func _cycle_everyone(kind: WorkPriorities.Kind) -> void:
+	var next := (_state.village_orders.level_of(kind) + 1) % (WorkPriorities.DEF.levels + 1)
+	_state.execute(SetVillagePriorityCommand.new(_system, kind, next))
+	_update_everyone()
+	for worker: Worker in _blocks:
+		_update_worker_label(worker)
+
+
+func _update_everyone() -> void:
+	for kind in _everyone_buttons.size():
+		_everyone_buttons[kind].text = _priority_label(kind as WorkPriorities.Kind, _state.village_orders.level_of(kind as WorkPriorities.Kind))
 
 
 ## Drops the blocks of settlers who left, makes blocks for new or changed ones and updates the texts.
 func _refresh_people() -> void:
+	_update_everyone()
 	_people_heading.text = "Workers (%d)" % _system.workers.size()
 	if _people_counts != null:
 		_people_counts.text = profession_counts(_system.workers, _professions)
@@ -258,7 +286,10 @@ static func job_tooltip(state: GameState, worker: Worker) -> String:
 
 ## E.g. "Haul 2" or "Haul Off".
 static func priority_text(worker: Worker, kind: WorkPriorities.Kind) -> String:
-	var level := worker.priorities.level_of(kind)
+	return _priority_label(kind, worker.priorities.level_of(kind))
+
+
+static func _priority_label(kind: WorkPriorities.Kind, level: int) -> String:
 	return "%s %s" % [PRIORITY_NAMES[kind], "Off" if level == WorkPriorities.OFF else str(level)]
 
 
