@@ -43,7 +43,7 @@ extends Resource
 	&"illness": &"hardship", &"death": &"hardship", &"cold": &"hardship", &"fire": &"hardship",
 	&"fire_out": &"hardship", &"burned": &"hardship",
 	&"feast": &"village", &"rank": &"village", &"grove": &"village", &"tavern": &"village",
-	&"letter": &"village",
+	&"letter": &"village", &"speaker": &"village", &"quarrel": &"village",
 	&"ambition": &"family", &"journey": &"family", &"rivalry": &"work", &"master": &"work",
 }
 ## The most lines the chronicle keeps.

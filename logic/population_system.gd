@@ -30,6 +30,7 @@ func _init(population_def: PopulationDef, state: GameState, system: WorkerSystem
 	rng.randomize()
 	state.stranger_welcomed.connect(_on_stranger_welcomed)
 	state.building_removed.connect(_on_building_removed)
+	state.stranger_left.connect(_on_stranger_left)
 	state.welcome_rule_changed.connect(welcome_if_promising)
 	state.construction_finished.connect(func(_building: PlacedBuilding, _site: ConstructionSite) -> void:
 		welcome_if_promising())
@@ -38,6 +39,7 @@ func _init(population_def: PopulationDef, state: GameState, system: WorkerSystem
 ## Call when a new game day starts.
 func on_new_day() -> void:
 	_age_everyone()
+	_state.road_word.on_new_day()
 	if _state.stranger == null:
 		_maybe_stranger()
 	else:
@@ -94,7 +96,7 @@ func _wait_another_day() -> void:
 
 
 func _maybe_stranger() -> void:
-	if rng.randf() >= def.newcomer_chance_per_day or not _enough_food():
+	if rng.randf() >= _state.road_word.arrival_chance(def.newcomer_chance_per_day) or not _enough_food():
 		return
 	var house := _system.house_for_newcomer(null)
 	if house == null:
@@ -108,14 +110,35 @@ func _maybe_stranger() -> void:
 			gender = Worker.Gender.MALE if lone[0].is_female() else Worker.Gender.FEMALE
 			break
 	var person := _system.make_newcomer(_unit, house, gender)
+	_follow_word(person)
 	_state.stranger = Stranger.new(person, def.stranger_wait_days)
 	_state.stranger_changed.emit()
 	stranger_arrived.emit(person)
 	welcome_if_promising()
 
 
+## A good or bad name on the road sometimes brings someone with a passion more or fewer.
+func _follow_word(person: Worker) -> void:
+	var shift := _state.road_word.passion_shift(rng)
+	if shift > 0:
+		var limit: int = _state.rules.passion_limit if _state.rules != null else 3
+		WorkerProfiles.add_passion(person, limit, rng)
+	elif shift < 0 and not person.skills.passions.is_empty():
+		var had: Array = person.skills.passions.keys()
+		person.skills.passions.erase(had[rng.randi_range(0, had.size() - 1)])
+	if shift != 0:
+		person.refresh_move_speed()
+
+
 func _on_stranger_welcomed(worker: Worker) -> void:
+	_state.road_word.welcomed()
 	newcomer_arrived.emit(worker)
+
+
+## Turning someone away, or keeping them waiting, only counts when there was a bed for them.
+func _on_stranger_left(person: Worker, _turned_away: bool) -> void:
+	if _system.house_for_newcomer(person.home) != null:
+		_state.road_word.refused()
 
 
 ## The house the stranger waits at is gone: they move to another door, or leave.

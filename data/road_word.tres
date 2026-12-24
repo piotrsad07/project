@@ -1,0 +1,6 @@
+[gd_resource type="Resource" script_class="RoadWordDef" format=3]
+
+[ext_resource type="Script" path="res://data/road_word_def.gd" id="1_word"]
+
+[resource]
+script = ExtResource("1_word")

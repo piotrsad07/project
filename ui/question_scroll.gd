@@ -1,14 +1,17 @@
 class_name QuestionScroll
 extends ParchmentScroll
-## A parchment with a yes-or-no question from the village: a young settler who asks to leave, or a
-## wandering master who asks to stay. Closing it leaves the question open. It only draws; Main
+## A parchment with a question from the village: a young settler who asks to leave, a wandering
+## master who asks to stay, or two who want a quarrel judged. Closing it leaves the question open. It only draws; Main
 ## turns the buttons into commands.
 
 signal yes_pressed
 signal no_pressed
+## Only the quarrel has this third answer.
+signal stay_out_pressed
 
 var _yes: Button
 var _no: Button
+var _stay_out: Button
 
 
 func show_journey(asker: Worker, days_left: int) -> void:
@@ -27,6 +30,20 @@ func show_master(skill: SkillDef, days_left: int, stay_days: int, can_take: bool
 	_add_buttons("Take the master in", can_take, "Send the master on")
 	if not can_take:
 		_add_line("Not enough free beds.", &"ParchmentMutedLabel")
+
+
+## "Yes" sides with `first`, "no" with `second`.
+func show_quarrel(first: Worker, second: Worker, days_left: int) -> void:
+	title = "A quarrel to judge"
+	subtitle = "%s and %s" % [first.display_name, second.display_name]
+	_show_text("Their feud has come before you. Whoever you side against will remember it. With no answer in %s, they stay at odds."
+			% _days(days_left))
+	_add_buttons("Side with %s" % first.first_name, true, "Side with %s" % second.first_name)
+	_stay_out = _add_button("Stay out of it", stay_out_pressed)
+
+
+func stay_out_button() -> Button:
+	return _stay_out
 
 
 func yes_button() -> Button:

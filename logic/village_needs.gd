@@ -15,6 +15,7 @@ const STRANGER_KEY := "stranger"
 const WISH_KEY := "wish"
 const JOURNEY_KEY := "journey"
 const MASTER_KEY := "master"
+const QUARREL_KEY := "quarrel"
 
 signal changed
 ## Food became short or someone is hungry. Sent again only after a whole day without either.
@@ -228,7 +229,7 @@ func _collect_illness(found: Array[Line]) -> void:
 		found.append(_make_line(Severity.AMBER, "%d %s ill, in care" % [ill, _settlers_word(ill)], "ill"))
 
 
-## Gives the note the questions of fortune seekers and the wandering master.
+## Gives the note the questions of fortune seekers, the wandering master and quarrels.
 func set_stories(stories: LifeStories) -> void:
 	_stories = stories
 
@@ -243,6 +244,12 @@ func _collect_amber(found: Array[Line]) -> void:
 		found.append(_make_line(Severity.AMBER, "%s asks to leave" % who.first_name, JOURNEY_KEY, null))
 	if _stories != null and _stories.master.phase == MasterSystem.Phase.ASKING:
 		found.append(_make_line(Severity.AMBER, "A master asks to stay", MASTER_KEY, null))
+	var feuding: Array[Worker] = []
+	if _stories != null:
+		feuding = _stories.quarrels.pair()
+	if not feuding.is_empty():
+		var words := "%s and %s want your judgement" % [feuding[0].first_name, feuding[1].first_name]
+		found.append(_make_line(Severity.AMBER, words, QUARREL_KEY, null))
 	var food_low := _system.workers.size() > 0 and not _state.stockpile.warehouses().is_empty() \
 			and _food_meals() < _def.low_food_meals
 	var why: WeakestLink.Finding = _links.for_food(_foods) if food_low and _links != null else null

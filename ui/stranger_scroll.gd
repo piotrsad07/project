@@ -14,7 +14,7 @@ var _rule: WelcomeChoice
 
 
 ## `can_welcome` = there is a free bed for them. `rule` = the automatic welcome now.
-func show_stranger(stranger: Stranger, can_welcome: bool, rule: int = 0) -> void:
+func show_stranger(stranger: Stranger, can_welcome: bool, rule: int = 0, road_word: String = "") -> void:
 	var person := stranger.person
 	title = "A stranger at the gate"
 	subtitle = person.display_name
@@ -33,6 +33,8 @@ func show_stranger(stranger: Stranger, can_welcome: bool, rule: int = 0) -> void
 		_add_passion(skill, person.skills.passion_of(skill))
 	if skills.is_empty():
 		_add_text("None", &"ParchmentLabel")
+	if not road_word.is_empty():
+		_add_text(road_word, &"ParchmentMutedLabel")
 	_welcome = _add_button("Welcome them", welcome_pressed)
 	_welcome.disabled = not can_welcome
 	if not can_welcome:

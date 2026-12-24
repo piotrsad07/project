@@ -52,6 +52,19 @@ static func roll_passions(unit: UnitDef, limit: int, rng: RandomNumberGenerator)
 	return result
 
 
+## Gives one more passion in a job or general skill, up to `limit` passions.
+static func add_passion(worker: Worker, limit: int, rng: RandomNumberGenerator) -> void:
+	var unit := worker.type
+	if unit.skills == null or unit.passions == null or unit.passions.passions.is_empty() \
+			or worker.skills.passions.size() >= limit:
+		return
+	var pool := unit.skills.skills.filter(func(skill: SkillDef) -> bool:
+		return skill.category != SkillDef.Category.COMBAT and not worker.skills.passions.has(skill.id))
+	if not pool.is_empty():
+		var skill: SkillDef = pool[rng.randi_range(0, pool.size() - 1)]
+		worker.skills.passions[skill.id] = _pick_passion(unit.passions.passions, rng)
+
+
 ## A child's passions: up to `limit` skills, picked at random from the skills either parent has a
 ## passion for; when both parents have one for the same skill, the child gets one of the two.
 static func inherit_passions(mother: Worker, father: Worker, limit: int, rng: RandomNumberGenerator) -> Dictionary[StringName, PassionDef]:

@@ -1,0 +1,6 @@
+[gd_resource type="Resource" script_class="SpeakerDef" format=3]
+
+[ext_resource type="Script" path="res://data/speaker_def.gd" id="1_speaker"]
+
+[resource]
+script = ExtResource("1_speaker")

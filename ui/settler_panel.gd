@@ -149,6 +149,8 @@ func _refresh_stories() -> void:
 		var rival := _stories.rivalry.rival_of(_worker)
 		if rival != null:
 			lines.append("Craft rival: %s" % rival.display_name)
+		if _stories.speaker.speaker() == _worker:
+			lines.append("Village speaker this year: %s" % _state.speaker.effects_text())
 	_story_lines.text = "\n".join(lines)
 	_story_lines.visible = not lines.is_empty()
 

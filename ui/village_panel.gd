@@ -49,6 +49,7 @@ func refresh() -> void:
 	_add_needs()
 	_add_rank()
 	_add_happiness()
+	_add_speaker()
 	_add_newcomers()
 	_add_grove()
 	_heading("Wishes")
@@ -130,8 +131,19 @@ func settlers_with(reason_text: String) -> Array[Worker]:
 		return worker.happiness_reasons.any(func(reason: HappinessReason) -> bool: return reason.text == reason_text))
 
 
+func _add_speaker() -> void:
+	var chosen := _system.worker_by_id(_state.speaker.settler_id) if _state.speaker.settler_id != 0 else null
+	if chosen == null:
+		return
+	_heading("Speaker")
+	var row := _link("%s: %s" % [chosen.display_name, _state.speaker.effects_text()],
+			func() -> void: settler_clicked.emit(chosen))
+	row.tooltip_text = "Click to go there"
+
+
 func _add_newcomers() -> void:
 	_heading("Newcomers")
+	_line(_state.road_word.describe())
 	_line("Welcome strangers automatically, if there is a bed and food:")
 	var choice := WelcomeChoice.new(_state.village_orders.welcome)
 	choice.chosen.connect(func(rule: int) -> void:

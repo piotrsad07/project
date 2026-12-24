@@ -87,6 +87,8 @@ var question_scroll: QuestionScroll
 var _question_kind: String = ""
 ## The question already unrolled on its own, so closing it doesn't bring it back.
 var _question_shown: String = ""
+## The settler ids on the quarrel parchment, in the order of its buttons.
+var _quarrel_ids := Vector2i.ZERO
 @export var social_def: SocialDef = load("res://data/social.tres")
 var warmth_system: WarmthSystem
 ## Click-to-select for placed buildings (shows a woodcutter's work radius).
@@ -569,6 +571,9 @@ func _add_question_scroll() -> void:
 	$UI.move_child(question_scroll, _pause_menu.get_index())
 	question_scroll.yes_pressed.connect(_answer_question.bind(true))
 	question_scroll.no_pressed.connect(_answer_question.bind(false))
+	question_scroll.stay_out_pressed.connect(func() -> void:
+		if game_state.execute(JudgeQuarrelCommand.new(stories, 0)):
+			question_scroll.close())
 
 
 func _add_master_view() -> void:
@@ -578,7 +583,7 @@ func _add_master_view() -> void:
 	view.setup(stories, _map_view)
 
 
-## Unrolls a waiting question (VillageNeeds.JOURNEY_KEY or MASTER_KEY), if it still waits.
+## Unrolls a waiting question (VillageNeeds.JOURNEY_KEY, MASTER_KEY or QUARREL_KEY), if it still waits.
 func show_question(kind: String) -> void:
 	if _scrolls.is_open() or is_menu_open():
 		return
@@ -588,10 +593,19 @@ func show_question(kind: String) -> void:
 	elif kind == VillageNeeds.MASTER_KEY and stories.master.phase == MasterSystem.Phase.ASKING:
 		var master := stories.master
 		question_scroll.show_master(master.skill, master.days_left, master.def.stay_days, master.can_accept())
+	elif kind == VillageNeeds.QUARREL_KEY and not stories.quarrels.pair().is_empty():
+		var two := stories.quarrels.pair()
+		_quarrel_ids = Vector2i(two[0].settler_id, two[1].settler_id)
+		question_scroll.show_quarrel(two[0], two[1], game_state.quarrel.days_left)
 
 
 ## A new question unrolls by itself once, like a letter.
 func show_due_question() -> void:
+	# A quarrel only unrolls when clicked, but must not stay open after it is over.
+	if _question_kind == VillageNeeds.QUARREL_KEY and question_scroll.is_open():
+		var two := stories.quarrels.pair()
+		if two.is_empty() or Vector2i(two[0].settler_id, two[1].settler_id) != _quarrel_ids:
+			question_scroll.close()
 	var kind := ""
 	var key := ""
 	if stories.journey.asker() != null:
@@ -612,6 +626,8 @@ func _answer_question(yes: bool) -> void:
 	var command: Command
 	if _question_kind == VillageNeeds.JOURNEY_KEY:
 		command = BlessJourneyCommand.new(stories) if yes else AskToStayCommand.new(stories)
+	elif _question_kind == VillageNeeds.QUARREL_KEY:
+		command = JudgeQuarrelCommand.new(stories, _quarrel_ids.x if yes else _quarrel_ids.y)
 	else:
 		command = AcceptMasterCommand.new(stories) if yes else DeclineMasterCommand.new(stories)
 	if game_state.execute(command):
@@ -632,7 +648,7 @@ func show_stranger() -> void:
 	if game_state.stranger == null or _scrolls.is_open() or is_menu_open():
 		return
 	stranger_scroll.show_stranger(game_state.stranger, WelcomeStrangerCommand.new(worker_system).is_valid(game_state),
-			game_state.village_orders.welcome)
+			game_state.village_orders.welcome, game_state.road_word.describe())
 
 
 func _answer_stranger(command: Command) -> void:
@@ -1415,7 +1431,7 @@ func _on_need_clicked(line: VillageNeeds.Line) -> void:
 		show_stranger()
 	elif line.key == VillageNeeds.WISH_KEY:
 		_on_more_needs()   # the Village scroll, where wishes are given
-	elif line.key == VillageNeeds.JOURNEY_KEY or line.key == VillageNeeds.MASTER_KEY:
+	elif line.key in [VillageNeeds.JOURNEY_KEY, VillageNeeds.MASTER_KEY, VillageNeeds.QUARREL_KEY]:
 		show_question(line.key)
 	elif line.building != null:
 		focus_camera_on_building(line.building)

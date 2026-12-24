@@ -109,6 +109,12 @@ var grove: SacredGrove
 var effects: VillageEffects = VillageEffects.new()
 ## The year of the last harvest feast (0 = never held).
 var last_feast_year: int = 0
+## What travellers say about how strangers are treated here (see RoadWord).
+var road_word := RoadWord.new()
+## Who speaks for the village this year (see SpeakerSystem).
+var speaker := SpeakerState.new()
+## The quarrel waiting for the player (see QuarrelSystem).
+var quarrel := QuarrelState.new()
 ## Who waits to be let in (null = nobody).
 var stranger: Stranger
 ## The day the last fire broke out (see FireSystem).

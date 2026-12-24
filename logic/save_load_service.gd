@@ -95,6 +95,9 @@ static func to_dictionary(session: GameSession, _ctx: SaveContext, display_name:
 		"letters": SaveLetterSerializer.write(session.state.letters),
 		"stranger": SaveStrangerSerializer.write(session.state),
 		"effects": session.state.effects.export_list(),
+		"road_word": session.state.road_word.to_dictionary(),
+		"speaker": session.state.speaker.to_dictionary(),
+		"quarrel": session.state.quarrel.to_dictionary(),
 		"production_limits": _write_limits(session.state.orders),
 		"next_settler_id": session.worker_system.next_settler_id,
 		"bonds": session.social.to_array() if session.social != null else [],
@@ -142,6 +145,10 @@ static func from_dictionary(data: Dictionary, ctx: SaveContext) -> GameSession:
 	state.letters.catalog = ctx.letter_catalog
 	SaveLetterSerializer.apply(data.get("letters", {}), state.letters)
 	state.effects.import_list(data.get("effects", []))
+	# Older saves have none of the three.
+	state.road_word.read(data.get("road_word", {}))
+	state.speaker.read(data.get("speaker", {}), state.clock.year())
+	state.quarrel.read(data.get("quarrel", {}))
 	state.last_feast_year = int(data.get("feast", {}).get("last_year", 0))
 	state.last_fire_day = int(data.get("fire", {}).get("last_day", 0))
 	state.research.catalog = ctx.research_catalog

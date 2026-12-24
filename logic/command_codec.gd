@@ -17,6 +17,7 @@ const ARGS: Dictionary[String, Array] = {
 	"demolish_building_command": ["cell"],
 	"dismount_command": ["worker"],
 	"grant_wish_command": ["index"],
+	"judge_quarrel_command": ["_stories", "winner_id"],
 	"hold_feast_command": ["_feast"],
 	"mark_clearing_command": ["rect"],
 	"merge_cell_command": ["cell", "population"],

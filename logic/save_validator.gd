@@ -57,6 +57,12 @@ const SHAPE: Dictionary = {
 		"last_meal": "str",
 	},
 	"effects": [{"id": "str", "stat": "str", "amount": "any_num", "until_hours": "any_num"}],
+	"road_word": {"score": "num", "quiet_days": "num"},
+	"speaker": {
+		"id": "num", "year": "num", "work_speed": "num", "move_speed": "num", "hunger_drain": "num",
+		"happiness": "num",
+	},
+	"quarrel": {"a": "num", "b": "num", "days": "num", "next_day": "num", "pairs": {"*": "num"}},
 	"production_limits": {"*": "num"},
 	"next_settler_id": "num",
 	"bonds": [{"a": "num", "b": "num", "chemistry": "num", "score": "num"}],

@@ -38,12 +38,12 @@ func refresh() -> void:
 
 
 ## A good moment to remember for a while (a granted wish, a feast). The same text again
-## only starts its time over.
-func add_moment(worker: Worker, text: String, points: int) -> void:
+## only starts its time over. Without `hours` it lasts HappinessDef.moment_hours.
+func add_moment(worker: Worker, text: String, points: int, hours: float = -1.0) -> void:
 	var happiness := def()
 	if happiness == null:
 		return
-	var until := _state.clock.total_hours + happiness.moment_hours
+	var until := _state.clock.total_hours + (hours if hours >= 0.0 else happiness.moment_hours)
 	worker.moments = worker.moments.filter(func(moment: Dictionary) -> bool: return moment["text"] != text)
 	worker.moments.append({"text": text, "points": points, "until_hours": until})
 
@@ -107,6 +107,8 @@ func _refresh_worker(worker: Worker, happiness: HappinessDef, beauty: int, bard:
 	var grove := _state.grove.happiness_reason()
 	if grove != null:
 		reasons.append(grove)
+	if _state.speaker.happiness != 0:
+		reasons.append(HappinessReason.new("The speaker's good cheer", _state.speaker.happiness))
 	_add_moments(reasons, worker)
 	var score := happiness.base_score
 	for reason in reasons:
