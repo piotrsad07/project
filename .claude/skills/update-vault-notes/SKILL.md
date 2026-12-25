@@ -7,6 +7,9 @@ description: Update the Obsidian vault (Claude notes, then the user's Settlement
 
 The vault is `C:\Users\48667\Desktop\projekt\settlement-game\Banners over Thornvale`. The Obsidian MCP only works while the app is open; otherwise edit the Markdown files directly. This is allowed because the vault is the sibling folder named in CLAUDE.md.
 
+## Cloud threads
+The vault is on my PC, so a cloud thread can't reach it unless my PC is connected. Don't write copies of the notes somewhere else. A stage part leaves the notes to the merge; any other step says in its report that the notes are still to do, and saves the commit in project memory so the next connected session updates them from `git log`.
+
 ## Claude notes (`Claude notes/`), every change
 - One `## Feature` section per feature in the area file (`world`, `buildings`, `settlers`, `work`, `village`, `screen`, `saving`, `dev`): terse rules, then `files`, `T:` tests, `!` gotchas, TODO, UNPLAYED. No history; remove what is no longer true.
 - New feature: add the section and its name under Topics in `index.md`. A new data number also goes in "Where a number lives".

@@ -1,6 +1,6 @@
 ---
 name: quick-search
-description: Cheap, fast lookup on Haiku. Finds a file, a function, a signal or a setting, or summarizes one file or note in a few lines. Use for simple "where is X / what does this file do" questions; use code-explorer for questions that need following several systems.
+description: Only when Sir asks for a helper. Cheap, fast lookup on Haiku. Finds a file, a function, a signal or a setting, or summarizes one file or note in a few lines. Use for simple "where is X / what does this file do" questions; use code-explorer for questions that need following several systems.
 tools: Read, Grep, Glob
 model: haiku
 ---

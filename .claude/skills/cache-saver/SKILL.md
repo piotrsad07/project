@@ -1,6 +1,6 @@
 ---
 name: cache-saver
-description: The one usage-saving skill for this project - fewer steps, small tool outputs, no re-reads, short answers, cheap helpers, and an early /clear. Use in every session and project chat, and when I ask why a session used so many tokens.
+description: The one usage-saving skill for this project - fewer steps, small tool outputs, no re-reads, short answers, no extra agents, and an early /clear. Use in every session and project chat, and when I ask why a session used so many tokens.
 ---
 
 # Cache saver (usage saving)
@@ -17,7 +17,7 @@ Every step (each tool call) makes the model read the whole conversation again fr
 ## 2. Keep big output out of the conversation
 - Find the lines first (Grep with a tight pattern), then Read only that range with `offset`/`limit`. Never read a whole large file to find one function.
 - Cut shell output: `| head -n 40`, `| grep`, `--quiet`, `--stat`. Never print a whole log, a whole `.tscn`/`.tres` or a long JSON.
-- Run single tests through the `test-runner` agent (it reports failures only; wider sets use the `run-all-tests` skill), or pipe a headless run through `grep -E "FAIL|ERROR|passed"`.
+- Run single tests yourself and pipe the output through `grep -E "FAIL|ERROR|passed"`; wider sets use the `run-all-tests` skill.
 - Don't paste files or long diffs back into replies; name the file and the lines.
 - Keep answers short: the result, what to test, and the commit hash. No recaps of earlier work.
 - While fixing, run only the tests for the changed files; run the set from `run-all-tests` once at the end.
@@ -27,9 +27,9 @@ Every step (each tool call) makes the model read the whole conversation again fr
 - Read the feature's section in the vault's Claude notes (start at `Claude notes/index.md`) first and open only the files it names; don't explore the code to rediscover what the note says.
 - Don't scroll back through old conversation; CLAUDE.md, the notes and the files are the source of truth.
 
-## 4. Wide searches go to one helper
-- A search over many files goes to one `code-explorer` agent with a precise question; only its short answer enters this conversation. Don't spawn helpers for one or two lookups (each helper starts cold and costs its own tokens).
-- Pick the cheapest helper that can do the job: `quick-search` (Haiku) for a single lookup or short summary, `code-explorer` (Haiku) for following several systems, `test-runner` (Haiku) for single test runs. Never give a helper an Opus model.
+## 4. No extra agents
+- Do searches and test runs yourself. Each helper starts cold and costs its own tokens.
+- Use a helper only when I ask for one, only to read and investigate, and never an Opus model.
 
 ## 5. Reset early
 - After a finished step, or once the session passes about 30 steps or wanders into a second topic, tell Sir: "Type /clear (or start a new thread) before the next step; CLAUDE.md and the notes reload by themselves."

@@ -1,6 +1,6 @@
 ---
 name: test-runner
-description: Runs this project's Godot tests headless and reports failures only. Use after code changes, for single test files. Wider sets use the run-all-tests skill instead. Never edits.
+description: Only when Sir asks for a helper. Runs this project's Godot tests headless and reports failures only. Use after code changes, for single test files. Wider sets use the run-all-tests skill instead. Never edits.
 tools: Bash, Read, Grep, Glob
 model: haiku
 ---

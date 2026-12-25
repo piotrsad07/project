@@ -1,6 +1,6 @@
 ---
 name: godot-docs-checker
-description: Read-only check of Godot 4 API usage and GDScript warnings against the official docs. Use for "is this the right Godot 4 call / why this warning" questions. Never edits.
+description: Only when Sir asks for a helper. Read-only check of Godot 4 API usage and GDScript warnings against the official docs. Use for "is this the right Godot 4 call / why this warning" questions. Never edits.
 tools: Read, Grep, Glob, WebFetch, WebSearch
 model: sonnet
 ---

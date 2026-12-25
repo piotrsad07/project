@@ -16,7 +16,7 @@ The default set leaves out `test_town` and `test_full_year`; they run every nigh
 `SUITE=changed` compares with `origin/main` (fetch first) and prints any changed file that no test names.
 
 ## Where
-- Cloud session: download Godot 4.8-stable for Linux from the godotengine/godot-builds releases, run `--headless --path . --import` once, then set `GODOT=<that file>`. Tests run side by side (about 3 minutes for the default set on 4 cores, 10 with everything).
+- Cloud session: `export GODOT="$(bash .claude/scripts/get_godot.sh)"` (downloads Godot once and imports the project), in the same command as the tests, because shell variables do not carry over. Tests run side by side (about 3 minutes for the default set on 4 cores, 10 with everything).
 - My PC: leave `GODOT` unset. Tests run one after another through the lock script and take much longer, so start them with `run_in_background`. Never run two suites at once there.
 
 ## Steps

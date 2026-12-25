@@ -1,6 +1,6 @@
 ---
 name: code-explorer
-description: Read-only code investigation for this Godot project. Finds files, functions, signals and how systems connect. Use for any "where is / how does X work" question; run several in parallel for independent questions.
+description: Only when Sir asks for a helper. Read-only code investigation for this Godot project. Finds files, functions, signals and how systems connect. Use for any "where is / how does X work" question;
 tools: Read, Grep, Glob
 model: haiku
 ---
