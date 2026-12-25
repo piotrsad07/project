@@ -25,7 +25,7 @@ Top-down 3D settlement builder with squad battles and a 4-player PvP "Blitz" mod
   `bash .claude/scripts/godot_locked.sh --headless -s res://tests/test_game_state.gd`
 - Each feature note lists the tests that cover it. Run Godot tests one at a time (parallel instances can hang).
 - After adding a new `class_name`, run `bash .claude/scripts/godot_locked.sh --headless --import` once, or headless runs don't see it.
-- Two window tests (`test_debug_resources_input`, `test_debug_path_input`) run without `--headless`. Judge every test by its exit code (some print their own PASS line).
+- Two window tests (`test_debug_resources_input`, `test_debug_path_input`) run without `--headless`. Judge every test by its exit code (some print their own PASS line). A `SCRIPT ERROR` in the output is also a failure, even with exit code 0; `run_all_tests.sh` marks it as code 99.
 - Workers roll random traits and passions that change speed, carry and experience, so tests that check exact numbers start with `WorkerProfiles.neutral_stats = true` (or clear `worker.traits` and `worker.skills.passions`).
 - Which tests to run (`bash .claude/scripts/run_all_tests.sh`, settings in its header):
   - A part of a stage, on its own branch: only the tests for what it changed (`SUITE=changed`).

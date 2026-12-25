@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Runs the tests and writes a summary (one line per test: "name exit_code"). Exits 1 if any failed.
+# A test that exits 0 but printed a script error also fails, with code 99.
 # Usage (from the project folder): bash .claude/scripts/run_all_tests.sh [summary_file] [name_filter] [skip_filter]
 #   summary_file  default: .claude/test_summary.txt
 #   name_filter   optional grep pattern, e.g. "worker|skill" runs only matching tests
@@ -80,6 +81,8 @@ run_one() {
 		XDG_DATA_HOME="$data" timeout 1800 "${run[@]}" -s "res://tests/$name.gd" > "$log" 2>&1 || code=$?
 		rm -rf "$data"
 	fi
+	# Godot carries on after a script error and can still exit 0, so read the log too.
+	if [ "$code" -eq 0 ] && grep -q -E 'SCRIPT ERROR|Parse Error' "$log"; then code=99; fi
 	# One short line, so lines from tests running side by side don't mix.
 	echo "$name $code" >> "$summary"
 }
