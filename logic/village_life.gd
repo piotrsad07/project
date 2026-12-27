@@ -39,7 +39,7 @@ func tick(delta: float) -> void:
 	var hour := int(_state.clock.total_hours)
 	if hour != _hour:
 		_hour = hour
-		Wildlife.wander(_state, rng)
+		Wildlife.wander(_state, rng, life.wilds)
 	_second += delta
 	if _second >= 1.0:
 		_second = 0.0
@@ -100,6 +100,8 @@ func _active_rules() -> Array[CharterRuleDef]:
 func _on_new_day(life: LifeDef, day: int) -> void:
 	Spoilage.on_new_day(_state, life)
 	Wildlife.breed(_state, life, rng)
+	for line in Wilds.on_new_day(_state, life, rng):
+		news.emit(line, null)
 	_maybe_pets(life)
 	_maybe_wish(life, day)
 	_maybe_deaths(life, day)

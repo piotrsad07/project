@@ -16,6 +16,8 @@ var places: Dictionary[Vector2i, String] = {}
 var memorials: Array[String] = []
 var masterworks: Array[String] = []
 var won: bool = false
+## The year the autumn hunt was last called (0 = never).
+var last_hunt_year: int = 0
 ## The last day the daily rules ran (0 = never).
 var last_day: int = 0
 
@@ -55,7 +57,7 @@ func to_dictionary() -> Dictionary:
 		"cats": cats, "dogs": dogs, "wishes": wishes,
 		"charter": charter.map(func(id: StringName) -> String: return String(id)),
 		"places": named, "memorials": memorials, "masterworks": masterworks,
-		"won": won, "last_day": last_day,
+		"won": won, "last_day": last_day, "last_hunt_year": last_hunt_year,
 	}
 
 
@@ -74,3 +76,4 @@ func read(data: Dictionary) -> void:
 	masterworks.assign(data.get("masterworks", []))
 	won = bool(data.get("won", false))
 	last_day = int(data.get("last_day", 0))
+	last_hunt_year = int(data.get("last_hunt_year", 0))

@@ -71,7 +71,7 @@ func fuel_text(type: BuildingDef) -> String:
 	var parts: PackedStringArray = []
 	for i in range(_fuels.size() - 1, -1, -1):
 		var fuel := _fuels[i]
-		parts.append("%d %s" % [ceili(float(type.heat_per_day) / fuel.heat_value), fuel.display_name.to_lower()])
+		parts.append("%d %s" % [ceili(float(_need(type)) / fuel.heat_value), fuel.display_name.to_lower()])
 	return " or ".join(parts)
 
 
@@ -87,7 +87,7 @@ func shortfall_for_next_season() -> int:
 		return 0
 	var per_day := 0
 	for house in _lived_in_houses():
-		per_day += house.type.heat_per_day
+		per_day += _need(house.type)
 	var stored := 0
 	for fuel in _fuels:
 		stored += _state.stockpile.total(fuel) * fuel.heat_value
@@ -108,9 +108,14 @@ func forecast() -> Dictionary:
 	var cold := houses.filter(func(house: PlacedBuilding) -> bool: return house.is_cold).size()
 	var covered := 0
 	while covered < burns_left and houses.all(func(house: PlacedBuilding) -> bool:
-			return _take(stock, house.type.heat_per_day)):
+			return _take(stock, _need(house.type))):
 		covered += 1
 	return {"burns_left": burns_left, "covered": covered, "cold": cold}
+
+
+## One day of fuel for this kind of house; more in a hard winter.
+func _need(type: BuildingDef) -> int:
+	return ceili(type.heat_per_day * Wilds.heat_scale(_state))
 
 
 func _fuel_stock() -> Dictionary[ResourceDef, int]:
@@ -157,7 +162,7 @@ func _heat(houses: Array) -> void:
 		return
 	var newly_cold := 0
 	for house: PlacedBuilding in houses:
-		var warm := _burn(house.type.heat_per_day)
+		var warm := _burn(_need(house.type))
 		if not warm and not house.is_cold:
 			newly_cold += 1
 		house.is_cold = not warm

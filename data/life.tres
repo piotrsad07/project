@@ -6,6 +6,7 @@
 [ext_resource type="Resource" path="res://data/resources/bread.tres" id="4_bread"]
 [ext_resource type="Resource" path="res://data/resources/fish.tres" id="5_fish"]
 [ext_resource type="Script" path="res://data/charter_rule_def.gd" id="6_rule"]
+[ext_resource type="Resource" path="res://data/wilds.tres" id="10_wilds"]
 [ext_resource type="Resource" path="res://data/charter/long_days.tres" id="7_long"]
 [ext_resource type="Resource" path="res://data/charter/thrift.tres" id="8_thrift"]
 [ext_resource type="Resource" path="res://data/charter/rest_day.tres" id="9_rest"]
@@ -20,5 +21,6 @@ ExtResource("5_fish"): 8
 elder_age = 40
 elder_reach = 5
 elder_help_multiplier = 1.15
+wilds = ExtResource("10_wilds")
 charter_rank = &"village"
 charter = Array[ExtResource("6_rule")]([ExtResource("7_long"), ExtResource("8_thrift"), ExtResource("9_rest")])

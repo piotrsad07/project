@@ -51,3 +51,7 @@ extends Resource
 ## The village rank that opens the charter ("" = open from the start).
 @export var charter_rank: StringName = &""
 @export var charter: Array[CharterRuleDef] = []
+
+@export_group("Wilds")
+## Hard winters, wolves, the autumn hunt and roaming game (null = none of them).
+@export var wilds: WildsDef
