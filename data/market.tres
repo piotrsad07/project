@@ -16,6 +16,7 @@
 
 [ext_resource type="Resource" path="res://data/resources/honey.tres" id="honey"]
 [ext_resource type="Resource" path="res://data/resources/candles.tres" id="candles"]
+[ext_resource type="Resource" path="res://data/resources/salt.tres" id="r_salt"]
 
 [resource]
 script = ExtResource("1_def")
@@ -34,5 +35,6 @@ ExtResource("wool"): 10,
 ExtResource("cloth"): 6,
 ExtResource("tools"): 4,
 ExtResource("honey"): 10,
-ExtResource("candles"): 6
+ExtResource("candles"): 6,
+ExtResource("r_salt"): 20
 }

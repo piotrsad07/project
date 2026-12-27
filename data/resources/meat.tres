@@ -8,6 +8,7 @@ script = ExtResource("1_s7ava")
 id = &"meat"
 display_name = "Meat"
 color = Color(0.7, 0.3, 0.25, 1)
+can_be_salted = true
 food_value = 3.0
 eat_order = 50
 icon = ExtResource("2_icon")

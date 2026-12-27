@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ResourceDef" format=3]
+
+[ext_resource type="Script" path="res://data/resource_def.gd" id="1_res"]
+[ext_resource type="Texture2D" path="res://ui/icons/resources/salt.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_res")
+id = &"salt"
+display_name = "Salt"
+color = Color(0.92, 0.94, 0.96, 1)
+icon = ExtResource("2_icon")
+silver_value = 1.5
+keep_default = 10
+trade_lot = 5

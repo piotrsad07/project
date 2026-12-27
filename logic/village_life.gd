@@ -90,14 +90,28 @@ func beauty() -> int:
 	return total
 
 
+## The rules that burn something (the common pot) take their fuel for the day.
+func _burn_fuel() -> void:
+	for rule in _active_rules():
+		if rule.fuel == null:
+			continue
+		var wanted := ceili(_system.workers.size() / float(rule.settlers_per_fuel))
+		var units := mini(wanted, _state.stockpile.total(rule.fuel))
+		if units > 0 and _state.stockpile.spend({rule.fuel: units} as Dictionary[ResourceDef, int]):
+			_state.ledger.record(DailyLedger.USED, rule.fuel, units)
+
+
+## Switched on, and fuelled if it needs fuel.
 func _active_rules() -> Array[CharterRuleDef]:
 	var result: Array[CharterRuleDef] = []
 	if def() != null:
-		result.assign(def().charter.filter(func(rule: CharterRuleDef) -> bool: return _state.life.charter.has(rule.id)))
+		result.assign(def().charter.filter(func(rule: CharterRuleDef) -> bool: return _state.life.charter.has(rule.id) \
+				and (rule.fuel == null or _state.stockpile.total(rule.fuel) > 0)))
 	return result
 
 
 func _on_new_day(life: LifeDef, day: int) -> void:
+	_burn_fuel()
 	Spoilage.on_new_day(_state, life)
 	Wildlife.breed(_state, life, rng)
 	_maybe_pets(life)

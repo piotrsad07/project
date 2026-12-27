@@ -37,6 +37,7 @@
 [ext_resource type="Resource" path="res://data/resources/honey.tres" id="r_honey"]
 [ext_resource type="Resource" path="res://data/resources/beeswax.tres" id="r_beeswax"]
 [ext_resource type="Resource" path="res://data/resources/candles.tres" id="r_candles"]
+[ext_resource type="Resource" path="res://data/resources/salt.tres" id="r_salt"]
 
 [resource]
 script = ExtResource("4_6vmkg")
@@ -66,6 +67,7 @@ ExtResource("21_sand"): 200,
 ExtResource("22_coal"): 200,
 ExtResource("23_plank"): 200,
 ExtResource("31_flour"): 200,
+ExtResource("r_salt"): 200,
 ExtResource("32_bread"): 200,
 ExtResource("33_brick"): 200,
 ExtResource("34_glass"): 200,

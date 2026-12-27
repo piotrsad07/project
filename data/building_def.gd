@@ -37,10 +37,12 @@ enum ModelShape { BOX, LOGS, WELL }
 
 ## It may only stand within this many tiles of water (0 = anywhere): the fisher's hut.
 @export_range(0, 10) var needs_water_within: int = 0
+## It may only stand within this many tiles of a mountain (0 = anywhere): the cold cave.
+@export_range(0, 10) var needs_mountain_within: int = 0
 ## Each production cycle takes one wild animal within `work_radius`: the hunter's lodge.
 @export var hunts: bool = false
-## True for a cellar: stored food rots more slowly.
-@export var is_cellar: bool = false
+## A cold store: all stored food rot is multiplied by this (1 = not one). Each kind counts once.
+@export_range(0.0, 1.0) var food_rot_multiplier: float = 1.0
 ## How much it adds to the village's beauty (gardens, statues).
 @export_range(0, 100) var beauty: int = 0
 ## True for the bard's stage: its bard lifts the village's mood.

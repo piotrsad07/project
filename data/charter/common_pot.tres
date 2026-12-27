@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CharterRuleDef" format=3]
+
+[ext_resource type="Script" path="res://data/charter_rule_def.gd" id="1_c"]
+[ext_resource type="Resource" path="res://data/resources/wood.tres" id="2_wood"]
+
+[resource]
+script = ExtResource("1_c")
+id = &"common_pot"
+display_name = "The common pot"
+description = "Everyone eats from one stew, so food goes further. Its fire burns 1 firewood a day for every 4 settlers, and without wood it stays cold."
+hunger_multiplier = 0.8
+fuel = ExtResource("2_wood")
+settlers_per_fuel = 4

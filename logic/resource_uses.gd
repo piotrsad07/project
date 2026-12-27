@@ -44,6 +44,10 @@ static func users(resource: ResourceDef, rules: GameRulesDef) -> PackedStringArr
 		_add(names, "Lighting houses")
 	if ILLNESS.remedy == resource:
 		_add(names, "Treating the sick")
+	if rules.life != null and rules.life.salt == resource:
+		_add(names, "Salting meat and fish")
+	if rules.life != null and rules.life.charter.any(func(rule: CharterRuleDef) -> bool: return rule.fuel == resource):
+		_add(names, "The common pot")
 	if rules.life != null and rules.life.wish_goods.has(resource):
 		_add(names, "Settlers' wishes")
 	if rules.merge_food == resource:
