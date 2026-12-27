@@ -16,5 +16,6 @@ My yes to a stage's plans already covers this merge and the push, as long as eve
 6. Run the merge set again if steps 4 or 5 changed anything, then push main. Check that the GitHub test run passes.
 7. Mark the stages in the roadmap doc (project memory says where; there are two roadmaps, so check which).
 8. My PC folder and notes (needs my PC connected): `git status` first. Never overwrite uncommitted work or copy files in. If `project.godot` only has Godot's input-entry rewrite, put it in a named stash and keep it. Leave backup folders. Then `git pull --ff-only`, and update both sets of notes (skill `update-vault-notes`) for everything since the last notes update. Stop and tell me if it can't fast-forward. If my PC is off, say so and leave this step open.
+   Also update the overview page `C:\Users\48667\Desktop\projekt\settlement-game\project-overview\index.html` (version, date, counts, finished stages, roadmap, known faults).
 9. Tidy project memory: move lasting facts into the lasting notes, delete the merged branches' notes, and update the current state.
 10. Report: the version, the commit, the test result, what to try in the game, and anything not done. Ask the project chat to close the part threads.
