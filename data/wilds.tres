@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="WildsDef" format=3]
+
+[ext_resource type="Script" path="res://data/wilds_def.gd" id="1_wilds"]
+
+[resource]
+script = ExtResource("1_wilds")
+signs = Array[String](["The squirrels are hoarding early. It may be a hard winter.", "The geese have already flown south. A hard winter is likely.", "The wild animals have grown thick coats. A hard winter is coming: lay in firewood."])
+hard_winter_news = "A hard winter has set in: houses burn more fuel and the wolves are bold"
+roaming_news = Dictionary[StringName, String]({
+&"autumn": "The game is moving into the woods",
+&"spring": "The game is coming out onto the meadows",
+&"summer": "The game is gathering near water"
+})

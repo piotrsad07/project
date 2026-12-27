@@ -148,6 +148,7 @@ func refresh() -> void:
 	_field_line.visible = _field_line.text != ""
 	_update_upgrade_button()
 	_update_start_button()
+	_update_hunt_button()
 	_update_move_button()
 	var workers := _state.assigned_workers(_building)
 	var residents := _residents()
@@ -342,6 +343,7 @@ func _build_buttons() -> void:
 	if type.max_field_distance > 0:
 		_add_button("AddField", "Add field (F)", add_field_requested.emit)
 		_add_button("RemoveField", "Remove field (Shift+F)", remove_field_requested.emit)
+	_add_hunt_button()
 	_add_crop_button()
 	_add_upgrade_button()
 	_add_move_button()
@@ -360,6 +362,28 @@ func _add_button(node_name: String, text: String, on_pressed: Callable) -> Butto
 
 
 ## "Crop: Wheat" on a farm; a press goes to the next crop, and after the last one to "Rest".
+## In autumn a hunter's lodge can call the hunt, once a year.
+func _add_hunt_button() -> void:
+	var def := Wilds.def_of(_state)
+	var season := _state.clock.season()
+	if def == null or not _building.type.hunts or season == null or season.id != def.hunt_season:
+		return
+	var item := _add_button("AutumnHunt", "Call the autumn hunt", _call_hunt)
+	_update_hunt_button()
+	item.tooltip_text = "Once a year: much meat at once, but less game is left to hunt."
+
+
+func _update_hunt_button() -> void:
+	var item := button("AutumnHunt")
+	if item != null:
+		item.disabled = not AutumnHuntCommand.new(_building).is_valid(_state)
+
+
+func _call_hunt() -> void:
+	if _state.execute(AutumnHuntCommand.new(_building)):
+		_build_buttons()
+
+
 func _add_crop_button() -> void:
 	var work := _building.type.work as FarmWork
 	if work == null or work.crops.is_empty() or not work.tires_soil():
