@@ -1,44 +1,59 @@
 ---
 name: cache-saver
-description: The one usage-saving skill for this project - fewer steps, small tool outputs, no re-reads, short answers, no extra agents, and an early /clear. Use in every session and project chat, and when I ask why a session used so many tokens.
+description: How to spend as few tokens as possible on this project. Load it at the start of every session and project thread, before reading files, and when I ask why something used so much.
 ---
 
 # Cache saver (usage saving)
 
-Sir is on a tight budget and prefers slower work over higher usage.
+I am on a tight budget and prefer slower work over higher usage. Never save by skipping a required test, a plan or a `git status`.
 
-Every step (each tool call) makes the model read the whole conversation again from the cache: CLAUDE.md, the tool list, every file and output so far. Cache-read cost is roughly **conversation size x number of steps**. Shrink both.
+## What costs the most
+Measured on five finished threads of this project (Sonnet 5.6, December 2026):
 
-## 1. Fewer steps
-- When several reads, searches or commands don't depend on each other, send them together in one message, not one after another.
-- Make all edits to one file in one go where possible; don't edit, check, edit, check.
-- Don't take a step just to confirm something a tool already reported (an Edit that succeeded doesn't need a re-read).
+| Part of the cost | Share | Price against a re-read |
+|---|---|---|
+| New text entering the conversation (files, tool output, screenshots) | 47-68% | 40x |
+| Re-reading the conversation at every step | 17-37% | 1x |
+| What Claude writes, thinking included | 10-18% | 100x |
 
-## 2. Keep big output out of the conversation
-- Find the lines first (Grep with a tight pattern), then Read only that range with `offset`/`limit`. Never read a whole large file to find one function.
-- Cut shell output: `| head -n 40`, `| grep`, `--quiet`, `--stat`. Never print a whole log, a whole `.tscn`/`.tres` or a long JSON.
-- Run single tests yourself and pipe the output through `grep -E "FAIL|ERROR|passed"`; wider sets use the `run-all-tests` skill.
-- Don't paste files or long diffs back into replies; name the file and the lines.
-- Keep answers short: the result, what to test, and the commit hash. No recaps of earlier work.
-- While fixing, run only the tests for the changed files; run the set from `run-all-tests` once at the end.
+So: **bring in less first**, then take fewer steps, then write less.
+After an hour without activity the whole conversation is charged again as new text. That was roughly a quarter to a third of the cost of the big threads.
 
-## 3. Read once
-- Never re-read a file you just read or edited.
-- Read the feature's section in the vault's Claude notes (start at `Claude notes/index.md`) first and open only the files it names; don't explore the code to rediscover what the note says.
-- Don't scroll back through old conversation; CLAUDE.md, the notes and the files are the source of truth.
+## 1. Bring in less
+- Order: the feature's section in the Claude notes (when my PC is reachable), then grep, then only the lines you need. Never a whole big file: `scripts/main.gd` and `ui/theme/thornvale_theme.tres` are about 60 KB each; `ui/building_panel.gd`, `logic/worker.gd`, `logic/game_state.gd` and `logic/worker_system.gd` about 30 KB each.
+- Leave `addons/` out of every code search. It is a plugin, not the game.
+- Limit output you can't predict: `git diff --stat` first, `grep -l` or `| head -n 40`, no whole logs, `.tscn`, `.tres` or JSON.
+- Don't re-read a file you just read or edited, and don't check what a tool already confirmed.
+- Tests: `bash .claude/scripts/run_all_tests.sh .claude/test_summary.txt '^(test_a|test_b)$'` prints only the failures and catches script errors. Don't pipe a test through `grep`: that hides its exit code.
+- Screenshots: only for a change I will see, cropped to it, one look per fix.
+- Web pages: search first, then open the one page that answers the question.
 
-## 4. No extra agents
-- Do searches and test runs yourself. Each helper starts cold and costs its own tokens.
-- Use a helper only when I ask for one, only to read and investigate, and never an Opus model.
+## 2. Fewer steps
+- Send reads, searches and commands that don't depend on each other together.
+- Make all edits to a file in one go, then test once. Not edit, test, edit, test.
+- While fixing, re-run only the tests that failed. The wide set runs once, at the end (`run-all-tests`).
 
-## 5. Reset early
-- After a finished step, or once the session passes about 30 steps or wanders into a second topic, tell Sir: "Type /clear (or start a new thread) before the next step; CLAUDE.md and the notes reload by themselves."
-- Use /compact only when the current step must continue; /clear is cheaper.
-- In claude.ai project chats, start a new thread for each new step instead of continuing a long one.
-- For small edits, questions or warning fixes, suggest a cheaper model (`/model sonnet`, haiku for trivial ones); keep the big model for planning and tricky logic.
+## 3. Waiting for me
+- I may answer hours later. Before posting a plan, read only what the plan needs; read the rest after my yes.
+- Put all questions in one message.
+- Finish everything that doesn't need me (tests, commit, notes) before you stop.
 
-## 6. Keep always-loaded files small
-- CLAUDE.md is read on every step. Keep it to rules and pointers; feature details go in the Obsidian feature notes, never back into CLAUDE.md.
+## 4. One job per conversation
+- New job, or a second topic: tell me to type /clear or start a new thread. The same after a break of over an hour if the conversation is long (about 40 steps or 150k tokens).
+- A small follow-up on the same job within the hour stays where it is.
+- /compact only when the same job must go on.
+- A bug check covers what changed since the last one. The whole-game check, including its 44 fixes, cost about 13 times as much as merging two stages.
 
-## Checking
-- `/cost` shows the session's tokens.
+## 5. Model and helpers
+- Opus costs twice as much as Sonnet for everything. Suggest Sonnet for building from an approved plan, small edits and warnings; Opus for planning and hard logic.
+- Changing the model charges the whole conversation again, so suggest it only at the start or right after /clear. With `opusplan`, go into plan mode once, early, and leave it once. Lowering `/effort` is safe at any time.
+- No helper agents unless I ask. Then read-only, and never on Opus.
+
+## 6. Write less
+- Report the result, what to try in the game and the commit. No recaps, no pasted files or diffs.
+- CLAUDE.md is loaded in every session and memory is listed in every thread. Keep feature details in the vault, and delete a branch's memory note once it is merged.
+
+## When I ask what something cost
+- On my PC: `/usage` (cost, cache misses and tips) and `/context` (what fills the conversation).
+- In a project thread: `get_session` from the claude-code-remote tools shows the size, and the cost once a turn has ended. The numbers are estimates.
+- Name the biggest cause and one thing to do differently.
