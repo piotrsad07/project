@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3]
+
+[ext_resource type="Script" path="res://data/resource_def.gd" id="res_script"]
+[ext_resource type="Script" path="res://data/building_def.gd" id="def"]
+[ext_resource type="Resource" path="res://data/resources/wood.tres" id="r_wood"]
+[ext_resource type="Resource" path="res://data/resources/stone.tres" id="r_stone"]
+[ext_resource type="Resource" path="res://data/build_categories/storage.tres" id="cat"]
+
+[resource]
+script = ExtResource("def")
+id = &"cold_cave"
+display_name = "Cold cave"
+footprint = Vector2i(2, 2)
+entrance_offset = Vector2i(0, 2)
+color = Color(0.3, 0.3, 0.33, 1)
+cost = Dictionary[ExtResource("res_script"), int]({
+ExtResource("r_wood"): 20
+})
+description = "A cave dug at the foot of a mountain. Stored food rots more slowly."
+build_category = ExtResource("cat")
+height = 1.0
+needs_mountain_within = 2
+food_rot_multiplier = 0.6

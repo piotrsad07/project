@@ -20,4 +20,4 @@ ExtResource("r_stone"): 25
 })
 description = "Food in the village rots much more slowly."
 build_category = ExtResource("cat")
-is_cellar = true
+food_rot_multiplier = 0.4

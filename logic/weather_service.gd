@@ -39,9 +39,14 @@ static func is_flood_day(catalog: WeatherCatalog, clock: GameClock, day: int) ->
 
 ## True if the tile is within `reach` tiles of water.
 static func is_near_water(map: MapData, cell: Vector2i, reach: int) -> bool:
+	return is_near(map, cell, reach, MapData.Tile.WATER)
+
+
+## True if a tile of this kind is within `reach` tiles.
+static func is_near(map: MapData, cell: Vector2i, reach: int, tile: MapData.Tile) -> bool:
 	for y in range(cell.y - reach, cell.y + reach + 1):
 		for x in range(cell.x - reach, cell.x + reach + 1):
-			if map.in_bounds(x, y) and map.get_tile(x, y) == MapData.Tile.WATER:
+			if map.in_bounds(x, y) and map.get_tile(x, y) == tile:
 				return true
 	return false
 

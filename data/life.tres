@@ -9,6 +9,8 @@
 [ext_resource type="Resource" path="res://data/charter/long_days.tres" id="7_long"]
 [ext_resource type="Resource" path="res://data/charter/thrift.tres" id="8_thrift"]
 [ext_resource type="Resource" path="res://data/charter/rest_day.tres" id="9_rest"]
+[ext_resource type="Resource" path="res://data/resources/salt.tres" id="r_salt"]
+[ext_resource type="Resource" path="res://data/charter/common_pot.tres" id="12_pot"]
 
 [resource]
 script = ExtResource("1_life")
@@ -20,5 +22,6 @@ ExtResource("5_fish"): 8
 elder_age = 40
 elder_reach = 5
 elder_help_multiplier = 1.15
+salt = ExtResource("r_salt")
 charter_rank = &"village"
-charter = Array[ExtResource("6_rule")]([ExtResource("7_long"), ExtResource("8_thrift"), ExtResource("9_rest")])
+charter = Array[ExtResource("6_rule")]([ExtResource("7_long"), ExtResource("8_thrift"), ExtResource("9_rest"), ExtResource("12_pot")])

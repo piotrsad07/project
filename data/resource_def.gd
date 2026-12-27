@@ -18,6 +18,8 @@ extends Resource
 @export var adds_variety: bool = true
 ## Warmth one unit gives when a house burns it. 0 = not a fuel.
 @export_range(0, 20) var heat_value: int = 0
+## True = salt keeps it from rotting (see LifeDef.food_per_salt).
+@export var can_be_salted: bool = false
 ## Small picture shown in the Resources panel and the pinned stack.
 @export var icon: Texture2D
 ## True = pinned to the screen corner until the player changes it.

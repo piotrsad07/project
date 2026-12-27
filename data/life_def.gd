@@ -6,9 +6,11 @@ extends Resource
 @export_group("Food rot")
 ## Share of each stored food that rots per day (rounded down per store).
 @export_range(0.0, 1.0) var spoil_per_day: float = 0.05
-## Rot is multiplied by this when there is a cellar, and by cat_spoil_multiplier with a cat.
-@export_range(0.0, 1.0) var cellar_spoil_multiplier: float = 0.4
+## Rot is multiplied by this with a cat. Cold stores have their own: BuildingDef.food_rot_multiplier.
 @export_range(0.0, 1.0) var cat_spoil_multiplier: float = 0.7
+## Salt keeps food that can be salted: one unit saves this many from rotting (no salt = none).
+@export var salt: ResourceDef
+@export_range(1, 20) var food_per_salt: int = 3
 
 @export_group("Animals and pets")
 ## Wild animals on a new map, and the most there can be.

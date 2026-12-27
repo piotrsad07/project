@@ -205,6 +205,8 @@ func can_place(type: BuildingDef, grid_position: Vector2i, rotation_degrees: int
 			return false
 	if type.needs_water_within > 0 and not WeatherService.is_near_water(map, grid_position, type.needs_water_within):
 		return false
+	if type.needs_mountain_within > 0 and not WeatherService.is_near(map, grid_position, type.needs_mountain_within, MapData.Tile.MOUNTAIN):
+		return false
 	if lacks_door_route(type, grid_position, rotation_degrees):
 		return false
 	if not doors_cut_off(type, grid_position, rotation_degrees).is_empty():

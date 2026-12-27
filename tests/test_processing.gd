@@ -66,6 +66,7 @@ func _test_definitions() -> void:
 	_check_processing_def(_def("charcoal_kiln"), &"charcoal_burner", {_wood: 2}, _res("charcoal"), 40, 0)
 	_check_processing_def(_def("weaver"), &"weaver", {_res("wool"): 2}, _res("cloth"), 30, 10, 1, 20.0)
 	_check_processing_def(_def("tailor"), &"tailor", {_res("cloth"): 2}, _res("clothes"), 30, 10, 1, 30.0)
+	_check_processing_def(_def("salt_pan"), &"salter", {_wood: 1}, _res("salt"), 30, 10, 1, 15.0)
 	_check(_res("bread").food_value > 0.0, "bread is food")
 	_check(_skills.find(&"craftsmanship").category == SkillDef.Category.JOB, "Craftsmanship is a job skill")
 

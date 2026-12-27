@@ -11,3 +11,8 @@ extends Resource
 @export_range(0.1, 3.0) var hunger_multiplier: float = 1.0
 ## Every this many days nobody works (0 = never).
 @export_range(0, 60) var rest_every_days: int = 0
+## Burned once a day while the rule is on (empty = costs nothing). The rule does nothing
+## while the stores hold none of it.
+@export var fuel: ResourceDef
+## One unit of fuel a day for every this many settlers (rounded up).
+@export_range(1, 50) var settlers_per_fuel: int = 4
