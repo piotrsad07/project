@@ -1,6 +1,10 @@
 # Project: Settlement and battles game (working title)
 Top-down 3D settlement builder with squad battles and a 4-player PvP "Blitz" mode. Engine: Godot 4, GDScript. I am a complete beginner, so explain changes in plain language.
 
+## OpenCode
+- Work moved from Claude Code to OpenCode on 2026-12-27. Read `docs/handoff/HANDOFF.md` before the first task.
+- Don't create an `AGENTS.md`: OpenCode would then stop reading this file.
+
 ## Architecture rules
 - Game logic (rules, economy, combat) is separate from visuals and UI.
 - Player actions are command objects applied to the game state.
