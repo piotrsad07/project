@@ -16,3 +16,7 @@ extends Resource
 @export_range(0, 20) var rest_day_recovery: int = 1
 ## Steps every tile loses when winter begins.
 @export_range(0, 20) var winter_recovery: int = 1
+## What a farmer spreads while plowing a tired tile, if the village has any.
+@export var manure: ResourceDef
+## Steps of tiredness one load of it takes off.
+@export_range(1, 20) var manure_recovery: int = 2

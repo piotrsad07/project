@@ -17,6 +17,9 @@ extends Resource
 ## True for a bridge: it is laid on water (and only there).
 @export var on_water: bool = false
 
+## True for a ditch: joined to water, it waters the fields beside it in a dry summer.
+@export var carries_water: bool = false
+
 @export_group("Cost")
 ## What one road tile costs to build, e.g. wood -> 1.
 @export var cost: Dictionary[ResourceDef, int] = {}

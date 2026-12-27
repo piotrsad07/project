@@ -91,6 +91,12 @@ enum ModelShape { BOX, LOGS, WELL }
 ## How much more fruit a tree in reach gives: 0.25 = a quarter more.
 @export_range(0.0, 2.0) var field_fruit_bonus: float = 0.0
 
+## A meadow: animals of pens in reach graze here instead of eating stored feed, outside the
+## `rests_in` seasons. Animals it can feed each day (0 = not a meadow).
+@export_range(0, 50) var grazing_capacity: int = 0
+## How far (in tiles, centre to centre) a pen may be.
+@export_range(0, 50) var graze_radius: int = 0
+
 @export_group("Workers")
 ## How many workers can be assigned to work here (0 = nobody works here).
 @export_range(0, 10) var worker_slots: int = 0

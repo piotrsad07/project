@@ -32,7 +32,7 @@ const SHAPE: Dictionary = {
 		"closed_places": "num", "builders": "num",
 		"past": [{"id": "num", "name": "str", "from": "num", "to": "num", "born": "bool", "end": "str"}],
 		"flames": "num", "fire_damage": "num", "crop": "str", "fields_resting": "bool",
-		"herd": {"count": "num", "hungry_days": "num", "care": "num", "care_yield": "num", "pending": "num"},
+		"herd": {"count": "num", "hungry_days": "num", "care": "num", "care_yield": "num", "pending": "num", "manure_pending": "num"},
 	}],
 	"workers": [{
 		"id": "num", "mother": "num", "father": "num", "godparent": "num",

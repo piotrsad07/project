@@ -16,3 +16,4 @@ product = ExtResource("3_prod")
 product_per_day = 4.0
 color = Color(0.45, 0.3, 0.22, 1)
 size = Vector3(0.7, 0.55, 0.4)
+manure_per_day = 1.0
