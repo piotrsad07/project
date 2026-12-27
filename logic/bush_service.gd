@@ -14,6 +14,10 @@ func bush_at(cell: Vector2i) -> BushDef:
 	return terrain.bush if terrain != null else null
 
 
+func holds(cell: Vector2i) -> bool:
+	return bush_at(cell) != null
+
+
 func is_node(cell: Vector2i) -> bool:
 	return bush_at(cell) != null
 

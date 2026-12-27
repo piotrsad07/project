@@ -10,16 +10,28 @@ var _state: GameState
 var _service: PathfindingService
 ## Tiles a worker is walking to or working on, and who that is.
 var _reserved: Dictionary[Vector2i, Worker] = {}
+## Per building: [what the work area was, a rect around it, its cells whose tile `holds` a
+## node]. Every waiting worker searches twice a second, so tiles are only read again after a change.
+var _held: Dictionary[PlacedBuilding, Array] = {}
 
 
 func _init(state: GameState, service: PathfindingService) -> void:
 	_state = state
 	_service = service
+	state.tile_changed.connect(_forget_tile)
+	state.building_removed.connect(func(building: PlacedBuilding) -> void: _held.erase(building))
+	state.world_cell_merged.connect(func(_cell: Vector2i) -> void: _held.clear())
 
 
 ## True if this tile holds a node (a tree, a full bush). Subclasses override this.
 func is_node(_cell: Vector2i) -> bool:
 	return false
+
+
+## True if the tile itself may be a node. The answer is remembered until the tile changes, so
+## it must depend on the map tile only (anything else belongs in `is_node`).
+func holds(_cell: Vector2i) -> bool:
+	return true
 
 
 ## True if the worker is still going to or working on this tile. Subclasses override this.
@@ -68,16 +80,37 @@ func release_outside_area(building: PlacedBuilding) -> void:
 
 ## True if the work area has nodes and colleagues have claimed them all.
 func all_claimed(building: PlacedBuilding) -> bool:
-	return free_in_range(building).is_empty() and building.work_area_cells().any(is_node)
+	return free_in_range(building).is_empty() and _cells_held(building).any(is_node)
 
 
 ## Nodes inside a building's work area that nobody has claimed.
 func free_in_range(building: PlacedBuilding) -> Array[Vector2i]:
 	var result: Array[Vector2i] = []
-	for cell in building.work_area_cells():
+	for cell: Vector2i in _cells_held(building):
 		if is_node(cell) and not _reserved.has(cell):
 			result.append(cell)
 	return result
+
+
+## The work area cells whose tile `holds` a node, in work area order.
+func _cells_held(building: PlacedBuilding) -> Array:
+	var area := [building.type, building.grid_position, building.rotation_degrees,
+			building.has_custom_work_area, building.work_area]
+	var entry: Array = _held.get(building, [])
+	if entry.is_empty() or entry[0] != area:
+		var reach := Vector2i.ONE * (building.type.work_radius + 2)
+		var around := building.work_area if building.has_custom_work_area \
+				else Rect2i(Vector2i(building.footprint_centre()) - reach, reach * 2)
+		entry = [area, around, building.work_area_cells().filter(holds)]
+		_held[building] = entry
+	return entry[2]
+
+
+## Forgets every list whose area had this tile (also an area the building has since left).
+func _forget_tile(cell: Vector2i) -> void:
+	for building: PlacedBuilding in _held.keys():
+		if (_held[building][1] as Rect2i).has_point(cell):
+			_held.erase(building)
 
 
 ## The free node in the building's work area that is cheapest to walk next to from `from`,

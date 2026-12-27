@@ -169,6 +169,14 @@ func _test_nearest_bush() -> void:
 	_check(found["cell"] == far, "with the near bush empty, the next one is chosen")
 	world.hut.set_work_area(Rect2i(8, 2, 6, 6))
 	_check(world.bushes.free_bushes_in_range(world.hut) == [far], "a chosen work area limits the bushes")
+	# The search remembers which tiles hold a bush: a change must still be noticed.
+	var grown := Vector2i(9, 3)
+	world.state.set_tile(grown, MapData.Tile.BERRY_BUSH)
+	_check(grown in world.bushes.free_bushes_in_range(world.hut), "a bush that grows after a search is found")
+	world.hut.set_work_area(Rect2i(2, 8, 4, 4))
+	world.state.set_tile(far, MapData.Tile.BERRY_BUSH_EMPTY)
+	world.hut.set_work_area(Rect2i(8, 2, 6, 6))
+	_check(world.bushes.free_bushes_in_range(world.hut) == [grown], "a bush emptied while the area was elsewhere is gone")
 
 
 func _test_reservation() -> void:

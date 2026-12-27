@@ -26,6 +26,10 @@ func deposit_at(cell: Vector2i) -> DepositDef:
 	return terrain.deposit
 
 
+func holds(cell: Vector2i) -> bool:
+	return deposit_at(cell) != null
+
+
 func is_node(cell: Vector2i) -> bool:
 	return deposit_at(cell) != null
 

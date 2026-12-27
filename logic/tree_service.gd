@@ -17,6 +17,10 @@ func tree_at(cell: Vector2i) -> TreeDef:
 	return terrain.tree if terrain != null else null
 
 
+func holds(cell: Vector2i) -> bool:
+	return tree_at(cell) != null
+
+
 func is_node(cell: Vector2i) -> bool:
 	if tree_at(cell) == null or _state.grove.has(cell):
 		return false   # woodcutters never take the sacred grove
