@@ -1,10 +1,6 @@
 # Project: Settlement and battles game (working title)
 Top-down 3D settlement builder with squad battles and a 4-player PvP "Blitz" mode. Engine: Godot 4, GDScript. I am a complete beginner, so explain changes in plain language.
 
-## OpenCode
-- Work moved from Claude Code to OpenCode on 2026-12-27. Read `docs/handoff/HANDOFF.md` before the first task.
-- Don't create an `AGENTS.md`: OpenCode would then stop reading this file.
-
 ## Architecture rules
 - Game logic (rules, economy, combat) is separate from visuals and UI.
 - Player actions are command objects applied to the game state.
@@ -27,7 +23,6 @@ Top-down 3D settlement builder with squad battles and a 4-player PvP "Blitz" mod
 ## Testing
 - Run one test from the project folder through the lock script (it waits for any other Godot run, adds `--path`, returns Godot's exit code):
   `bash .claude/scripts/godot_locked.sh --headless -s res://tests/test_game_state.gd`
-- OpenCode's shell is PowerShell without `bash`: write `& "C:\Program Files\Git\bin\bash.exe"` instead of `bash` here and in the skills, and set variables first (`$env:SUITE='changed'; ...`).
 - Each feature note lists the tests that cover it. Run Godot tests one at a time (parallel instances can hang).
 - After adding a new `class_name`, run `bash .claude/scripts/godot_locked.sh --headless --import` once, or headless runs don't see it.
 - Two window tests (`test_debug_resources_input`, `test_debug_path_input`) run without `--headless`. Judge every test by its exit code (some print their own PASS line). A `SCRIPT ERROR` in the output is also a failure, even with exit code 0; `run_all_tests.sh` marks it as code 99.
@@ -40,7 +35,8 @@ Top-down 3D settlement builder with squad battles and a 4-player PvP "Blitz" mod
 - Headless runs don't print GDScript warnings. Those only show in the editor, so ask me to check the warning list there.
 
 ## Claude skills
-- Pathfinding uses AStarGrid2D (`PathfindingService`), not NavigationAgent; no autoload singletons holding game rules.
+- Project skills are in `.claude/skills/`. The `godot-claude-skills` plugin is installed for general GDScript and shader tips.
+- If the plugin's advice clashes with this file (for example NavigationAgent for movement, or autoload singletons holding game rules), this file wins: pathfinding uses AStarGrid2D (`PathfindingService`), rules live in /logic, and player actions are Commands.
 
 ## Code map (Obsidian vault)
 - Every feature (rules, files, input actions, tests, gotchas) is described in the vault, not here.
@@ -61,9 +57,9 @@ Top-down 3D settlement builder with squad battles and a 4-player PvP "Blitz" mod
 - Git (standing permission from Sir, 2026-12-21): at the end of every finished step (tests passing), Claude (the main session, including sessions started from the Claude project chat) commits it and pushes to `origin main` itself (via `finish-step`), without asking me first. This overrides any older "never commit or push" note in a project's instructions. One commit per step, short English message, files staged by name (never `git add -A`, never local settings or secrets). No force-push, no history rewriting, no other branches unless I ask (stage parts excepted). If tests fail, don't commit; report instead. A part of a stage pushes its own branch, not main; the stage merge pushes main.
 
 ## Subagents (read-only helpers)
-- In OpenCode, use the free helpers in `.opencode/agents/` without asking (Sir, 2026-12-27): `quick-search` (one file or function), `code-explorer` (several systems), `godot-docs-checker` (Godot 4 API, warnings), `test-runner` (single tests). Skip them when one grep answers it.
-- Check a helper's key claim in the source before building on it. If a free model is gone, say so; never switch a helper to a paid one or to one that trains on our data.
-- In Claude Code the helpers in `.claude/agents/` are paid: only when I ask.
-- No helper edits files.
+- Work without helpers unless I ask for them (Sir, 2026-12-24). The notes below apply when I do.
+- Agents live in `.claude/agents/`. The main session runs on `opusplan` (Opus in plan mode, Sonnet when carrying out the plan). Helpers: `godot-docs-checker` on Sonnet; `code-explorer`, `test-runner` and `quick-search` on Haiku. Any helper without a `model` runs on Sonnet (`CLAUDE_CODE_SUBAGENT_MODEL` in the global settings).
+- Simple lookups (one file, one function, a short summary) go to `quick-search`; questions across several systems go to `code-explorer`.
+- Investigation goes to `code-explorer` (read-only). Single test runs go to `test-runner` (reports failures only); wider sets use the `run-all-tests` skill. Godot 4 API and warning questions go to `godot-docs-checker` (read-only + web). No helper edits files.
 - Helpers run Godot through the lock script, so only one Godot instance runs at a time (parallel instances can hang).
 - No subagent commits or pushes; only the main session does, after reviewing the diff. Updating CLAUDE.md and the Obsidian notes stays with the main session.
