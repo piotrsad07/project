@@ -470,8 +470,8 @@ func stat(stat_id: StringName, for_skill: SkillDef = null) -> float:
 		for_skill = current_skill()
 	var total := 1.0
 	if type != null and type.skills != null:
-		for skill in type.skills.skills:
-			if (skill.category != SkillDef.Category.JOB or skill == for_skill) and skill.affects(stat_id):
+		for skill: SkillDef in type.skills.affecting(stat_id):
+			if skill.category != SkillDef.Category.JOB or skill == for_skill:
 				total += skill.bonus_for(stat_id, skills.level(skill))
 	for item in traits:
 		for change in item.changes:

@@ -103,6 +103,12 @@ func set_population(population: PopulationSystem) -> void:
 	_recompute()
 
 
+## Counts this much time as already passed, so the recheck doesn't land on the same step as the
+## other periodic jobs (see WorkerSystem._plan_timer).
+func start_part_way(seconds: float) -> void:
+	_accumulated = seconds
+
+
 ## Call with the game seconds that passed; the lines are rechecked every recompute_seconds.
 func tick(game_seconds: float) -> void:
 	_accumulated += game_seconds

@@ -64,8 +64,10 @@ var _hauls: HaulPlanner
 var _housing: Housing
 var _state: GameState
 var _service: PathfindingService
-var _plan_timer: float = 0.0
-var _claim_timer: float = 0.0
+## The periodic jobs (these two, the workplace searches and the village needs) start at
+## different points of their interval, so they don't all land on the same step.
+var _plan_timer: float = 0.13
+var _claim_timer: float = CLAIM_INTERVAL / 2.0
 ## Which tiles were solid the last time we looked, so only a walkable tile turning solid
 ## makes workers re-plan (a bush emptying or regrowing stays solid and changes no route).
 var _was_solid: Dictionary[Vector2i, bool] = {}

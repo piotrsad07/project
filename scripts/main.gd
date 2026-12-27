@@ -1151,6 +1151,7 @@ func _setup_hud() -> void:
 	village_needs = VillageNeeds.new()
 	village_needs.setup(game_state, worker_system, village_needs_def, hunger_def, resource_catalog)
 	village_needs.set_warmth(warmth_system)
+	village_needs.start_part_way(0.37)
 	var weakest_link := WeakestLink.new(game_state, worker_system, building_catalog,
 			village_needs_def.slow_after_hours)
 	village_needs.set_weakest_link(weakest_link)
