@@ -46,8 +46,8 @@ After an hour without activity the whole conversation is charged again as new te
 
 ## 5. Model and helpers
 - Opus costs twice as much as Sonnet for everything. Suggest Sonnet for building from an approved plan, small edits and warnings; Opus for planning and hard logic.
-- Changing the model charges the whole conversation again, so suggest it only at the start or right after /clear. With `opusplan`, go into plan mode once, early, and leave it once. Lowering `/effort` is safe at any time.
-- No helper agents unless I ask. Then read-only, and never on Opus.
+- Changing the model charges the whole conversation again, so suggest it only at the start or right after /clear. In Claude Code with `opusplan`, go into plan mode once, early, and leave it once (OpenCode has no `opusplan`).
+- Helpers: in OpenCode use the free ones in `.opencode/agents/` for searches across files and single tests, so long reads stay out of this conversation. In Claude Code only when I ask, and never on Opus.
 
 ## 6. Write less
 - Report the result, what to try in the game and the commit. No recaps, no pasted files or diffs.
