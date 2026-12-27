@@ -36,7 +36,7 @@ Top-down 3D settlement builder with squad battles and a 4-player PvP "Blitz" mod
 
 ## Claude skills
 - Project skills are in `.claude/skills/`. The `godot-claude-skills` plugin is installed for general GDScript and shader tips.
-- Always use the Ponytail plugin (smallest complete change) and the Effortless plugin (picks the reasoning effort) in every job (Sir, 2026-12-27). If one is missing from the session, say so in one line and carry on. Where Ponytail clashes with this file, this file wins.
+- Always use the Ponytail plugin (smallest complete change) and the Effortless plugin (picks the reasoning effort) in every job (Sir, 2026-12-27). If one is missing from the session (for example in the cloud), say so in one line and carry on; without Ponytail, still follow its rule: reuse what exists, add nothing that was not asked for, finish everything the change needs, never cut tests or error handling. Where Ponytail clashes with this file, this file wins.
 - If the plugin's advice clashes with this file (for example NavigationAgent for movement, or autoload singletons holding game rules), this file wins: pathfinding uses AStarGrid2D (`PathfindingService`), rules live in /logic, and player actions are Commands.
 
 ## Code map (Obsidian vault)
