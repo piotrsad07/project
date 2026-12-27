@@ -339,6 +339,11 @@ func road_at(cell: Vector2i) -> RoadDef:
 	return _roads.get(cell)
 
 
+## Every tile with a road on it.
+func road_cells() -> Array[Vector2i]:
+	return _roads.keys()
+
+
 ## True if a road can go on this tile: same rules as a building (grass, free).
 func can_place_road(cell: Vector2i, road: RoadDef = null) -> bool:
 	if road != null and road.on_water:

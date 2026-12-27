@@ -4,6 +4,8 @@ extends RefCounted
 ## farmhouse owns each, and the crop state of each tile:
 ## UNPLOWED (new, or after a harvest, or after the crop died) -> PLOWED (by a farmer) ->
 ## GROWING (planted) -> RIPE (grown) -> harvested -> UNPLOWED.
+## A sick tile (BlightDef) is BLIGHTED until a farmer cuts it out or the night takes it.
+## In a dry summer (Drought) tiles without water grow slowly.
 ## Growth runs on game time x the season's growth multiplier (state.clock.growth_multiplier()).
 ## Crops die (back to UNPLOWED) while the current season is in their CropDef.dies_in.
 ## Fruit trees (CropDef.is_tree) don't grow by the hour: each start of their fruit_season adds one
@@ -19,7 +21,7 @@ extends RefCounted
 ## OWNER: teammate "fields".
 
 ## The order is saved as a number: never reorder, add new states at the end.
-enum CropState { UNPLOWED, PLOWED, GROWING, RIPE }
+enum CropState { UNPLOWED, PLOWED, GROWING, RIPE, BLIGHTED }
 
 ## Growing crops send crop_changed each time they grow by this much (so views can grow sprouts).
 const GROWTH_VIEW_STEP: float = 0.25
@@ -34,6 +36,13 @@ signal crop_harvested(cell: Vector2i, crop: CropDef, farmer: Worker)
 ## The tiredness numbers (data/soil.tres).
 var soil: SoilDef = preload("res://data/soil.tres")
 
+## The blight numbers (data/blight.tres) and water for dry summers.
+var blight: BlightDef = preload("res://data/blight.tres")
+var drought: Drought
+var rng := RandomNumberGenerator.new()
+
+## The last day blight was looked at (-1 = not yet).
+var _blight_day: int = -1
 var _state_ref: WeakRef
 ## Tiredness of each tile that has any, and the id of the crop it is tired of.
 var _tiredness: Dictionary[Vector2i, int] = {}
@@ -60,6 +69,8 @@ var _stumps: Dictionary[Vector2i, bool] = {}
 
 func _init(game_state: GameState) -> void:
 	_state_ref = weakref(game_state)
+	drought = Drought.new(game_state)
+	rng.randomize()
 	game_state.building_removed.connect(_on_building_removed)
 	game_state.building_moved.connect(_on_building_moved)
 
@@ -304,12 +315,13 @@ func import_stumps(entries: Array) -> void:
 
 # --- farming (used by the farm tasks) ------------------------------------
 
-## UNPLOWED -> PLOWED. Returns false if the tile is not an unplowed field.
+## UNPLOWED -> PLOWED (spreading manure on a tired tile, if the village has any). Returns false if the tile is not an unplowed field.
 func plow(cell: Vector2i) -> bool:
 	if not _owners.has(cell) or crop_state(cell) != CropState.UNPLOWED:
 		return false
 	_states[cell] = CropState.PLOWED
 	_stumps.erase(cell)   # plowing digs it out
+	_spread_manure(cell)
 	crop_changed.emit(cell)
 	return true
 
@@ -343,12 +355,94 @@ func harvest(cell: Vector2i) -> int:
 	return amount
 
 
+## One manure from the village's stores takes steps of tiredness off a tired tile.
+func _spread_manure(cell: Vector2i) -> void:
+	var state := _state()
+	if state == null or soil.manure == null or not is_tired(cell):
+		return
+	var cost: Dictionary[ResourceDef, int] = {soil.manure: 1}
+	if not state.stockpile.spend(cost):
+		return
+	state.ledger.record(DailyLedger.USED, soil.manure, 1)
+	_recover(cell, soil.manure_recovery)
+
+
+# --- blight ----------------------------------------------------------------
+
+## The number of sick tiles.
+func blighted_count() -> int:
+	return _blighted().size()
+
+
+## Makes a growing or ripe crop sick. False if there is no such crop (trees never are).
+func infect(cell: Vector2i) -> bool:
+	var crop := crop_of(cell)
+	if crop == null or crop.is_tree() or not crop_state(cell) in [CropState.GROWING, CropState.RIPE]:
+		return false
+	_states[cell] = CropState.BLIGHTED
+	crop_changed.emit(cell)
+	return true
+
+
+## BLIGHTED -> UNPLOWED.
+func cut_blight(cell: Vector2i) -> void:
+	if crop_state(cell) != CropState.BLIGHTED:
+		return
+	_set_unplowed(cell)
+	crop_changed.emit(cell)
+
+
+func _blighted() -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	for cell in _crops:
+		if crop_state(cell) == CropState.BLIGHTED:
+			result.append(cell)
+	return result
+
+
+## When a new day starts, sick tiles spread and are lost; with none, a new outbreak may start.
+func _tick_blight(clock: GameClock) -> void:
+	var today := clock.day()
+	if _blight_day < 0 or today == _blight_day:
+		_blight_day = today
+		return
+	_blight_day = today
+	var sick := _blighted()
+	for cell in sick:
+		var crop := _crops[cell]
+		for step: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var next := cell + step
+			var other := crop_of(next)
+			if other != null and other.id == crop.id and rng.randf() < blight.spread_chance:
+				infect(next)
+		cut_blight(cell)
+	if sick.is_empty():
+		_start_blight(clock)
+
+
+func _start_blight(clock: GameClock) -> void:
+	if clock.growth_multiplier() <= 0.0 or clock.seasons.year_at(clock.total_hours) < blight.first_year:
+		return
+	var planted: Array[Vector2i] = []
+	for cell in _crops:
+		if not _crops[cell].is_tree() and crop_state(cell) in [CropState.GROWING, CropState.RIPE]:
+			planted.append(cell)
+	if planted.size() < blight.min_planted_tiles or rng.randf() >= blight.chance_per_day:
+		return
+	var cell := planted[rng.randi() % planted.size()]
+	var crop := _crops[cell]
+	infect(cell)
+	_state().messages.add(&"blight", "Blight in the %s! Farmers must cut it out before it spreads."
+			% crop.display_name.to_lower(), null, owner_of(cell))
+
+
 ## Game time passes: crops grow (x season growth multiplier), ripen, or die in their dies_in season.
 func tick(game_delta: float) -> void:
 	var state := _state()
 	if state == null:
 		return
 	_rest_soil(state.clock)
+	_tick_blight(state.clock)
 	var season := state.clock.season()
 	var multiplier := state.clock.growth_multiplier()
 	var bees: Array[PlacedBuilding] = []
@@ -359,6 +453,8 @@ func tick(game_delta: float) -> void:
 		if _season_id != &"":
 			new_season = season.id
 		_season_id = season.id
+	if new_season != &"" and drought.is_dry_now():
+		state.messages.add(&"drought", "A dry summer. Fields away from water grow slowly: dig ditches from the river.")
 	for cell in _crops.keys():
 		var crop: CropDef = _crops[cell]
 		if crop.is_tree():
@@ -367,7 +463,7 @@ func tick(game_delta: float) -> void:
 			_set_unplowed(cell)
 			crop_changed.emit(cell)
 		elif crop_state(cell) == CropState.GROWING:
-			_grow(cell, crop, game_delta, multiplier * Pollination.factor_from(bees, cell), state.clock.def.seconds_per_game_hour)
+			_grow(cell, crop, game_delta, multiplier * Pollination.factor_from(bees, cell) * drought.growth_factor(cell), state.clock.def.seconds_per_game_hour)
 
 
 ## A tree ages when its fruit season starts, and loses the fruit nobody picked when it ends.
@@ -508,7 +604,7 @@ func _restore_crop(cell: Vector2i, state_int: int, crop_id: String, grown: float
 	var crop: CropDef = null
 	if crop_id != "":
 		crop = find_crop.call(StringName(crop_id)) as CropDef
-	var wanted := clampi(state_int, CropState.UNPLOWED, CropState.RIPE)
+	var wanted := clampi(state_int, CropState.UNPLOWED, CropState.BLIGHTED)
 	if crop == null and wanted >= CropState.GROWING:
 		wanted = CropState.PLOWED   # the crop is unknown now: keep the soil plowed
 	_states[cell] = wanted

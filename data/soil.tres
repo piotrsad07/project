@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="SoilDef" format=3]
 
 [ext_resource type="Script" path="res://data/soil_def.gd" id="1_soil"]
+[ext_resource type="Resource" path="res://data/resources/manure.tres" id="2_manure"]
 
 [resource]
 script = ExtResource("1_soil")
@@ -10,3 +11,5 @@ tired_penalty = 1
 min_yield = 1
 rest_day_recovery = 1
 winter_recovery = 1
+manure = ExtResource("2_manure")
+manure_recovery = 2

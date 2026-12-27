@@ -51,7 +51,11 @@ static func _farm_lines(state: GameState, cells: Array[Vector2i]) -> Array[Strin
 	var ripe := 0
 	var lost := 0
 	var soonest := INF
+	var thirsty := 0
+	var sick := 0
 	for cell in cells:
+		if state.fields.drought.is_thirsty(cell):
+			thirsty += 1
 		match state.fields.crop_state(cell):
 			FieldService.CropState.RIPE:
 				ripe += 1
@@ -61,6 +65,8 @@ static func _farm_lines(state: GameState, cells: Array[Vector2i]) -> Array[Strin
 					lost += 1
 				else:
 					soonest = minf(soonest, hours)
+			FieldService.CropState.BLIGHTED:
+				sick += 1
 	var result: Array[String] = []
 	if ripe > 0:
 		result.append("%s ripe now." % _tiles(ripe))
@@ -70,6 +76,11 @@ static func _farm_lines(state: GameState, cells: Array[Vector2i]) -> Array[Strin
 		result.append("%s will not ripen in time." % _tiles(lost))
 	if result.is_empty():
 		result.append("Nothing is growing yet.")
+	if sick > 0:
+		result.append("Blight on %s." % _tiles(sick))
+	if state.fields.drought.is_dry_now():
+		result.append("Dry summer: %s without water." % _tiles(thirsty) if thirsty > 0
+				else "Dry summer: these fields have water.")
 	return result
 
 

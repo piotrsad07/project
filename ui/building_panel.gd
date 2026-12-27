@@ -293,6 +293,9 @@ func _subtitle_text() -> String:
 		text += ", work area %d tiles" % _building.type.work_radius
 	if _building.type.field_help_radius > 0:
 		text += ", helps fields within %d tiles" % _building.type.field_help_radius
+	if _building.type.grazing_capacity > 0:
+		text += ", feeds %d animals from pens within %d tiles" % [_building.type.grazing_capacity,
+				_building.type.graze_radius]
 	if _building.upgrade_site != null:
 		text += ", upgrading" + _orders_text(_building.upgrade_site)
 	if _building.move_site != null:

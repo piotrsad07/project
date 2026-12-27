@@ -8,6 +8,7 @@
 [ext_resource type="Resource" path="res://data/build_categories/food.tres" id="cat"]
 [ext_resource type="Resource" path="res://data/professions/herder.tres" id="prof"]
 [ext_resource type="Resource" path="res://data/animals/cow.tres" id="herd"]
+[ext_resource type="Resource" path="res://data/resources/manure.tres" id="r_manure"]
 
 [resource]
 script = ExtResource("def")
@@ -26,7 +27,9 @@ build_category = ExtResource("cat")
 worker_slots = 1
 required_profession = ExtResource("prof")
 output = ExtResource("r_out")
+extra_outputs = Array[ExtResource("res_script")]([ExtResource("r_manure")])
 storage = Dictionary[ExtResource("res_script"), int]({
+ExtResource("r_manure"): 20,
 ExtResource("r_wheat"): 30,
 ExtResource("r_out"): 30
 })

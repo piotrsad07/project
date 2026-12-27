@@ -38,6 +38,7 @@
 [ext_resource type="Resource" path="res://data/resources/beeswax.tres" id="r_beeswax"]
 [ext_resource type="Resource" path="res://data/resources/candles.tres" id="r_candles"]
 [ext_resource type="Resource" path="res://data/resources/salt.tres" id="r_salt"]
+[ext_resource type="Resource" path="res://data/resources/manure.tres" id="r_manure"]
 
 [resource]
 script = ExtResource("4_6vmkg")
@@ -84,6 +85,7 @@ ExtResource("r_flax"): 200,
 ExtResource("r_clothes"): 80,
 ExtResource("r_honey"): 200,
 ExtResource("r_beeswax"): 200,
+ExtResource("r_manure"): 100,
 ExtResource("r_candles"): 80
 })
 is_warehouse = true

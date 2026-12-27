@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3]
+
+[ext_resource type="Script" path="res://data/resource_def.gd" id="res_script"]
+[ext_resource type="Script" path="res://data/building_def.gd" id="def"]
+[ext_resource type="Script" path="res://data/season_def.gd" id="season_script"]
+[ext_resource type="Resource" path="res://data/resources/wood.tres" id="r_wood"]
+[ext_resource type="Resource" path="res://data/build_categories/food.tres" id="cat"]
+[ext_resource type="Resource" path="res://data/seasons/winter.tres" id="winter"]
+
+[resource]
+script = ExtResource("def")
+id = &"meadow"
+display_name = "Grazing meadow"
+footprint = Vector2i(4, 4)
+entrance_offset = Vector2i(1, 4)
+height = 0.08
+color = Color(0.55, 0.72, 0.3, 1)
+cost = Dictionary[ExtResource("res_script"), int]({
+ExtResource("r_wood"): 10
+})
+build_time_seconds = 6.0
+description = "Animals from pens within 10 tiles graze here instead of eating wheat, from spring to autumn. Feeds 6 animals."
+build_category = ExtResource("cat")
+grazing_capacity = 6
+graze_radius = 10
+rests_in = Array[ExtResource("season_script")]([ExtResource("winter")])

@@ -12,6 +12,8 @@ var care: float = 0.0
 var care_yield: float = 1.0
 ## Part of a product not yet whole, carried over to the next day.
 var pending: float = 0.0
+## Part of a load of manure not yet whole.
+var manure_pending: float = 0.0
 ## Settlers who ride a horse from here (RideHorseCommand). Saved on the worker.
 var riders: Array[Worker] = []
 
@@ -22,7 +24,8 @@ func _init(animal: AnimalDef) -> void:
 
 
 func to_dictionary() -> Dictionary:
-	return {"count": count, "hungry_days": hungry_days, "care": care, "care_yield": care_yield, "pending": pending}
+	return {"count": count, "hungry_days": hungry_days, "care": care, "care_yield": care_yield, "pending": pending,
+			"manure_pending": manure_pending}
 
 
 func read(data: Dictionary) -> void:
@@ -31,6 +34,7 @@ func read(data: Dictionary) -> void:
 	care = float(data.get("care", 0.0))
 	care_yield = float(data.get("care_yield", 1.0))
 	pending = float(data.get("pending", 0.0))
+	manure_pending = float(data.get("manure_pending", 0.0))
 
 
 ## True for horses.

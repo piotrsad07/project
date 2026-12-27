@@ -80,6 +80,9 @@ func next_task(worker: Worker, context: WorkplaceSystem) -> WorkerTask:
 ## The first task that can be done: harvest, then plant, then plow.
 func _find_task(worker: Worker, context: WorkplaceSystem, season: SeasonDef) -> WorkerTask:
 	var building := worker.workplace
+	var sick := _claim(worker, context, FieldService.CropState.BLIGHTED)
+	if not sick.is_empty():
+		return CutBlightTask.new(sick["cell"], sick["path"], self, context)
 	var ripe := _claim(worker, context, FieldService.CropState.RIPE, _has_room_for(building, context))
 	if not ripe.is_empty():
 		return HarvestCropTask.new(ripe["cell"], ripe["path"], self, context)
@@ -114,6 +117,9 @@ func goods(building: PlacedBuilding) -> Array[ResourceDef]:
 func next_task_while_stopped(worker: Worker, context: WorkplaceSystem) -> WorkerTask:
 	if worker.workplace.work_paused:
 		return null
+	var sick := _claim(worker, context, FieldService.CropState.BLIGHTED)
+	if not sick.is_empty():
+		return CutBlightTask.new(sick["cell"], sick["path"], self, context)
 	var ripe := _claim(worker, context, FieldService.CropState.RIPE, _has_room_for(worker.workplace, context))
 	if ripe.is_empty():
 		return null

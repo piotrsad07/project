@@ -161,6 +161,9 @@ func _fill_tile(node: Node3D, cell: Vector2i, crop_state: int) -> void:
 		FieldService.CropState.RIPE:
 			_add_furrows(node, t)
 			_add_plants(node, cell, t, _color_of(cell, false), 1.0)
+		FieldService.CropState.BLIGHTED:
+			_add_furrows(node, t)
+			_add_plants(node, cell, t, _state.fields.blight.color, _height_for(_state.fields.growth(cell)))
 
 
 ## Grass with one tree on it: a trunk and a round crown, with fruit when ripe.

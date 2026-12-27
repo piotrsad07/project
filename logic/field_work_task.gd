@@ -147,7 +147,7 @@ func _tile_still_fits() -> bool:
 
 ## A resting farm's farmers still harvest, but no longer plow or sow.
 func _is_rested() -> bool:
-	return wanted_state() != FieldService.CropState.RIPE and worker.workplace != null \
+	return wanted_state() < FieldService.CropState.RIPE and worker.workplace != null \
 			and worker.workplace.fields_resting
 
 
@@ -162,7 +162,7 @@ func _go_on() -> void:
 		return   # hungry: eat before the next tile
 	var building := worker.workplace
 	# Harvesting goes on at a production limit; nothing goes on while paused.
-	var stopped := building.work_paused or (wanted_state() != FieldService.CropState.RIPE
+	var stopped := building.work_paused or (wanted_state() < FieldService.CropState.RIPE
 			and _context.state.orders.is_stopped(building))
 	var off_duty := worker.routine != null and worker.routine.is_off_duty()
 	if can_chain() and not stopped and not _is_rested() and not off_duty:

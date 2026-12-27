@@ -28,6 +28,9 @@ extends Resource
 ## Seconds of herder work a day for the full product (less work gives less).
 @export_range(0.0, 600.0) var care_seconds: float = 60.0
 
+## Manure each fed animal leaves a day (needs no herder work).
+@export_range(0.0, 5.0) var manure_per_day: float = 0.0
+
 ## How much faster a rider walks (0 = cannot be ridden).
 @export_range(0.0, 4.0) var mount_speed: float = 0.0
 
