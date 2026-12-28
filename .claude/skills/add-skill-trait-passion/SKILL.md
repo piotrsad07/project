@@ -23,5 +23,5 @@ All numbers live in `/data`; read the Claude notes sections Worker skills, Skill
 3. Creating curves from a script: use `Curve.new()`, set `min_domain = 0`, `max_domain = 150`, `min_value`/`max_value`, then `add_point(Vector2(level, bonus), 0.0, 0.0, Curve.TANGENT_LINEAR, Curve.TANGENT_LINEAR)` so the line is straight, and save with `ResourceSaver.save`. A jump at level 100 is two points at 99 and 100. Run `--import` first after adding any `class_name`.
 4. A brand new stat needs a constant in `Stats` and one place that reads `worker.stat(Stats.X)` (see `Worker.work_speed_multiplier`, `carry_capacity`, `refresh_move_speed`, `HungerSystem.tick`, `TreeService.chop`).
 5. Do not give a shipped trait `blocked_professions` unless you accept that random starters may not be able to take that job (tests use a test-made trait for it).
-6. Tests: extend `tests/test_skill_stats.gd` (or `test_skills.gd`, `test_definitions.gd`). Tests that count on exact speed or carry numbers must set `WorkerProfiles.neutral_stats = true` first, or random traits and passions make them flaky.
-7. Update the vault notes (skill `update-vault-notes`).
+6. Tests: extend `tests/test_skill_stats.gd` (or `test_skills.gd`, `test_definitions.gd`).
+7. Update the vault notes (skill `update-vault-notes`; a stage part leaves this to the merge).

@@ -15,7 +15,7 @@ In a project thread, keep `hearthbot` calls few: post the plan, questions that b
 - Nothing is built before my yes. Then carry it out without asking again; ask only if a test fails or the plan has to change.
 
 ## 2. Build
-- Start coding only when the thread coding before you is finished. If you can't tell, ask the project chat.
+- Start coding only when the thread coding before you is finished. If you can't tell, ask the coordinator.
 - The first part to build makes the round's branch and folder beside the main game folder: `git fetch`, then `git worktree add ../stage-<N> -b stage-<N> origin/main`. Later parts work in that same folder, after `git status` shows it clean.
 - Follow CLAUDE.md: rules in `/logic`, numbers in `/data`, player actions as Commands (skills `add-player-command`, `add-game-definition`, `write-logic-tests`).
 - Don't edit What is new, Help or the roadmap: the merge does that once.

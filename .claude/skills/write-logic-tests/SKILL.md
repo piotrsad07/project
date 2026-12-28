@@ -27,5 +27,5 @@ After adding a `class_name`, run `bash .claude/scripts/godot_locked.sh --headles
 - When a run fails, re-run only the failing file while fixing it. At the end of the step run the set the `run-all-tests` skill names.
 
 ## After
-- Add the new test file to the Tests section of the feature's vault note, with a few words on what it covers.
+- Add the new test file to the Tests section of the feature's vault note, with a few words on what it covers (a stage part leaves this to the merge).
 - Report the PASS/FAIL result in plain language. Wider sets are run by the `run-all-tests` skill.

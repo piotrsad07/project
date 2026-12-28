@@ -17,4 +17,4 @@ My yes to the plans already covers this merge and the push. Stop and ask if a te
 7. Update the Claude notes (skill `update-vault-notes`) for everything since the last notes update, and the overview page `C:\Users\48667\Desktop\projekt\settlement-game\project-overview\index.html` (version, date, counts, finished stages, roadmap, known faults).
 8. Delete the merged branch and its folder (`git worktree remove`, then `git branch -d`). Keep a folder with uncommitted or unmerged work and tell me.
 9. Tidy project memory: move lasting facts into the lasting notes, delete the round's notes, and update the current state.
-10. Report: the version, the commit, the test result, what to try in the game, and anything not done. Ask the project chat to close the part threads.
+10. Report: the version, the commit, the test result, what to try in the game, and anything not done. Ask the coordinator to close the part threads.

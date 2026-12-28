@@ -12,7 +12,7 @@ description: Run many headless tests at once (the changed files' tests, the full
 | Full set: only at a round's merge | `bash .claude/scripts/run_all_tests.sh` |
 | I ask for everything, or a night run failed | `SUITE=all bash .claude/scripts/run_all_tests.sh` |
 
-The full set leaves out `test_town` and `test_full_year`; they run every night on GitHub.
+The full set leaves out the slow tests; they run every night on GitHub.
 `SUITE=changed` compares with `origin/main` (fetch first) and prints any changed file that no test names.
 
 ## Where

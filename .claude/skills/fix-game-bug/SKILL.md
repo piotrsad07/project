@@ -15,7 +15,7 @@ Explain in plain language and keep it short.
   - A job, reservation or route is not released or re-planned when a building, road or pile appears or disappears.
   - State is not saved or not restored, so the bug only appears after loading (see the save serializers in /logic).
 - If you cannot tell how to reproduce it, ask what was on screen just before, the game speed, the season, and whether a save had been loaded.
-- Report the cause in 2-3 plain sentences and get approval before changing code.
+- Report the cause in 2-3 plain sentences and get approval before changing code (skip if I already approved this fix).
 
 ## 2. Prove it
 - Write a test in /tests (write-logic-tests skill) that FAILS because of the bug. Run it and show it fails.

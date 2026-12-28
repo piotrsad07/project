@@ -30,14 +30,13 @@ Top-down 3D settlement builder with squad battles and a 4-player PvP "Blitz" mod
 - Which tests to run (`bash .claude/scripts/run_all_tests.sh`, settings in its header):
   - After any change: only the tests it affects (`SUITE=changed`, run before pushing).
   - Only at a round's merge: the full set, everything except the slow night tests (the default, `SUITE=fast`).
-  - `test_town`, `test_full_year`, `test_random_play` (random playing; its log prints the `SEED` to replay it), `test_many_seeds` (500 new games) and `test_save_mid_activity` (save and load in the middle of each activity, about 4 minutes) run every night on GitHub when main changed. A failed night opens a GitHub issue (GitHub emails it); fix that first.
+  - The slow tests run every night on GitHub when main changed. A failed night opens a GitHub issue; fix that first.
 - Headless runs don't print GDScript warnings. Those only show in the editor, so ask me to check the warning list there.
 
 ## Skills and plugins
-- At the start of a job, and again when the work changes, load the skills that fit it and no others, without waiting to be asked. Project skills are in `.claude/skills/`; the `godot-claude-skills` plugin has general GDScript and shader tips.
+- At the start of a job, and again when the work changes, load the skills that fit it and no others, without waiting to be asked. Project skills are in `.claude/skills/`.
 - Always use the Ponytail plugin (smallest complete change) and the Effortless plugin (picks the reasoning effort). If one is missing, say so in one line and carry on; without Ponytail, still follow its rule: reuse what exists, add nothing that was not asked for, finish everything the change needs, never cut tests or error handling.
 - `cache-saver` fits every job: load it at the start of every session.
-- Where a plugin's advice clashes with this file (for example NavigationAgent for movement, or autoload singletons holding game rules), this file wins: pathfinding uses AStarGrid2D (`PathfindingService`), rules live in /logic, and player actions are Commands.
 
 ## Code map (Obsidian vault)
 - Every feature (rules, files, input actions, tests, gotchas) is described in the vault, not here.
@@ -62,7 +61,7 @@ Only one thread in the project writes code at a time; a job that needs to write 
 ### In every job
 - If a test fails or the plan has to change, stop and ask me. While building, first fix failures your own change caused, if the fix stays within the plan.
 - All work is done on my PC. Each thread does its own coding and testing.
-- Reading: use Haiku for reading and searching files.
+- Reading: read and search yourself, only the lines you need. No subagents.
 - To change behaviour, first check whether it is just a value in a /data file. If so, change only that and tell me which Inspector field it is; if code is needed, make it a def field, not a hard-coded number.
 - While building, run only the affected tests and report the result.
 
