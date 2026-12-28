@@ -8,8 +8,8 @@ description: Run many headless tests at once (the changed files' tests, the merg
 ## Which set
 | When | Command (from the project folder) |
 |---|---|
-| A part of a stage, on its branch | `SUITE=changed bash .claude/scripts/run_all_tests.sh` |
-| Stage merge, or a step made straight on main | `bash .claude/scripts/run_all_tests.sh` |
+| After any change, on a stage part's branch or straight on main | `SUITE=changed bash .claude/scripts/run_all_tests.sh` |
+| Stage merge | `bash .claude/scripts/run_all_tests.sh` |
 | I ask for everything, or a night run failed | `SUITE=all bash .claude/scripts/run_all_tests.sh` |
 
 The default set leaves out `test_town` and `test_full_year`; they run every night on GitHub.
