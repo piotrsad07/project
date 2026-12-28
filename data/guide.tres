@@ -31,6 +31,21 @@ hint = "Houses burn firewood in winter. Build a woodcutter and give it a settler
 building_ids = Array[StringName]([&"woodcutter", &"lumber_camp"])
 needs_worker = true
 
+[sub_resource type="Resource" id="news_stores"]
+script = ExtResource("3_section")
+heading = "Keeping food"
+lines = PackedStringArray("An ice house or a cold cave slows rot, and a salt pan's salt saves meat and fish.", "The common pot, a village rule, means less hunger but burns wood.")
+
+[sub_resource type="Resource" id="news_land"]
+script = ExtResource("3_section")
+heading = "Fields and animals"
+lines = PackedStringArray("From the second year, crops can catch blight and summers can be dry.", "Dig a ditch from water to keep fields wet (Build, then Roads).", "Animals leave manure for tired soil, and a grazing meadow feeds them.")
+
+[sub_resource type="Resource" id="news_wilds"]
+script = ExtResource("3_section")
+heading = "The wilds"
+lines = PackedStringArray("Autumn warns of a hard winter, so stock extra firewood.", "Wolves raid pens in winter. A watchtower close by keeps them off.", "Call the autumn hunt at a hunter's lodge, once a year.", "Wild game moves with the seasons.")
+
 [sub_resource type="Resource" id="news_village"]
 script = ExtResource("3_section")
 heading = "Your village at a glance"
@@ -159,7 +174,7 @@ text = "C opens the chronicle, old letters and village messages."
 [resource]
 script = ExtResource("1_def")
 steps = Array[ExtResource("2_step")]([SubResource("step_storehouse"), SubResource("step_house"), SubResource("step_food"), SubResource("step_wood")])
-news_version = "0.5"
-news = Array[ExtResource("3_section")]([SubResource("news_village"), SubResource("news_time"), SubResource("news_people"), SubResource("news_build"), SubResource("news_trade"), SubResource("news_around"), SubResource("news_0"), SubResource("news_1"), SubResource("news_2")])
+news_version = "0.6"
+news = Array[ExtResource("3_section")]([SubResource("news_stores"), SubResource("news_land"), SubResource("news_wilds"), SubResource("news_village"), SubResource("news_time"), SubResource("news_people"), SubResource("news_build"), SubResource("news_trade"), SubResource("news_around"), SubResource("news_0"), SubResource("news_1"), SubResource("news_2")])
 credits = Array[ExtResource("3_section")]([SubResource("credit_0"), SubResource("credit_1"), SubResource("credit_2")])
 tips = Array[ExtResource("4_tip")]([SubResource("tip_0"), SubResource("tip_1"), SubResource("tip_2"), SubResource("tip_undo"), SubResource("tip_idle"), SubResource("tip_cam0"), SubResource("tip_cam1"), SubResource("tip_walk_map"), SubResource("tip_road_offer"), SubResource("tip_soil"), SubResource("tip_demolish"), SubResource("tip_resource"), SubResource("tip_chronicle")])
