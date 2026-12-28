@@ -1,0 +1,81 @@
+[gd_resource type="Resource" script_class="LegacyDef" format=3]
+
+[ext_resource type="Script" path="res://data/legacy_def.gd" id="1_def"]
+[ext_resource type="Script" path="res://data/renown_def.gd" id="2_renown"]
+[ext_resource type="Script" path="res://data/contest_def.gd" id="3_contest"]
+
+[sub_resource type="Resource" id="bread"]
+script = ExtResource("2_renown")
+id = &"bread"
+title = "its bread"
+goods = Array[StringName]([&"bread", &"honey_cake"])
+needed = 150
+
+[sub_resource type="Resource" id="ale"]
+script = ExtResource("2_renown")
+id = &"ale"
+title = "its ale"
+goods = Array[StringName]([&"ale"])
+needed = 80
+
+[sub_resource type="Resource" id="cloth"]
+script = ExtResource("2_renown")
+id = &"cloth"
+title = "its cloth"
+goods = Array[StringName]([&"cloth", &"clothes"])
+needed = 60
+
+[sub_resource type="Resource" id="stone"]
+script = ExtResource("2_renown")
+id = &"stone"
+title = "its stonework"
+goods = Array[StringName]([&"cut_stone", &"brick"])
+needed = 100
+
+[sub_resource type="Resource" id="timber"]
+script = ExtResource("2_renown")
+id = &"timber"
+title = "its planks"
+goods = Array[StringName]([&"plank"])
+needed = 120
+
+[sub_resource type="Resource" id="fish"]
+script = ExtResource("2_renown")
+id = &"fish"
+title = "its fish"
+goods = Array[StringName]([&"fish"])
+needed = 150
+
+[sub_resource type="Resource" id="candles"]
+script = ExtResource("2_renown")
+id = &"candles"
+title = "its candles"
+goods = Array[StringName]([&"candles"])
+needed = 50
+
+[sub_resource type="Resource" id="tools"]
+script = ExtResource("2_renown")
+id = &"tools"
+title = "its tools"
+goods = Array[StringName]([&"tools"])
+needed = 50
+
+[sub_resource type="Resource" id="c_woodcutting"]
+script = ExtResource("3_contest")
+title = "log splitting"
+skill_id = &"woodcutting"
+
+[sub_resource type="Resource" id="c_agility"]
+script = ExtResource("3_contest")
+title = "foot race"
+skill_id = &"agility"
+
+[sub_resource type="Resource" id="c_strength"]
+script = ExtResource("3_contest")
+title = "stone throwing"
+skill_id = &"strength"
+
+[resource]
+script = ExtResource("1_def")
+renowns = Array[ExtResource("2_renown")]([SubResource("bread"), SubResource("ale"), SubResource("cloth"), SubResource("stone"), SubResource("timber"), SubResource("fish"), SubResource("candles"), SubResource("tools")])
+contests = Array[ExtResource("3_contest")]([SubResource("c_woodcutting"), SubResource("c_agility"), SubResource("c_strength")])

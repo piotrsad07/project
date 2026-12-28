@@ -46,6 +46,8 @@ extends Resource
 @export_range(0, 6) var flood_reach: int = 2
 ## Inn guests, travelling players, map pieces, the old road and dyes (none = nothing comes).
 @export var visitors: VisitorsDef
+## Place names, renown, contests, the writer and the timelapse (none = none of it).
+@export var legacy: LegacyDef
 ## What searching a ruin gives.
 @export var ruin_loot: Dictionary[ResourceDef, int] = {}
 

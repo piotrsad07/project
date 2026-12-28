@@ -43,6 +43,8 @@ var hearts: VillageHearts
 var family: FamilySystem
 ## Godparents, house memory, heirlooms and weddings.
 var ties: FamilyTies
+## Place names, renown, midsummer contests and the village writer.
+var legacy: VillageLegacy
 ## Names earned by work.
 var earned: EarnedNames
 var workers: Array[Worker] = []
@@ -120,6 +122,7 @@ func _init(state: GameState, service: PathfindingService) -> void:
 	herds = HerdSystem.new(state, self)
 	hearts = VillageHearts.new(state, self)
 	ties = FamilyTies.new(state, self)
+	legacy = VillageLegacy.new(state, self)
 
 
 ## True if the door tile is free to walk on (and no sapling will grow there) and some worker
@@ -218,6 +221,7 @@ func tick(delta: float) -> void:
 	_state.ranks.tick(delta, self)
 	_apply_environment()
 	ties.tick(delta)
+	legacy.tick()
 	if routine != null:
 		routine.tick()
 	production.tick(delta)

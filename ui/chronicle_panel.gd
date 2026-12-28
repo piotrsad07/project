@@ -1,7 +1,8 @@
 class_name ChroniclePanel
 extends ParchmentScroll
-## The Chronicle scroll (C key), with three tabs: the village's history by day, the letters
-## answered and the news messages, each newest first. Only reads. A line about a settler who is
+## The Chronicle scroll (C key), with five tabs: the village's history by day, the letters
+## answered and the news messages, each newest first, then the tapestry and the yearly
+## timelapse. Only reads. A line about a settler who is
 ## still here (or, in the messages, a building) can be clicked to jump there.
 
 ## A clickable line was clicked (the first settler in it who is still in the village).
@@ -11,9 +12,9 @@ signal cell_clicked(cell: Vector2i)
 ## "Save life story" under a death line.
 signal story_requested(settler_id: int)
 
-enum Tab { CHRONICLE, LETTERS, MESSAGES }
+enum Tab { CHRONICLE, LETTERS, MESSAGES, TAPESTRY, YEARS }
 
-const TAB_NAMES: Array[String] = ["Chronicle", "Letters", "Messages"]
+const TAB_NAMES: Array[String] = ["Chronicle", "Letters", "Messages", "Tapestry", "Years"]
 const ALL := &"all"
 const FILTERS: Dictionary[StringName, String] = {
 	ALL: "All", &"family": "Family", &"work": "Work", &"hardship": "Hardship", &"village": "Village"}
@@ -31,6 +32,7 @@ var _chronicle: Chronicle
 var _is_here: Callable
 var _letters: LetterBox
 var _messages: MessageLog
+var _state: GameState
 var _def: ChronicleDef
 var _tab: Tab = Tab.CHRONICLE
 var _filter: StringName = ALL
@@ -51,6 +53,11 @@ func setup(chronicle: Chronicle, is_here: Callable = Callable(), def: ChronicleD
 	_is_here = is_here
 	_def = def if def != null else chronicle.def
 	chronicle.entry_added.connect(_on_entry_added)
+
+
+## Fills the Tapestry and Years tabs.
+func setup_legacy(state: GameState) -> void:
+	_state = state
 
 
 ## Fills the Letters and Messages tabs.
@@ -91,13 +98,18 @@ func refresh() -> void:
 			_show_letters()
 		Tab.MESSAGES:
 			_show_messages()
+		Tab.TAPESTRY:
+			TapestryPage.fill(content(), _state)
+		Tab.YEARS:
+			TimelapsePage.fill(content(), _state)
 
 
 ## The shown texts, headings included. Used by tests.
 func line_texts() -> Array[String]:
 	var texts: Array[String] = []
 	for child in content().get_children():
-		texts.append((child as Label).text)
+		if child is Label:
+			texts.append((child as Label).text)
 	return texts
 
 
@@ -203,7 +215,8 @@ func _redraw_from_top() -> void:
 
 
 func _on_entry_added(_entry: ChronicleEntry) -> void:
-	if is_open():
+	# The timelapse would start over.
+	if is_open() and _tab != Tab.YEARS:
 		refresh()
 
 

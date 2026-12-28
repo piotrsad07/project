@@ -346,7 +346,7 @@ func _ready() -> void:
 	var dice_seed := pending_dice_seed if pending_dice_seed >= 0 else randi()
 	ActionRecorder.seed_dice(dice_seed, [population, illness, social, worker_system.life, worker_system.fire,
 			worker_system.herds, game_state.letters, worker_system.routine, worker_system.names,
-			worker_system.family] + stories.dice())
+			worker_system.family, worker_system.legacy] + stories.dice())
 	pending_dice_seed = -1
 	if loaded != null:
 		_message_label.show_message("Loaded")
@@ -1197,6 +1197,7 @@ func _setup_hud() -> void:
 	_chronicle_panel.setup_archive(game_state.letters, game_state.messages)
 	_chronicle_panel.cell_clicked.connect(_on_log_cell_clicked)
 	_chronicle_panel.story_requested.connect(save_life_story)
+	_chronicle_panel.setup_legacy(game_state)
 	hud_banners.position = HUD_BANNERS_POSITION
 	hud_banners.setup(hud_banner_catalog)
 	hud_banners.banner_pressed.connect(_on_banner_pressed)

@@ -69,6 +69,10 @@ const SHAPE: Dictionary = {
 	"next_settler_id": "num",
 	"bonds": [{"a": "num", "b": "num", "chemistry": "num", "score": "num"}],
 	"feast": {"last_year": "num"},
+	"legacy": {
+		"named": ["str"], "made": {"*": "num"}, "known_for": "str", "contest_year": "num",
+		"writer": "num", "frames": [{"day": "num", "year": "num", "png": "str"}],
+	},
 	"ties": {
 		"weddings": [["num", "num"]], "last_wedding_day": "num",
 		"held": [{"owner": "num", "item": {"name": "str", "skill": "str", "family": "str"}}],

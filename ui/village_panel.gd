@@ -69,10 +69,23 @@ func refresh() -> void:
 		button.tooltip_text = rule.description
 		_line(rule.description, &"ParchmentMutedLabel")
 	_heading("Village")
+	_add_legacy()
 	_line("Beauty %d, wild animals %d, cats %d, dogs %d" % [_system.life.beauty(), life.animals.size(), life.cats, life.dogs])
 	_list("Named places (L names the spot under the mouse)", life.places.values())
 	_list("Masterworks", life.masterworks.slice(-LIST_LENGTH))
 	_list("Memorial", life.memorials.slice(-LIST_LENGTH))
+
+
+## What the village is known for and who writes its chronicle.
+func _add_legacy() -> void:
+	var def := _system.legacy.def()
+	if def == null:
+		return
+	var known := _system.legacy.renown.current(def)
+	_line("Not known for anything yet." if known == null else "Known for %s." % known.title)
+	var author := _system.worker_by_id(_state.legacy.writer_id) if _state.legacy.writer_id != 0 else null
+	if author != null:
+		_link("Village writer: %s" % author.display_name, func() -> void: settler_clicked.emit(author))
 
 
 ## The rank now, what the next one asks for and what it opens.
