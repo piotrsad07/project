@@ -72,6 +72,11 @@ enum ModelShape { BOX, LOGS, WELL }
 @export var output: ResourceDef
 ## Also gives out these (the pit: clay is `output`, sand is here). Hauled like `output`.
 @export var extra_outputs: Array[ResourceDef] = []
+## Made now and then (mushrooms, baked dishes): haulers fetch them, but they don't count
+## towards "Limit reached" for the workplace.
+@export var side_goods: Array[ResourceDef] = []
+## Dishes a skilled worker here invents (the bakery).
+@export var dishes: Array[DishDef] = []
 ## Makes `output` on a timer (leave empty if it doesn't, e.g. the woodcutter, whose workers
 ## chop trees instead).
 @export var production: ProductionDef

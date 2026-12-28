@@ -20,6 +20,8 @@
 [ext_resource type="Resource" path="res://data/candles.tres" id="10_candles"]
 [ext_resource type="Resource" path="res://data/grove.tres" id="10_grove"]
 [ext_resource type="Resource" path="res://data/roads/dirt_road.tres" id="11_dirt_road"]
+[ext_resource type="Resource" path="res://data/bushes/mushrooms.tres" id="b_mush"]
+[ext_resource type="Resource" path="res://data/resources/ale.tres" id="r_ale"]
 
 [resource]
 script = ExtResource("1_rules")
@@ -39,6 +41,8 @@ ExtResource("5_wood"): 30,
 ExtResource("3_food"): 20
 }
 weather = ExtResource("4_weather")
+mushrooms = ExtResource("b_mush")
+tavern_drink = ExtResource("r_ale")
 merge_population_milestones = PackedInt32Array(10, 25, 45, 70, 100)
 merge_food = ExtResource("3_food")
 merge_food_cost = 40

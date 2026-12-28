@@ -7,6 +7,9 @@ extends Resource
 
 ## Name shown to the player.
 @export var display_name: String = "Berry bush"
+## Only for mushrooms (GameRulesDef.mushrooms): the seasons they come up under trees on a rainy
+## day and the day after.
+@export var seasons_after_rain: Array[StringName] = []
 ## What picking gives (berries).
 @export var yields: ResourceDef
 ## How much one full bush gives.

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ResourceDef" format=3]
+
+[ext_resource type="Script" path="res://data/resource_def.gd" id="1_res"]
+[ext_resource type="Texture2D" path="res://ui/icons/resources/mushrooms.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_res")
+id = &"mushrooms"
+display_name = "Mushrooms"
+color = Color(0.62, 0.32, 0.2, 1)
+food_value = 1.5
+eat_order = 15
+icon = ExtResource("2_icon")
+silver_value = 1.0
+keep_default = 10
+trade_lot = 5

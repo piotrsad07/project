@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="BushDef" format=3]
+
+[ext_resource type="Script" path="res://data/bush_def.gd" id="1_bush"]
+[ext_resource type="Resource" path="res://data/resources/mushrooms.tres" id="2_res"]
+
+[resource]
+script = ExtResource("1_bush")
+display_name = "Mushrooms"
+yields = ExtResource("2_res")
+berries_per_harvest = 3
+pick_time_seconds = 4.0
+seasons_after_rain = Array[StringName]([&"autumn"])

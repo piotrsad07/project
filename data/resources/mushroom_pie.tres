@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ResourceDef" format=3]
+
+[ext_resource type="Script" path="res://data/resource_def.gd" id="1_res"]
+[ext_resource type="Texture2D" path="res://ui/icons/resources/mushroom_pie.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_res")
+id = &"mushroom_pie"
+display_name = "Mushroom pie"
+color = Color(0.6, 0.42, 0.25, 1)
+food_value = 5.0
+eat_order = 64
+icon = ExtResource("2_icon")
+silver_value = 6.0
+keep_default = 10
+trade_lot = 5

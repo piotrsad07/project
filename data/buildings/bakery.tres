@@ -9,6 +9,16 @@
 [ext_resource type="Script" path="res://data/production_def.gd" id="5_prod"]
 [ext_resource type="Resource" path="res://data/professions/baker.tres" id="6_prof"]
 [ext_resource type="Resource" path="res://data/build_categories/production.tres" id="cat_production"]
+[ext_resource type="Resource" path="res://data/resources/apple.tres" id="r_apple"]
+[ext_resource type="Resource" path="res://data/resources/honey.tres" id="r_honey"]
+[ext_resource type="Resource" path="res://data/resources/mushrooms.tres" id="r_mushrooms"]
+[ext_resource type="Resource" path="res://data/resources/apple_pie.tres" id="r_apple_pie"]
+[ext_resource type="Resource" path="res://data/resources/honey_cake.tres" id="r_honey_cake"]
+[ext_resource type="Resource" path="res://data/resources/mushroom_pie.tres" id="r_mushroom_pie"]
+[ext_resource type="Script" path="res://data/dish_def.gd" id="s_dish"]
+[ext_resource type="Resource" path="res://data/dishes/apple_pie.tres" id="d_apple_pie"]
+[ext_resource type="Resource" path="res://data/dishes/mushroom_pie.tres" id="d_mushroom_pie"]
+[ext_resource type="Resource" path="res://data/dishes/honey_cake.tres" id="d_honey_cake"]
 
 [sub_resource type="Resource" id="Resource_recipe"]
 script = ExtResource("5_prod")
@@ -37,9 +47,17 @@ worker_slots = 2
 required_profession = ExtResource("6_prof")
 storage = Dictionary[ExtResource("1_res"), int]({
 ExtResource("r_flour"): 20,
-ExtResource("r_out"): 20
+ExtResource("r_out"): 20,
+ExtResource("r_apple"): 10,
+ExtResource("r_honey"): 10,
+ExtResource("r_mushrooms"): 10,
+ExtResource("r_apple_pie"): 10,
+ExtResource("r_honey_cake"): 10,
+ExtResource("r_mushroom_pie"): 10
 })
+side_goods = Array[ExtResource("1_res")]([ExtResource("r_apple_pie"), ExtResource("r_mushroom_pie"), ExtResource("r_honey_cake")])
+dishes = Array[ExtResource("s_dish")]([ExtResource("d_apple_pie"), ExtResource("d_mushroom_pie"), ExtResource("d_honey_cake")])
 build_category = ExtResource("cat_production")
-description = "Bakers bake flour into bread, which settlers eat."
+description = "Bakers bake flour into bread, which settlers eat. Skilled bakers invent dishes: apple pie, mushroom pie, honey cake."
 burns = true
 has_open_fire = true

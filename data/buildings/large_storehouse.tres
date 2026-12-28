@@ -39,6 +39,11 @@
 [ext_resource type="Resource" path="res://data/resources/candles.tres" id="r_candles"]
 [ext_resource type="Resource" path="res://data/resources/salt.tres" id="r_salt"]
 [ext_resource type="Resource" path="res://data/resources/manure.tres" id="r_manure"]
+[ext_resource type="Resource" path="res://data/resources/ale.tres" id="r_ale"]
+[ext_resource type="Resource" path="res://data/resources/mushrooms.tres" id="r_mushrooms"]
+[ext_resource type="Resource" path="res://data/resources/apple_pie.tres" id="r_apple_pie"]
+[ext_resource type="Resource" path="res://data/resources/mushroom_pie.tres" id="r_mushroom_pie"]
+[ext_resource type="Resource" path="res://data/resources/honey_cake.tres" id="r_honey_cake"]
 
 [resource]
 script = ExtResource("4_6vmkg")
@@ -84,6 +89,11 @@ ExtResource("r_cloth"): 200,
 ExtResource("r_flax"): 200,
 ExtResource("r_clothes"): 80,
 ExtResource("r_honey"): 200,
+ExtResource("r_ale"): 200,
+ExtResource("r_mushrooms"): 200,
+ExtResource("r_apple_pie"): 200,
+ExtResource("r_mushroom_pie"): 200,
+ExtResource("r_honey_cake"): 200,
 ExtResource("r_beeswax"): 200,
 ExtResource("r_manure"): 100,
 ExtResource("r_candles"): 80

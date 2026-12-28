@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ResourceDef" format=3]
+
+[ext_resource type="Script" path="res://data/resource_def.gd" id="1_res"]
+[ext_resource type="Texture2D" path="res://ui/icons/resources/honey_cake.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_res")
+id = &"honey_cake"
+display_name = "Honey cake"
+color = Color(0.9, 0.65, 0.2, 1)
+food_value = 5.0
+eat_order = 66
+icon = ExtResource("2_icon")
+silver_value = 7.0
+keep_default = 10
+trade_lot = 5

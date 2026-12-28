@@ -15,6 +15,8 @@ var service: PathfindingService
 var trees: TreeService
 ## The map's berry bushes and who has claimed which (used by GatherBerriesWork and its task).
 var bushes: BushService
+## Mushrooms under the trees after rain, also picked by foragers.
+var mushrooms: MushroomService
 ## The map's deposits (stone, clay, sand), one service per material, and who has claimed which
 ## (used by MineDepositWork and its task). Ask for one with deposits_for(material).
 var deposits: Dictionary[ResourceDef, DepositService] = {}
@@ -36,6 +38,7 @@ func _init(game_state: GameState, pathfinding: PathfindingService) -> void:
 	service = pathfinding
 	trees = TreeService.new(state, service)
 	bushes = BushService.new(state, service)
+	mushrooms = MushroomService.new(state, service)
 	clearing = ClearingService.new(state, service, trees)
 	growth = TileGrowthService.new(state, service)
 
@@ -49,6 +52,7 @@ func tick(delta: float, workers: Array[Worker]) -> void:
 	trees.release_stale()
 	clearing.release_stale(workers)
 	bushes.release_stale()
+	mushrooms.release_stale()
 	for deposit_service in deposits.values():
 		deposit_service.release_stale()
 	_search_timer += delta
@@ -81,6 +85,7 @@ func apply_work_area(building: PlacedBuilding) -> void:
 			worker.begin(GoToWorkTask.new(service))   # starting a new task cancels the old one
 	trees.release_outside_area(building)
 	bushes.release_outside_area(building)
+	mushrooms.release_outside_area(building)
 	for deposit_service in deposits.values():
 		deposit_service.release_outside_area(building)
 

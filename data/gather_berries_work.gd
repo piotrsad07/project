@@ -10,18 +10,37 @@ extends WorkBehaviour
 
 func next_task(worker: Worker, context: WorkplaceSystem) -> WorkerTask:
 	var building := worker.workplace
-	var found := context.bushes.find_nearest(building, worker.tile)
-	if found.is_empty():
-		building.set_status("" if context.bushes.all_claimed(building) else no_bushes_status)
-		worker.state_changed.emit()   # its label says it is idle
+	# Mushrooms first: they are only up for a day or two.
+	if context.mushrooms.are_up():
+		var task := _pick_from(context.mushrooms, worker, context)
+		if task != null:
+			building.set_status("")
+			return task
+	var task := _pick_from(context.bushes, worker, context)
+	if task != null:
+		building.set_status("")
+		return task
+	if not context.bushes.find_nearest(building, worker.tile).is_empty():
+		building.set_status("")   # full: wait until haulers have taken some berries away
 		return null
-	building.set_status("")
-	var bush := context.bushes.bush_at(found["cell"])
+	building.set_status("" if context.bushes.all_claimed(building) else no_bushes_status)
+	worker.state_changed.emit()   # its label says it is idle
+	return null
+
+
+## A claimed picking in this service's plants, or null: none there, its good has reached its
+## limit, or the hut has no room for a load.
+func _pick_from(plants: BushService, worker: Worker, context: WorkplaceSystem) -> WorkerTask:
+	var building := worker.workplace
+	var found := plants.find_nearest(building, worker.tile)
+	if found.is_empty():
+		return null
+	var bush := plants.bush_at(found["cell"])
 	var needed := mini(bush.berries_per_harvest, worker.carry_capacity())
-	if building.storage.free_space(bush.yields) < needed:
-		return null   # full: wait until haulers have taken some berries away
-	context.bushes.reserve(found["cell"], worker)
-	return PickBerriesTask.new(found["cell"], found["path"], context.bushes, context.service)
+	if context.state.orders.is_limit_reached(bush.yields) or building.storage.free_space(bush.yields) < needed:
+		return null
+	plants.reserve(found["cell"], worker)
+	return PickBerriesTask.new(found["cell"], found["path"], plants, context.service)
 
 
 ## "5 ripe bushes, 2 empty" (empty ones grow berries again).

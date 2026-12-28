@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="DishDef" format=3]
+
+[ext_resource type="Script" path="res://data/dish_def.gd" id="1_dish"]
+[ext_resource type="Resource" path="res://data/resources/mushroom_pie.tres" id="2_out"]
+[ext_resource type="Resource" path="res://data/resources/mushrooms.tres" id="3_in"]
+[ext_resource type="Resource" path="res://data/skills/craftsmanship.tres" id="4_skill"]
+
+[resource]
+script = ExtResource("1_dish")
+dish = ExtResource("2_out")
+ingredient = ExtResource("3_in")
+skill = ExtResource("4_skill")
+invent_level = 8
