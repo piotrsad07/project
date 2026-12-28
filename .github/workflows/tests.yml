@@ -17,7 +17,8 @@ on:
       suite:
         description: Which tests
         type: choice
-        options: [fast, nightly]
+        # "alert" runs no tests: it only sends the failed-night message, to check it arrives.
+        options: [fast, nightly, alert]
         default: fast
 
 permissions:
@@ -56,7 +57,7 @@ jobs:
 
   tests:
     needs: plan
-    if: needs.plan.outputs.suite != 'none'
+    if: needs.plan.outputs.suite != 'none' && needs.plan.outputs.suite != 'alert'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     # A newer push replaces a run that is still going.
@@ -109,7 +110,7 @@ jobs:
 
   tell:
     needs: [plan, tests]
-    if: failure() && github.event_name == 'schedule'
+    if: always() && (needs.plan.outputs.suite == 'alert' || (failure() && github.event_name == 'schedule'))
     runs-on: ubuntu-latest
     permissions:
       issues: write
@@ -118,6 +119,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SUITE: ${{ needs.plan.outputs.suite }}
         run: |
-          gh issue create --repo "$GITHUB_REPOSITORY" --title "Night tests failed on main ($(date -u +%F))" \
-            --body "The slow village tests failed. Ask Claude to look at this run: $RUN_URL"
+          title="Night tests failed on main ($(date -u +%F))"
+          body="The slow village tests failed. Ask Claude to look at this run: $RUN_URL"
+          if [ "$SUITE" = alert ]; then
+            title="TEST, nothing is wrong: $title"
+            body="A test of the alert, you can close this. Run: $RUN_URL"
+          fi
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"

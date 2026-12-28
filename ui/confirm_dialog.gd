@@ -25,8 +25,9 @@ func setup(state: GameState) -> void:
 	_state = state
 
 
-func ask(text: String, action: Callable) -> void:
+func ask(text: String, action: Callable, heading: String = "Are you sure?") -> void:
 	_action = action
+	title = heading
 	dialog_text = text
 	if _state != null:
 		_hold.hold(_state)

@@ -138,6 +138,13 @@ func _test_menu_and_report() -> void:
 	main.help.guide_scroll.close()
 	main.open_menu()
 	menu.show_report()
+	# A stand-in autosave under its own name, so the player's saves are left alone.
+	var def := AutosaveDef.new()
+	def.slot_prefix = "test_report_auto"
+	main.help.autosave_defs = [def] as Array[AutosaveDef]
+	var autosave := SaveSlots.slot_path(Autosave.slot_name(def, 1))
+	DirAccess.make_dir_recursive_absolute(SaveSlots.DIR)
+	FileAccess.open(autosave, FileAccess.WRITE).store_string("{}")
 	var before := SaveSlots.list().size()
 	var zip_path: String = main.report_problem("The well is on fire", FOLDER)
 	_check(FileAccess.file_exists(zip_path), "the report zip is made: %s" % zip_path)
@@ -151,7 +158,9 @@ func _test_menu_and_report() -> void:
 	_check("The well is on fire" in note and GameVersion.label() in note, "the note says what happened and the version")
 	var village: Variant = JSON.parse_string(zip.read_file("village.json").get_string_from_utf8())
 	_check(village is Dictionary and village.has("version"), "the village is a save")
+	_check("last_autosave.json" in files, "it holds the last autosave")
 	zip.close()
+	DirAccess.remove_absolute(autosave)
 	_check(not FileAccess.file_exists(FOLDER + "/village.tmp"), "the temporary save is removed")
 	await _drop(main)
 
