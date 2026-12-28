@@ -4,7 +4,7 @@ extends Resource
 ## Costs, produced and stored amounts are lists of "resource -> amount".
 
 ## Which placeholder model BuildingModel draws.
-enum ModelShape { BOX, LOGS, WELL }
+enum ModelShape { BOX, LOGS, WELL, LAMP }
 
 ## Short unique name used in code and saves, e.g. "house".
 @export var id: StringName = &""
@@ -59,6 +59,14 @@ enum ModelShape { BOX, LOGS, WELL }
 @export var is_great_hall: bool = false
 ## Travellers it can put up for a night (the inn); they eat and pay, see VisitorsDef.
 @export_range(0, 20) var guest_beds: int = 0
+
+@export_group("Village life")
+## Settlers who can bathe here at once in the evening (0 = not a bathhouse).
+@export_range(0, 20) var bath_seats: int = 0
+## A street lamp: burns candles in the dark seasons and cheers the homes near it.
+@export var is_lamp: bool = false
+## One settler stands the night watch here.
+@export var keeps_watch: bool = false
 
 @export_group("Fire")
 ## Wooden enough to catch fire (stone and brick don't).

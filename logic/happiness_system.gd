@@ -29,6 +29,7 @@ func refresh() -> void:
 		return
 	var beauty := mini(_system.life.beauty(), happiness.beauty_cap)
 	var bard := _bard_is_playing()
+	_system.hearts.prepare()
 	for worker in _system.workers:
 		_refresh_worker(worker, happiness, beauty, bard)
 	var average := average_of(_system.workers)
@@ -114,6 +115,7 @@ func _refresh_worker(worker: Worker, happiness: HappinessDef, beauty: int, bard:
 	var numbers := _state.rules.visitors
 	if numbers != null and worker.home != null and _state.visitors.painted.has(worker.home.grid_position):
 		reasons.append(HappinessReason.new("A painted door", numbers.door_points))
+	_system.hearts.add_reasons(reasons, worker)
 	_add_moments(reasons, worker)
 	var score := happiness.base_score
 	for reason in reasons:

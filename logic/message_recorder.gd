@@ -19,6 +19,10 @@ func _init(state: GameState, system: WorkerSystem, population: PopulationSystem,
 	illness.fell_ill.connect(func(who: Worker, _first: bool) -> void:
 		_log.add(&"illness", illness.def.fell_ill_text.format({"name": who.display_name}), who))
 	illness.died.connect(func(who: Worker, line: String) -> void: _log.add(&"death", line, who))
+	illness.life_saved.connect(func(saved: Worker, healer: Worker) -> void:
+		_log.add(&"village", "%s owes %s their life" % [saved.display_name, healer.display_name], saved))
+	illness.debt_repaid.connect(func(saved: Worker, healer: Worker) -> void:
+		_log.add(&"village", "%s sat up with %s and repaid a life owed" % [saved.display_name, healer.display_name], saved))
 	system.fire.fire_started.connect(func(where: PlacedBuilding, spread: bool) -> void:
 		var text := "The fire spreads to %s!" if spread else "Fire at %s!"
 		_log.add(&"fire", text % where.display_name, null, where))

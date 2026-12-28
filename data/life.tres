@@ -13,6 +13,8 @@
 [ext_resource type="Resource" path="res://data/resources/salt.tres" id="r_salt"]
 [ext_resource type="Resource" path="res://data/charter/common_pot.tres" id="12_pot"]
 
+[ext_resource type="Resource" path="res://data/resources/wood.tres" id="13_wood"]
+
 [resource]
 script = ExtResource("1_life")
 wish_goods = Dictionary[ExtResource("2_res"), int]({
@@ -25,5 +27,6 @@ elder_reach = 5
 elder_help_multiplier = 1.15
 salt = ExtResource("r_salt")
 wilds = ExtResource("10_wilds")
+bath_fuel = ExtResource("13_wood")
 charter_rank = &"village"
 charter = Array[ExtResource("6_rule")]([ExtResource("7_long"), ExtResource("8_thrift"), ExtResource("9_rest"), ExtResource("12_pot")])

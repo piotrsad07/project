@@ -20,6 +20,26 @@ var won: bool = false
 var last_hunt_year: int = 0
 ## The last day the daily rules ran (0 = never).
 var last_day: int = 0
+## settler_id of the one the dog follows (0 = nobody).
+var dog_friend: int = 0
+## settler_id -> the day of their last bath.
+var bathed: Dictionary[int, int] = {}
+## settler_id -> {"kind": "fire", "until": day it has healed}.
+var fears: Dictionary[int, Dictionary] = {}
+## settler_id of the one saved -> settler_id of the one they owe their life.
+var debts: Dictionary[int, int] = {}
+
+
+func frighten(settler_id: int, kind: String, until_day: int) -> void:
+	fears[settler_id] = {"kind": kind, "until": until_day}
+
+
+func fear_of(settler_id: int) -> String:
+	return fears.get(settler_id, {}).get("kind", "")
+
+
+func bathed_since(settler_id: int, day: int) -> bool:
+	return bathed.has(settler_id) and bathed[settler_id] > day
 
 
 ## A settler's name changed: their open wishes show the new one.
@@ -58,6 +78,10 @@ func to_dictionary() -> Dictionary:
 		"charter": charter.map(func(id: StringName) -> String: return String(id)),
 		"places": named, "memorials": memorials, "masterworks": masterworks,
 		"won": won, "last_day": last_day, "last_hunt_year": last_hunt_year,
+		"dog_friend": dog_friend,
+		"bathed": bathed.keys().map(func(id: int) -> Array: return [id, bathed[id]]),
+		"fears": fears.keys().map(func(id: int) -> Array: return [id, fears[id]["kind"], fears[id]["until"]]),
+		"debts": debts.keys().map(func(id: int) -> Array: return [id, debts[id]]),
 	}
 
 
@@ -77,3 +101,10 @@ func read(data: Dictionary) -> void:
 	won = bool(data.get("won", false))
 	last_day = int(data.get("last_day", 0))
 	last_hunt_year = int(data.get("last_hunt_year", 0))
+	dog_friend = int(data.get("dog_friend", 0))
+	for entry in data.get("bathed", []):
+		bathed[int(entry[0])] = int(entry[1])
+	for entry in data.get("fears", []):
+		frighten(int(entry[0]), str(entry[1]), int(entry[2]))
+	for entry in data.get("debts", []):
+		debts[int(entry[0])] = int(entry[1])

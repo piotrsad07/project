@@ -6,6 +6,10 @@ extends RefCounted
 
 signal fell_ill(worker: Worker, first_of_outbreak: bool)
 signal recovered(worker: Worker)
+## A healer's care pulled a gravely ill settler through: they owe them their life.
+signal life_saved(saved: Worker, healer: Worker)
+## The one who was saved sat up with their ill healer: the debt is paid.
+signal debt_repaid(saved: Worker, healer: Worker)
 ## A settler died of an illness; `line` is the memorial sentence.
 signal died(worker: Worker, line: String)
 
@@ -66,6 +70,9 @@ func remedy_stock() -> int:
 ## Chance that this healthy settler falls ill today.
 func risk_for(worker: Worker) -> float:
 	var risk := def.daily_chance
+	var life: LifeDef = _state.rules.life if _state.rules != null else null
+	if life != null and _state.life.bathed_since(worker.settler_id, _state.clock.day() - life.bath_every_days):
+		risk *= life.bath_ill_multiplier
 	if worker.is_cold:
 		risk *= def.cold_chance_multiplier
 	if worker.hunger_status != "":
@@ -92,6 +99,8 @@ func _progress_illnesses() -> void:
 	for worker in patients:
 		var cared := places > 0 and _use_remedy()
 		if cared:
+			if worker.is_gravely_ill():
+				_owe_life(worker)
 			places -= 1
 			worker.untreated_days = 0
 			worker.ill_days = maxi(worker.ill_days - def.days_healed_with_care, 0)
@@ -101,6 +110,7 @@ func _progress_illnesses() -> void:
 				_bury(worker)
 				continue
 			worker.ill_days = maxi(worker.ill_days - 1, 0)
+		_repay_debts(worker)
 		if _state.grove.heals_extra_today():
 			worker.ill_days = maxi(worker.ill_days - 1, 0)
 		if worker.ill_days == 0:
@@ -120,6 +130,30 @@ func _maybe_fall_ill() -> void:
 		if not worker.is_ill() and rng.randf() < risk_for(worker):
 			make_ill(worker)
 			ill += 1
+
+
+func _owe_life(patient: Worker) -> void:
+	if _state.life.debts.has(patient.settler_id):
+		return
+	for building in _healer_huts():
+		for healer in _state.assigned_workers(building):
+			if healer != patient and not building.work_paused:
+				_state.life.debts[patient.settler_id] = healer.settler_id
+				life_saved.emit(patient, healer)
+				return
+
+
+## Those who owe this ill healer their life sit up with them, once.
+func _repay_debts(patient: Worker) -> void:
+	var life: LifeDef = _state.rules.life if _state.rules != null else null
+	if life == null:
+		return
+	for saved in _system.workers:
+		if _state.life.debts.get(saved.settler_id, 0) == patient.settler_id and not saved.is_ill():
+			_state.life.debts.erase(saved.settler_id)
+			patient.ill_days = maxi(patient.ill_days - life.debt_ill_days, 0)
+			debt_repaid.emit(saved, patient)
+			return
 
 
 ## Only a gravely ill adult can die, and never in a village down to its last few adults.

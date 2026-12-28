@@ -116,12 +116,16 @@ func daily_chance() -> float:
 		chance *= season.fire_multiplier
 	if weather != null:
 		chance *= weather.fire_multiplier
+	var life := _system.life.def()
+	if life != null and _system.routine != null and _system.routine.watch_posted():
+		chance *= life.watch_fire_multiplier
 	return chance
 
 
 ## THE one place that decides who may carry water to a fire.
 func can_fight(worker: Worker) -> bool:
-	if worker.is_child() or worker.is_gravely_ill() or worker.task is BucketTask or worker.task is EatTask:
+	if _state.life.fear_of(worker.settler_id) == "fire" \
+			or worker.is_child() or worker.is_gravely_ill() or worker.task is BucketTask or worker.task is EatTask:
 		return false
 	# Hands must be free; a hauler's load goes back to where it came from.
 	return worker.carried_amount == 0 or (worker.job != null and worker.state == Worker.State.TO_TARGET)

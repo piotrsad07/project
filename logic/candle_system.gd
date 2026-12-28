@@ -2,7 +2,7 @@ class_name CandleSystem
 extends RefCounted
 ## In the dark seasons every lived-in house burns candles from the storehouses and piles
 ## (PlacedBuilding.candle_days = days of light left). A house without one tries again every game
-## hour and loses nothing meanwhile. Numbers: CandleDef (GameRulesDef.candles). No nodes.
+## hour and loses nothing meanwhile. Lamp posts burn them the same way. Numbers: CandleDef (GameRulesDef.candles). No nodes.
 
 var _state: GameState
 var _system: WorkerSystem
@@ -38,8 +38,8 @@ func light_houses() -> void:
 		return
 	var cost: Dictionary[ResourceDef, int] = {candles.resource: 1}
 	for house in _state.buildings:
-		if house.candle_days > 0 or not house.type.is_house() or house.is_under_construction() \
-				or _system.workers_of(house).is_empty():
+		if house.candle_days > 0 or house.is_under_construction() or not (house.type.is_lamp
+				or house.type.is_house() and not _system.workers_of(house).is_empty()):
 			continue
 		if not _state.stockpile.spend(cost):
 			return   # none left

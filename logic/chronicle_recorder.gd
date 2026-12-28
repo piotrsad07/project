@@ -60,6 +60,8 @@ func connect_illness(illness: IllnessSystem) -> void:
 		if first:
 			_state.chronicle.add(&"illness", illness.def.outbreak_text.format({"name": worker.display_name}), [worker]))
 	illness.died.connect(_on_death)
+	illness.life_saved.connect(func(saved: Worker, healer: Worker) -> void:
+		_state.chronicle.add(&"story", "%s pulled %s through a grave fever." % [healer.display_name, saved.display_name], [saved, healer]))
 
 
 func _on_married_name(worker: Worker, old_name: String) -> void:

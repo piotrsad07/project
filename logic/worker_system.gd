@@ -37,6 +37,8 @@ var candles: CandleSystem
 var fire: FireSystem
 ## Pens and their animals.
 var herds: HerdSystem
+## Dog, fears, debts, lamps and watch.
+var hearts: VillageHearts
 ## Surnames, couples and relatives.
 var family: FamilySystem
 ## Godparents, house memory, heirlooms and weddings.
@@ -116,6 +118,7 @@ func _init(state: GameState, service: PathfindingService) -> void:
 	state.feast_held.connect(_on_feast_held)
 	fire = FireSystem.new(state, self, service)
 	herds = HerdSystem.new(state, self)
+	hearts = VillageHearts.new(state, self)
 	ties = FamilyTies.new(state, self)
 
 
@@ -154,6 +157,7 @@ func set_routine_def(def: DailyRoutineDef) -> void:
 		worker.routine = routine
 	if routine != null:
 		routine.pastime_enjoyed.connect(_on_pastime_enjoyed)
+		routine.bathed.connect(func(worker: Worker, points: int) -> void: happiness.add_moment(worker, "A hot bath", points))
 		routine.tavern_visited.connect(_on_tavern_visited)
 
 

@@ -25,6 +25,9 @@ func state() -> FreeTimeState:
 func pastime_for(worker: Worker) -> PastimeTask:
 	if worker.is_child():
 		return null
+	var bath := _bath_for(worker)
+	if bath != null:
+		return bath
 	var resting := _routine.rest_day and _routine.phase() == DailyRoutine.Phase.WORK
 	if not resting and (_routine.phase() != DailyRoutine.Phase.EVENING
 			or _routine.rng.randf() >= def.pastime_chance):
@@ -45,7 +48,46 @@ func pastime_for(worker: Worker) -> PastimeTask:
 	return PastimeTask.new(kind, spots[kind], _routine, _service)
 
 
+## An evening bath for a settler who has not had one lately, or null.
+func _bath_for(worker: Worker) -> PastimeTask:
+	var life := _life()
+	if life == null or life.bath_fuel == null or _routine.phase() != DailyRoutine.Phase.EVENING \
+			or _state.life.bathed_since(worker.settler_id, _state.clock.day() - life.bath_every_days):
+		return null
+	for building in _state.buildings:
+		if building.type.bath_seats <= 0 or building.is_under_construction() \
+				or _state.stockpile.total(life.bath_fuel) < life.bath_fuel_amount:
+			continue
+		var door := building.entrance_cell()
+		var taken := _routine.workers.filter(func(w: Worker) -> bool:
+			var task := w.task as PastimeTask
+			return task != null and task.kind == PastimeTask.Kind.BATHE and task.spot == door).size()
+		if taken < building.type.bath_seats and _reaches(worker, door) and _routine.rng.randf() < life.bath_chance:
+			return PastimeTask.new(PastimeTask.Kind.BATHE, door, _routine, _service)
+	return null
+
+
+## The bath's fire is fed from the stores. No wood left = a cold tub, no good from it.
+func _bathe(worker: Worker) -> void:
+	var life := _life()
+	var cost: Dictionary[ResourceDef, int] = {life.bath_fuel: life.bath_fuel_amount}
+	if not _state.stockpile.spend(cost):
+		return
+	_state.ledger.record(DailyLedger.USED, life.bath_fuel, life.bath_fuel_amount)
+	_state.life.bathed[worker.settler_id] = _state.clock.day()
+	_routine.bathed.emit(worker, life.bath_happiness)
+
+
+func _life() -> LifeDef:
+	return _state.rules.life if _state.rules != null else null
+
+
 func on_pastime(worker: Worker, kind: PastimeTask.Kind) -> void:
+	if kind == PastimeTask.Kind.WATCH:
+		return
+	if kind == PastimeTask.Kind.BATHE:
+		_bathe(worker)
+		return
 	if kind == PastimeTask.Kind.GARDEN and worker.home != null:
 		state().tend(worker.home, _state.clock.day(), _style_of(worker))
 	_routine.pastime_enjoyed.emit(worker)

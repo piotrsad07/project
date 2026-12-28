@@ -5,7 +5,7 @@ extends RefCounted
 ## slices as at normal speed.
 
 
-## True at night while every settler is in bed and nothing burns.
+## True at night while every settler is in bed (or on watch) and nothing burns.
 static func everyone_asleep(system: WorkerSystem) -> bool:
 	var routine := system.routine
 	if routine == null or routine.works_late or routine.phase() != DailyRoutine.Phase.NIGHT:
@@ -13,7 +13,8 @@ static func everyone_asleep(system: WorkerSystem) -> bool:
 	if system.workers.is_empty() or not system.fire.burning().is_empty():
 		return false
 	for worker in system.workers:
-		if worker.state != Worker.State.AT_HOME:
+		var task := worker.task as PastimeTask
+		if worker.state != Worker.State.AT_HOME and (task == null or task.kind != PastimeTask.Kind.WATCH):
 			return false
 	return true
 

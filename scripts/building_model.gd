@@ -20,6 +20,10 @@ static func create(type: BuildingDef, tile_size: float, body_material: StandardM
 	if type.model_shape == BuildingDef.ModelShape.WELL:
 		_add_well(model, size, material)
 		return model
+	if type.model_shape == BuildingDef.ModelShape.LAMP:
+		model.add_child(_box(Vector3(0.14, size.y, 0.14), Vector3(0, size.y / 2.0, 0), material))
+		model.add_child(_box(Vector3(0.3, 0.22, 0.3), Vector3(0, size.y + 0.1, 0), material))
+		return model
 	model.add_child(_box(size, Vector3(0, size.y / 2.0, 0), material))
 	var front_color := FRONT_COLOR
 	if body_material != null:

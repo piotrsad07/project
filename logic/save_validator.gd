@@ -117,6 +117,8 @@ const SHAPE: Dictionary = {
 		"wishes": [{"id": "num", "who": "str", "resource": "str", "amount": "num"}],
 		"charter": ["str"], "places": [["num", "num", "str"]], "memorials": ["str"],
 		"masterworks": ["str"], "won": "bool", "last_day": "num",
+		"dog_friend": "num", "bathed": [["num", "num"]], "fears": [["num", "str", "num"]],
+		"debts": [["num", "num"]],
 	},
 }
 

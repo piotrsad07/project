@@ -1,9 +1,10 @@
 class_name PastimeTask
 extends WorkerTask
 ## Off duty: TO_PASTIME (walk to the spot) -> PASTIME (carve, garden or fish for fun) until the
-## evening or the working day of a day of rest ends. Makes no goods.
+## evening or the working day of a day of rest ends. Makes no goods. A bath is one of these too, and
+## so is the night watch, which lasts until work starts.
 
-enum Kind { CARVE, GARDEN, FISH }
+enum Kind { CARVE, GARDEN, FISH, BATHE, WATCH }
 
 var kind: Kind
 var spot: Vector2i
@@ -34,7 +35,8 @@ func on_arrived() -> void:
 
 
 func tick(_delta: float) -> void:
-	if routine.phase() != _phase or not routine.is_off_duty():
+	if (kind != Kind.WATCH and routine.phase() != _phase) or not routine.is_off_duty() \
+			or (kind == Kind.WATCH and routine.phase() == DailyRoutine.Phase.WORK):
 		worker.finish_task()
 
 
@@ -54,6 +56,10 @@ func label() -> String:
 			var garden := routine.free_time.state().garden_of(worker.home)
 			var what := "flowers" if garden.get("style", FreeTimeState.FLOWERS) == FreeTimeState.FLOWERS else "the garden"
 			return "Going to tend %s" % what if walking else "Tending %s" % what
+		Kind.BATHE:
+			return "Going to bathe" if walking else "In a hot bath"
+		Kind.WATCH:
+			return "Going to keep watch" if walking else "Keeping the night watch"
 	return "Going fishing for fun" if walking else "Fishing for fun"
 
 

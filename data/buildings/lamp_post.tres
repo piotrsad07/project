@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3]
+
+[ext_resource type="Script" path="res://data/resource_def.gd" id="1_res"]
+[ext_resource type="Resource" path="res://data/resources/wood.tres" id="r_wood"]
+[ext_resource type="Script" path="res://data/building_def.gd" id="4_def"]
+[ext_resource type="Resource" path="res://data/build_categories/housing.tres" id="cat_housing"]
+
+[resource]
+script = ExtResource("4_def")
+id = &"lamp_post"
+display_name = "Lamp post"
+height = 1.6
+color = Color(0.3, 0.22, 0.15, 1)
+model_shape = 3
+cost = Dictionary[ExtResource("1_res"), int]({
+ExtResource("r_wood"): 5
+})
+build_time_seconds = 4.0
+build_category = ExtResource("cat_housing")
+description = "Stands by a road. Burns candles in autumn and winter; homes nearby are cheerier."
+is_lamp = true

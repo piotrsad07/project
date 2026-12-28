@@ -256,6 +256,7 @@ func _ready() -> void:
 	var life_view := LifeView.new()
 	add_child(life_view)
 	life_view.setup(game_state, _map_view)
+	life_view.system = worker_system
 	var gardens_view := GardensView.new()
 	add_child(gardens_view)
 	gardens_view.setup(game_state, _map_view)

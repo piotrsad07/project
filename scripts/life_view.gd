@@ -1,16 +1,21 @@
 class_name LifeView
 extends Node3D
-## Draws wild animals, cats and dogs as small boxes, and the names of places.
+## Draws wild animals, cats and dogs as small boxes, lit lamps, and the names of places.
 
 const ANIMAL_COLOR := Color(0.6, 0.45, 0.25)
 const CAT_COLOR := Color(0.2, 0.2, 0.22)
 const DOG_COLOR := Color(0.85, 0.75, 0.55)
+const LAMP_COLOR := Color(1.0, 0.75, 0.3)
+
+## Set by Main: finds the settler the dog follows.
+var system: WorkerSystem
 
 var _state: GameState
 var _map_view: MapView
 var _animals: Array[MeshInstance3D] = []
 var _cats: Array[MeshInstance3D] = []
 var _dogs: Array[MeshInstance3D] = []
+var _flames: Array[MeshInstance3D] = []
 var _labels: Array[Label3D] = []
 ## One pool of boxes per kind of farm animal.
 var _farm_animals: Dictionary[AnimalDef, Array] = {}
@@ -30,6 +35,8 @@ func _process(_delta: float) -> void:
 		_animals[i].position = _map_view.footprint_center(life.animals[i], Vector2i.ONE) + Vector3(0, 0.25, 0)
 	_place_pets(_cats, life.cats, Vector3(0.35, 0.25, 0.2), CAT_COLOR, 0)
 	_place_pets(_dogs, life.dogs, Vector3(0.5, 0.35, 0.25), DOG_COLOR, 1)
+	_follow_friend()
+	_place_flames()
 	_place_labels()
 	_place_herds()
 
@@ -77,6 +84,32 @@ func _place_pets(pets: Array[MeshInstance3D], count: int, size: Vector3, color: 
 		var home: PlacedBuilding = homes[i % homes.size()]
 		pets[i].position = _map_view.footprint_center(home.entrance_cell(), Vector2i.ONE) \
 				+ Vector3(0.45 - 0.3 * i, size.y / 2.0, 0.3)
+
+
+## The first dog walks beside its settler while they are outdoors.
+func _follow_friend() -> void:
+	if system == null or _state.life.dogs <= 0:
+		return
+	var friend := system.worker_by_id(_state.life.dog_friend)
+	if friend == null or friend.is_indoors():
+		return
+	if _dogs.is_empty():
+		_fit(_dogs, 1, Vector3(0.5, 0.35, 0.25), DOG_COLOR)
+	_dogs[0].position = _map_view.footprint_center(friend.tile, Vector2i.ONE) + Vector3(0.45, 0.18, 0.3)
+
+
+func _place_flames() -> void:
+	var candles: CandleDef = _state.rules.candles if _state.rules != null else null
+	var lit: Array[PlacedBuilding] = []
+	if candles != null and candles.is_lit_in(_state.clock.season()):
+		lit.assign(_state.buildings.filter(func(b: PlacedBuilding) -> bool: return b.type.is_lamp and b.candle_days > 0))
+	_fit(_flames, lit.size(), Vector3(0.34, 0.16, 0.34), LAMP_COLOR)
+	for i in lit.size():
+		var material := (_flames[i].mesh as BoxMesh).material as StandardMaterial3D
+		material.emission_enabled = true
+		material.emission = LAMP_COLOR
+		_flames[i].position = _map_view.footprint_center(lit[i].grid_position, Vector2i.ONE) \
+				+ Vector3(0, lit[i].type.height + 0.11, 0)
 
 
 func _place_labels() -> void:

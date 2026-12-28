@@ -114,7 +114,8 @@ func _on_new_day(life: LifeDef, day: int) -> void:
 	_burn_fuel()
 	Spoilage.on_new_day(_state, life)
 	Wildlife.breed(_state, life, rng)
-	for line in Wilds.on_new_day(_state, life, rng):
+	var watched := _system.routine != null and _system.routine.watch_posted()
+	for line in Wilds.on_new_day(_state, life, rng, watched):
 		news.emit(line, null)
 	_maybe_pets(life)
 	_maybe_wish(life, day)

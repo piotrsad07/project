@@ -18,7 +18,8 @@ cost = Dictionary[ExtResource("res_script"), int]({
 ExtResource("r_wood"): 30,
 ExtResource("r_stone"): 20
 })
-description = "Warns of storms and floods a day ahead."
+description = "Warns of storms and floods a day ahead. A settler keeps watch here at night: wolves stay away and fires are rarer."
 build_category = ExtResource("cat")
 warns_weather = true
+keeps_watch = true
 burns = true

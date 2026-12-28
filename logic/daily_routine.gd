@@ -9,6 +9,10 @@ enum Phase { WORK, EVENING, NIGHT }
 @warning_ignore("unused_signal")
 signal tavern_visited(worker: Worker, tavern: PlacedBuilding)
 
+## Sent when a settler has had a hot bath.
+@warning_ignore("unused_signal")
+signal bathed(worker: Worker, points: int)
+
 ## Sent when a settler starts a pastime.
 @warning_ignore("unused_signal")
 signal pastime_enjoyed(worker: Worker)
@@ -89,6 +93,9 @@ func off_duty_task(worker: Worker) -> WorkerTask:
 	if gathering != null and gathering.invites(worker) \
 			and not _service.find_path_to_building(worker.tile, gathering.place).is_empty():
 		return GatheringTask.new(gathering, self, _service)
+	var tower := _watch_for(worker)
+	if tower != null:
+		return PastimeTask.new(PastimeTask.Kind.WATCH, tower.entrance_cell(), self, _service)
 	if phase() == Phase.EVENING and not worker.is_child() and rng.randf() < def.tavern_chance:
 		var tavern := _nearest_tavern(worker)
 		if tavern != null:
@@ -98,6 +105,33 @@ func off_duty_task(worker: Worker) -> WorkerTask:
 		if pastime != null:
 			return pastime
 	return HomeTask.new(self, _service)
+
+
+## The watchtower this settler stands at tonight, or null. Healthy grown-ups take turns, one
+## per tower; the night counts as the day it began.
+func _watch_for(worker: Worker) -> PlacedBuilding:
+	if free_time == null or phase() == Phase.WORK or worker.is_child() or worker.is_ill():
+		return null
+	var towers := _state.buildings.filter(func(building: PlacedBuilding) -> bool:
+		return building.type.keeps_watch and not building.is_under_construction())
+	if towers.is_empty():
+		return null
+	var ids: Array = workers.filter(func(w: Worker) -> bool: return not w.is_child() and not w.is_ill()) \
+			.map(func(w: Worker) -> int: return w.settler_id)
+	ids.sort()
+	var night := _state.clock.day() - (1 if _state.clock.hour() < def.work_start_hour else 0)
+	for i in mini(towers.size(), ids.size()):
+		if ids[(night + i) % ids.size()] == worker.settler_id \
+				and not _service.find_path(worker.tile, towers[i].entrance_cell()).is_empty():
+			return towers[i]
+	return null
+
+
+## True while somebody stands at a watchtower.
+func watch_posted() -> bool:
+	return workers.any(func(worker: Worker) -> bool:
+		var task := worker.task as PastimeTask
+		return task != null and task.kind == PastimeTask.Kind.WATCH and worker.state == Worker.State.PASTIME)
 
 
 ## Where an off-duty worker goes: their house, or without one the nearest finished storehouse
