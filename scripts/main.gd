@@ -221,6 +221,8 @@ var _window_unfocused := false
 var help: NewPlayerHelp
 ## Writes down the session so a bug can be replayed.
 var action_recorder := ActionRecorder.new()
+## Tells the next launch that this one did not close properly.
+var crash_marker := CrashMarker.new()
 ## The morning has come: save once this frame's simulation is done.
 var _autosave_due := false
 ## Was Esc free (no tool, no selection) when it was pressed? Set in _input.
@@ -358,6 +360,21 @@ func _ready() -> void:
 	_start_recording(loaded, dice_seed)
 	if autosave_enabled and DisplayServer.get_name() != "headless":
 		help.enable.call_deferred(not SaveSlots.list().is_empty())
+		# Not in the editor: its Stop button would look like a crash.
+		if not OS.has_feature("editor"):
+			watch_for_crash.call_deferred()
+
+
+## Offers the problem report if the last run left its marker behind.
+func watch_for_crash(marker_path: String = CrashMarker.PATH) -> void:
+	if crash_marker.start(marker_path):
+		confirm_dialog.ask("The game did not close properly last time. Make a report file you can send?",
+				_show_report_page, "The game closed unexpectedly")
+
+
+func _show_report_page() -> void:
+	open_menu()
+	_pause_menu.show_report()
 
 
 ## Records the running game (and a test's game, if it asked), never a Main that a test adds.
@@ -376,6 +393,7 @@ func _start_recording(loaded: GameSession, dice_seed: int) -> void:
 
 func _exit_tree() -> void:
 	action_recorder.stop()
+	crash_marker.stop()
 
 
 ## The helper objects a recorded command may need again (see CommandCodec).

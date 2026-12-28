@@ -62,8 +62,8 @@ while read -r file; do
 done <<< "$changed"
 
 {
-	echo "$found" | sed -n 's|^tests/\(test_.*\)\.gd$|\1|p' | grep -v -E '^(test_town|test_full_year|test_random_play|test_many_seeds)$'
+	echo "$found" | sed -n 's|^tests/\(test_.*\)\.gd$|\1|p' | grep -v -E '^(test_town|test_full_year|test_random_play|test_many_seeds|test_save_mid_activity)$'
 	# A changed slow test still runs.
-	echo "$changed" | sed -n 's|^tests/\(test_town\|test_full_year\|test_random_play\|test_many_seeds\)\.gd$|\1|p'
+	echo "$changed" | sed -n 's|^tests/\(test_town\|test_full_year\|test_random_play\|test_many_seeds\|test_save_mid_activity\)\.gd$|\1|p'
 	printf '%s\n' $always
 } | sort -u

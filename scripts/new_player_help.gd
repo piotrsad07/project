@@ -14,6 +14,8 @@ const LOG_DIR := "user://logs"
 ## The log of this run and of the two before it.
 const LOGS_KEPT := 3
 
+## The newest of these goes in the report: after a crash, the running village is a new one.
+var autosave_defs: Array[AutosaveDef] = [preload("res://data/autosave.tres"), preload("res://data/quit_save.tres")]
 var settings := GuideSettings.new()
 var first_steps_scroll: FirstStepsScroll
 var guide_scroll: GuideScroll
@@ -117,6 +119,9 @@ func write_report(what_happened: String, village_path: String, screenshot: Image
 	entries["note.txt"] = ProblemReport.without_user_names(_note(what_happened, village_path)).to_utf8_buffer()
 	if FileAccess.file_exists(village_path):
 		entries["village.json"] = FileAccess.get_file_as_bytes(village_path)
+	var autosave := _last_autosave()
+	if not autosave.is_empty():
+		entries["last_autosave.json"] = FileAccess.get_file_as_bytes(autosave)
 	if screenshot != null and not screenshot.is_empty():
 		entries["screen.png"] = screenshot.save_png_to_buffer()
 	for path in _recent_logs():
@@ -145,6 +150,17 @@ func _note(what_happened: String, village_path: String) -> String:
 		said if not said.is_empty() else "(nothing written)",
 	])
 	return "\n".join(lines) + "\n"
+
+
+## The newest autosave or quit save, "" if there is none.
+func _last_autosave() -> String:
+	var newest := ""
+	for def in autosave_defs:
+		var path := SaveSlots.slot_path(Autosave.slot_name(def, 1))
+		if FileAccess.file_exists(path) and (newest.is_empty()
+				or FileAccess.get_modified_time(path) > FileAccess.get_modified_time(newest)):
+			newest = path
+	return newest
 
 
 ## The newest log files, this run's first.

@@ -30,7 +30,7 @@ Top-down 3D settlement builder with squad battles and a 4-player PvP "Blitz" mod
 - Which tests to run (`bash .claude/scripts/run_all_tests.sh`, settings in its header):
   - A part of a stage, on its own branch: only the tests for what it changed (`SUITE=changed`).
   - The stage merge, or a step made straight on main: everything except the slow night tests (the default, `SUITE=fast`).
-  - `test_town`, `test_full_year`, `test_random_play` (random playing; its log prints the `SEED` to replay it) and `test_many_seeds` (500 new games) run every night on GitHub when main changed. A failed night opens a GitHub issue (GitHub emails it); fix that first.
+  - `test_town`, `test_full_year`, `test_random_play` (random playing; its log prints the `SEED` to replay it), `test_many_seeds` (500 new games) and `test_save_mid_activity` (save and load in the middle of each activity, about 4 minutes) run every night on GitHub when main changed. A failed night opens a GitHub issue (GitHub emails it); fix that first.
   - In a cloud session set `GODOT` to the Linux Godot so the tests run side by side.
 - Headless runs don't print GDScript warnings. Those only show in the editor, so ask me to check the warning list there.
 

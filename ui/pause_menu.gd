@@ -467,7 +467,7 @@ func _build_report_box(parent: Control) -> void:
 	var explain := Label.new()
 	explain.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	explain.custom_minimum_size = Vector2(580, 0)
-	explain.text = "This makes one zip file on your computer and opens its folder. It holds your village, a picture of the screen, the game's logs, a record of your actions if there is one, and your computer's system and graphics card. Nothing is sent: you send the file yourself."
+	explain.text = "This makes one zip file on your computer and opens its folder. It holds your village, your last autosave, a picture of the screen, the game's logs, a record of your actions if there is one, and your computer's system and graphics card. Nothing is sent: you send the file yourself."
 	_report_box.add_child(explain)
 	_report_edit = TextEdit.new()
 	_report_edit.placeholder_text = "What happened? (you can leave this empty)"
