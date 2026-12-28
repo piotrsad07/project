@@ -26,6 +26,7 @@ func _run() -> void:
 	var house := state.buildings[0]
 	system.fire.fire_put_out.emit(house)
 	_check(state.messages.entries[-1].cell == house.grid_position, "news about a building keeps its tile")
+	state.legacy.named.append("death")  # the death spot's new place name is its own line (test_legacy)
 	var before := state.messages.entries.size()
 	system.life.news.emit("Old Tom, 70, laid to rest on day 3", who)
 	system.life.died.emit(who, "Old Tom, 70, laid to rest on day 3")
