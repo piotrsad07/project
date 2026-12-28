@@ -11,6 +11,7 @@ const TRUNK_COLOR := Color(0.45, 0.3, 0.18)
 const LEAVES_COLOR := Color(0.16, 0.4, 0.17)
 const STONE_COLOR := Color(0.55, 0.55, 0.55)
 const WATER_COLOR := Color(0.22, 0.45, 0.7)
+const ICE_COLOR := Color(0.75, 0.86, 0.92)
 const MOUNTAIN_COLOR := Color(0.42, 0.38, 0.36)
 ## Mountain heights in metres: blocks inside a clump stand taller than the ones on its edge.
 const MOUNTAIN_EDGE_HEIGHT := 1.1
@@ -55,6 +56,8 @@ var map: MapData
 var heights: TerrainHeight
 ## The grass material, so the season can change its colour.
 var _grass_material: StandardMaterial3D
+var _water_mesh: BoxMesh
+var _frozen: bool = false
 var _ground_target: Color = GRASS_COLOR
 var _fade_start: Color = GRASS_COLOR
 var _fade_time: float = 0.0
@@ -210,7 +213,9 @@ func _draw_region(area: Rect2i, suffix: String) -> void:
 	for cell in tree_cells:
 		_tree_meshes[cell] = [trunks, leaves]
 	_add_shapes("Stones" + suffix, _box(Vector3(t * 0.9, 0.3, t * 0.9), STONE_COLOR), stones, Vector3(0, 0.15, 0))
-	_add_shapes("Water" + suffix, _box(Vector3(t, 0.04, t), WATER_COLOR), water, Vector3(0, 0.0, 0))
+	if _water_mesh == null:
+		_water_mesh = _box(Vector3(t, 0.04, t), ICE_COLOR if _frozen else WATER_COLOR)
+	_add_shapes("Water" + suffix, _water_mesh, water, Vector3(0, 0.0, 0))
 	_add_shapes("Mountains" + suffix, _box(Vector3(t, 1.0, t), MOUNTAIN_COLOR), mountains, Vector3.ZERO)
 	for cell in bushes:
 		refresh_tile(cell)
@@ -339,6 +344,7 @@ func watch(state: GameState) -> void:
 	state.grove.changed.connect(refresh_grove)
 	refresh_grove()
 	_set_ground_target(_season_tint(state.clock), false)
+	_set_frozen(state.clock.season())
 	if state.clock.has_signal("season_changed"):
 		state.clock.connect("season_changed", _on_season_changed)
 
@@ -349,7 +355,15 @@ func _season_tint(clock: GameClock) -> Color:
 	return GRASS_COLOR if season == null else season.ground_tint
 
 
+## Lakes turn to ice in a freezing season.
+func _set_frozen(season: SeasonDef) -> void:
+	_frozen = season != null and season.freezes_water
+	if _water_mesh != null:
+		(_water_mesh.material as StandardMaterial3D).albedo_color = ICE_COLOR if _frozen else WATER_COLOR
+
+
 func _on_season_changed(season: SeasonDef) -> void:
+	_set_frozen(season)
 	_set_ground_target(GRASS_COLOR if season == null else season.ground_tint, true)
 
 

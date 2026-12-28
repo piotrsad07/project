@@ -34,5 +34,6 @@ storage = Dictionary[ExtResource("res_script"), int]({
 ExtResource("r_fish"): 30
 })
 needs_water_within = 3
+ice_amount = 2
 production = SubResource("recipe")
 burns = true

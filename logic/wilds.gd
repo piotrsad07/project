@@ -47,6 +47,8 @@ static func on_new_day(state: GameState, life: LifeDef, rng: RandomNumberGenerat
 		var wolves := _wolves(state, def, hard, rng)
 		if wolves != "":
 			lines.append(wolves)
+	if season.freezes_water:
+		lines.append_array(_thin_ice(state, def, rng))
 	if season.id == def.arrival_season:
 		var wanted := mini(state.life.animals.size() + def.arrivals_per_day, life.animals_at_start)
 		Wildlife.populate(state, wanted, rng)
@@ -73,6 +75,21 @@ static func _wolves(state: GameState, def: WildsDef, hard: bool, rng: RandomNumb
 		return "Wolves came for the %s, but the watch drove them off" % animals
 	pen.herd.count -= 1
 	return "Wolves took one of the %s. A watchtower nearby would keep them off" % animals
+
+
+## The ice may crack under an ice fisher: the fish in the hut go under (nobody is hurt).
+static func _thin_ice(state: GameState, def: WildsDef, rng: RandomNumberGenerator) -> Array[String]:
+	var lines: Array[String] = []
+	for hut in state.buildings:
+		if hut.type.ice_amount <= 0 or hut.is_under_construction() or state.assigned_workers(hut).is_empty():
+			continue
+		var stored := hut.storage.available_to_take(hut.type.output)
+		if stored == 0 or rng.randf() >= def.thin_ice_chance:
+			continue
+		var lost := hut.storage.remove_available(hut.type.output, stored)
+		lines.append("The ice cracked at the %s: %d %s went under" % [
+				hut.display_name, lost, hut.type.output.display_name.to_lower()])
+	return lines
 
 
 ## True if a finished lookout (the watchtower) stands close enough to the pen.

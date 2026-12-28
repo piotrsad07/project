@@ -9,9 +9,13 @@
 [ext_resource type="Resource" path="res://data/work/dig_pit.tres" id="5_work"]
 [ext_resource type="Resource" path="res://data/build_categories/production.tres" id="cat_production"]
 
+[ext_resource type="Resource" path="res://data/buildings/fish_pond.tres" id="next"]
+
 [resource]
 script = ExtResource("3_def")
 id = &"pit"
+upgrade_to = ExtResource("next")
+upgrade_when_dug_out = true
 display_name = "Pit"
 footprint = Vector2i(2, 2)
 height = 1.0

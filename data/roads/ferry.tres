@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="RoadDef" format=3]
+
+[ext_resource type="Script" path="res://data/resource_def.gd" id="1_res"]
+[ext_resource type="Resource" path="res://data/resources/wood.tres" id="2_wood"]
+[ext_resource type="Script" path="res://data/road_def.gd" id="3_road"]
+
+[resource]
+script = ExtResource("3_road")
+id = &"ferry"
+display_name = "Ferry"
+speed_multiplier = 0.5
+on_water = true
+color = Color(0.5, 0.4, 0.3, 1)
+cost = Dictionary[ExtResource("1_res"), int]({
+ExtResource("2_wood"): 1
+})
+description = "A rope ferry across water, one tile at a time. Much cheaper than a bridge, but slow."

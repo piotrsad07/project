@@ -139,7 +139,7 @@ func _test_professions(professions: Array[Resource]) -> void:
 	var farm := building_catalog.find(&"farmhouse")
 	var workshop := building_catalog.find(&"workshop")
 	var orchard := building_catalog.find(&"orchard")
-	var expected := [cutter, forester, hut, farm, workshop, building_catalog.find(&"storehouse"), building_catalog.find(&"quarry"), building_catalog.find(&"pit"), building_catalog.find(&"mine_shaft"), building_catalog.find(&"sawmill"), building_catalog.find(&"mill"), building_catalog.find(&"bakery"), building_catalog.find(&"brickworks"), building_catalog.find(&"glassworks"), building_catalog.find(&"stonemason_yard"), building_catalog.find(&"charcoal_kiln"), building_catalog.find(&"large_storehouse"), building_catalog.find(&"scholars_hut"), building_catalog.find(&"fisher_hut"), building_catalog.find(&"hunter_lodge"), building_catalog.find(&"bard_stage"), building_catalog.find(&"healers_hut"), building_catalog.find(&"smithy"), building_catalog.find(&"chicken_coop"), building_catalog.find(&"sheep_pen"), building_catalog.find(&"cow_pen"), building_catalog.find(&"weaver"), building_catalog.find(&"tailor"), building_catalog.find(&"apiary"), building_catalog.find(&"chandler"), building_catalog.find(&"salt_pan"), building_catalog.find(&"brewery"), orchard]
+	var expected := [cutter, forester, hut, farm, workshop, building_catalog.find(&"storehouse"), building_catalog.find(&"quarry"), building_catalog.find(&"pit"), building_catalog.find(&"mine_shaft"), building_catalog.find(&"sawmill"), building_catalog.find(&"mill"), building_catalog.find(&"bakery"), building_catalog.find(&"brickworks"), building_catalog.find(&"glassworks"), building_catalog.find(&"stonemason_yard"), building_catalog.find(&"charcoal_kiln"), building_catalog.find(&"large_storehouse"), building_catalog.find(&"scholars_hut"), building_catalog.find(&"fisher_hut"), building_catalog.find(&"hunter_lodge"), building_catalog.find(&"bard_stage"), building_catalog.find(&"healers_hut"), building_catalog.find(&"smithy"), building_catalog.find(&"chicken_coop"), building_catalog.find(&"sheep_pen"), building_catalog.find(&"cow_pen"), building_catalog.find(&"weaver"), building_catalog.find(&"tailor"), building_catalog.find(&"apiary"), building_catalog.find(&"chandler"), building_catalog.find(&"salt_pan"), building_catalog.find(&"brewery"), orchard, building_catalog.find(&"watermill"), building_catalog.find(&"windmill"), building_catalog.find(&"fish_pond")]
 	var big_cutter := building_catalog.find(&"lumber_camp")
 	var big_farm := building_catalog.find(&"large_farmhouse")
 	expected.append_array([big_cutter, big_farm, building_catalog.find(&"large_quarry"), building_catalog.find(&"large_sawmill")])
@@ -205,7 +205,7 @@ func _test_roads(roads: Array[Resource]) -> void:
 		var def := resource as RoadDef
 		_check(def != null and def.id != &"" and def.display_name != "", "road has an id and a name")
 		_check(def.speed_multiplier > 0.0, "road '%s' speed multiplier is above zero" % def.id)
-		if def.id != &"bridge" and not def.carries_water:   # a bridge crosses water, a ditch is slow
+		if not def.on_water and not def.carries_water:   # bridge and ferry cross water, a ditch is slow
 			_check(def.speed_multiplier > grass.speed_multiplier, "road '%s' is faster than grass" % def.id)
 		_check(is_equal_approx(def.weight(), 1.0 / def.speed_multiplier), "road '%s' weight is 1 / speed multiplier" % def.id)
 		_check_amounts(def.cost, "road '%s' cost" % def.id)

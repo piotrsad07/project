@@ -94,7 +94,7 @@ func _test_data() -> void:
 			_check(next.storage.get(resource, 0) >= type.storage[resource], "%s can hold what %s held" % [next.id, type.id])
 		for resource in next.cost:
 			used.append(resource)
-	_check(tiers == 7, "seven upgrades (%d)" % tiers)
+	_check(tiers == 8, "eight upgrades (%d)" % tiers)
 	_check(_plank in used and _cut_stone in used and _brick in used and _glass in used, "planks, cut stone, bricks and glass are all spent")
 
 
