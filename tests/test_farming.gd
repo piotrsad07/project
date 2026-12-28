@@ -109,11 +109,11 @@ func _test_plowing_and_chaining() -> void:
 	var worker := _farmer(world)
 	_check(TestHelpers.tick_until(world.system, worker, Worker.State.TO_FIELD), "the farmer sets off for a field")
 	_check(worker.task is PlowFieldTask, "with only unplowed tiles it plows")
-	_check(worker.state_text() == "Going to field", "the label says Going to field")
+	_check(WorkerText.state_text(worker) == "Going to field", "the label says Going to field")
 	var first := (worker.task as PlowFieldTask).cell
 	_check(world.state.fields.reserved_by(first) == worker, "the tile is claimed")
 	_walk(worker, world)
-	_check(worker.state == Worker.State.PLOWING and worker.state_text() == "Plowing", "on the tile it plows")
+	_check(worker.state == Worker.State.PLOWING and WorkerText.state_text(worker) == "Plowing", "on the tile it plows")
 	world.system.tick(_farm_work.plow_time_seconds - 0.5)
 	_check(world.state.fields.crop_state(first) == FieldService.CropState.UNPLOWED, "the tile is not plowed before the time is up")
 	world.system.tick(0.6)
@@ -142,7 +142,7 @@ func _test_planting() -> void:
 	var worker := _farmer(world)
 	_check(TestHelpers.tick_until(world.system, worker, Worker.State.TO_FIELD) and worker.task is PlantCropTask, "plowed tiles in spring: it plants")
 	_walk(worker, world)
-	_check(worker.state == Worker.State.SOWING and worker.state_text() == "Planting wheat", "the label says Planting wheat")
+	_check(worker.state == Worker.State.SOWING and WorkerText.state_text(worker) == "Planting wheat", "the label says Planting wheat")
 	world.system.tick(_crop.plant_time_seconds + 0.1)
 	var growing := 0
 	for index in 2:
@@ -163,7 +163,7 @@ func _test_harvesting_and_carrying_home() -> void:
 	var worker := _farmer(world)
 	_check(TestHelpers.tick_until(world.system, worker, Worker.State.TO_FIELD) and worker.task is HarvestCropTask, "ripe tiles: it harvests")
 	_walk(worker, world)
-	_check(worker.state == Worker.State.HARVESTING and worker.state_text() == "Harvesting", "the label says Harvesting")
+	_check(worker.state == Worker.State.HARVESTING and WorkerText.state_text(worker) == "Harvesting", "the label says Harvesting")
 	world.system.tick(_crop.harvest_time_seconds + 0.1)
 	_check(worker.carried_amount == _crop.yield_per_tile and worker.carried_resource == _wheat, "it carries one tile's wheat")
 	_check(world.farm.storage.free_space(_wheat) == _farmhouse.storage[_wheat] - _crop.yield_per_tile, "room for it is promised at the farmhouse")
@@ -173,7 +173,7 @@ func _test_harvesting_and_carrying_home() -> void:
 	_walk(worker, world)
 	world.system.tick(_crop.harvest_time_seconds + 0.1)
 	_check(worker.carried_amount == 3 * _crop.yield_per_tile, "after three tiles it carries three harvests")
-	_check(worker.state == Worker.State.TO_WORKPLACE and worker.state_text() == "Carrying %d wheat" % (3 * _crop.yield_per_tile), "then it carries them home")
+	_check(worker.state == Worker.State.TO_WORKPLACE and WorkerText.state_text(worker) == "Carrying %d wheat" % (3 * _crop.yield_per_tile), "then it carries them home")
 	for index in 3:
 		_check(_state_of(world, index) == FieldService.CropState.UNPLOWED, "harvested tile %d is unplowed again" % index)
 	_walk(worker, world)
@@ -253,7 +253,7 @@ func _test_statuses() -> void:
 	var worker := _farmer(world)
 	world.system.tick(1.0)
 	_check(world.farm.status == "No fields", "no fields: No fields")
-	_check(worker.state_text() == "Idle: no fields", "the worker's label says it is idle")
+	_check(WorkerText.state_text(worker) == "Idle: no fields", "the worker's label says it is idle")
 	world.state.execute(PlaceFieldCommand.new(world.farm, Rect2i(6, 2, 2, 1)))
 	world.system.tick(1.0)
 	_check(world.farm.status == "" and worker.task is PlowFieldTask, "fields appear: the status goes and it sets off")
@@ -289,7 +289,7 @@ func _test_winter() -> void:
 	world.system.tick(2.0)
 	_check(worker.state == Worker.State.AT_WORKPLACE, "in winter it stays inside")
 	_check(world.farm.status == "Waiting for spring", "winter, nothing to do: Waiting for spring")
-	_check(worker.state_text() == "Idle: waiting for spring", "the label says so too")
+	_check(WorkerText.state_text(worker) == "Idle: waiting for spring", "the label says so too")
 
 
 func _test_field_removed_mid_task() -> void:

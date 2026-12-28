@@ -167,7 +167,7 @@ func _answer_letter() -> void:
 		return
 	# The last answer is usually the free one; try from the first and take what is allowed.
 	for i in letter.choices.size():
-		if state.execute(main._answer_command(i)):
+		if state.execute(main.popups.answer_command(i)):
 			_add("letters", 1)
 			return
 

@@ -60,7 +60,7 @@ func _test_jobs() -> void:
 			"the worker picker leaves elders out of heavy work")
 	_check(world.system.best_free_worker(world.cutter) == young, "so does auto-assign")
 	_check(not old.can_help() and young.can_help(), "elders don't haul, build or clear")
-	_check(old.job_and_age_text() == "Elder, age %d" % age, "called an elder: " + old.job_and_age_text())
+	_check(WorkerText.job_and_age_text(old) == "Elder, age %d" % age, "called an elder: " + WorkerText.job_and_age_text(old))
 
 
 func _test_retiring() -> void:
@@ -108,7 +108,7 @@ func _test_walking_over() -> void:
 	world.system.tick(1.0)
 	_check(elder.task is ElderHelpTask, "the elder sets off")
 	_walk(world, farmer, 40.0)
-	_check(elder.state == Worker.State.HELPING, "and stands by (%s)" % elder.state_text())
+	_check(elder.state == Worker.State.HELPING, "and stands by (%s)" % WorkerText.state_text(elder))
 	_check(Vector2(elder.tile - farmer.tile).length() <= _rules.life.elder_reach, "within reach")
 	world.state.unassign_worker(farmer)
 	farmer.set_priority(WorkPriorities.Kind.CLEAR, 0)

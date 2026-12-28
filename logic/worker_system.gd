@@ -327,9 +327,9 @@ func _apply_environment() -> void:
 ## frame after tick(); tests call it to walk workers for real.
 func move_workers(delta: float) -> void:
 	for worker in workers:
-		worker.walk(delta)
+		WorkerWalk.walk(worker, delta)
 		worker.rescue_wait = maxf(worker.rescue_wait - delta, 0.0)
-		if worker.rescue_wait <= 0.0 and worker.check_stuck(_service):
+		if worker.rescue_wait <= 0.0 and WorkerWalk.check_stuck(worker, _service):
 			worker.rescue_wait = RESCUE_COOLDOWN
 
 

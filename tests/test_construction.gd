@@ -126,7 +126,7 @@ func _test_completion_after_build_time() -> void:
 	_run_until(world, func() -> bool: return site.construction.has_all_materials(), 120.0)
 	var builder_started := _run_until(world, func() -> bool: return world.system.workers[0].is_building(), 10.0)
 	_check(builder_started >= 0.0, "a worker starts building once the materials are in")
-	_check(world.system.workers[0].state_text() == "Building", "its label says Building")
+	_check(WorkerText.state_text(world.system.workers[0]) == "Building", "its label says Building")
 	var build_time := _house.build_time_seconds
 	_run_until(world, func() -> bool: return not site.is_under_construction(), build_time - 1.0)
 	_check(site.is_under_construction(), "the house is not finished one second before its build time (%.0f s)" % build_time)

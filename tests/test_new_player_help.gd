@@ -146,7 +146,7 @@ func _test_menu_and_report() -> void:
 	DirAccess.make_dir_recursive_absolute(SaveSlots.DIR)
 	FileAccess.open(autosave, FileAccess.WRITE).store_string("{}")
 	var before := SaveSlots.list().size()
-	var zip_path: String = main.report_problem("The well is on fire", FOLDER)
+	var zip_path: String = main.saves.report_problem("The well is on fire", FOLDER)
 	_check(FileAccess.file_exists(zip_path), "the report zip is made: %s" % zip_path)
 	_check(SaveSlots.list().size() == before, "no save slot is added")
 	_check(opened.size() == 1, "its folder is opened")

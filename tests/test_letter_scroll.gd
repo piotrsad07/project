@@ -20,7 +20,7 @@ func _initialize() -> void:
 	_clock = state.clock
 	state.execute(SetGameSpeedCommand.new(3))
 	_clock.total_hours = 2.0 * _clock.def.hours_per_day + 10.0
-	_main.show_due_letter()
+	_main.popups.show_due_letter()
 	var scroll: LetterScroll = _main.letter_scroll
 	_check(scroll.is_open() and _clock.paused, "the letter unrolls and pauses the game")
 	_check(not scroll.seal_button().visible and not scroll.roll_up_button().visible, "it has no close buttons")
@@ -29,12 +29,12 @@ func _initialize() -> void:
 	_check(scroll.is_open(), "Esc does not throw it away")
 	_main._jobs_panel.open()
 	_check(scroll.is_open() and not _main._jobs_panel.is_open(), "another scroll can't replace it")
-	_main._on_banner_pressed(&"build")
+	_main.hud._on_banner_pressed(&"build")
 	_check(scroll.is_open() and not _main._build_panel.visible, "banners do nothing")
 	_action(&"pause_menu")
 	_check(_main.is_menu_open(), "Esc opens the menu")
 	_check(scroll.get_index() < _main._pause_menu.get_index(), "the menu is drawn over the letter")
-	_check(_main.save_to_slot(SLOT, "Letter test"), "the game can be saved")
+	_check(_main.saves.save_to_slot(SLOT, "Letter test"), "the game can be saved")
 	_check(_clock.paused, "the game is still paused after saving")
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SaveSlots.slot_path(SLOT)))
 	_check(data["clock"]["paused"] == false and int(data["clock"]["speed"]) == 3, "the save keeps the player's own pause and speed")

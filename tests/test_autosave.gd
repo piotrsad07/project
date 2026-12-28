@@ -70,7 +70,7 @@ func _test_morning_save_and_rotation() -> void:
 	_check(_saved_when(2).begins_with("Day %d, 06:" % (today - 1)), "number 2 is the day before (%s)" % _saved_when(2))
 	_check(_saved_when(3).begins_with("Day %d, 06:" % (today - 2)), "number 3 is two days before (%s)" % _saved_when(3))
 	_check(not SaveSlots.exists(PREFIX + "_4"), "only three are kept")
-	_check(SaveLoadService.load_slot(main._make_save_context(), PREFIX + "_1") != null, "an autosave loads")
+	_check(SaveLoadService.load_slot(main.saves.make_save_context(), PREFIX + "_1") != null, "an autosave loads")
 	main.queue_free()
 	current_scene = null
 	await process_frame

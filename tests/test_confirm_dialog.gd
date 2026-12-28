@@ -44,7 +44,7 @@ func _initialize() -> void:
 	main.quit_save_def = def
 	main.quit_game = func() -> void: pass
 	dialog.ask("Sure?", action)
-	main.save_and_quit()
+	main.saves.save_and_quit()
 	var slot := Autosave.slot_name(def, 1)
 	var saved: Variant = JSON.parse_string(FileAccess.get_file_as_string(SaveSlots.slot_path(slot)))
 	_check(not dialog.visible and saved is Dictionary and not saved["clock"]["paused"], "quitting while asked saves a running game")

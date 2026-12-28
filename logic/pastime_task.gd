@@ -24,7 +24,7 @@ func start() -> bool:
 	if worker.tile == spot:
 		_arrive()
 		return true
-	if not worker.plan_route_to_tile(spot, service):
+	if not WorkerWalk.plan_route_to_tile(worker, spot, service):
 		return false
 	worker.enter_state(Worker.State.TO_PASTIME)
 	return true
@@ -41,7 +41,7 @@ func tick(_delta: float) -> void:
 
 
 func revalidate() -> bool:
-	if worker.state == Worker.State.PASTIME or worker.plan_route_to_tile(spot, service):
+	if worker.state == Worker.State.PASTIME or WorkerWalk.plan_route_to_tile(worker, spot, service):
 		return true
 	worker.finish_task()
 	return false

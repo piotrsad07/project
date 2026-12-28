@@ -53,10 +53,10 @@ func _test_letters(main: Node, state: GameState, panel: ChroniclePanel) -> void:
 	state.letters.waiting_id = letter.id
 	var free := -1
 	for i in letter.choices.size():
-		var command: AnswerLetterCommand = main.call("_answer_command", i)
+		var command: AnswerLetterCommand = main.popups.answer_command(i)
 		if free < 0 and command.is_valid(state):
 			free = i
-	_check(free >= 0 and state.execute(main.call("_answer_command", free)), "a letter is answered")
+	_check(free >= 0 and state.execute(main.popups.answer_command(free)), "a letter is answered")
 	panel.open()
 	_check(panel.line_texts().has(letter.body) and panel.line_texts().has("You chose: %s" % letter.choices[free].label),
 			"and can be read again")
@@ -79,7 +79,7 @@ func _test_messages(state: GameState, panel: ChroniclePanel, who: Worker) -> voi
 
 
 func _test_story(main: Node, state: GameState, system: WorkerSystem, panel: ChroniclePanel, who: Worker) -> void:
-	var path: String = main.call("save_life_story", who.settler_id, FOLDER)
+	var path: String = main.saves.save_life_story(who.settler_id, FOLDER)
 	var text := FileAccess.get_file_as_string(path)
 	_check(text.begins_with(who.display_name) and text.contains("Story\n") and text.contains("A new kind."), "a life story file")
 	DirAccess.remove_absolute(path)
@@ -107,14 +107,14 @@ func _test_trim(state: GameState) -> void:
 
 
 func _test_summary(main: Node, state: GameState) -> void:
-	_check(main.call("save_to_slot", "records_test", "Test"), "saved")
+	_check(main.saves.save_to_slot("records_test", "Test"), "saved")
 	main.set("_summary_due", true)
-	main.call("show_due_summary")
+	main.popups.show_due_summary()
 	var scroll: LoadSummaryScroll = main.get("summary_scroll")
 	_check(scroll.is_open() and scroll.line_texts()[0].begins_with("Day %d" % state.clock.day()), "the summary opens")
 	_check(scroll.line_texts().has("Lately"), "with the latest chronicle lines")
 	scroll.close()
-	main.call("show_due_summary")
+	main.popups.show_due_summary()
 	_check(not scroll.is_open(), "only once")
 	await process_frame
 	DirAccess.remove_absolute(SaveSlots.slot_path("records_test"))

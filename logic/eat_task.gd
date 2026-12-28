@@ -32,7 +32,7 @@ func start() -> bool:
 	_units = _units_wanted(resource, building.storage.available_to_take(resource))
 	if _units <= 0 or not finder.claim(_choice, _units):
 		return false
-	if not worker.plan_route_to(building, service):
+	if not WorkerWalk.plan_route_to(worker, building, service):
 		finder.release(_choice, _units)
 		return false
 	worker.enter_state(Worker.State.TO_EAT)
@@ -64,7 +64,7 @@ func revalidate() -> bool:
 	var building: PlacedBuilding = _choice["building"]
 	var resource: ResourceDef = _choice["resource"]
 	var still_there := finder.is_still_there(_choice) and building.storage.get_amount(resource) >= _units
-	if still_there and worker.plan_route_to(building, service):
+	if still_there and WorkerWalk.plan_route_to(worker, building, service):
 		return true
 	worker.drop_task()
 	return false

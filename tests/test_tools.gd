@@ -59,7 +59,7 @@ func _test_wear_and_penalty() -> void:
 	_check(worker.tool_left == _def.work_days - 1, "a day in a tool job wears it by one")
 	for i in _def.work_days:
 		ToolSystem.wear_day(world.system.workers)
-	_check(worker.has_worn_tool() and worker.tool_text() == "Worn out", "it wears out")
+	_check(worker.has_worn_tool() and WorkerText.tool_text(worker) == "Worn out", "it wears out")
 	_check(worker.work_speed_multiplier() < fresh * 0.7, "a worn tool slows work")
 	world.state.unassign_worker(worker)
 	_check(not worker.uses_tool() and is_equal_approx(worker.tool_work_multiplier(), 1.0), "a hauler needs no tool")

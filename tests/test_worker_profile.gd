@@ -75,17 +75,17 @@ func _test_trait_counts() -> void:
 
 func _test_last_meal() -> void:
 	var worker := Worker.new(_unit, null, Vector2i.ZERO)
-	_check(worker.last_meal_text() == "Nothing yet", "a new worker has eaten nothing yet")
+	_check(WorkerText.last_meal_text(worker) == "Nothing yet", "a new worker has eaten nothing yet")
 	var hunger := HungerSystem.new(load("res://data/hunger.tres"), 10.0)
 	var workers: Array[Worker] = [worker]
 	hunger.tick(workers, 30.0)
 	_check(worker.hours_since_meal < 0.0, "hours do not count before the first meal")
 	worker.record_meal(_berries)
-	_check(worker.last_meal_text() == "Berries, just now", "just ate: 'Berries, just now' (%s)" % worker.last_meal_text())
+	_check(WorkerText.last_meal_text(worker) == "Berries, just now", "just ate: 'Berries, just now' (%s)" % WorkerText.last_meal_text(worker))
 	hunger.tick(workers, 25.0)
-	_check(worker.last_meal_text() == "Berries, 2 h ago", "25 s at 10 s per hour: 'Berries, 2 h ago' (%s)" % worker.last_meal_text())
+	_check(WorkerText.last_meal_text(worker) == "Berries, 2 h ago", "25 s at 10 s per hour: 'Berries, 2 h ago' (%s)" % WorkerText.last_meal_text(worker))
 	worker.age = 22
-	_check(worker.job_and_age_text() == "%s, age 22" % worker.profession_name(), "job and age text")
+	_check(WorkerText.job_and_age_text(worker) == "%s, age 22" % WorkerText.profession_name(worker), "job and age text")
 
 
 func _test_guess_gender() -> void:

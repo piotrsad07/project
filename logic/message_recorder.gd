@@ -31,7 +31,7 @@ func _init(state: GameState, system: WorkerSystem, population: PopulationSystem,
 	system.fire.building_burned.connect(func(where: PlacedBuilding) -> void:
 		_log.add(&"fire", "%s burned down" % where.display_name, null, where))
 	system.worker_levelled_up.connect(func(who: Worker, skill: SkillDef, reached: int) -> void:
-		_log.add(&"skill", who.level_up_message(skill, reached), who))
+		_log.add(&"skill", WorkerText.level_up_message(who, skill, reached), who))
 	system.earned.name_earned.connect(func(who: Worker, old_name: String) -> void:
 		_log.add(&"name", chronicle_def.earned_name_text.format({"old": old_name, "name": who.display_name}), who))
 	state.grove.felled.connect(func() -> void:

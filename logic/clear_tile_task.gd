@@ -51,7 +51,7 @@ func tick(delta: float) -> void:
 
 
 func revalidate() -> bool:
-	if worker.state == Worker.State.CLEARING or worker.plan_route_next_to(cell, service):
+	if worker.state == Worker.State.CLEARING or WorkerWalk.plan_route_next_to(worker, cell, service):
 		return true
 	worker.finish_task()
 	return false

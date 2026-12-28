@@ -1,0 +1,210 @@
+class_name MainPopups
+extends RefCounted
+## Main's parchment scrolls: making them and unrolling the ones that are due.
+
+var _question_kind: String = ""
+## The question already unrolled on its own, so closing it doesn't bring it back.
+var _question_shown: String = ""
+## The settler ids on the quarrel parchment, in the order of its buttons.
+var _quarrel_ids := Vector2i.ZERO
+
+var _main: Main
+
+
+func _init(owner: Main) -> void:
+	_main = owner
+
+
+## The stranger's parchment sits under the pause menu, like the letter.
+func add_season_report() -> void:
+	_main.season_report = preload("res://ui/SeasonReportPanel.tscn").instantiate()
+	_main.get_node("UI").add_child(_main.season_report)
+	_main.get_node("UI").move_child(_main.season_report, _main._pause_menu.get_index())
+	_main.season_report.setup(_main.game_state, _main.resource_catalog)
+	_main.season_report.opened.connect(_main._report_button.mark_read)
+
+
+## Opens the season report, over the Village scroll too.
+func open_season_report() -> void:
+	if _main._scrolls.can_replace() and not _main.is_menu_open():
+		_main.season_report.open()
+
+
+func add_stranger_scroll() -> void:
+	_main.stranger_scroll = (load("res://ui/StrangerScroll.tscn") as PackedScene).instantiate() as StrangerScroll
+	_main.get_node("UI").add_child(_main.stranger_scroll)
+	_main.get_node("UI").move_child(_main.stranger_scroll, _main._pause_menu.get_index())
+	_main.stranger_scroll.welcome_pressed.connect(_answer_stranger.bind(WelcomeStrangerCommand.new(_main.worker_system)))
+	_main.stranger_scroll.turn_away_pressed.connect(_answer_stranger.bind(TurnAwayStrangerCommand.new()))
+	_main.stranger_scroll.welcome_rule_chosen.connect(func(rule: int) -> void:
+		_main.game_state.execute(SetAutoWelcomeCommand.new(rule)))
+	# Also when the automatic welcome lets them in: the parchment is about nobody then.
+	_main.game_state.stranger_changed.connect(func() -> void:
+		if _main.game_state.stranger == null:
+			_main.stranger_scroll.close())
+
+
+## The questions of fortune seekers and the wandering master, under the pause menu too.
+func add_question_scroll() -> void:
+	_main.question_scroll = (load("res://ui/QuestionScroll.tscn") as PackedScene).instantiate() as QuestionScroll
+	_main.get_node("UI").add_child(_main.question_scroll)
+	_main.get_node("UI").move_child(_main.question_scroll, _main._pause_menu.get_index())
+	_main.question_scroll.yes_pressed.connect(_answer_question.bind(true))
+	_main.question_scroll.no_pressed.connect(_answer_question.bind(false))
+	_main.question_scroll.stay_out_pressed.connect(func() -> void:
+		if _main.game_state.execute(JudgeQuarrelCommand.new(_main.stories, 0)):
+			_main.question_scroll.close())
+
+
+## Unrolls a waiting question (VillageNeeds.JOURNEY_KEY, MASTER_KEY or QUARREL_KEY), if it still waits.
+func show_question(kind: String) -> void:
+	if _main._scrolls.is_open() or _main.is_menu_open():
+		return
+	_question_kind = kind
+	if kind == VillageNeeds.JOURNEY_KEY and _main.stories.journey.asker() != null:
+		_main.question_scroll.show_journey(_main.stories.journey.asker(), _main.stories.journey.ask_days_left)
+	elif kind == VillageNeeds.MASTER_KEY and _main.stories.master.phase == MasterSystem.Phase.ASKING:
+		var master := _main.stories.master
+		_main.question_scroll.show_master(master.skill, master.days_left, master.def.stay_days, master.can_accept())
+	elif kind == VillageNeeds.QUARREL_KEY and not _main.stories.quarrels.pair().is_empty():
+		var two := _main.stories.quarrels.pair()
+		_quarrel_ids = Vector2i(two[0].settler_id, two[1].settler_id)
+		_main.question_scroll.show_quarrel(two[0], two[1], _main.game_state.quarrel.days_left)
+
+
+## A new question unrolls by itself once, like a letter.
+func show_due_question() -> void:
+	# A quarrel only unrolls when clicked, but must not stay open after it is over.
+	if _question_kind == VillageNeeds.QUARREL_KEY and _main.question_scroll.is_open():
+		var two := _main.stories.quarrels.pair()
+		if two.is_empty() or Vector2i(two[0].settler_id, two[1].settler_id) != _quarrel_ids:
+			_main.question_scroll.close()
+	var kind := ""
+	var key := ""
+	if _main.stories.journey.asker() != null:
+		kind = VillageNeeds.JOURNEY_KEY
+		key = "journey %d" % _main.stories.journey.asker_id
+	elif _main.stories.master.phase == MasterSystem.Phase.ASKING:
+		kind = VillageNeeds.MASTER_KEY
+		key = "master %d" % _main.stories.master.last_year
+	if key.is_empty():
+		_question_shown = ""
+	if key.is_empty() or key == _question_shown or _main._scrolls.is_open() or _main.is_menu_open():
+		return
+	_question_shown = key
+	show_question(kind)
+
+
+func _answer_question(yes: bool) -> void:
+	var command: Command
+	if _question_kind == VillageNeeds.JOURNEY_KEY:
+		command = BlessJourneyCommand.new(_main.stories)
+		if not yes:
+			command = AskToStayCommand.new(_main.stories)
+	elif _question_kind == VillageNeeds.QUARREL_KEY:
+		command = JudgeQuarrelCommand.new(_main.stories, _quarrel_ids.x if yes else _quarrel_ids.y)
+	else:
+		command = AcceptMasterCommand.new(_main.stories)
+		if not yes:
+			command = DeclineMasterCommand.new(_main.stories)
+	if _main.game_state.execute(command):
+		_main.question_scroll.close()
+
+
+## Unrolls the parchment about the waiting stranger, if there is one.
+func show_stranger() -> void:
+	if _main.game_state.stranger == null or _main._scrolls.is_open() or _main.is_menu_open():
+		return
+	_main.stranger_scroll.show_stranger(_main.game_state.stranger, WelcomeStrangerCommand.new(_main.worker_system).is_valid(_main.game_state),
+			_main.game_state.village_orders.welcome, _main.game_state.road_word.describe())
+
+
+func _answer_stranger(command: Command) -> void:
+	if _main.game_state.execute(command):
+		_main.stranger_scroll.close()
+
+
+## The letter parchment sits under the pause menu, so Esc can open the menu over a letter.
+## The settler list scroll, opened by clicking the settlers tag on the pole.
+func add_settler_list() -> void:
+	_main.settler_list = (load("res://ui/SettlerListPanel.tscn") as PackedScene).instantiate() as SettlerListPanel
+	_main.get_node("UI").add_child(_main.settler_list)
+	_main.get_node("UI").move_child(_main.settler_list, _main._pause_menu.get_index())
+	_main.settler_list.setup(_main.worker_system, _main.game_state)
+	_main.settler_list.settler_clicked.connect(_on_listed_settler_clicked)
+	_main.hud_tags.tag_pressed.connect(_on_tag_pressed)
+
+
+func _on_tag_pressed(tag_id: StringName) -> void:
+	if tag_id == &"settlers" and _main._scrolls.can_replace():
+		_main.settler_list.toggle()
+
+
+func _on_listed_settler_clicked(worker: Worker) -> void:
+	_main.settler_list.close()
+	if _main.jump_to_worker(worker) and _main._followed_before_scroll:
+		_main.toggle_follow()   # opening the list let go of the one followed before
+
+
+func add_letter_scroll() -> void:
+	_main.game_state.letters.catalog = _main.letter_catalog
+	_main.letter_scroll = (load("res://ui/LetterScroll.tscn") as PackedScene).instantiate() as LetterScroll
+	_main.get_node("UI").add_child(_main.letter_scroll)
+	_main.get_node("UI").move_child(_main.letter_scroll, _main._pause_menu.get_index())
+	_main.letter_scroll.choice_pressed.connect(_on_letter_choice)
+
+
+## Delivers a letter when one is due and unrolls it once no other scroll or menu is open.
+func show_due_letter() -> void:
+	_main.game_state.letters.update(_main.game_state.clock)
+	var letter := _main.game_state.letters.waiting()
+	if letter == null or _main._scrolls.is_open() or _main.is_menu_open():
+		return
+	var reasons: Array[String] = []
+	for i in letter.choices.size():
+		reasons.append(answer_command(i).unavailable_reason(_main.game_state, letter.choices[i]))
+	_main.letter_scroll.show_letter(letter, reasons)
+
+
+func answer_command(index: int) -> AnswerLetterCommand:
+	return AnswerLetterCommand.new(index, _main.worker_system, _main.pathfinding, _main.start_settings.starting_worker_unit)
+
+
+func _on_letter_choice(index: int) -> void:
+	var command := answer_command(index)
+	if not _main.game_state.execute(command):
+		return
+	_main.letter_scroll.close()
+
+
+## Unrolls the summary once no other scroll or menu is open (after What is new, before a letter).
+func show_due_summary() -> void:
+	if not _main._summary_due or _main._scrolls.is_open() or _main.is_menu_open():
+		return
+	_main._summary_due = false
+	_main.village_needs.tick(_main.village_needs_def.recompute_seconds)
+	var needs := PackedStringArray()
+	for line in _main.village_needs.lines():
+		needs.append(line.text)
+	_main.summary_scroll.show_summary(LoadSummary.village(_main.game_state, _main.settlement_summary), needs,
+			LoadSummary.lately(_main.game_state.chronicle))
+
+
+func add_summary_scroll() -> void:
+	_main.summary_scroll = (load("res://ui/LoadSummaryScroll.tscn") as PackedScene).instantiate() as LoadSummaryScroll
+	_main.get_node("UI").add_child(_main.summary_scroll)
+	_main.get_node("UI").move_child(_main.summary_scroll, _main._pause_menu.get_index())
+	var view_settings := ViewSettings.new()
+	view_settings.load_or_default()
+	_main._pause_menu.set_load_summary(view_settings.load_summary)
+	_main._pause_menu.load_summary_toggled.connect(_set_load_summary)
+	_main.summary_scroll.turn_off_pressed.connect(func() -> void:
+		_set_load_summary(false)
+		_main._pause_menu.set_load_summary(false)
+		_main.summary_scroll.close())
+
+
+func _set_load_summary(on: bool) -> void:
+	var view_settings := ViewSettings.new()
+	view_settings.load_or_default()
+	view_settings.set_load_summary(on)

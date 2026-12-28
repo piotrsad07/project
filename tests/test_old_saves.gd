@@ -4,7 +4,6 @@ extends SceneTree
 ## whenever a version is given to friends; never remake an old one.
 ## Run: bash .claude/scripts/godot_locked.sh --headless -s res://tests/test_old_saves.gd
 
-const Main := preload("res://scripts/main.gd")
 const DIR := "res://tests/saves"
 ## Frames of a tenth of a second played after loading: about half a game day.
 const FRAMES := 1200
@@ -42,7 +41,7 @@ func _try_save(path: String) -> void:
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
 	var scene := load("res://scenes/Main.tscn") as PackedScene
 	var reader: Node = scene.instantiate()
-	var session := SaveLoadService.load_game(reader._make_save_context(), path)
+	var session := SaveLoadService.load_game(reader.saves.make_save_context(), path)
 	reader.free()
 	_check(session != null, "%s loads %s" % [file_name, SaveLoadService.last_error])
 	if session == null:

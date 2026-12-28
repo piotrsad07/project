@@ -51,7 +51,7 @@ static func line(state: GameState, worker: Worker, building: PlacedBuilding) -> 
 	var skill := WorkerRanking.skill_for(worker, building)
 	if skill != null:
 		parts.append("%s %d" % [skill.display_name, worker.skills.level(skill)])
-	parts.append("free" if state.workplace_of(worker) == null else worker.profession_name())
+	parts.append("free" if state.workplace_of(worker) == null else WorkerText.profession_name(worker))
 	return " · ".join(parts)
 
 

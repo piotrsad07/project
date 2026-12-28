@@ -130,10 +130,10 @@ func _test_hungry_worker_eats() -> void:
 	_add_store(world, 2)
 	var worker := _spawn(world, Vector2i(14, 10), 25.0)
 	world.system.tick(0.5)
-	_check(worker.state == Worker.State.TO_EAT and worker.state_text() == "Going to eat", "a hungry idle worker goes to eat")
+	_check(worker.state == Worker.State.TO_EAT and WorkerText.state_text(worker) == "Going to eat", "a hungry idle worker goes to eat")
 	_check(world.state.stockpile.total(_berries) < 2, "its food is claimed")
 	_run(world, func() -> bool: return worker.state == Worker.State.EATING, 30.0)
-	_check(worker.state == Worker.State.EATING and worker.state_text() == "Eating", "at the storehouse it eats")
+	_check(worker.state == Worker.State.EATING and WorkerText.state_text(worker) == "Eating", "at the storehouse it eats")
 	_run(world, func() -> bool: return worker.state == Worker.State.IDLE, 30.0)
 	var gain := 2.0 * _berries.food_value * _def.hunger_per_food_value
 	_check(is_equal_approx(worker.hunger, 25.0 + gain), "hunger rises by units x food_value x hunger_per_food_value (%.1f)" % worker.hunger)

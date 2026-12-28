@@ -84,12 +84,12 @@ func _test_dressing_and_wear() -> void:
 	var world := _world(_weaver)
 	var person := world.person
 	ClothingSystem.dress(world.system.workers, world.state.stockpile)
-	_check(not person.has_warm_clothes() and person.clothes_text() == "Plain", "none stored: plain clothes")
+	_check(not person.has_warm_clothes() and WorkerText.clothes_text(person) == "Plain", "none stored: plain clothes")
 	world.state.stockpile.add({clothes: 2})
 	world.system.tick(WorkerSystem.CLAIM_INTERVAL)
 	_check(person.clothes_left == 12 and world.state.stockpile.total(clothes) == 1, "an adult takes one set")
 	ClothingSystem.wear_day(world.system.workers)
-	_check(person.clothes_text() == "Warm, 11 days left", "a day wears it by one (%s)" % person.clothes_text())
+	_check(WorkerText.clothes_text(person) == "Warm, 11 days left", "a day wears it by one (%s)" % WorkerText.clothes_text(person))
 	for i in 11:
 		ClothingSystem.wear_day(world.system.workers)
 	_check(not person.has_warm_clothes(), "it wears out")

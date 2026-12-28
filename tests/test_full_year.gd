@@ -85,7 +85,7 @@ func _check_save(village: YearVillage) -> void:
 	session.hunger_system = main.hunger_system
 	session.social = main.social
 	session.warmth_system = main.warmth_system
-	var ctx: SaveContext = main._make_save_context()
+	var ctx: SaveContext = main.saves.make_save_context()
 	var text := JSON.stringify(SaveLoadService.to_dictionary(session, ctx))
 	var loaded := SaveLoadService.from_dictionary(JSON.parse_string(text), ctx)
 	_check(loaded != null, "the winter save loads (%s)" % SaveLoadService.last_error)

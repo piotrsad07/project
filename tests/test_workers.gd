@@ -304,12 +304,12 @@ func _test_state_text() -> void:
 	var world := _make_world()
 	_add_house(world, 8, 8)
 	var worker := world.system.workers[0]
-	_check(worker.state_text() == "Idle", "label text while idle")
+	_check(WorkerText.state_text(worker) == "Idle", "label text while idle")
 	world.system.plan_jobs()
 	worker.try_claim(world.system.board, world.service)
-	_check(worker.state_text() == "To pickup", "label text on the way to the pickup")
+	_check(WorkerText.state_text(worker) == "To pickup", "label text on the way to the pickup")
 	_walk(worker, world)
-	_check(worker.state_text() == "Carrying 10 wood", "label text while carrying")
+	_check(WorkerText.state_text(worker) == "Carrying 10 wood", "label text while carrying")
 
 
 ## A cheap 1x1 building to wall things in with.

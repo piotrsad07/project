@@ -27,7 +27,7 @@ class VisitTask:
 
 	func start() -> bool:
 		worker.enter_state(Worker.State.TO_PICKUP)
-		return worker.plan_route_to(target, service)
+		return WorkerWalk.plan_route_to(worker, target, service)
 
 	func on_arrived() -> void:
 		arrivals += 1
@@ -75,11 +75,11 @@ func _initialize() -> void:
 	var worker := system.spawn_worker_at(_unit, Vector2i(1, 1))
 	var visit := VisitTask.new(store, service)
 	_check(worker.begin(visit) and worker.task == visit, "a new task starts with no change to Worker")
-	_check(worker.state_text() == "Visiting" and worker.destination_building() == store, "its label and destination come from the task")
+	_check(WorkerText.state_text(worker) == "Visiting" and worker.destination_building() == store, "its label and destination come from the task")
 	_check(worker.route[-1] == store.entrance_cell(), "it walks to the building's door")
 	worker.tile = worker.route[-1]
 	worker.on_route_finished()
-	_check(visit.arrivals == 1 and worker.state_text() == "Waiting", "arrival goes to the task")
+	_check(visit.arrivals == 1 and WorkerText.state_text(worker) == "Waiting", "arrival goes to the task")
 	system.tick(1.0)
 	_check(worker.task == visit, "time goes to the task (still waiting after 1 s)")
 	system.tick(1.0)

@@ -93,7 +93,7 @@ func _test_only_current_profession_trains() -> void:
 	worker.skills.passions.clear()
 	state.execute(AssignWorkerCommand.new(worker, cutter))
 	_check(worker.current_skill() == _woodcutting, "once a woodcutter, its work trains Woodcutting")
-	_check(worker.skill_text().begins_with("Woodcutting 0"), "the UI text names the skill and level (\"%s\")" % worker.skill_text())
+	_check(WorkerText.skill_text(worker).begins_with("Woodcutting 0"), "the UI text names the skill and level (\"%s\")" % WorkerText.skill_text(worker))
 	worker.skills.add_xp(_woodcutting, _woodcutting.xp_per_level * 50.0)
 	_check(is_equal_approx(worker.work_speed_multiplier(), 1.0 + _woodcutting.bonus_for(Stats.WORK_SPEED, 50)), "work speed uses the woodcutting level")
 
@@ -119,7 +119,7 @@ func _test_system_reports_level_ups() -> void:
 	state.execute(AssignWorkerCommand.new(worker, state.add_building(_woodcutter, Vector2i(2, 2))))
 	var reports: Array[String] = []
 	system.worker_levelled_up.connect(func(who: Worker, skill: SkillDef, reached: int) -> void:
-		reports.append(who.level_up_message(skill, reached)))
+		reports.append(WorkerText.level_up_message(who, skill, reached)))
 	worker.work_progress(_woodcutting.xp_per_level - 1.0)
 	_check(reports.is_empty(), "no level-up report before the level is reached")
 	worker.work_progress(2.0)

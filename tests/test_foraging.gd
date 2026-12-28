@@ -219,7 +219,7 @@ func _test_picking_and_carrying_home() -> void:
 	_check(not world.bushes.is_reserved(bush), "picking ends the claim")
 	_check(worker.carried_resource == _berries and worker.carried_amount == _bush_def.berries_per_harvest, "it carries the bush's berries")
 	_check(worker.state == Worker.State.TO_WORKPLACE, "and walks home")
-	_check(worker.state_text() == "Carrying 4 berries", "its label says Carrying 4 berries")
+	_check(WorkerText.state_text(worker) == "Carrying 4 berries", "its label says Carrying 4 berries")
 	_check(world.hut.storage.free_space(_berries) == _hut.storage[_berries] - 4, "room for them is promised at the hut")
 	_walk(worker, world)
 	_check(world.hut.storage.get_amount(_berries) == 4, "the berries are in the hut")
@@ -233,9 +233,9 @@ func _test_labels() -> void:
 	world.state.set_tile(Vector2i(6, 6), MapData.Tile.BERRY_BUSH)
 	var worker := _worker_inside(world, world.hut)
 	TestHelpers.tick_until(world.system, worker, Worker.State.TO_BUSH)
-	_check(worker.task is PickBerriesTask and worker.state_text() == "Going to bushes", "the label says Going to bushes")
+	_check(worker.task is PickBerriesTask and WorkerText.state_text(worker) == "Going to bushes", "the label says Going to bushes")
 	_walk(worker, world)
-	_check(worker.state_text() == "Picking berries", "the label says Picking berries")
+	_check(WorkerText.state_text(worker) == "Picking berries", "the label says Picking berries")
 
 
 func _test_no_berries_status() -> void:
@@ -244,7 +244,7 @@ func _test_no_berries_status() -> void:
 	world.system.tick(2.0)
 	_check(worker.state == Worker.State.AT_WORKPLACE, "with no bush it stays inside")
 	_check(world.hut.status == "No berries", "the hut says No berries")
-	_check(worker.state_text() == "Idle: no berries", "the worker's label says it is idle")
+	_check(WorkerText.state_text(worker) == "Idle: no berries", "the worker's label says it is idle")
 	world.state.set_tile(Vector2i(6, 6), MapData.Tile.BERRY_BUSH_EMPTY)
 	world.system.tick(1.0)
 	_check(world.hut.status == "No berries", "an empty bush is not berries")

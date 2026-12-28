@@ -107,7 +107,7 @@ func _test_farming() -> void:
 	for i in 1200:
 		system.tick(0.05)
 		system.move_workers(0.05)
-	_check(store.storage.get_amount(turnip) > 0, "turnips are hauled to the storehouse (%s)" % hauler.state_text())
+	_check(store.storage.get_amount(turnip) > 0, "turnips are hauled to the storehouse (%s)" % WorkerText.state_text(hauler))
 
 
 func _test_save() -> void:

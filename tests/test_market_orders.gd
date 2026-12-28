@@ -104,9 +104,9 @@ func _test_save() -> void:
 	_fill(_wood, 100)
 	_state.execute(TradeCommand.new(_market, {_wood: 10}, {}))
 	_state.execute(SetStandingOrderCommand.new(_wood, MarketState.Order.SELL_SPARE))
-	var ctx: SaveContext = _main._make_save_context()
+	var ctx: SaveContext = _main.saves.make_save_context()
 	var data: Dictionary = {}
-	_main._save_paused_free(func(session: GameSession) -> bool:
+	_main.saves.save_paused_free(func(session: GameSession) -> bool:
 		data.assign(SaveLoadService.to_dictionary(session, ctx))
 		return true)
 	var parsed: Dictionary = JSON.parse_string(JSON.stringify(data))

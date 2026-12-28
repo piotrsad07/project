@@ -188,9 +188,9 @@ func _test_full_save() -> void:
 	var state: GameState = main.game_state
 	_check(state.execute(SetReserveCommand.new(_wood, 35)), "reserve set in a real game")
 	state.execute(SetReserveCommand.new(_coal, 5))
-	var ctx: SaveContext = main._make_save_context()
+	var ctx: SaveContext = main.saves.make_save_context()
 	var data: Dictionary = {}
-	main._save_paused_free(func(session: GameSession) -> bool:
+	main.saves.save_paused_free(func(session: GameSession) -> bool:
 		data.assign(SaveLoadService.to_dictionary(session, ctx))
 		return true)
 	var parsed: Dictionary = JSON.parse_string(JSON.stringify(data))

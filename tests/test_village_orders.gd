@@ -157,7 +157,7 @@ func _test_in_game() -> void:
 	_check(state.stranger != null, "a stranger waits")
 	if state.stranger != null:
 		var before: int = main.worker_system.workers.size()
-		main.show_stranger()
+		main.popups.show_stranger()
 		main.stranger_scroll.welcome_choice().chosen.emit(VillageOrders.Welcome.ANYONE)
 		_check(state.stranger == null and main.worker_system.workers.size() == before + 1
 				and not main.stranger_scroll.is_open(), "choosing on the parchment welcomes and closes it")

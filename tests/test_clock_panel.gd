@@ -87,7 +87,7 @@ func _initialize() -> void:
 	var type: BuildingDef = load("res://data/buildings/storehouse.tres")
 	var spot: Vector2i = state.find_building_spot(type, worker.tile + Vector2i(8, 0))
 	var store := state.add_building(type, spot)
-	worker.plan_route_to(store, main.pathfinding)
+	WorkerWalk.plan_route_to(worker, store, main.pathfinding)
 	state.clock.set_paused(true)
 	var before := worker.walker.position
 	main._process(0.5)

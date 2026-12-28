@@ -29,7 +29,7 @@ func start() -> bool:
 	if _is_near(_target):
 		_stand()
 		return true
-	if not worker.plan_route_next_to(_target.tile, service):
+	if not WorkerWalk.plan_route_next_to(worker, _target.tile, service):
 		return false
 	worker.enter_state(Worker.State.TO_HELP)
 	return true
@@ -51,7 +51,7 @@ func tick(_delta: float) -> void:
 
 
 func revalidate() -> bool:
-	if worker.state == Worker.State.HELPING or worker.plan_route_next_to(_target.tile, service):
+	if worker.state == Worker.State.HELPING or WorkerWalk.plan_route_next_to(worker, _target.tile, service):
 		return true
 	worker.drop_task()
 	return false

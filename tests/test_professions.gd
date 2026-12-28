@@ -83,7 +83,7 @@ func _test_assign_and_unassign() -> void:
 	_check(worker.state == Worker.State.TO_WORKPLACE and worker.route[-1] == world.cutter.entrance_cell(), "it walks to the woodcutter's door")
 	_walk(worker, world)
 	_check(worker.state == Worker.State.AT_WORKPLACE and worker.is_at_work(), "at the door it goes inside")
-	_check(worker.state_text() == "Working inside", "its label says it works inside")
+	_check(WorkerText.state_text(worker) == "Working inside", "its label says it works inside")
 	_check(world.state.execute(UnassignWorkerCommand.new(worker)), "unassigning works")
 	_check(events.size() == 2 and events[1][1] == null, "the signal says it has no workplace any more")
 	_check(world.state.workplace_of(worker) == null and worker.workplace == null, "it has no workplace")

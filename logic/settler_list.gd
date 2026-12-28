@@ -33,7 +33,7 @@ static func matches(worker: Worker, search: String, homeless_only: bool = false,
 	if passion_skill != null and worker.skills.special_passion(passion_skill) == null:
 		return false
 	var wanted := search.strip_edges()
-	return wanted == "" or worker.display_name.containsn(wanted) or worker.profession_name().containsn(wanted)
+	return wanted == "" or worker.display_name.containsn(wanted) or WorkerText.profession_name(worker).containsn(wanted)
 
 
 ## Every skill any of these settlers can have, in catalog order.
@@ -56,7 +56,7 @@ static func cell(worker: Worker, column: Column) -> String:
 		Column.AGE:
 			return str(worker.age)
 		Column.JOB:
-			return worker.profession_name()
+			return WorkerText.profession_name(worker)
 		Column.HOME:
 			return worker.home.display_name if worker.home != null else HOMELESS_TEXT
 		Column.HAPPINESS:

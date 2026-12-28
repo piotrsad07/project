@@ -55,7 +55,7 @@ func tick(delta: float) -> void:
 
 ## With no way to the tree any more it gives the tree up and goes back to work.
 func revalidate() -> bool:
-	if worker.state == Worker.State.CHOPPING or worker.plan_route_next_to(tree_cell, service):
+	if worker.state == Worker.State.CHOPPING or WorkerWalk.plan_route_next_to(worker, tree_cell, service):
 		return true
 	_trees.release(tree_cell)
 	worker.finish_task()

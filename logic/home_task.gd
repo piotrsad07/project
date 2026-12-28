@@ -57,7 +57,7 @@ func is_indoors() -> bool:
 
 func _go() -> void:
 	_place = routine.sleeping_place(worker)
-	if _place != null and worker.tile != _place.entrance_cell() and worker.plan_route_to(_place, service):
+	if _place != null and worker.tile != _place.entrance_cell() and WorkerWalk.plan_route_to(worker, _place, service):
 		worker.enter_state(Worker.State.TO_HOME)
 		return
 	if _place != null and worker.tile != _place.entrance_cell():

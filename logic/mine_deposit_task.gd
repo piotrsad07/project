@@ -69,7 +69,7 @@ func tick(delta: float) -> void:
 
 ## With no way to the stone any more it gives the tile up and goes back to work.
 func revalidate() -> bool:
-	if worker.state == Worker.State.MINING or worker.plan_route_next_to(rock_cell, service):
+	if worker.state == Worker.State.MINING or WorkerWalk.plan_route_next_to(worker, rock_cell, service):
 		return true
 	_deposits.release(rock_cell)
 	worker.finish_task()

@@ -20,5 +20,5 @@ func _initialize() -> void:
 		var clock: GameClock = replay.main.game_state.clock
 		print("Played %d frames and %d actions, up to %s, %d settlers" % [replay.frames,
 				replay.commands, clock.describe_with_season(), replay.main.worker_system.workers.size()])
-		replay.main.save_to_slot("replay", "Replay")
+		replay.main.saves.save_to_slot("replay", "Replay")
 	quit(0 if fine else 1)

@@ -64,7 +64,7 @@ func _test_speed_and_rescue() -> void:
 	var system := WorkerSystem.new(state, service)
 	var store := state.add_building(_storehouse, Vector2i(15, 2))
 	var worker := system.spawn_worker_at(_unit, Vector2i(1, 5))
-	worker.plan_route_to(store, service)
+	WorkerWalk.plan_route_to(worker, store, service)
 	system.move_workers(1.0)
 	_check(is_equal_approx(worker.walker.position.distance_to(Worker.tile_centre(Vector2i(1, 5))), _unit.move_speed),
 			"in 1 s it walks move_speed (%.2f) tiles" % _unit.move_speed)

@@ -15,7 +15,7 @@ func _init(claimed_job: Job, board: JobBoard, path_service: PathfindingService) 
 
 func start() -> bool:
 	worker.job = job
-	if not worker.plan_route_to(job.source, service):
+	if not WorkerWalk.plan_route_to(worker, job.source, service):
 		_board.release(job)
 		worker.job = null
 		return false
@@ -35,7 +35,7 @@ func on_arrived() -> void:
 ## already picked up go back to the source).
 func revalidate() -> bool:
 	var target := job.source if worker.state == Worker.State.TO_PICKUP else job.target
-	if worker.plan_route_to(target, service):
+	if WorkerWalk.plan_route_to(worker, target, service):
 		return true
 	worker.drop_task()
 	return false
@@ -53,7 +53,7 @@ func cancel() -> void:
 
 
 func label() -> String:
-	return worker.carrying_text() if worker.state == Worker.State.TO_TARGET else "To pickup"
+	return WorkerText.carrying_text(worker) if worker.state == Worker.State.TO_TARGET else "To pickup"
 
 
 func destination() -> PlacedBuilding:
@@ -65,7 +65,7 @@ func _pick_up() -> void:
 	worker.carried_resource = job.resource
 	worker.carried_amount = job.amount
 	worker.enter_state(Worker.State.TO_TARGET)
-	if not worker.plan_route_to(job.target, service):
+	if not WorkerWalk.plan_route_to(worker, job.target, service):
 		worker.drop_task()   # picked up, but no way to the target: set the goods back down
 
 

@@ -114,9 +114,9 @@ func _test_trading() -> void:
 
 
 func _test_save() -> void:
-	var ctx: SaveContext = _main._make_save_context()
+	var ctx: SaveContext = _main.saves.make_save_context()
 	var data: Dictionary = {}
-	_main._save_paused_free(func(session: GameSession) -> bool:
+	_main.saves.save_paused_free(func(session: GameSession) -> bool:
 		data.assign(SaveLoadService.to_dictionary(session, ctx))
 		return true)
 	var parsed: Dictionary = JSON.parse_string(JSON.stringify(data))
