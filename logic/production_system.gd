@@ -79,7 +79,13 @@ func tick(delta: float) -> void:
 			if def.requires_deposit != null and building.storage.free_space(def.output) > 0:
 				amount = _state.underground.draw(building.cells(), def.requires_deposit, mini(amount, building.storage.free_space(def.output)))
 				building.set_status("" if amount > 0 else "Deposit empty")
-			_state.ledger.record(DailyLedger.MADE, def.output, building.storage.add_produced(def.output, amount))
+			var made := def.output
+			var dish := Dishes.pick(_state, building, amount)
+			if dish != null:
+				_state.ledger.record(DailyLedger.USED, dish.ingredient,
+						building.storage.remove_available(dish.ingredient, dish.ingredient_amount))
+				made = dish.dish
+			_state.ledger.record(DailyLedger.MADE, made, building.storage.add_produced(made, amount))
 			for extra in production.extra_amounts:
 				_state.ledger.record(DailyLedger.MADE, extra, building.storage.add_produced(extra, production.extra_amounts[extra]))
 		# If the store is full or the inputs ran out, don't save up time for a burst later.

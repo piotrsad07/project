@@ -39,7 +39,7 @@ func plan_jobs() -> void:
 			_post_pile_hauls(source)
 		elif source.type.output != null:
 			_post_hauls(source, source.type.output)
-			for extra in source.type.extra_outputs:
+			for extra in source.type.extra_outputs + source.type.side_goods:
 				_post_hauls(source, extra)
 			_request_inputs(source)
 		elif source.is_warehouse():
@@ -124,6 +124,8 @@ func _request_inputs(building: PlacedBuilding) -> void:
 	for resource in production.inputs:
 		for accepted in [resource] + resource.substitutes:
 			_request_goods(building, accepted)
+	for dish in Dishes.known(_state, building):
+		_request_goods(building, dish.ingredient)
 
 
 ## A pen with a herder asks for feed, the way a workshop asks for its inputs.

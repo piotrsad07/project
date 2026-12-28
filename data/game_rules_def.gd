@@ -35,6 +35,12 @@ extends Resource
 @export_range(0.0, 1.0) var night_work_multiplier: float = 1.0
 ## The weather that can happen (empty = always fine).
 @export var weather: WeatherCatalog
+## What a settler drinks on an evening at the tavern, one unit from the stores (null = nothing).
+@export var tavern_drink: ResourceDef
+## Happiness that drink gives (only with HappinessDef).
+@export_range(0, 30) var tavern_drink_points: int = 5
+## Mushrooms foragers find under trees after rain (null = none).
+@export var mushrooms: BushDef
 
 ## How close (tiles) to water a spring flood stops work.
 @export_range(0, 6) var flood_reach: int = 2

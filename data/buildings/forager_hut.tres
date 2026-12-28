@@ -9,6 +9,7 @@
 [ext_resource type="Resource" path="res://data/work/gather_berries.tres" id="6_work"]
 
 [ext_resource type="Resource" path="res://data/build_categories/food.tres" id="cat_food"]
+[ext_resource type="Resource" path="res://data/resources/mushrooms.tres" id="r_mush"]
 
 [resource]
 script = ExtResource("4_def")
@@ -29,8 +30,10 @@ work_radius = 8
 max_work_distance = 20
 work = ExtResource("6_work")
 storage = Dictionary[ExtResource("1_res"), int]({
-ExtResource("3_berries"): 20
+ExtResource("3_berries"): 20,
+ExtResource("r_mush"): 20
 })
+side_goods = Array[ExtResource("1_res")]([ExtResource("r_mush")])
 build_category = ExtResource("cat_food")
-description = "Workers pick berries from the bushes in its work area."
+description = "Workers pick berries from the bushes in its work area. In autumn, after rain, they gather mushrooms under the trees."
 burns = true

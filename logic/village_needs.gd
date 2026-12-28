@@ -348,7 +348,8 @@ func _refused_everywhere(resource: ResourceDef) -> bool:
 func _waits_in(building: PlacedBuilding, resource: ResourceDef) -> bool:
 	if building.is_under_construction() or building.is_warehouse() or building.is_owned_pile():
 		return false
-	var hauled := building.type.is_pile or building.type.output == resource or building.type.extra_outputs.has(resource)
+	var hauled := building.type.is_pile or building.type.output == resource or building.type.extra_outputs.has(resource) \
+			or building.type.side_goods.has(resource)
 	return hauled and building.storage.get_amount(resource) > 0
 
 

@@ -79,4 +79,6 @@ func cancel() -> void:
 
 
 func label() -> String:
+	if _bushes is MushroomService:
+		return "Picking mushrooms" if worker.state == Worker.State.PICKING else "Going to mushrooms"
 	return "Picking berries" if worker.state == Worker.State.PICKING else "Going to bushes"

@@ -154,11 +154,33 @@ func set_routine_def(def: DailyRoutineDef) -> void:
 		worker.routine = routine
 	if routine != null:
 		routine.pastime_enjoyed.connect(_on_pastime_enjoyed)
+		routine.tavern_visited.connect(_on_tavern_visited)
 
 
 func _on_pastime_enjoyed(worker: Worker) -> void:
 	if happiness.def() != null:
 		happiness.add_moment(worker, "Enjoyed free time", routine.def.free_time.pastime_happiness)
+
+
+## A settler sat down in a tavern: a drink from the stores, if there is any.
+func _on_tavern_visited(worker: Worker, _tavern: PlacedBuilding) -> void:
+	var drink := _state.rules.tavern_drink if _state.rules != null else null
+	if drink == null or happiness.def() == null:
+		return
+	var cost: Dictionary[ResourceDef, int] = {drink: 1}
+	if not _state.stockpile.spend(cost):
+		return
+	happiness.add_moment(worker, "A mug of %s" % drink.display_name.to_lower(), _state.rules.tavern_drink_points)
+
+
+## A baker reaching a dish's level invents it.
+func _announce_dishes(worker: Worker, skill: SkillDef, reached: int) -> void:
+	if worker.workplace == null:
+		return
+	for dish in worker.workplace.type.dishes:
+		if dish.skill == skill and dish.invent_level == reached:
+			_state.messages.add(&"village", "%s invented %s" % [worker.display_name, dish.dish.display_name.to_lower()],
+					worker, worker.workplace)
 
 
 ## The settlers sitting in this tavern now.
@@ -487,6 +509,7 @@ func _register_worker(worker: Worker, keep_id: int = 0) -> Worker:
 		earned.add(worker, deed as EarnedNameDef.Deed, amount))
 	worker.skills.level_up.connect(func(skill: SkillDef, reached: int) -> void:
 		worker.refresh_move_speed()
+		_announce_dishes(worker, skill, reached)
 		worker_levelled_up.emit(worker, skill, reached))
 	worker.gathered.connect(func(resource: ResourceDef, amount: int) -> void:
 		_state.ledger.record(DailyLedger.MADE, resource, amount)

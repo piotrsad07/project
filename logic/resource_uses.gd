@@ -15,7 +15,7 @@ static func makers(resource: ResourceDef) -> PackedStringArray:
 	for def in _first_tiers():
 		if def.is_warehouse or def.is_pile:
 			continue
-		var makes := def.output == resource or def.extra_outputs.has(resource)
+		var makes := def.output == resource or def.extra_outputs.has(resource) or def.side_goods.has(resource)
 		if def.herd != null and def.herd.product == resource:
 			makes = true
 		if makes:
@@ -32,6 +32,11 @@ static func users(resource: ResourceDef, rules: GameRulesDef) -> PackedStringArr
 	for def in _first_tiers():
 		if _is_input(def, resource) or (def.herd != null and def.herd.feed == resource):
 			_add(names, def.display_name)
+	for def in _first_tiers():
+		if def.dishes.any(func(dish: DishDef) -> bool: return dish.ingredient == resource):
+			_add(names, def.display_name)
+	if rules.tavern_drink == resource:
+		_add(names, "Evenings at the tavern")
 	if resource.food_value > 0.0:
 		_add(names, "Meals")
 	if resource.heat_value > 0:
