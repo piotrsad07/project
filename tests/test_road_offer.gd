@@ -30,6 +30,8 @@ func _test_path() -> void:
 	var state := _state()
 	var door := Vector2i(10, 10)
 	_check(RoadOffer.path(state, _road, door, 15).is_empty(), "no roads, no path")
+	state.add_road(load("res://data/roads/ditch.tres"), Vector2i(11, 10))
+	_check(RoadOffer.path(state, _road, door, 15).is_empty(), "a ditch is not a road to join")
 	state.add_road(_road, Vector2i(10, 14))
 	var path := RoadOffer.path(state, _road, door, 15)
 	_check(path.size() == 4 and path[0] == door and path[-1] == Vector2i(10, 13), "straight to the road, door first")

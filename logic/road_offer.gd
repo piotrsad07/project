@@ -26,7 +26,8 @@ static func path(state: GameState, road: RoadDef, door: Vector2i, max_tiles: int
 
 static func _touches_road(state: GameState, cell: Vector2i) -> bool:
 	for step in STEPS:
-		if state.road_at(cell + step) != null:
+		var road := state.road_at(cell + step)
+		if road != null and not road.carries_water:   # a ditch leads nowhere
 			return true
 	return false
 

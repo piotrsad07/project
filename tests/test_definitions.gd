@@ -205,7 +205,7 @@ func _test_roads(roads: Array[Resource]) -> void:
 		var def := resource as RoadDef
 		_check(def != null and def.id != &"" and def.display_name != "", "road has an id and a name")
 		_check(def.speed_multiplier > 0.0, "road '%s' speed multiplier is above zero" % def.id)
-		if def.id != &"bridge":   # a bridge only makes water crossable
+		if def.id != &"bridge" and not def.carries_water:   # a bridge crosses water, a ditch is slow
 			_check(def.speed_multiplier > grass.speed_multiplier, "road '%s' is faster than grass" % def.id)
 		_check(is_equal_approx(def.weight(), 1.0 / def.speed_multiplier), "road '%s' weight is 1 / speed multiplier" % def.id)
 		_check_amounts(def.cost, "road '%s' cost" % def.id)
