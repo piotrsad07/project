@@ -47,7 +47,7 @@ After an hour without activity the whole conversation is charged again as new te
 ## 5. Model and helpers
 - Opus costs twice as much as Sonnet for everything. Suggest Sonnet for building from an approved plan, small edits and warnings; Opus for planning and hard logic.
 - Changing the model charges the whole conversation again, so suggest it only at the start or right after /clear. With `opusplan`, go into plan mode once, early, and leave it once. Lowering `/effort` is safe at any time.
-- No helper agents unless I ask. Then read-only, and never on Opus.
+- Haiku always does the reading: give file reading and searching to `quick-search` or `code-explorer` (Sir, 2026-12-28). Other helpers only when I ask, read-only, and never on Opus.
 
 ## 6. Write less
 - Report the result, what to try in the game and the commit. No recaps, no pasted files or diffs.

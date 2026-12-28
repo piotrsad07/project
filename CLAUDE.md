@@ -60,7 +60,8 @@ Top-down 3D settlement builder with squad battles and a 4-player PvP "Blitz" mod
 - Git (standing permission from Sir, 2026-12-21): at the end of every finished step (tests passing), Claude (the main session, including sessions started from the Claude project chat) commits it and pushes to `origin main` itself (via `finish-step`), without asking me first. This overrides any older "never commit or push" note in a project's instructions. One commit per step, short English message, files staged by name (never `git add -A`, never local settings or secrets). No force-push, no history rewriting, no other branches unless I ask (stage parts excepted). If tests fail, don't commit; report instead. A part of a stage is committed on its local branch and not pushed; the stage merge pushes main.
 
 ## Subagents (read-only helpers)
-- Work without helpers unless I ask for them (Sir, 2026-12-24). The notes below apply when I do.
+- Haiku always does the reading (Sir, 2026-12-28): file reading and searching goes to `quick-search` or `code-explorer`, without asking. The main session reads only what it is about to edit.
+- Every other helper is used only when I ask (Sir, 2026-12-24).
 - Agents live in `.claude/agents/`. The main session runs on `opusplan` (Opus in plan mode, Sonnet when carrying out the plan). Helpers: `godot-docs-checker` on Sonnet; `code-explorer`, `test-runner` and `quick-search` on Haiku. Any helper without a `model` runs on Sonnet (`CLAUDE_CODE_SUBAGENT_MODEL` in the global settings).
 - Simple lookups (one file, one function, a short summary) go to `quick-search`; questions across several systems go to `code-explorer`.
 - Investigation goes to `code-explorer` (read-only). Single test runs go to `test-runner` (reports failures only); wider sets use the `run-all-tests` skill. Godot 4 API and warning questions go to `godot-docs-checker` (read-only + web). No helper edits files.

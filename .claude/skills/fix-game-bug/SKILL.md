@@ -8,7 +8,7 @@ description: "Find and fix a gameplay bug in the Godot settlement builder (stuck
 Explain in plain language and keep it short.
 
 ## 1. Investigate (read-only)
-- Read the feature's section in the Claude notes first (in a cloud thread without my PC, skip it), then grep for the functions involved: the rule in /logic, the signal that should carry the change, and the view or UI script in /scripts or /ui. Do it yourself; no helper agents unless I ask.
+- Read the feature's section in the Claude notes first (in a cloud thread without my PC, skip it), then grep for the functions involved: the rule in /logic, the signal that should carry the change, and the view or UI script in /scripts or /ui. Give the reading and searching to `quick-search` or `code-explorer` (Haiku); no other helpers unless I ask.
 - Common causes in this project:
   - A rule changes data but no signal is sent, or nothing listens to it, so the UI or pathfinding never updates (e.g. building storage changes but the resource bar only listens to ResourceStock).
   - A target is the building's tile or edge instead of its entrance or a free tile beside it (see PathfindingService.find_path_to_building).
