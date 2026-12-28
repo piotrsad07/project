@@ -28,8 +28,8 @@ Top-down 3D settlement builder with squad battles and a 4-player PvP "Blitz" mod
 - Two window tests (`test_debug_resources_input`, `test_debug_path_input`) run without `--headless`. Judge every test by its exit code (some print their own PASS line). A `SCRIPT ERROR` in the output is also a failure, even with exit code 0; `run_all_tests.sh` marks it as code 99.
 - Workers roll random traits and passions that change speed, carry and experience, so tests that check exact numbers start with `WorkerProfiles.neutral_stats = true` (or clear `worker.traits` and `worker.skills.passions`).
 - Which tests to run (`bash .claude/scripts/run_all_tests.sh`, settings in its header):
-  - A part of a stage, on its own branch: only the tests for what it changed (`SUITE=changed`).
-  - The stage merge, or a step made straight on main: everything except the slow night tests (the default, `SUITE=fast`).
+  - After any change, on a stage part's branch or straight on main, small fixes too: only the tests it affects (`SUITE=changed`, run before pushing) (Sir, 2026-12-27).
+  - The stage merge only: everything except the slow night tests (the default, `SUITE=fast`).
   - `test_town`, `test_full_year`, `test_random_play` (random playing; its log prints the `SEED` to replay it), `test_many_seeds` (500 new games) and `test_save_mid_activity` (save and load in the middle of each activity, about 4 minutes) run every night on GitHub when main changed. A failed night opens a GitHub issue (GitHub emails it); fix that first.
   - In a cloud session set `GODOT` to the Linux Godot so the tests run side by side.
 - Headless runs don't print GDScript warnings. Those only show in the editor, so ask me to check the warning list there.
