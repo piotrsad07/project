@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3]
+
+[ext_resource type="Script" path="res://data/resource_def.gd" id="1_res"]
+[ext_resource type="Resource" path="res://data/resources/wood.tres" id="r_wood"]
+[ext_resource type="Resource" path="res://data/resources/stone.tres" id="r_stone"]
+[ext_resource type="Resource" path="res://data/resources/fish.tres" id="r_fish"]
+[ext_resource type="Resource" path="res://data/resources/clay.tres" id="r_clay"]
+[ext_resource type="Resource" path="res://data/resources/sand.tres" id="r_sand"]
+[ext_resource type="Script" path="res://data/building_def.gd" id="def"]
+[ext_resource type="Script" path="res://data/production_def.gd" id="prod"]
+[ext_resource type="Resource" path="res://data/professions/fisher.tres" id="prof"]
+[ext_resource type="Script" path="res://data/season_def.gd" id="season"]
+[ext_resource type="Resource" path="res://data/seasons/winter.tres" id="winter"]
+
+[sub_resource type="Resource" id="recipe"]
+script = ExtResource("prod")
+amount = 2
+interval_seconds = 20.0
+
+[resource]
+script = ExtResource("def")
+id = &"fish_pond"
+display_name = "Fish pond"
+footprint = Vector2i(2, 2)
+entrance_offset = Vector2i(0, 2)
+height = 0.2
+color = Color(0.25, 0.55, 0.6, 1)
+cost = Dictionary[ExtResource("1_res"), int]({
+ExtResource("r_wood"): 20,
+ExtResource("r_stone"): 10
+})
+build_time_seconds = 15.0
+description = "A dug-out pit filled with water. A fisher keeps it, far from any lake. It freezes in winter."
+worker_slots = 1
+required_profession = ExtResource("prof")
+output = ExtResource("r_fish")
+production = SubResource("recipe")
+storage = Dictionary[ExtResource("1_res"), int]({
+ExtResource("r_fish"): 30,
+ExtResource("r_clay"): 20,
+ExtResource("r_sand"): 20
+})
+extra_outputs = Array[ExtResource("1_res")]([ExtResource("r_clay"), ExtResource("r_sand")])
+rests_in = Array[ExtResource("season")]([ExtResource("winter")])
+rest_status = "Pond frozen"

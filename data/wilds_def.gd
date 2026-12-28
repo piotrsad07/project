@@ -27,6 +27,10 @@ extends Resource
 ## Wolves never take a herd below this, so it can breed again.
 @export_range(0, 10) var wolves_leave: int = 2
 
+@export_group("Thin ice")
+## Chance per winter day and staffed fisher's hut that the ice cracks and the fish in it are lost.
+@export_range(0.0, 1.0) var thin_ice_chance: float = 0.15
+
 @export_group("Autumn hunt")
 @export var hunt_season: StringName = &"autumn"
 ## Wild animals taken at most, and how many are always left to breed.

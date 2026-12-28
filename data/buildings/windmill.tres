@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3]
+
+[ext_resource type="Script" path="res://data/resource_def.gd" id="1_res"]
+[ext_resource type="Resource" path="res://data/resources/wood.tres" id="r_wood"]
+[ext_resource type="Resource" path="res://data/resources/stone.tres" id="r_stone"]
+[ext_resource type="Resource" path="res://data/resources/flour.tres" id="r_flour"]
+[ext_resource type="Resource" path="res://data/resources/wheat.tres" id="r_wheat"]
+[ext_resource type="Resource" path="res://data/resources/cloth.tres" id="r_cloth"]
+[ext_resource type="Script" path="res://data/building_def.gd" id="4_def"]
+[ext_resource type="Script" path="res://data/production_def.gd" id="5_prod"]
+[ext_resource type="Resource" path="res://data/professions/miller.tres" id="6_prof"]
+[ext_resource type="Resource" path="res://data/build_categories/production.tres" id="cat_production"]
+
+[sub_resource type="Resource" id="Resource_recipe"]
+script = ExtResource("5_prod")
+amount = 1
+interval_seconds = 8.0
+inputs = Dictionary[ExtResource("1_res"), int]({
+ExtResource("r_wheat"): 1
+})
+
+[resource]
+script = ExtResource("4_def")
+id = &"windmill"
+display_name = "Windmill"
+footprint = Vector2i(2, 2)
+height = 3.0
+entrance_offset = Vector2i(0, 2)
+color = Color(0.92, 0.9, 0.82, 1)
+cost = Dictionary[ExtResource("1_res"), int]({
+ExtResource("r_wood"): 40,
+ExtResource("r_stone"): 30,
+ExtResource("r_cloth"): 4
+})
+build_time_seconds = 25.0
+output = ExtResource("r_flour")
+production = SubResource("Resource_recipe")
+worker_slots = 1
+required_profession = ExtResource("6_prof")
+storage = Dictionary[ExtResource("1_res"), int]({
+ExtResource("r_wheat"): 20,
+ExtResource("r_flour"): 20
+})
+build_category = ExtResource("cat_production")
+description = "Sails grind wheat into flour with one miller. Faster on windy days, fastest in a storm."
+burns = true
+wind_driven = true

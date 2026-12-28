@@ -429,10 +429,13 @@ func _update_upgrade_button() -> void:
 	var next := _building.type.upgrade_to
 	var lock := _state.research.lock_for(next)
 	var missing := _state.stockpile.missing(next.cost)
-	item.disabled = lock != null or not missing.is_empty()
+	var dug_out := _state.is_dug_out(_building)
+	item.disabled = lock != null or not missing.is_empty() or not dug_out
 	var problem := ""
 	if lock != null:
 		problem = "Research %s first" % lock.display_name
+	elif not dug_out:
+		problem = "Dig out the work area first"
 	elif item.disabled:
 		problem = "Needs %s more" % StockpileService.describe(missing)
 	item.tooltip_text = next.description if problem == "" else "%s\n%s" % [problem, next.description]

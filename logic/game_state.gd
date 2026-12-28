@@ -400,7 +400,16 @@ func can_upgrade(building: PlacedBuilding) -> bool:
 	return building != null and buildings.has(building) and building.type.upgrade_to != null \
 		and not building.is_under_construction() and building.upgrade_site == null \
 		and building.move_site == null \
-		and research.lock_for(building.type.upgrade_to) == null
+		and research.lock_for(building.type.upgrade_to) == null \
+		and is_dug_out(building)
+
+
+## True unless the upgrade waits for the work area to be dug out and clay or sand is left there.
+func is_dug_out(building: PlacedBuilding) -> bool:
+	if not building.type.upgrade_when_dug_out:
+		return true
+	return not building.work_area_cells().any(func(cell: Vector2i) -> bool:
+		return is_on_map(cell) and [MapData.Tile.CLAY, MapData.Tile.SAND].has(map.get_tile(cell.x, cell.y)))
 
 
 ## Adds the construction site of a building's next tier on top of it, without checking. The

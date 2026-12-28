@@ -14,6 +14,8 @@ extends Resource
 @export_range(0.0, 5.0) var growth_multiplier: float = 1.0
 ## True in seasons when lived-in houses must burn fuel each day (see WarmthSystem).
 @export var needs_heating: bool = false
+## True when lakes freeze over: the fisher fishes through the ice.
+@export var freezes_water: bool = false
 ## How likely fires are in this season (1.0 = normal).
 @export_range(0.0, 5.0) var fire_multiplier: float = 1.0
 ## The grass colour in this season (the map view eases towards it).

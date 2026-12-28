@@ -39,6 +39,12 @@ enum ModelShape { BOX, LOGS, WELL }
 @export_range(0, 10) var needs_water_within: int = 0
 ## It may only stand within this many tiles of a mountain (0 = anywhere): the cold cave.
 @export_range(0, 10) var needs_mountain_within: int = 0
+## Catch per cycle while the water is frozen (0 = the same as the rest of the year): ice fishing.
+@export_range(0, 50) var ice_amount: int = 0
+## Its work goes at the speed of the day's wind (WeatherDef.wind): the windmill.
+@export var wind_driven: bool = false
+## It can only be upgraded once no clay or sand is left in its work area: the pit, into a pond.
+@export var upgrade_when_dug_out: bool = false
 ## Each production cycle takes one wild animal within `work_radius`: the hunter's lodge.
 @export var hunts: bool = false
 ## A cold store: all stored food rot is multiplied by this (1 = not one). Each kind counts once.

@@ -59,11 +59,18 @@ func tick(delta: float) -> void:
 			building.set_status("" if near else "No game nearby")
 			if not near:
 				continue
+		var season := _state.clock.season()
+		var ice := def.ice_amount > 0 and season != null and season.freezes_water
+		if def.ice_amount > 0:
+			building.set_status("Ice fishing" if ice else "")
 		var progress := delta
 		if def.worker_slots > 0:
 			progress = 0.0
 			for worker in _system.workers_inside(building):
 				progress += worker.work_progress(delta)
+			if def.wind_driven and _state.rules != null:
+				var weather := WeatherService.today(_state.rules.weather, _state.clock)
+				progress *= 1.0 if weather == null else weather.wind
 			if progress <= 0.0:
 				continue   # nobody inside: the timer waits
 		var timer: float = _timers.get(building, 0.0) + progress
@@ -71,7 +78,7 @@ func tick(delta: float) -> void:
 			if has_recipe and not _use_inputs(building):
 				break
 			timer -= production.interval_seconds
-			var amount := production.amount
+			var amount := def.ice_amount if ice else production.amount
 			if def.hunts and _system.life.def() != null:
 				if not Wildlife.hunt_in(_state, building):
 					break

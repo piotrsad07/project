@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1_w")
 id = &"snow"
+wind = 1.25
 display_name = "Snow"
 seasons = Array[StringName]([&"winter"])
 weight = 4
