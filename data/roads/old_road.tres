@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="RoadDef" format=3]
+
+[ext_resource type="Script" path="res://data/resource_def.gd" id="1_res"]
+[ext_resource type="Resource" path="res://data/resources/stone.tres" id="2_stone"]
+[ext_resource type="Script" path="res://data/road_def.gd" id="3_road"]
+
+[resource]
+script = ExtResource("3_road")
+id = &"old_road"
+display_name = "Restore old road"
+speed_multiplier = 1.25
+color = Color(0.68, 0.66, 0.62, 1)
+replaces = &"old_road_broken"
+cost = Dictionary[ExtResource("1_res"), int]({
+ExtResource("2_stone"): 1
+})
+description = "Lay it over the broken old road. Once every broken tile is mended, more travellers come."

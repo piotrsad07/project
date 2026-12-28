@@ -44,6 +44,8 @@ extends Resource
 
 ## How close (tiles) to water a spring flood stops work.
 @export_range(0, 6) var flood_reach: int = 2
+## Inn guests, travelling players, map pieces, the old road and dyes (none = nothing comes).
+@export var visitors: VisitorsDef
 ## What searching a ruin gives.
 @export var ruin_loot: Dictionary[ResourceDef, int] = {}
 

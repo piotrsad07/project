@@ -99,6 +99,7 @@ func refresh() -> void:
 	_add_header(open_now)
 	if open_now:
 		_add_deal()
+		_add_map_piece()
 	_add_report()
 	for resource in _catalog.resources:
 		if Market.can_trade(resource):
@@ -182,6 +183,20 @@ func _add_report() -> void:
 	_line(MarketOrders.summary(market_state.report_sold, market_state.report_bought, market_state.report_silver))
 	for sentence in market_state.report_short:
 		_line(sentence, &"ParchmentMutedLabel")
+
+
+## The piece of an old map the merchant sometimes has.
+func _add_map_piece() -> void:
+	if _state.visitors.offer_day != _state.clock.day():
+		return
+	var numbers := _state.rules.visitors
+	content().add_child(HSeparator.new())
+	_line("A piece of an old map: you have %d of %d." % [_state.visitors.pieces, numbers.pieces_needed])
+	var button := _button("Buy for %d silver" % numbers.piece_silver, func() -> void:
+		_state.execute(BuyMapPieceCommand.new())
+		refresh())
+	button.disabled = not _state.treasury.can_pay(numbers.piece_silver)
+	content().add_child(button)
 
 
 ## The trade put together so far, above the goods so it never scrolls out of sight at first.

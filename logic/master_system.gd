@@ -37,7 +37,7 @@ func on_new_day() -> void:
 		if days_left <= 0:
 			decline()
 	elif phase == Phase.STAYING:
-		if not _feed():
+		if not VisitorSystem.take_food(_state, def.food_value_per_day):
 			_leave(def.hungry_text)
 			return
 		days_left -= 1
@@ -120,33 +120,6 @@ func _leave(line: String) -> void:
 	_clear()
 	_state.chronicle.add(&"master", line)
 	_state.messages.add(&"people", line)
-
-
-## Takes the day's food from the stores. False if there is not enough.
-func _feed() -> bool:
-	var cost: Dictionary[ResourceDef, int] = {}
-	var missing := def.food_value_per_day
-	for resource in _state.food_order.ordered(_foods()):
-		var units := mini(ceili(missing / resource.food_value), _state.stockpile.total(resource))
-		if units > 0:
-			cost[resource] = units
-			missing -= units * resource.food_value
-		if missing <= 0.0:
-			break
-	if missing > 0.0 or not _state.stockpile.spend(cost):
-		return false
-	for resource in cost:
-		_state.ledger.record(DailyLedger.USED, resource, cost[resource])
-	return true
-
-
-func _foods() -> Array[ResourceDef]:
-	var result: Array[ResourceDef] = []
-	var all: ResourceCatalog = load("res://data/resource_catalog.tres")
-	for resource in all.resources:
-		if resource.food_value > 0:
-			result.append(resource)
-	return result
 
 
 ## The master's house is gone: another free bed, or they leave.

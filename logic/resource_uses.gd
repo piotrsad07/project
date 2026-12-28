@@ -45,6 +45,8 @@ static func users(resource: ResourceDef, rules: GameRulesDef) -> PackedStringArr
 		_add(names, "Workers' tools")
 	if rules.clothing != null and rules.clothing.resource == resource:
 		_add(names, "Clothing settlers")
+	if rules.visitors != null and rules.visitors.dye == resource:
+		_add(names, "Dyeing clothes and doors")
 	if rules.candles != null and rules.candles.resource == resource:
 		_add(names, "Lighting houses")
 	if ILLNESS.remedy == resource:

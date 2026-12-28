@@ -20,4 +20,5 @@ func apply(state: GameState) -> void:
 	state.stockpile.spend(road_type.cost)
 	state.add_road(road_type, cell)
 	var laid: Array[Vector2i] = [cell]
-	state.history.record_road(road_type, laid)
+	if road_type.replaces == &"":   # undo would leave bare ground where the old road was
+		state.history.record_road(road_type, laid)

@@ -57,6 +57,8 @@ enum ModelShape { BOX, LOGS, WELL }
 @export var is_graveyard: bool = false
 ## True for the Great Banner Hall: finishing it wins the game.
 @export var is_great_hall: bool = false
+## Travellers it can put up for a night (the inn); they eat and pay, see VisitorsDef.
+@export_range(0, 20) var guest_beds: int = 0
 
 @export_group("Fire")
 ## Wooden enough to catch fire (stone and brick don't).

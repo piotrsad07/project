@@ -47,6 +47,7 @@
 [ext_resource type="Resource" path="res://data/resources/apple_pie.tres" id="r_apple_pie"]
 [ext_resource type="Resource" path="res://data/resources/mushroom_pie.tres" id="r_mushroom_pie"]
 [ext_resource type="Resource" path="res://data/resources/honey_cake.tres" id="r_honey_cake"]
+[ext_resource type="Resource" path="res://data/resources/dye.tres" id="r_dye"]
 
 [resource]
 script = ExtResource("4_6vmkg")
@@ -98,6 +99,7 @@ ExtResource("r_mushroom_pie"): 100,
 ExtResource("r_honey_cake"): 100,
 ExtResource("r_beeswax"): 100,
 ExtResource("r_manure"): 100,
+ExtResource("r_dye"): 40,
 ExtResource("r_candles"): 40
 })
 is_warehouse = true

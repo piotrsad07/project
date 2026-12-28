@@ -111,6 +111,9 @@ func _refresh_worker(worker: Worker, happiness: HappinessDef, beauty: int, bard:
 		reasons.append(HappinessReason.new("The speaker's good cheer", _state.speaker.happiness))
 	if HouseMemory.born_in(worker.home, worker.settler_id):
 		reasons.append(HappinessReason.new("Living where they were born", _system.ties.def.birth_home_points))
+	var numbers := _state.rules.visitors
+	if numbers != null and worker.home != null and _state.visitors.painted.has(worker.home.grid_position):
+		reasons.append(HappinessReason.new("A painted door", numbers.door_points))
 	_add_moments(reasons, worker)
 	var score := happiness.base_score
 	for reason in reasons:

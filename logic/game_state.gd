@@ -126,6 +126,8 @@ var last_fire_day: int = 0
 var chronicle: Chronicle
 ## Kitchen gardens and fire stories (see FreeTime).
 var free_time: FreeTimeState
+## Map pieces, the old road and painted doors.
+var visitors := VisitorState.new()
 ## The news shown to the player (see MessageLog).
 var messages: MessageLog
 ## "Pause when this is reached" (see PauseGoal).
@@ -346,6 +348,9 @@ func road_cells() -> Array[Vector2i]:
 
 ## True if a road can go on this tile: same rules as a building (grass, free).
 func can_place_road(cell: Vector2i, road: RoadDef = null) -> bool:
+	if road != null and road.replaces != &"":
+		var old := road_at(cell)
+		return old != null and old.id == road.replaces
 	if road != null and road.on_water:
 		return is_on_map(cell) and map.get_tile(cell.x, cell.y) == MapData.Tile.WATER and not _roads.has(cell)
 	return is_tile_buildable(cell)
@@ -353,8 +358,15 @@ func can_place_road(cell: Vector2i, road: RoadDef = null) -> bool:
 
 ## Adds a road tile without checking. Use execute(PlaceRoadCommand) instead.
 func add_road(road: RoadDef, cell: Vector2i) -> void:
+	if _roads.has(cell):
+		remove_road(cell)
 	_roads[cell] = road
 	road_placed.emit(cell, road)
+
+
+## True while any tile holds this road.
+func has_road_of(road: RoadDef) -> bool:
+	return _roads.values().has(road)
 
 
 ## True if there is a road on this tile that can be removed. A bridge stays while a unit

@@ -373,7 +373,8 @@ func _open_tab(id: StringName) -> void:
 					_add_building_card(type)
 		BuildCategoryDef.Kind.ROADS:
 			for road in _roads.roads:
-				_add_road_card(road)
+				if road.in_build_menu:
+					_add_road_card(road)
 		BuildCategoryDef.Kind.DEMOLISH:
 			_add_demolish_card(category)
 		BuildCategoryDef.Kind.CLEAR:

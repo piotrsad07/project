@@ -14,6 +14,7 @@ const PLAN_COLOR := Color(0.55, 0.75, 1.0)
 var _map_view: MapView
 ## The model drawn for each building, so it can be removed again.
 var _models: Dictionary[PlacedBuilding, Node3D] = {}
+var _state: GameState
 ## The progress bar of each construction site.
 var _bars: Dictionary[PlacedBuilding, ConstructionProgressBar] = {}
 ## The "Planned" label of each planned building.
@@ -22,6 +23,8 @@ var _plan_labels: Dictionary[PlacedBuilding, Label3D] = {}
 
 ## Starts listening to the game state for new buildings.
 func setup(state: GameState, map_view: MapView) -> void:
+	_state = state
+	state.visitors.changed.connect(_paint_doors)
 	_map_view = map_view
 	state.building_placed.connect(_on_building_placed)
 	state.building_removed.connect(_on_building_demolished)
@@ -69,10 +72,26 @@ func _on_building_placed(building: PlacedBuilding) -> void:
 	model.set_rotation_degrees_cw(building.rotation_degrees)
 	add_child(model)
 	_models[building] = model
+	_paint_door(building)
 	if building.is_planned():
 		_add_plan_label(building)
 	elif ghost:
 		_add_bar(building)
+
+
+func _paint_doors() -> void:
+	for building in _models:
+		_paint_door(building)
+
+
+## A painted house keeps one colour, picked from where it stands.
+func _paint_door(building: PlacedBuilding) -> void:
+	var numbers := _state.rules.visitors if _state.rules != null else null
+	if numbers == null or numbers.door_colors.is_empty() or building.is_under_construction() \
+			or not _state.visitors.painted.has(building.grid_position):
+		return
+	var colour := numbers.door_colors[posmod(hash(building.grid_position), numbers.door_colors.size())]
+	(_models[building] as BuildingModel).paint_door(colour)
 
 
 func _add_plan_label(building: PlacedBuilding) -> void:

@@ -15,7 +15,13 @@ func is_valid(state: GameState) -> bool:
 
 
 func apply(state: GameState) -> void:
-	var leftover := state.stockpile.add_near(state.rules.ruin_loot.duplicate(), cell)
+	var loot := state.rules.ruin_loot
+	if cell == state.visitors.cache and state.rules.visitors != null:
+		loot = state.rules.visitors.cache_loot
+		state.treasury.add(state.rules.visitors.cache_silver)
+		state.messages.add(&"people", "The cache from the map: goods and %d silver" % state.rules.visitors.cache_silver)
+		state.visitors.cache = VisitorState.NO_CACHE
+	var leftover := state.stockpile.add_near(loot.duplicate(), cell)
 	state.set_tile(cell, MapData.Tile.GRASS)
 	if leftover.is_empty() or state.rules.pile_type == null:
 		return

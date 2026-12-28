@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="TraitDef" format=3]
+
+[ext_resource type="Script" path="res://data/trait_def.gd" id="1_trait"]
+[ext_resource type="Script" path="res://data/stat_change.gd" id="2_change"]
+
+[sub_resource type="Resource" id="a"]
+script = ExtResource("2_change")
+stat = &"work_speed"
+amount = -0.15
+
+[sub_resource type="Resource" id="b"]
+script = ExtResource("2_change")
+stat = &"yield"
+amount = 0.25
+
+[sub_resource type="Resource" id="c"]
+script = ExtResource("2_change")
+stat = &"xp_rate"
+amount = 0.25
+
+[resource]
+script = ExtResource("1_trait")
+id = &"perfectionists"
+display_name = "Perfectionist"
+description = "From home: nothing is done until it is right. Slower work, but gets more out of it and learns faster."
+changes = Array[ExtResource("2_change")]([SubResource("a"), SubResource("b"), SubResource("c")])

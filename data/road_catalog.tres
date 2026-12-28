@@ -5,8 +5,10 @@
 [ext_resource type="Resource" path="res://data/roads/bridge.tres" id="4_bridge"]
 [ext_resource type="Resource" path="res://data/roads/ditch.tres" id="5_ditch"]
 [ext_resource type="Resource" path="res://data/roads/ferry.tres" id="6_ferry"]
+[ext_resource type="Resource" path="res://data/roads/old_road.tres" id="6_old"]
+[ext_resource type="Resource" path="res://data/roads/old_road_broken.tres" id="7_broken"]
 [ext_resource type="Script" path="res://data/road_catalog.gd" id="3_catalog"]
 
 [resource]
 script = ExtResource("3_catalog")
-roads = Array[ExtResource("1_def")]([ExtResource("2_dirt"), ExtResource("4_bridge"), ExtResource("5_ditch"), ExtResource("6_ferry")])
+roads = Array[ExtResource("1_def")]([ExtResource("2_dirt"), ExtResource("4_bridge"), ExtResource("5_ditch"), ExtResource("6_ferry"), ExtResource("6_old"), ExtResource("7_broken")])

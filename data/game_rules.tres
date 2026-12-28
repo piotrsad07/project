@@ -22,6 +22,7 @@
 [ext_resource type="Resource" path="res://data/roads/dirt_road.tres" id="11_dirt_road"]
 [ext_resource type="Resource" path="res://data/bushes/mushrooms.tres" id="b_mush"]
 [ext_resource type="Resource" path="res://data/resources/ale.tres" id="r_ale"]
+[ext_resource type="Resource" path="res://data/visitors.tres" id="v_visitors"]
 
 [resource]
 script = ExtResource("1_rules")
@@ -50,5 +51,6 @@ move_cost_ratio = 0.3
 move_time_ratio = 0.5
 undo_seconds = 10.0
 offered_road = ExtResource("11_dirt_road")
+visitors = ExtResource("v_visitors")
 offered_road_max_tiles = 15
 offered_road_seconds = 20.0
