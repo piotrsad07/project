@@ -1058,7 +1058,9 @@ func _guard_key(event: InputEvent) -> void:
 	if focused is BaseButton and (event.is_action_pressed("game_pause") or event.is_action_pressed("ui_accept")):
 		focused.release_focus()
 	if _scrolls.is_open() and not focused is LineEdit and (event.is_action_pressed("build_pick")
-			or event.is_action_pressed("name_place") or event.is_action_pressed("plan_mode", false, true)):
+			or event.is_action_pressed("name_place") or event.is_action_pressed("plan_mode", false, true)
+			or DebugKeys.pressed(event, &"debug_path") or DebugKeys.pressed(event, &"debug_wear")
+			or DebugKeys.pressed(event, &"debug_entrances")):
 		get_viewport().set_input_as_handled()
 
 
