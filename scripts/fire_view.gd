@@ -21,11 +21,6 @@ func setup(system: WorkerSystem, map_view: MapView) -> void:
 	_map_view = map_view
 
 
-## The flames drawn on a building (null if none). Used by tests.
-func flames_of(building: PlacedBuilding) -> Node3D:
-	return _flames.get(building)
-
-
 func _process(delta: float) -> void:
 	_time += delta
 	_show_flames()

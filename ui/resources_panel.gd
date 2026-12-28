@@ -398,10 +398,6 @@ func _build_order() -> void:
 	_fill_order()
 
 
-func mix_button() -> Button:
-	return _mix_button
-
-
 func _fill_order() -> void:
 	_mix_button.set_pressed_no_signal(_state.food_order.mix)
 	_mix_button.text = "%s: %s" % [MIX_TEXT, "on" if _state.food_order.mix else "off"]

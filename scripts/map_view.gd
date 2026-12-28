@@ -457,11 +457,6 @@ func refresh_grove() -> void:
 		_grove_trees[cell] = tree
 
 
-## True if a golden grove tree is drawn on this tile (used by tests).
-func shows_grove_tree(cell: Vector2i) -> bool:
-	return _grove_trees.has(cell)
-
-
 ## Two broken walls.
 func _add_ruin(cell: Vector2i) -> void:
 	if _ruins.has(cell):
@@ -622,13 +617,3 @@ func _add_bush(cell: Vector2i, full: bool) -> void:
 			bush.add_child(dot)
 	add_child(bush)
 	nodes[cell] = bush
-
-
-## True if a bush with berries is drawn on this tile (used by tests).
-func shows_bush(cell: Vector2i) -> bool:
-	return _full_bushes.has(cell)
-
-
-## True if a picked (plain green) bush is drawn on this tile (used by tests).
-func shows_empty_bush(cell: Vector2i) -> bool:
-	return _empty_bushes.has(cell)

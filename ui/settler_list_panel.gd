@@ -113,14 +113,6 @@ func search_box() -> LineEdit:
 	return _search
 
 
-func no_home_button() -> Button:
-	return _no_home
-
-
-func passion_filter() -> OptionButton:
-	return _passion
-
-
 func _build() -> void:
 	content().add_child(_filter_bar())
 	_grid = GridContainer.new()

@@ -24,10 +24,6 @@ func show_summary(village: PackedStringArray, needs: PackedStringArray, lately: 
 	open()
 
 
-func turn_off_button() -> Button:
-	return _off_button
-
-
 ## The shown texts, headings included. Used by tests.
 func line_texts() -> Array[String]:
 	var texts: Array[String] = []

@@ -977,11 +977,6 @@ func toggle_follow() -> void:
 	_jumps.toggle_follow()
 
 
-## Glides the camera to a worker, or to its workplace while it is inside (it can't be seen then).
-func focus_camera_on_worker(worker: Worker) -> void:
-	_jumps.to_worker(worker)
-
-
 ## True while placing a building or road, demolishing, or using another mouse tool.
 func _is_mouse_tool_active() -> bool:
 	return _tools.is_active()

@@ -51,10 +51,6 @@ func welcome_button() -> Button:
 	return _welcome
 
 
-func turn_away_button() -> Button:
-	return _turn_away
-
-
 ## The automatic welcome drop-down (for tests).
 func welcome_choice() -> WelcomeChoice:
 	return _rule

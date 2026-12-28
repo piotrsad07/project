@@ -551,11 +551,6 @@ func _add_resident_picker() -> void:
 	_body.add_child(_resident_picker)
 
 
-## The house's drop-down (null for other buildings). Used by tests.
-func resident_picker() -> ResidentPicker:
-	return _resident_picker if is_instance_valid(_resident_picker) and not _resident_picker.is_queued_for_deletion() else null
-
-
 ## The drop-down of workers by skill (null when there is no free slot). Used by tests.
 func picker() -> WorkerPicker:
 	return _picker if is_instance_valid(_picker) and not _picker.is_queued_for_deletion() else null

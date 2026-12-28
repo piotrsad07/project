@@ -135,11 +135,6 @@ func set_stories(stories: LifeStories) -> void:
 	refresh()
 
 
-## The dream and craft rival lines. Used by tests.
-func stories_text() -> String:
-	return _story_lines.text
-
-
 func _refresh_stories() -> void:
 	var lines: PackedStringArray = []
 	if _stories != null:
@@ -345,11 +340,6 @@ func job_choice_texts() -> Array[String]:
 func choose_job(index: int) -> void:
 	_job_choice.select(index)
 	_on_job_chosen(index)
-
-
-## The "Move to another home..." drop-down. Used by tests.
-func home_picker() -> HomePicker:
-	return _home_picker
 
 
 func portrait() -> SettlerPortrait:
@@ -566,11 +556,6 @@ func _refresh_happiness() -> void:
 	for reason in _worker.happiness_reasons:
 		lines.append(reason.line())
 	_happiness_reasons.text = ", ".join(lines) if on else NO_HAPPINESS_TEXT
-
-
-## "Has a home +10, Hungry −20". Used by tests.
-func happiness_text() -> String:
-	return _happiness_reasons.text
 
 
 func _make_card(key: String, caption: String, value_style: StringName) -> Control:

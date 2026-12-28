@@ -19,10 +19,6 @@ func other_id(settler_id: int) -> int:
 	return second_id if settler_id == first_id else first_id
 
 
-func involves(settler_id: int) -> bool:
-	return settler_id == first_id or settler_id == second_id
-
-
 func to_dictionary() -> Dictionary:
 	return {"a": first_id, "b": second_id, "chemistry": chemistry, "score": score}
 

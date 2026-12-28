@@ -50,10 +50,6 @@ func yes_button() -> Button:
 	return _yes
 
 
-func no_button() -> Button:
-	return _no
-
-
 func _days(count: int) -> String:
 	return "%d day%s" % [count, "" if count == 1 else "s"]
 
