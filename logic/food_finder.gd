@@ -14,9 +14,9 @@ func _init(state: GameState, service: PathfindingService) -> void:
 	_service = service
 
 
-## True if any unowned, finished warehouse/pile has unreserved food (food_value > 0).
+## True if any stock (PlacedBuilding.offers) has unreserved food (food_value > 0).
 func has_food() -> bool:
-	for source in _sources():
+	for source in _state.stockpile.sources():
 		if not _food_in(source).is_empty():
 			return true
 	return false
@@ -26,7 +26,7 @@ func has_food() -> bool:
 ## that is cheapest to walk to. Skips owned piles, sites, unreachable. `recent` = the eater's
 ## last meals, for the "Mix foods" switch.
 func find_nearest(from: Vector2i, recent: Array[ResourceDef] = []) -> Dictionary:
-	var sources := _sources()
+	var sources := _state.stockpile.sources()
 	var foods: Array[ResourceDef] = []
 	for source in sources:
 		for resource in _food_in(source):
@@ -44,7 +44,7 @@ func _nearest_with(resource: ResourceDef, sources: Array[PlacedBuilding], from: 
 	var best: Dictionary = {}
 	var best_cost := INF
 	for source in sources:
-		if source.storage.available_to_take(resource) <= 0:
+		if not source.offers(resource) or source.storage.available_to_take(resource) <= 0:
 			continue
 		if not paths.has(source):
 			paths[source] = _service.find_path_to_building(from, source)
@@ -85,20 +85,10 @@ func release(choice: Dictionary, amount: int) -> void:
 	building.storage.cancel_reserved_take(choice["resource"], amount)
 
 
-## Unowned, finished piles and warehouses.
-func _sources() -> Array[PlacedBuilding]:
-	var result: Array[PlacedBuilding] = []
-	for source in _state.stockpile.piles() + _state.stockpile.warehouses():
-		if source.is_under_construction() or source.is_owned_pile():
-			continue
-		result.append(source)
-	return result
-
-
 ## Food resources with unreserved stock in this building (food_value > 0).
 func _food_in(source: PlacedBuilding) -> Array[ResourceDef]:
 	var result: Array[ResourceDef] = []
 	for resource in source.storage.resources_inside():
-		if resource.food_value > 0 and source.storage.available_to_take(resource) > 0:
+		if resource.food_value > 0 and source.offers(resource) and source.storage.available_to_take(resource) > 0:
 			result.append(resource)
 	return result

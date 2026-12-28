@@ -75,7 +75,8 @@ func _test_workshops() -> void:
 	tailor.person.state = Worker.State.AT_WORKPLACE
 	for i in 500:
 		tailor.system.tick(0.1)
-	_check(tailor.building.storage.get_amount(_def.resource) == 1, "2 cloth made 1 set of clothes")
+	var made: int = tailor.building.storage.get_amount(_def.resource) + (1 if tailor.person.clothes_left > 0 else 0)
+	_check(made == 1, "2 cloth made 1 set of clothes, in the shop or already worn")
 
 
 func _test_dressing_and_wear() -> void:

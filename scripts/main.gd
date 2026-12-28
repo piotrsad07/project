@@ -523,11 +523,16 @@ func _add_market() -> void:
 	game_state.building_placed.connect(func(_building: PlacedBuilding) -> void: _update_market_lock())
 	game_state.construction_finished.connect(func(_building: PlacedBuilding, _site: ConstructionSite) -> void: _update_market_lock())
 	game_state.ranks.changed.connect(_update_market_lock)
+	hud_banners.banner(&"trade").mouse_entered.connect(_update_market_lock)   # counts as of now
 	_update_market_lock()
 
 
 func _update_market_lock() -> void:
-	hud_banners.set_locked(&"trade", market.locked_reason(game_state))
+	var reason := market.locked_reason(game_state)
+	if reason == Market.NEEDS_RANK:
+		for need in UnlockProgress.rank_lines(game_state.ranks, game_state.ranks.next(), worker_system):
+			reason += "\n" + ("Done: " if need["met"] else "Missing: ") + str(need["text"])
+	hud_banners.set_locked(&"trade", reason)
 
 
 ## The stranger's parchment sits under the pause menu, like the letter.
@@ -1292,7 +1297,11 @@ func _press_banner_key(event: InputEvent) -> bool:
 		if banner.input_action == &"" or not InputMap.has_action(banner.input_action):
 			continue
 		if event.is_action_pressed(banner.input_action):
-			hud_banners.press(banner.id)
+			if banner.id == &"trade":
+				_update_market_lock()
+			var button := hud_banners.banner(banner.id)
+			if not hud_banners.press(banner.id) and button != null:
+				_message_label.show_message(button.tooltip_text)
 			return true
 	return false
 

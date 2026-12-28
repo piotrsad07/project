@@ -44,9 +44,11 @@ func _init(state: GameState, system: WorkerSystem, population: PopulationSystem,
 		_log.add(&"research", "Research done: %s" % research.display_name))
 	state.ranks.promoted.connect(func(rank: RankDef) -> void:
 		_log.add(&"rank", "Thornvale is now a %s! See the Village scroll." % rank.display_name))
-	state.letter_answered.connect(func(_letter: LetterDef, choice: LetterChoiceDef, _arrived: Array[Worker]) -> void:
+	state.letter_answered.connect(func(_letter: LetterDef, choice: LetterChoiceDef, arrived: Array[Worker]) -> void:
 		if not choice.story.is_empty():
-			_log.add(&"letter", choice.story))
+			_log.add(&"letter", choice.story)
+		for who in arrived:
+			_log.add(&"newcomer", "%s has arrived" % who.display_name, who))
 
 
 ## Also logs the food running low, as the village needs note sees it.

@@ -125,6 +125,17 @@ func is_warehouse() -> bool:
 	return type.is_warehouse and construction == null
 
 
+## True if this good, lying here, counts as the village's stock: anything in a storehouse or a
+## loose pile, and what a finished workplace has made itself (never its ingredients).
+func offers(resource: ResourceDef) -> bool:
+	if is_under_construction() or is_owned_pile():
+		return false
+	if type.is_pile or type.is_warehouse:
+		return true
+	return type.output != null and (resource == type.output or resource in type.extra_outputs
+			or resource in type.side_goods)
+
+
 func is_burning() -> bool:
 	return flames > 0.0
 

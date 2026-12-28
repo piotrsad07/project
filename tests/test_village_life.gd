@@ -51,6 +51,10 @@ func _init() -> void:
 	var paths := PathfindingService.new(state, load("res://data/terrain_catalog.tres"))
 	var system := WorkerSystem.new(state, paths)
 	_check(is_equal_approx(system.life.hunger_multiplier(), 0.8), "thrift slows hunger")
+	var ale: ResourceDef = load("res://data/resources/ale.tres")
+	_check(not system.life._can_be_had(ale), "nobody wishes for ale the village can't make")
+	state.add_building(load("res://data/buildings/brewery.tres"), Vector2i(2, 8))
+	_check(system.life._can_be_had(ale), "with a brewery they may")
 	var worker := system.spawn_worker_at(load("res://data/units/worker.tres"), Vector2i(8, 8))
 	worker.age = 200
 	var removed: Array[Worker] = []

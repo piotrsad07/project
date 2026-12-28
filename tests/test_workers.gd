@@ -91,12 +91,12 @@ func _test_production_fills_the_store() -> void:
 	world.state.execute(AssignWorkerCommand.new(woodsman, world.cutter))
 	world.system.tick(10.0)
 	_check(world.cutter.storage.get_amount(_wood) == 5, "10 seconds: the woodcutter made 5 wood")
-	world.system.tick(60.0)
-	_check(world.cutter.storage.get_amount(_wood) == 20, "it stops at its 20 wood capacity")
-	world.cutter.storage.reserve_take(_wood, 20)
+	world.system.tick(200.0)
+	_check(world.cutter.storage.get_amount(_wood) == 75, "it stops at its 75 wood capacity")
+	world.cutter.storage.reserve_take(_wood, 75)
 	world.cutter.storage.take_reserved(_wood, 10)
 	world.system.tick(5.0)
-	_check(world.cutter.storage.get_amount(_wood) == 10, "no burst of saved-up wood after being full")
+	_check(world.cutter.storage.get_amount(_wood) == 65, "no burst of saved-up wood after being full")
 
 
 func _test_planning_posts_jobs_to_a_store_once() -> void:

@@ -38,7 +38,7 @@ func show_stranger(stranger: Stranger, can_welcome: bool, rule: int = 0, road_wo
 	_welcome = _add_button("Welcome them", welcome_pressed)
 	_welcome.disabled = not can_welcome
 	if not can_welcome:
-		_add_text("Not enough free beds.", &"ParchmentMutedLabel")
+		_add_text("Not enough free beds (build another house).", &"ParchmentMutedLabel")
 	_turn_away = _add_button("Turn them away", turn_away_pressed)
 	_add_text("Welcome strangers automatically", &"ParchmentMutedLabel")
 	_rule = WelcomeChoice.new(rule)

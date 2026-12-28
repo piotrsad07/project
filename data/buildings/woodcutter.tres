@@ -28,7 +28,7 @@ work_radius = 8
 max_work_distance = 20
 work = ExtResource("5_work")
 storage = Dictionary[ExtResource("1_16caj"), int]({
-ExtResource("2_whhrf"): 20
+ExtResource("2_whhrf"): 75
 })
 build_category = ExtResource("cat_production")
 description = "Workers chop trees in its work area and carry the logs home."

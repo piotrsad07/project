@@ -158,6 +158,8 @@ func _add_good(resource: ResourceDef, open_now: bool) -> void:
 		var amount := offer_of(resource)
 		var text := "give %d" % -amount if amount < 0 else ("take %d" % amount if amount > 0 else "-")
 		_add_stepper(controls, text, change_offer, resource)
+	if open_now and Market.spare_above_keep(_state, resource) == 0 and _state.stockpile.total(resource) > 0:
+		_line("All of it is kept back. Lower \"Keep\" to sell some.", &"ParchmentMutedLabel")
 	_add_order(resource)
 
 

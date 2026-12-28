@@ -32,9 +32,9 @@ max_field_distance = 10
 max_field_tiles = 24
 work = ExtResource("6_work")
 storage = Dictionary[ExtResource("1_res"), int]({
-ExtResource("3_wheat"): 20,
-ExtResource("7_turnip"): 20,
-ExtResource("8_flax"): 20
+ExtResource("3_wheat"): 50,
+ExtResource("7_turnip"): 50,
+ExtResource("8_flax"): 50
 })
 build_category = ExtResource("cat_food")
 description = "Farmers plow, sow and harvest wheat, turnips or flax on the fields you mark."
