@@ -24,11 +24,20 @@ static func create(type: BuildingDef, tile_size: float, body_material: StandardM
 	var front_color := FRONT_COLOR
 	if body_material != null:
 		front_color.a = 0.6
-	model.add_child(_door(type, size, tile_size, _solid(front_color)))
+	var door := _door(type, size, tile_size, _solid(front_color))
+	door.name = "Door"
+	model.add_child(door)
 	if body_material != null:
 		for child in model.get_children():
 			(child as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return model
+
+
+## Paints the door (only box models have one).
+func paint_door(color: Color) -> void:
+	var door := get_node_or_null(^"Door") as MeshInstance3D
+	if door != null:
+		door.material_override = _solid(color)
 
 
 ## Turns the model clockwise as seen from above (0, 90, 180 or 270).

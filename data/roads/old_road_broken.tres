@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="RoadDef" format=3]
+
+[ext_resource type="Script" path="res://data/road_def.gd" id="1_road"]
+
+[resource]
+script = ExtResource("1_road")
+id = &"old_road_broken"
+display_name = "Broken old road"
+speed_multiplier = 1.02
+color = Color(0.5, 0.48, 0.42, 1)
+in_build_menu = false
+description = "What is left of a road from before the village."

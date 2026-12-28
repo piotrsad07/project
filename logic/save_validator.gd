@@ -79,6 +79,10 @@ const SHAPE: Dictionary = {
 		"master": {"phase": "num", "skill": "str", "days": "num", "house": "num", "last_year": "num"},
 	},
 	"grove": {"cells": [CELL], "days_at_peace": "num", "felled_day": "num"},
+	"visitors": {
+		"pieces": "num", "offer_day": "num", "cache": CELL, "road_open": "bool", "players_day": "num",
+		"painted": [CELL],
+	},
 	"fire": {"last_day": "num"},
 	"chronicle": {
 		"entries": [{"day": "num", "kind": "str", "text": "str", "people": ["num"]}],

@@ -20,6 +20,11 @@ extends Resource
 ## True for a ditch: joined to water, it waters the fields beside it in a dry summer.
 @export var carries_water: bool = false
 
+## Laid only over this other road, which it replaces (restoring the old road). Empty = not.
+@export var replaces: StringName = &""
+## False for roads the player can't lay (the broken old road).
+@export var in_build_menu: bool = true
+
 @export_group("Cost")
 ## What one road tile costs to build, e.g. wood -> 1.
 @export var cost: Dictionary[ResourceDef, int] = {}

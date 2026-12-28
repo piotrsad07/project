@@ -55,7 +55,11 @@ static func can_trade(resource: ResourceDef) -> bool:
 
 ## Silver the merchant has left (a new visit starts full).
 func visitor_silver(state: GameState) -> int:
-	return state.market.purse if state.market.visit_day == state.clock.day() else def.visitor_silver
+	if state.market.visit_day == state.clock.day():
+		return state.market.purse
+	var numbers := state.rules.visitors if state.rules != null else null
+	var extra := numbers.road_silver if numbers != null and state.visitors.road_open else 0
+	return def.visitor_silver + extra
 
 
 ## Goods the merchant has left to sell.

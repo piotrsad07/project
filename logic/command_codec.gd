@@ -13,6 +13,7 @@ const ARGS: Dictionary[String, Array] = {
 	"answer_letter_command": ["choice_index", "_system", "_pathfinding", "_unit"],
 	"assign_worker_command": ["worker", "building"],
 	"autumn_hunt_command": ["lodge"],
+	"buy_map_piece_command": [],
 	"build_first_command": ["cell", "first"],
 	"copy_workplace_settings_command": ["cell"],
 	"demolish_building_command": ["cell"],

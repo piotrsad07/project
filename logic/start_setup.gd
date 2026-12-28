@@ -41,6 +41,7 @@ static func place(state: GameState, system: WorkerSystem, pathfinding: Pathfindi
 	_place_houses(state, pathfinding, start, middle, pile.entrance_cell(), doors)
 	_place_ruins(state, pathfinding, start, middle, pile.entrance_cell(), doors)
 	_place_grove(state, pathfinding, middle, pile.entrance_cell(), doors)
+	_lay_old_road(state, middle)
 	_spawn_workers(system, pathfinding, start, pile.entrance_cell())
 	system.settle_homeless()
 
@@ -173,6 +174,18 @@ static func _grow_grove(state: GameState, centre: Vector2i) -> void:
 	for offset in SacredGrove.SHAPE:
 		trees.append(centre + offset)
 	state.grove.plant(trees)
+
+
+## The broken road from the western edge to near the start; blocked tiles leave gaps.
+static func _lay_old_road(state: GameState, middle: Vector2i) -> void:
+	var numbers := state.rules.visitors if state.rules != null else null
+	if numbers == null or numbers.broken_road == null:
+		return
+	var area := state.map.rect()
+	for x in range(area.position.x, middle.x - numbers.road_end_gap):
+		var cell := Vector2i(x, middle.y + numbers.road_row_offset)
+		if state.is_tile_buildable(cell):
+			state.add_road(numbers.broken_road, cell)
 
 
 ## Adults with no home, men and women alternating so every house can fill with a couple,

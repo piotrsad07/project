@@ -417,7 +417,12 @@ func spawn_worker_at(type: UnitDef, cell: Vector2i, gender: int = -1) -> Worker:
 
 ## A rolled settler for this house who has not joined: not in `workers`, no number yet.
 func make_newcomer(type: UnitDef, house: PlacedBuilding, gender: int = -1) -> Worker:
-	return _roll_worker(Worker.new(type, house, house.entrance_cell()), gender)
+	var person := _roll_worker(Worker.new(type, house, house.entrance_cell()), gender)
+	var catalog := type.traits
+	if catalog != null and not catalog.customs.is_empty() and not WorkerProfiles.neutral_stats \
+			and names.rng.randf() < catalog.custom_chance:
+		person.traits.append(catalog.customs[names.rng.randi_range(0, catalog.customs.size() - 1)])
+	return person
 
 
 ## Lets a settler from make_newcomer() join, at the door of this house.
