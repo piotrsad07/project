@@ -40,5 +40,4 @@ static func _use_salt(state: GameState, def: LifeDef, food: int) -> int:
 	var units := mini(ceili(maxi(food, 0) / float(def.food_per_salt)), state.stockpile.total(def.salt))
 	if units <= 0 or not state.stockpile.spend({def.salt: units} as Dictionary[ResourceDef, int]):
 		return 0
-	state.ledger.record(DailyLedger.USED, def.salt, units)
 	return units * def.food_per_salt

@@ -363,7 +363,6 @@ func _spread_manure(cell: Vector2i) -> void:
 	var cost: Dictionary[ResourceDef, int] = {soil.manure: 1}
 	if not state.stockpile.spend(cost):
 		return
-	state.ledger.record(DailyLedger.USED, soil.manure, 1)
 	_recover(cell, soil.manure_recovery)
 
 

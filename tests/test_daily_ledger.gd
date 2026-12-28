@@ -62,6 +62,8 @@ func _test_counting_in_the_game() -> void:
 	var state := StateFactory.with_goods(MapData.new(30, 20), {wood: 50, _berries: 40} as Dictionary[ResourceDef, int])
 	state.stockpile.spend({wood: 4} as Dictionary[ResourceDef, int])
 	_check(state.ledger.shown(DailyLedger.USED, wood) == 4, "paying from the stores counts as used")
+	VisitorSystem.take_food(state, _berries.food_value * 3)
+	_check(state.ledger.shown(DailyLedger.USED, _berries) == 3, "food given to guests counts as used once, not twice")
 	var store := state.add_building(load("res://data/buildings/storehouse.tres"), Vector2i(14, 2))
 	store.storage.deposit(_berries, 20)
 	var life: LifeDef = load("res://data/life.tres")

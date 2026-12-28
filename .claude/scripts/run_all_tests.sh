@@ -20,9 +20,9 @@ suite="${SUITE:-fast}"
 base="${BASE:-origin/main}"
 logs="${LOG_DIR:-${TMPDIR:-/tmp}}"
 
-nightly="test_town|test_full_year"
+nightly="test_town|test_full_year|test_random_play|test_many_seeds"
 # These start first, so the long ones don't pile up at the end.
-slow_first="test_action_replay test_full_year test_town test_sweep_procgen"
+slow_first="test_random_play test_save_mid_activity test_action_replay test_full_year test_town test_many_seeds test_sweep_procgen"
 # These measure time, so nothing else may run beside them.
 alone="test_speed"
 window="test_debug_resources_input|test_debug_path_input"

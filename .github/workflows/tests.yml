@@ -1,8 +1,8 @@
 # The tests on GitHub.
-# - Every change to main (and by hand from the Actions tab): all tests except the two slow
-#   village runs, split over three machines.
-# - Every night, if main changed in the last day: the slow village runs. A failure opens an
-#   issue, which GitHub emails to the owner.
+# - Every change to main (and by hand from the Actions tab): all tests except the slow ones,
+#   split over three machines.
+# - Every night, if main changed in the last day: the slow ones (village runs, random playing,
+#   500 new games). A failure opens an issue, which GitHub emails to the owner.
 # Which tests are "slow" is set in .claude/scripts/run_all_tests.sh.
 name: Tests
 
@@ -120,4 +120,4 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           gh issue create --repo "$GITHUB_REPOSITORY" --title "Night tests failed on main ($(date -u +%F))" \
-            --body "The slow village tests failed. Ask Claude to look at this run: $RUN_URL"
+            --body "The night tests failed. Ask Claude to look at this run: $RUN_URL"

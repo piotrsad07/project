@@ -60,8 +60,6 @@ static func take_food(state: GameState, value: float, keep: float = 0.0) -> bool
 			break
 	if missing > 0.0 or not state.stockpile.spend(cost):
 		return false
-	for resource in cost:
-		state.ledger.record(DailyLedger.USED, resource, cost[resource])
 	return true
 
 
@@ -203,7 +201,6 @@ func _use_dye() -> bool:
 	var cost: Dictionary[ResourceDef, int] = {dye: 1}
 	if not _state.stockpile.spend(cost):
 		return false
-	_state.ledger.record(DailyLedger.USED, dye, 1)
 	return true
 
 

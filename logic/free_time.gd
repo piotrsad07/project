@@ -73,7 +73,6 @@ func _bathe(worker: Worker) -> void:
 	var cost: Dictionary[ResourceDef, int] = {life.bath_fuel: life.bath_fuel_amount}
 	if not _state.stockpile.spend(cost):
 		return
-	_state.ledger.record(DailyLedger.USED, life.bath_fuel, life.bath_fuel_amount)
 	_state.life.bathed[worker.settler_id] = _state.clock.day()
 	_routine.bathed.emit(worker, life.bath_happiness)
 

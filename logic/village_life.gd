@@ -97,8 +97,8 @@ func _burn_fuel() -> void:
 			continue
 		var wanted := ceili(_system.workers.size() / float(rule.settlers_per_fuel))
 		var units := mini(wanted, _state.stockpile.total(rule.fuel))
-		if units > 0 and _state.stockpile.spend({rule.fuel: units} as Dictionary[ResourceDef, int]):
-			_state.ledger.record(DailyLedger.USED, rule.fuel, units)
+		if units > 0:
+			_state.stockpile.spend({rule.fuel: units} as Dictionary[ResourceDef, int])
 
 
 ## Switched on, and fuelled if it needs fuel.
