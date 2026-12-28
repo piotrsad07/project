@@ -61,7 +61,8 @@ Only one thread in the project writes code at a time; a job that needs to write 
 
 ### In every job
 - If a test fails or the plan has to change, stop and ask me. While building, first fix failures your own change caused, if the fix stays within the plan.
-- All work is done on my PC. Each thread does its own reading, coding and testing.
+- All work is done on my PC. Each thread does its own coding and testing.
+- Reading: use Haiku for reading and searching files.
 - To change behaviour, first check whether it is just a value in a /data file. If so, change only that and tell me which Inspector field it is; if code is needed, make it a def field, not a hard-coded number.
 - While building, run only the affected tests and report the result.
 
