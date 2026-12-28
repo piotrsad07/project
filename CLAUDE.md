@@ -59,6 +59,7 @@ Only one thread in the project writes code at a time; a job that needs to write 
 - If it is too big for one thread, plan it like a stage.
 
 ### In every job
+- Plans and reports go directly in the thread message, never as a Claude Doc (the Docs guide alone costs about 11k tokens).
 - If a test fails or the plan has to change, stop and ask me. While building, first fix failures your own change caused, if the fix stays within the plan.
 - All work is done on my PC. Each thread does its own coding and testing.
 - Reading: read and search yourself, only the lines you need. No subagents.
