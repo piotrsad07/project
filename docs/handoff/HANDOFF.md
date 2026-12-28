@@ -26,7 +26,6 @@ Handy: `/new` starts a fresh conversation (was `/clear`), `/undo` takes back the
 | `.claude/skills/` | Found automatically. Call one by name, e.g. `@finish-step`. The three skills from Sir's Claude account (fix-game-bug, balance-check, playtest-notes) are now copied here. |
 | `.claude/scripts/` | Plain bash scripts, work as before. On Windows they need Git Bash. |
 | GitHub tests | Unchanged. |
-| `.claude/agents/` | Not listed in OpenCode's docs, so treat as gone. Sir works without helpers anyway. |
 | `.claude/settings.json` | Claude only: the vault folder and the plugins `godot-claude-skills` and `ponytail`. |
 | Claude tools on the PC | The RTK hook and the effortless and Reflect mods stop working. If there is no global OpenCode `AGENTS.md`, OpenCode reads `~/.claude/CLAUDE.md`, which mentions RTK. |
 | Project chat, threads, cloud computers, shared project files | Gone. OpenCode works on the PC. |
@@ -41,7 +40,7 @@ OpenCode by default edits files and runs commands **without asking**, also outsi
 - Start messages with "Sir,". English unless Sir writes in another language. Sir is a complete beginner: plain language. The Godot editor is in Polish (Errors tab = Błędy).
 - If a request is unclear, ask, and ask for screenshots when they help.
 - Plan first and wait for a yes. Then commit and push finished work without asking again: `git status` first, stage files by name, never overwrite uncommitted work, never drop a git stash without asking.
-- No helper agents unless Sir asks. Edit files one after another.
+- Edit files one after another.
 - A feature branch runs only the tests for what it touched. The full set runs once, at the stage merge. A yes to a stage's plans also covers its merge and push if every test passes.
 - A new job gets a new conversation. Split long jobs. A bug check covers only what changed since the last one. Merge two stages at once where possible.
 - The `cache-saver` skill's cost numbers were measured on Claude Code. Its reading habits still apply.

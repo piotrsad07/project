@@ -5,7 +5,7 @@ description: Wrap up a finished step of work - run its tests, update the vault n
 
 # Finish a step
 
-The main session commits and pushes each finished step itself (subagents never do).
+Claude commits and pushes each finished step itself.
 
 ## Steps
 1. Run the tests with the `run-all-tests` skill. After any change, on a stage part's branch or straight on main, run `SUITE=changed` before pushing; only the stage merge runs the default set. `test_year` (2 to 3 minutes) may be skipped when the step doesn't impact gameplay (third argument `test_year`). Gameplay = any change in `/logic` (except read-only HUD helpers that never change the game, such as `SettlementSummary` and `ResourcePins`), in a `/data` file the rules read, in `scripts/main.gd`'s simulation or in `tests/test_year.gd` itself. Report the counts and whether `test_year` ran. If something fails, fix it first. Never commit with failing tests.

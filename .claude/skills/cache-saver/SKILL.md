@@ -44,10 +44,9 @@ After an hour without activity the whole conversation is charged again as new te
 - /compact only when the same job must go on.
 - A bug check covers what changed since the last one. The whole-game check, including its 44 fixes, cost about 13 times as much as merging two stages.
 
-## 5. Model and helpers
+## 5. Model
 - Opus costs twice as much as Sonnet for everything. Suggest Sonnet for building from an approved plan, small edits and warnings; Opus for planning and hard logic.
 - Changing the model charges the whole conversation again, so suggest it only at the start or right after /clear. With `opusplan`, go into plan mode once, early, and leave it once. Lowering `/effort` is safe at any time.
-- Haiku always does the reading: give file reading and searching to `quick-search` or `code-explorer` (Sir, 2026-12-28). Other helpers only when I ask, read-only, and never on Opus.
 
 ## 6. Write less
 - Report the result, what to try in the game and the commit. No recaps, no pasted files or diffs.

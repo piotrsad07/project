@@ -5,7 +5,7 @@ description: Look for bugs in what changed since the last bug check and list the
 
 # Bug check
 
-Check only what changed since the last check, not the whole game, unless I ask for that. No extra agents unless I ask.
+Check only what changed since the last check, not the whole game, unless I ask for that.
 
 ## Steps
 1. Find the last checked commit in the bug-check project memory note. If there is none, ask me where to start.

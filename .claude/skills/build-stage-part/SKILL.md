@@ -5,7 +5,7 @@ description: Build one part of a roadmap stage on its own branch - plan, wait fo
 
 # Build one part of a stage
 
-No extra agents unless I ask. One part per thread. Work on my PC, not in the cloud. Plans may be made in several threads side by side, but only one thread writes code at a time.
+One part per thread. Work on my PC, not in the cloud. Plans may be made in several threads side by side, but only one thread writes code at a time.
 
 In a project thread, keep `hearthbot` calls few: post the plan, questions that block you and the final report. Update the progress checklist only when the plan is approved, the build is done and the tests are done.
 

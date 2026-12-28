@@ -5,7 +5,7 @@ description: Merge the finished branches of one or two roadmap stages into main,
 
 # Merge a stage
 
-My yes to a stage's plans already covers this merge and the push, as long as every test passes. Stop and ask only if a test fails for a reason the approved plans can't fix, or a plan has to change. Merge two stages at once where possible. No extra agents unless I ask.
+My yes to a stage's plans already covers this merge and the push, as long as every test passes. Stop and ask only if a test fails for a reason the approved plans can't fix, or a plan has to change. Merge two stages at once where possible.
 
 ## Steps
 1. Read the project memory notes for these branches (stage notes marked "read before merging"). They list known clashes.

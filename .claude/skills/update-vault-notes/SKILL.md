@@ -11,10 +11,7 @@ The vault is `C:\Users\48667\Desktop\projekt\settlement-game\Banners over Thornv
 - Work from what this session changed. Use `git log` and `git diff` only for changes made elsewhere (merge, cloud).
 - Never read a whole note. Grep `^## ` (with line numbers) in the area file, then Read only the sections you will change (offset and limit). In `index.md`, Grep for the line and read a few lines around it.
 - Write only in `Claude notes/`. Don't create or update notes in `Settlement Game/`.
-- Collect all changes first, edit each section once, and don't re-read after editing. Haiku helpers may do the reading; the main session writes the notes itself.
-
-## Cloud threads
-The vault is on my PC, so a cloud thread can't reach it unless my PC is connected. Don't write copies of the notes somewhere else. A stage part leaves the notes to the merge; any other step says in its report that the notes are still to do, and saves the commit in project memory so the next connected session updates them from `git log`.
+- Collect all changes first, edit each section once, and don't re-read after editing.
 
 ## Claude notes (`Claude notes/`), every change
 - One `## Feature` section per feature in the area file (`world`, `buildings`, `settlers`, `work`, `village`, `screen`, `saving`, `dev`): terse rules, then `files`, `T:` tests, `!` gotchas, TODO, UNPLAYED. No history; remove what is no longer true.
