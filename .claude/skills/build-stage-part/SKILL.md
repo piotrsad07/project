@@ -5,20 +5,21 @@ description: Build one part of a roadmap stage on its own branch - plan, wait fo
 
 # Build one part of a stage
 
-No extra agents unless I ask. One part per thread.
+No extra agents unless I ask. One part per thread. Work on my PC, not in the cloud. Plans may be made in several threads side by side, but only one thread writes code at a time.
 
 ## 1. Plan
-- Read the roadmap item and the vault or memory notes on the same area. In a cloud thread without my PC, read the code instead of the vault.
+- Read the roadmap item and the vault or memory notes on the same area.
 - Post a short plan in plain language and wait: what I will see in the game, which files and data change, the tests, and any question only I can answer. Say which other parts touch the same files.
 - Then carry it out without asking again. Ask only if the plan has to change.
 
 ## 2. Build
-- Branch from the newest `origin/main`. If this part shares code with a part already built, start from that branch and say so.
+- Start coding only when the thread coding before you is finished. If you can't tell, ask the project chat.
+- `git fetch`, then make the branch in its own folder beside the main game folder: `git worktree add ../<part-name> -b <part-name> origin/main`. If this part shares code with a part already built, start from that branch instead and say so.
 - Follow CLAUDE.md: rules in `/logic`, numbers in `/data`, player actions as Commands (skills `add-player-command`, `add-game-definition`, `write-logic-tests`).
 - Don't edit What is new, Help or the roadmap: the merge does that once.
 
 ## 3. Check and hand over
 - `git fetch`, then `SUITE=changed` (skill `run-all-tests`). Never the full set on a branch.
-- Commit by file name and push this branch, never main.
+- Commit by file name in the branch folder. Don't push: the stage merge pushes main.
 - Save one short project memory note marked "read before merging": branch, what it adds, likely clashes, anything left open.
 - Report in plain language: what it does, the test result, and what to try after the merge.
