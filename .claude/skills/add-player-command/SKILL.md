@@ -15,5 +15,5 @@ Every player action is a `Command` (`logic/command.gd`). The UI or input script 
 5. If the change affects walking, make sure `PathfindingService` hears about it through a signal.
 6. Input: a new key or mouse action goes in the Input Map, never hard-coded keys. The input script in `/scripts` only builds and executes the command.
 7. Tests (use `write-logic-tests`): valid case, each blocked case, cost paid, signal sent, and what happens to workers or routes if relevant.
-8. Update the feature's vault note, including any new key (skill `update-vault-notes`).
+8. Update the feature's section in the Claude notes, including any new key (skill `update-vault-notes`).
 9. Finish with the `finish-step` skill, which tests, commits and pushes.
