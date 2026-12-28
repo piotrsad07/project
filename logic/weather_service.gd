@@ -11,6 +11,8 @@ static func on_day(catalog: WeatherCatalog, clock: GameClock, day: int) -> Weath
 		return catalog.weathers[0]
 	var season := clock.seasons.season_at(float(day - 1) * clock.def.hours_per_day)
 	var choices := catalog.weathers.filter(func(weather: WeatherDef) -> bool:
+		if weather.is_severe and day <= catalog.calm_days:
+			return false
 		return weather.seasons.is_empty() or (season != null and weather.seasons.has(season.id)))
 	var total := 0
 	for weather in choices:

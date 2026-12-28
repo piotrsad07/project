@@ -29,7 +29,7 @@ func unavailable_reason(state: GameState, choice: LetterChoiceDef) -> String:
 	if not missing.is_empty():
 		return "Needs %s more" % StockpileService.describe(missing)
 	if choice.newcomers > _free_beds(state):
-		return "Not enough free beds"
+		return "Not enough free beds (build another house)"
 	return ""
 
 

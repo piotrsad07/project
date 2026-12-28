@@ -29,7 +29,7 @@ func show_master(skill: SkillDef, days_left: int, stay_days: int, can_take: bool
 			% [_days(stay_days), skill.display_name, _days(days_left)])
 	_add_buttons("Take the master in", can_take, "Send the master on")
 	if not can_take:
-		_add_line("Not enough free beds.", &"ParchmentMutedLabel")
+		_add_line("Not enough free beds (build another house).", &"ParchmentMutedLabel")
 
 
 ## "Yes" sides with `first`, "no" with `second`.

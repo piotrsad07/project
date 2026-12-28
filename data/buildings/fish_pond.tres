@@ -37,8 +37,8 @@ output = ExtResource("r_fish")
 production = SubResource("recipe")
 storage = Dictionary[ExtResource("1_res"), int]({
 ExtResource("r_fish"): 30,
-ExtResource("r_clay"): 20,
-ExtResource("r_sand"): 20
+ExtResource("r_clay"): 40,
+ExtResource("r_sand"): 40
 })
 extra_outputs = Array[ExtResource("1_res")]([ExtResource("r_clay"), ExtResource("r_sand")])
 rests_in = Array[ExtResource("season")]([ExtResource("winter")])

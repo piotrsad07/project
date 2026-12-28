@@ -1,5 +1,6 @@
 extends SceneTree
-## Checks the StockpileService: the player's resource total is what their warehouses hold.
+## Checks the StockpileService: the player's resource total is what their warehouses, piles and
+## workplaces (their own products only) hold.
 ## Deliveries change it, costs are paid from it, several warehouses add up, `changed` is sent
 ## when it changes, and a demolished warehouse leaves a pile of goods on the ground.
 ## Run from the project folder:
@@ -24,6 +25,7 @@ func _initialize() -> void:
 	_test_data()
 	_test_total_counts_only_warehouses()
 	_test_warehouses_add_up()
+	_test_site_supplied_from_a_workplace()
 	_test_delivery_increases_the_total()
 	_test_costs_are_paid_from_warehouses()
 	_test_not_enough_in_total_fails_cleanly()
@@ -69,7 +71,11 @@ func _test_total_counts_only_warehouses() -> void:
 	_check(state.stockpile.total(_wood) == 0 and not state.stockpile.can_afford({_wood: 1}), "no warehouse: nothing, nothing affordable")
 	var cutter := state.add_building(_cutter, Vector2i(2, 2))
 	cutter.storage.add_produced(_wood, 15)
-	_check(state.stockpile.total(_wood) == 0, "goods waiting at a woodcutter are not counted")
+	_check(state.stockpile.total(_wood) == 15, "wood waiting at a woodcutter counts")
+	cutter.storage.add_produced(_stone, 1)
+	_check(state.stockpile.total(_stone) == 0, "something it does not make does not count")
+	_check(state.stockpile.spend({_wood: 15}) and cutter.storage.get_amount(_wood) == 0, "and it can be paid with")
+	state.remove_building(cutter)
 	var store := state.add_building(_store, Vector2i(20, 8))
 	_check(state.stockpile.total(_wood) == 0, "a new empty warehouse counts 0")
 	store.storage.add_produced(_wood, 50)
@@ -80,6 +86,20 @@ func _test_total_counts_only_warehouses() -> void:
 	_check(state.stockpile.total(_wood) == 50, "a cancelled job gives them back")
 	state.remove_building(store)
 	_check(state.stockpile.total(_wood) == 0 and state.stockpile.warehouses().is_empty(), "a removed warehouse no longer counts")
+
+
+## No storehouse at all: a site is supplied straight from the woodcutter.
+func _test_site_supplied_from_a_workplace() -> void:
+	var state := _state()
+	var service := PathfindingService.new(state, _terrain)
+	var system := WorkerSystem.new(state, service)
+	var cutter := state.add_building(_cutter, Vector2i(2, 2))
+	system.spawn_worker(_unit, state.add_building(_house, Vector2i(8, 8)))
+	cutter.storage.add_produced(_wood, 40)
+	var site := state.add_construction_site(_house, Vector2i(20, 8))
+	TestHelpers.run_until(system, func() -> bool: return not site.is_under_construction(), 300.0)
+	_check(not site.is_under_construction(), "a house is built from the woodcutter's wood")
+	_check(cutter.storage.get_amount(_wood) == 40 - _house.cost[_wood], "the wood came out of the woodcutter")
 
 
 func _test_warehouses_add_up() -> void:
@@ -104,15 +124,15 @@ func _test_delivery_increases_the_total() -> void:
 	cutter.storage.add_produced(_wood, 20)
 	var totals: Array[int] = []
 	state.stockpile.changed.connect(func() -> void: totals.append(state.stockpile.total(_wood)))
-	_check(state.stockpile.total(_wood) == 0, "(setup) nothing in the warehouse yet")
+	_check(state.stockpile.total(_wood) == 20, "(setup) the 20 wood at the woodcutter counts")
 	system.plan_jobs()
 	var worker := system.workers[0]
 	worker.try_claim(system.board, service)
 	_walk(worker, system, service)   # picks up 10 wood
-	_check(state.stockpile.total(_wood) == 0, "goods on the worker's back are not counted yet")
+	_check(state.stockpile.total(_wood) == 10, "goods on the worker's back are not counted")
 	_walk(worker, system, service)   # delivers
-	_check(state.stockpile.total(_wood) == 10, "after the delivery the total is 10")
-	_check(store.storage.get_amount(_wood) == 10 and totals.has(10), "the warehouse holds it and the signal told the UI")
+	_check(state.stockpile.total(_wood) == 20, "after the delivery the total is 20 again")
+	_check(store.storage.get_amount(_wood) == 10 and totals.has(20), "the warehouse holds it and the signal told the UI")
 	worker.try_claim(system.board, service)
 	_walk(worker, system, service)
 	_walk(worker, system, service)
@@ -211,7 +231,8 @@ func _test_signal_on_changes() -> void:
 	cutter.storage.add_produced(_wood, 5)
 	cutter.storage.reserve_take(_wood, 5)
 	cutter.storage.take_reserved(_wood, 5)
-	_check(heard[0] == before, "producer storage changes do not send it")
+	_check(heard[0] > before, "producer storage changes send it too")
+	before = heard[0]
 	state.remove_building(store)
 	_check(heard[0] == before + 1, "removing a warehouse sends it")
 	store.storage.add_produced(_wood, 1)

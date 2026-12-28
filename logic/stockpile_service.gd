@@ -1,14 +1,15 @@
 class_name StockpileService
 extends RefCounted
 ## The one place that knows how much of each resource the player has: the goods stored in
-## piles on the ground and in
-## their warehouses (`is_pile` and `is_warehouse` buildings). There is no separate counter: it reads
-## the warehouses' own storage, so a delivery by a worker changes the total at once.
+## piles on the ground, in the
+## warehouses (`is_pile` and `is_warehouse` buildings) and in the workplaces that made them (see
+## PlacedBuilding.offers). There is no separate counter: it reads the buildings' own storage, so a
+## delivery by a worker changes the total at once.
 ##
-## Not counted: goods waiting in producers (woodcutters and so on), goods already promised
+## Not counted: a workshop's ingredients, goods already promised
 ## to a pickup job, goods a worker is carrying, and a woodcutter's own log pile (until it lets go).
 ## Building costs are paid from here, piles first (they are only temporary storage), then
-## warehouses. Refunds and added goods only go into warehouses. All checks are all or nothing.
+## warehouses, then workplaces. Refunds and added goods only go into warehouses. All checks are all or nothing.
 ## A "cost" or "amounts" is a Dictionary like {wood_def: 30, stone_def: 10}.
 
 ## Sent when any total may have changed: a delivery, a spend, an add, goods promised or
@@ -21,6 +22,8 @@ signal spent(cost: Dictionary[ResourceDef, int])
 var _warehouses: Array[PlacedBuilding] = []
 ## Piles of goods on the ground (demolished warehouses, the starting pile, log piles).
 var _piles: Array[PlacedBuilding] = []
+## Finished workplaces that make something.
+var _producers: Array[PlacedBuilding] = []
 ## Unfinished construction sites. Their missing materials are reserved (see total()).
 var _sites: Array[PlacedBuilding] = []
 ## While above 0, changes are collected and announced once at the end.
@@ -42,6 +45,10 @@ func on_building_placed(building: PlacedBuilding) -> void:
 	elif building.type.is_pile:
 		_piles.append(building)
 		building.owner_changed.connect(_on_storage_changed)
+	elif building.type.output != null:
+		if _producers.has(building):
+			return
+		_producers.append(building)
 	else:
 		return
 	building.storage.changed.connect(_on_storage_changed)
@@ -50,10 +57,12 @@ func on_building_placed(building: PlacedBuilding) -> void:
 
 ## Called by GameState for every removed building.
 func on_building_removed(building: PlacedBuilding) -> void:
-	if not _warehouses.has(building) and not _piles.has(building) and not _sites.has(building):
+	if not _warehouses.has(building) and not _piles.has(building) and not _sites.has(building) \
+			and not _producers.has(building):
 		return
 	_warehouses.erase(building)
 	_piles.erase(building)
+	_producers.erase(building)
 	_sites.erase(building)
 	building.storage.changed.disconnect(_on_storage_changed)
 	if building.owner_changed.is_connected(_on_storage_changed):
@@ -73,10 +82,10 @@ func on_construction_finished(building: PlacedBuilding, site: ConstructionSite) 
 	_end()
 
 
-## Piles and warehouses, in the order goods are taken from them: piles first. A log pile
-## that still belongs to its woodcutter is left out.
-func _sources() -> Array[PlacedBuilding]:
-	return _piles.filter(func(pile: PlacedBuilding) -> bool: return not pile.is_owned_pile()) + _warehouses
+## Every building stock can lie in, in the order goods are taken: piles, warehouses, workplaces.
+## Ask PlacedBuilding.offers() which goods count in each.
+func sources() -> Array[PlacedBuilding]:
+	return _piles + _warehouses + _producers
 
 
 ## The piles on the ground, oldest first.
@@ -89,14 +98,15 @@ func warehouses() -> Array[PlacedBuilding]:
 	return _warehouses.duplicate()
 
 
-## How much of a resource the player has: what the piles and warehouses hold that no job has
+## How much of a resource the player has: what the sources hold that no job has
 ## claimed, minus what construction sites still need and no worker is bringing yet (those
 ## goods are reserved for the sites). Once a worker claims a delivery to a site, the goods are
 ## promised at the warehouse instead, so they are never counted out twice. Never below 0.
 func total(resource: ResourceDef) -> int:
 	var sum := 0
-	for warehouse in _sources():
-		sum += warehouse.storage.available_to_take(resource)
+	for source in sources():
+		if source.offers(resource):
+			sum += source.storage.available_to_take(resource)
 	return maxi(sum - reserved_for_sites(resource), 0)
 
 
@@ -151,10 +161,11 @@ func spend(cost: Dictionary[ResourceDef, int]) -> bool:
 	_begin()
 	for resource in cost:
 		var left: int = cost[resource]
-		for warehouse in _sources():
+		for source in sources():
 			if left <= 0:
 				break
-			left -= warehouse.storage.remove_available(resource, left)
+			if source.offers(resource):
+				left -= source.storage.remove_available(resource, left)
 	_end()
 	spent.emit(cost)
 	return true

@@ -43,7 +43,7 @@ func _initialize() -> void:
 
 func _test_locked_until_village() -> void:
 	var banner: BaseButton = _main.hud_banners.banner(&"trade")
-	_check(banner.disabled and banner.tooltip_text == Market.NEEDS_RANK, "a Hamlet: Trade says it needs a Village")
+	_check(banner.disabled and banner.tooltip_text.begins_with(Market.NEEDS_RANK) and banner.tooltip_text.contains("settlers"), "a Hamlet: Trade says it needs a Village")
 	_state.ranks.read("village")
 	_check(banner.disabled and banner.tooltip_text == Market.NEEDS_STOREHOUSE, "a Village without a storehouse needs one")
 	_set_time(3, 10)

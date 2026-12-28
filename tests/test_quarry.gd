@@ -248,9 +248,8 @@ func _test_hauled_to_storehouse() -> void:
 	world.system.spawn_worker_at(_unit, store.entrance_cell())
 	world.system.plan_jobs()
 	_check(world.system.board.open_jobs().size() > 0, "(setup) a haul from the quarry to the storehouse is planned")
-	var before := world.state.stockpile.total(_stone)
-	TestHelpers.run_until(world.system, func() -> bool: return world.state.stockpile.total(_stone) >= before + 10, 120.0)
-	_check(world.state.stockpile.total(_stone) == before + 10, "10 stone reached the storehouse")
+	TestHelpers.run_until(world.system, func() -> bool: return store.storage.get_amount(_stone) >= 10, 120.0)
+	_check(store.storage.get_amount(_stone) == 10, "10 stone reached the storehouse")
 
 
 func _test_full_loop_by_walking() -> void:

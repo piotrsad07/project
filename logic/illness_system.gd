@@ -57,14 +57,9 @@ func healer_count() -> int:
 	return count
 
 
-## Remedy in the healer's huts and in the storehouses and piles.
+## Remedy in the village's stock (the healer's huts make it, so theirs counts too).
 func remedy_stock() -> int:
-	if def.remedy == null:
-		return 0
-	var total := _state.stockpile.total(def.remedy)
-	for building in _healer_huts():
-		total += building.storage.available_to_take(def.remedy)
-	return total
+	return 0 if def.remedy == null else _state.stockpile.total(def.remedy)
 
 
 ## Chance that this healthy settler falls ill today.

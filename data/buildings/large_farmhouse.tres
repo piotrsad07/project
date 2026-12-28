@@ -33,9 +33,9 @@ max_field_distance = 10
 max_field_tiles = 36
 work = ExtResource("6_work")
 storage = Dictionary[ExtResource("1_res"), int]({
-ExtResource("3_wheat"): 40,
-ExtResource("7_turnip"): 40,
-ExtResource("8_flax"): 40
+ExtResource("3_wheat"): 100,
+ExtResource("7_turnip"): 100,
+ExtResource("8_flax"): 100
 })
 description = "3 farmers, 36 field tiles and double storage."
 burns = true

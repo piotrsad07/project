@@ -224,7 +224,8 @@ func _test_picking_and_carrying_home() -> void:
 	_walk(worker, world)
 	_check(world.hut.storage.get_amount(_berries) == 4, "the berries are in the hut")
 	_check(worker.carried_amount == 0 and worker.state == Worker.State.AT_WORKPLACE, "the forager is inside again, empty-handed")
-	_check(world.state.stockpile.total(_berries) == 0, "berries in the hut are not the player's yet")
+	_check(world.state.stockpile.total(_berries) == 4, "berries in the hut are already the player's")
+	_check(FoodFinder.new(world.state, world.service).has_food(), "and settlers can eat them there")
 
 
 func _test_labels() -> void:
@@ -348,8 +349,8 @@ func _test_hauled_to_storehouse() -> void:
 	world.system.spawn_worker_at(_unit, store.entrance_cell())
 	world.system.plan_jobs()
 	_check(world.system.board.open_jobs().size() > 0, "(setup) a haul from the hut to the storehouse is planned")
-	TestHelpers.run_until(world.system, func() -> bool: return world.state.stockpile.total(_berries) >= 10, 120.0)
-	_check(world.state.stockpile.total(_berries) == 10, "10 berries reached the storehouse and count as the player's")
+	TestHelpers.run_until(world.system, func() -> bool: return store.storage.get_amount(_berries) >= 10, 120.0)
+	_check(store.storage.get_amount(_berries) == 10, "10 berries reached the storehouse")
 	_check(world.hut.storage.get_amount(_berries) == 0, "the hut is empty again")
 
 

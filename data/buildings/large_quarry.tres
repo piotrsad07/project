@@ -29,6 +29,6 @@ work_radius = 10
 max_work_distance = 20
 work = ExtResource("5_work")
 storage = Dictionary[ExtResource("1_res"), int]({
-ExtResource("2_stone"): 40
+ExtResource("2_stone"): 80
 })
 description = "3 stonecutters, a wider work area (10 tiles) and double storage."

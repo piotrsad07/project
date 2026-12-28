@@ -11,6 +11,8 @@ func _init() -> void:
 	clock.total_hours = 21.0
 	_check(clock.is_night(), "21:00 is night")
 	_check(WeatherService.on_day(catalog, clock, 1).id == &"clear", "day 1 is clear")
+	for day in range(2, catalog.calm_days + 1):
+		_check(not WeatherService.on_day(catalog, clock, day).is_severe, "no storm on calm day %d" % day)
 	_check(WeatherService.on_day(catalog, clock, 5) == WeatherService.on_day(catalog, clock, 5), "same day, same weather")
 	var seen := {}
 	for day in range(1, 200):

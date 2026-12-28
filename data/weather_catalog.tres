@@ -9,4 +9,5 @@
 
 [resource]
 script = ExtResource("1_c")
+calm_days = 4
 weathers = Array[ExtResource("2_d")]([ExtResource("clear"), ExtResource("rain"), ExtResource("storm"), ExtResource("snow")])

@@ -29,7 +29,7 @@ work_radius = 10
 max_work_distance = 20
 work = ExtResource("5_work")
 storage = Dictionary[ExtResource("1_16caj"), int]({
-ExtResource("2_whhrf"): 40
+ExtResource("2_whhrf"): 150
 })
 description = "3 woodcutters, a wider work area (10 tiles) and double storage."
 burns = true

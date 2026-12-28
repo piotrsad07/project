@@ -198,7 +198,7 @@ func _keeps_back(target: PlacedBuilding, resource: ResourceDef) -> bool:
 func _sources_by_walking_cost(site: PlacedBuilding, resource: ResourceDef) -> Array[PlacedBuilding]:
 	var ranked: Array[Array] = []
 	for candidate in _state.buildings:
-		if candidate.is_owned_pile() or (not candidate.type.is_pile and not candidate.is_warehouse()):
+		if candidate == site or not candidate.offers(resource):
 			continue
 		if board.unrequested_goods(candidate, resource) <= 0:
 			continue
