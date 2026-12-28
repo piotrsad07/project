@@ -211,8 +211,8 @@ static func profession_counts(workers: Array[Worker], catalog: ProfessionCatalog
 
 ## One line per worker: "Aldric: Woodcutter, Working inside, Woodcutting 1 (40%)".
 static func worker_line(worker: Worker) -> String:
-	var line := "%s: %s, %s" % [worker.display_name, worker.profession_name(), worker.state_text()]
-	var skill := worker.skill_text()
+	var line := "%s: %s, %s" % [worker.display_name, WorkerText.profession_name(worker), WorkerText.state_text(worker)]
+	var skill := WorkerText.skill_text(worker)
 	if skill != "":
 		line += ", " + skill
 	if worker.get("hunger_def") != null:

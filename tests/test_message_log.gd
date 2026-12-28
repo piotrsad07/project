@@ -34,10 +34,10 @@ func _run() -> void:
 			"a death from old age is one line, kind death")
 	for logged in state.messages.entries:
 		_check(kinds.has(logged.kind), "kind %s is listed in the data" % logged.kind)
-	main.call("save_to_slot", "message_test", "Test")
+	main.saves.save_to_slot("message_test", "Test")
 	_check(label.text == "Saved" and state.messages.entries[-1].text != "Saved", "tool feedback is not logged")
 
-	var ctx: SaveContext = main.call("_make_save_context")
+	var ctx: SaveContext = main.saves.make_save_context()
 	var session := SaveLoadService.load_slot(ctx, "message_test")
 	_check(session != null and session.state.messages.entries.size() == state.messages.entries.size(), "the log is saved")
 	if session != null:

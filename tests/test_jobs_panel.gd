@@ -69,7 +69,7 @@ func _initialize() -> void:
 	await process_frame
 	_check(state.workplace_of(nearest) == cutter, "Auto-assign gave the slot to the nearest free worker (%s)" % nearest.display_name)
 	_check(_label_texts(panel).has("%s  1/2" % cutter.display_name), "the woodcutter shows 1/2")
-	_check(_label_texts(panel).has(JobsPanel.worker_line(nearest)) and nearest.profession_name() == "Woodcutter", "the worker's line says Woodcutter")
+	_check(_label_texts(panel).has(JobsPanel.worker_line(nearest)) and WorkerText.profession_name(nearest) == "Woodcutter", "the worker's line says Woodcutter")
 	_check(_label_texts(panel).has("Hauler 1 · Woodcutter 1 · Forester 0 · Forager 0 · Farmer 0 · Builder 0 · Stonecutter 0 · Digger 0 · Miner 0 · Sawyer 0 · Miller 0 · Baker 0 · Brickmaker 0 · Glassmaker 0 · Stonemason 0 · Charcoal burner 0 · Scholar 0 · Fisher 0 · Hunter 0 · Bard 0 · Healer 0 · Blacksmith 0 · Herder 0 · Weaver 0 · Tailor 0 · Beekeeper 0 · Chandler 0 · Salter 0 · Brewer 0"), "the profession counts update")
 
 	# Picking the other worker by name.
@@ -99,7 +99,7 @@ func _initialize() -> void:
 	await process_frame
 	_check(state.workplace_of(nearest) == null and state.workplace_of(other) == null, "demolishing frees every worker")
 	_check(_buttons(panel, "Unassign").is_empty() and _label_texts(panel).has("No buildings with worker slots yet."), "the woodcutter is gone from the list")
-	_check(_label_texts(panel).has(JobsPanel.worker_line(nearest)) and nearest.profession_name() == "Hauler", "the freed worker is a hauler again")
+	_check(_label_texts(panel).has(JobsPanel.worker_line(nearest)) and WorkerText.profession_name(nearest) == "Hauler", "the freed worker is a hauler again")
 
 	main.queue_free()
 	await process_frame

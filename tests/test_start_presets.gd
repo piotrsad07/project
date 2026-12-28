@@ -110,8 +110,8 @@ func _test_starts() -> void:
 	_check(winter.game_state.stockpile.total(_resource("wood")) == 120, "with 120 wood")
 	_check(winter.game_state.stockpile.total(_resource("food")) == 80, "and 80 food")
 	_check(winter.worker_system.workers.all(func(w: Worker) -> bool: return w.is_cold), "homeless settlers are cold")
-	_check(winter.save_to_slot(SLOT, "Winter"), "a winter game saves")
-	winter.load_from_slot(SLOT)
+	_check(winter.saves.save_to_slot(SLOT, "Winter"), "a winter game saves")
+	winter.saves.load_from_slot(SLOT)
 	var loaded := await _reloaded(winter)
 	_check(loaded.game_state.clock.season().id == &"winter" and loaded.game_state.clock.day() == 1,
 			"and loads back in winter")

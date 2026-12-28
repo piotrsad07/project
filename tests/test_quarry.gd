@@ -153,9 +153,9 @@ func _test_labels() -> void:
 	world.state.set_tile(Vector2i(6, 6), MapData.Tile.STONE)
 	var worker := _worker_inside(world, world.quarry)
 	TestHelpers.tick_until(world.system, worker, Worker.State.TO_ROCK)
-	_check(worker.state_text() == "Going to stone", "the label says Going to stone")
+	_check(WorkerText.state_text(worker) == "Going to stone", "the label says Going to stone")
 	_walk(worker, world)
-	_check(worker.state_text() == "Mining", "the label says Mining")
+	_check(WorkerText.state_text(worker) == "Mining", "the label says Mining")
 
 
 func _test_no_deposit_status() -> void:

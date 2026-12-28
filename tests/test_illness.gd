@@ -82,7 +82,7 @@ func _test_ill_is_slower() -> void:
 	var work := worker.work_speed_multiplier()
 	var walk := worker.walker.speed
 	world.illness.make_ill(worker)
-	_check(worker.health_text() == "Ill", "ill")
+	_check(WorkerText.health_text(worker) == "Ill", "ill")
 	_check(is_equal_approx(worker.work_speed_multiplier(), work * _def.ill_work_multiplier), "ill work speed")
 	_check(is_equal_approx(worker.walker.speed, walk * _def.ill_walk_multiplier), "ill walking speed")
 	worker.untreated_days = _def.grave_after_days

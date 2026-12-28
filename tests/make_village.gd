@@ -31,8 +31,8 @@ func _initialize() -> void:
 	if path.is_empty():
 		path = "user://test_village.json"
 	var main: Node = village.main
-	var saved: bool = main._save_paused_free(func(session: GameSession) -> bool:
-		return SaveLoadService.save_game(session, main._make_save_context(), path, "Test village"))
+	var saved: bool = main.saves.save_paused_free(func(session: GameSession) -> bool:
+		return SaveLoadService.save_game(session, main.saves.make_save_context(), path, "Test village"))
 	village.close()   # puts the saves folder back as it was, so the village goes in afterwards
 	if saved and options["out"] == "":
 		var slot := SaveSlots.slot_path("test_village")

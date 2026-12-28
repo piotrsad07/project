@@ -263,7 +263,7 @@ func _test_no_room_to_plant() -> void:
 	_check(world.spots.spots_in_range(world.forester).is_empty(), "(setup) no plantable tile in range")
 	_check(worker.state == Worker.State.AT_WORKPLACE and worker.route.is_empty(), "with no room it stays inside")
 	_check(world.forester.status == "No room to plant", "the building says No room to plant")
-	_check(worker.state_text() == "Idle: no room to plant", "the worker's label says it is idle")
+	_check(WorkerText.state_text(worker) == "Idle: no room to plant", "the worker's label says it is idle")
 	# A dead-end corridor: (2, 7) at its end is plantable (it blocks nobody).
 	for cell in [Vector2i(2, 5), Vector2i(2, 6), Vector2i(2, 7)]:
 		world.state.set_tile(cell, MapData.Tile.GRASS)
@@ -277,10 +277,10 @@ func _test_labels() -> void:
 	var worker := _worker_inside(world, world.forester)
 	TestHelpers.tick_until(world.system, worker, Worker.State.TO_SPOT)
 	_check(worker.state == Worker.State.TO_SPOT and worker.task is PlantTreeTask, "a forester walks to its spot with a PlantTreeTask")
-	_check(worker.state_text() == "Going to plant", "its label says Going to plant")
+	_check(WorkerText.state_text(worker) == "Going to plant", "its label says Going to plant")
 	_walk(worker, world)
 	_check(worker.state == Worker.State.PLANTING, "beside the spot it is PLANTING")
-	_check(worker.state_text() == "Planting", "its label says Planting")
+	_check(WorkerText.state_text(worker) == "Planting", "its label says Planting")
 
 
 func _test_full_loop_by_walking() -> void:

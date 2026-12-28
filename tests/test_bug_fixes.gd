@@ -19,7 +19,7 @@ func _run() -> void:
 	WorkerProfiles.neutral_stats = true
 	_unit = load("res://data/units/worker.tres")
 	var main := _new_game(load("res://data/start_settings.tres"), 1)
-	_ctx = main._make_save_context()
+	_ctx = main.saves.make_save_context()
 	_test_sleeper_is_not_picked(main)
 	main.free()
 	_test_meal_survives_saving()
@@ -229,7 +229,7 @@ func _test_small_things() -> void:
 	var house := session.state.add_building(HOUSE, Vector2i(10, 10))
 	var child := session.worker_system.spawn_worker(_unit, house)
 	child.age = 5
-	_check(child.profession_name() == "Child", "a child is not called a hauler")
+	_check(WorkerText.profession_name(child) == "Child", "a child is not called a hauler")
 	_check(not PlantingSpots.new(session.state, session.pathfinding).can_still_plant(house.entrance_cell()),
 			"no sapling on a doorstep")
 	var needs: VillageNeedsDef = load("res://data/village_needs.tres")

@@ -15,7 +15,7 @@ func _init(target_site: PlacedBuilding, path_service: PathfindingService) -> voi
 
 
 func start() -> bool:
-	if not worker.plan_route_to(site, service) and worker.tile != site.entrance_cell():
+	if not WorkerWalk.plan_route_to(worker, site, service) and worker.tile != site.entrance_cell():
 		return false
 	worker.enter_state(Worker.State.TO_PICKUP)
 	if worker.tile == site.entrance_cell() and worker.route.is_empty():
@@ -34,7 +34,7 @@ func revalidate() -> bool:
 	if not site.is_under_construction():
 		worker.finish_task()
 		return false
-	if worker.state == Worker.State.WORKING or worker.plan_route_to(site, service):
+	if worker.state == Worker.State.WORKING or WorkerWalk.plan_route_to(worker, site, service):
 		return true
 	worker.drop_task()
 	return false

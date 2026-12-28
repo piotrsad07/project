@@ -142,14 +142,14 @@ func _test_walking_trains_agility() -> void:
 	worker.skills.passions.clear()
 	var agility := _skills.find(&"agility")
 	var strength := _skills.find(&"strength")
-	_check(worker.plan_route_next_to(Vector2i(20, 10), service), "(setup) a route exists")
+	_check(WorkerWalk.plan_route_next_to(worker, Vector2i(20, 10), service), "(setup) a route exists")
 	for i in 40:
 		system.move_workers(0.05)
 	_check(worker.skills.xp_of(agility) > 1.0, "walking trains agility (%.2f xp)" % worker.skills.xp_of(agility))
 	_check(worker.skills.xp_of(strength) == 0.0, "walking without a load does not train strength")
 	worker.carried_amount = 5
 	var before := worker.skills.xp_of(strength)
-	worker.plan_route_next_to(Vector2i(5, 10), service)
+	WorkerWalk.plan_route_next_to(worker, Vector2i(5, 10), service)
 	for i in 40:
 		system.move_workers(0.05)
 	_check(worker.skills.xp_of(strength) > before, "walking with a load trains strength")

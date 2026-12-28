@@ -58,7 +58,7 @@ func _test_overview(panel: SettlerPanel, worker: Worker, system: WorkerSystem, h
 	var expected := "%s, %s (%d of %d)" % [house.display_name, system.family.house_family(house), living, house.type.beds()]
 	_check(panel.value_text("lives_in") == expected, "Lives in: '%s' (%s)" % [expected, panel.value_text("lives_in")])
 	_check(panel.value_text("works_at") == "Nowhere (hauler)", "Works at: nowhere")
-	_check(panel.value_text("doing_now") == worker.state_text(), "Doing now: the worker's state")
+	_check(panel.value_text("doing_now") == WorkerText.state_text(worker), "Doing now: the worker's state")
 	_check(panel.value_text("last_meal") == "Nothing yet", "Last meal: nothing yet")
 	_check(panel.hunger_text() == "100 / 100", "full hunger (%s)" % panel.hunger_text())
 	worker.hunger = 40.4

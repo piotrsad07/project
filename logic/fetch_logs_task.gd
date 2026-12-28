@@ -16,7 +16,7 @@ func start() -> bool:
 		worker.route_changed.emit()
 		worker.enter_state(Worker.State.AT_LOGS)
 		return true
-	if not worker.plan_route_to(pile, service):
+	if not WorkerWalk.plan_route_to(worker, pile, service):
 		worker.finish_task()   # no way to the pile: stay at work and try later
 		return false
 	worker.enter_state(Worker.State.TO_LOGS)
@@ -36,7 +36,7 @@ func tick(_delta: float) -> void:
 
 
 func revalidate() -> bool:
-	if worker.state == Worker.State.AT_LOGS or worker.plan_route_to(worker.log_pile, service):
+	if worker.state == Worker.State.AT_LOGS or WorkerWalk.plan_route_to(worker, worker.log_pile, service):
 		return true
 	worker.finish_task()
 	return false

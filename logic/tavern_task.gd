@@ -17,7 +17,7 @@ func start() -> bool:
 	if worker.tile == tavern.entrance_cell():
 		_sit_down()
 		return true
-	if not worker.plan_route_to(tavern, service):
+	if not WorkerWalk.plan_route_to(worker, tavern, service):
 		return false
 	worker.enter_state(Worker.State.TO_TAVERN)
 	return true
@@ -35,7 +35,7 @@ func tick(_delta: float) -> void:
 ## The tavern is gone or cut off: go home instead.
 func revalidate() -> bool:
 	if routine.is_standing(tavern):
-		if worker.state == Worker.State.AT_TAVERN or worker.plan_route_to(tavern, service):
+		if worker.state == Worker.State.AT_TAVERN or WorkerWalk.plan_route_to(worker, tavern, service):
 			return true
 	_leave()
 	return false

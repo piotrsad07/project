@@ -173,9 +173,9 @@ func _test_labels_and_status() -> void:
 	_check(world.pit.status == "No clay or sand", "no patch: the pit says No clay or sand")
 	world.state.set_tile(Vector2i(6, 6), MapData.Tile.CLAY)
 	TestHelpers.tick_until(world.system, worker, Worker.State.TO_ROCK)
-	_check(worker.state_text() == "Going to clay", "the label says Going to clay")
+	_check(WorkerText.state_text(worker) == "Going to clay", "the label says Going to clay")
 	_walk(worker, world)
-	_check(worker.state_text() == "Digging", "the label says Digging")
+	_check(WorkerText.state_text(worker) == "Digging", "the label says Digging")
 
 
 func _test_full_loop_by_walking() -> void:

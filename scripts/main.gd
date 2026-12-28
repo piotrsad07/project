@@ -1,3 +1,4 @@
+class_name Main
 extends Node3D
 ## Main scene: creates the game state and connects the map, camera,
 ## UI, building placer and building visuals.
@@ -84,11 +85,6 @@ var social: SocialSystem
 var stories: LifeStories
 ## Their questions on parchment (made in code).
 var question_scroll: QuestionScroll
-var _question_kind: String = ""
-## The question already unrolled on its own, so closing it doesn't bring it back.
-var _question_shown: String = ""
-## The settler ids on the quarrel parchment, in the order of its buttons.
-var _quarrel_ids := Vector2i.ZERO
 @export var social_def: SocialDef = load("res://data/social.tres")
 var warmth_system: WarmthSystem
 ## Click-to-select for placed buildings (shows a woodcutter's work radius).
@@ -123,6 +119,7 @@ var message_recorder: MessageRecorder
 ## The problems and news shown on the Village needs note (rebuilt each game, never saved).
 var village_needs: VillageNeeds
 var season_report: SeasonReportPanel
+@warning_ignore("unused_private_class_variable")  # used by the helper file
 var _report_button: ReportButton
 const PINNED_GAP := 16.0
 ## Which resources are pinned to the bottom-right stack (remembered in user://ui_settings.cfg).
@@ -190,6 +187,7 @@ var photo_mode: PhotoMode
 @onready var _research_panel: ResearchPanel = $UI/ResearchPanel
 @onready var _world_map_panel: WorldMapPanel = $UI/WorldMapPanel
 @onready var _village_panel: VillagePanel = $UI/VillagePanel
+@warning_ignore("unused_private_class_variable")  # used by the helper file
 @onready var _pinned_resources: PinnedResources = $UI/PinnedResources
 @onready var _message_label: MessageLabel = $UI/MessageLabel
 @onready var _jobs_panel: JobsPanel = $UI/JobsPanel
@@ -227,6 +225,12 @@ var crash_marker := CrashMarker.new()
 var _autosave_due := false
 ## Was Esc free (no tool, no selection) when it was pressed? Set in _input.
 var _esc_was_free := false
+
+
+## The parts of this script that have their own files.
+var saves := MainSaves.new(self)
+var popups := MainPopups.new(self)
+var hud := MainHud.new(self)
 
 
 func _ready() -> void:
@@ -297,21 +301,21 @@ func _ready() -> void:
 	_build_panel.start_all_requested.connect(_tools.start_all_planned)
 	_research_panel.setup(game_state)
 	_jobs_panel.setup(game_state, worker_system, profession_catalog)
-	_setup_hud()
+	hud.setup_hud()
 	_world_map_panel.setup(game_state, func() -> int: return settlement_summary.settlers())
 	_world_map_panel.merged.connect(_message_label.show_message)
-	_add_letter_scroll()
-	_add_settler_list()
-	_add_stranger_scroll()
-	_add_question_scroll()
-	_add_summary_scroll()
-	_add_market()
-	_add_season_report()
+	popups.add_letter_scroll()
+	popups.add_settler_list()
+	popups.add_stranger_scroll()
+	popups.add_question_scroll()
+	popups.add_summary_scroll()
+	hud.add_market()
+	popups.add_season_report()
 	help = NewPlayerHelp.new()
 	add_child(help)
 	help.make_scrolls($UI, _pause_menu)
 	help.message.connect(_message_label.show_message)
-	_add_time_controls()
+	hud.add_time_controls()
 	var all_scrolls: Array = [time_scroll, _jobs_panel, _resources_panel, _research_panel, _world_map_panel, letter_scroll,
 			_chronicle_panel, _village_panel, settler_list, stranger_scroll, market_panel,
 			summary_scroll, season_report, question_scroll]
@@ -326,22 +330,22 @@ func _ready() -> void:
 	_add_stranger_view()
 	_add_master_view()
 	_add_worker_names()
-	_add_building_panel()
-	_add_undo_button()
-	_add_map_overlay()
-	_add_walk_map()
-	_add_road_offer()
-	_add_soil_view()
+	hud.add_building_panel()
+	hud.add_undo_button()
+	hud.add_map_overlay()
+	hud.add_walk_map()
+	hud.add_road_offer()
+	hud.add_soil_view()
 	_add_camera_extras()
 	_pause_menu.resume_requested.connect(close_menu)
-	_pause_menu.save_requested.connect(save_to_slot)
-	_pause_menu.load_requested.connect(load_from_menu)
-	_pause_menu.quit_requested.connect(save_and_quit)
+	_pause_menu.save_requested.connect(saves.save_to_slot)
+	_pause_menu.load_requested.connect(saves.load_from_menu)
+	_pause_menu.quit_requested.connect(saves.save_and_quit)
 	get_tree().set_auto_accept_quit(false)   # closing the window saves first (_notification)
 	quit_game = get_tree().quit
 	_pause_menu.new_game_requested.connect(start_new_game)
 	_pause_menu.guide_requested.connect(show_guide)
-	_pause_menu.report_requested.connect(report_problem)
+	_pause_menu.report_requested.connect(saves.report_problem)
 	_pause_menu.set_map_seed(_map_view.settings.map_seed)
 	autosave_enabled = get_tree().current_scene == self
 	game_state.clock.hour_changed.connect(_on_hour_changed)
@@ -437,7 +441,7 @@ func _add_tools() -> void:
 	_settler_panel.close_requested.connect(worker_selector.deselect)
 	_settler_panel.settler_clicked.connect(jump_to_worker)
 	_settler_panel.building_clicked.connect(open_building)
-	_settler_panel.story_requested.connect(save_life_story)
+	_settler_panel.story_requested.connect(saves.save_life_story)
 	_settler_panel.step_requested.connect(_step_settler)
 	worker_selector.selection_changed.connect(_on_worker_selection_changed)
 
@@ -445,127 +449,6 @@ func _add_tools() -> void:
 func _on_worker_selection_changed(worker: Worker) -> void:
 	_settler_panel.show_worker(worker)
 	_jumps.on_selection_changed(worker)
-
-
-## The building panel shows the selected building; its buttons start the same tools as the G, F
-## and Shift+F keys.
-## The pinned goods move left of the side panel while one is open, so it doesn't cover them.
-func _place_pinned() -> void:
-	var panel_open := _building_panel.visible or _settler_panel.visible
-	var right := _building_panel.offset_left - PINNED_GAP if panel_open else -PINNED_GAP
-	_pinned_resources.offset_right = right
-	_pinned_resources.offset_left = right
-
-
-func _add_building_panel() -> void:
-	_building_panel.setup(game_state, worker_system)
-	_building_panel.confirm_dialog = confirm_dialog
-	_building_panel.notice.connect(_message_label.show_message)
-	_building_panel.warmth = warmth_system
-	building_selector.selection_changed.connect(_building_panel.show_building)
-	_building_panel.close_requested.connect(building_selector.deselect)
-	_building_panel.worker_clicked.connect(jump_to_worker)
-	_building_panel.step_requested.connect(_step_building)
-	_building_panel.cause_clicked.connect(focus_camera_on_building)
-	_building_panel.work_area_requested.connect(_tools.start_work_area)
-	_building_panel.move_requested.connect(_tools.start_move)
-	_building_panel.add_field_requested.connect(_tools.start_fields.bind(FieldTool.Mode.ADD))
-	_building_panel.remove_field_requested.connect(_tools.start_fields.bind(FieldTool.Mode.REMOVE))
-	_building_panel.demolished.connect(_message_label.show_message)
-	for panel: Control in [_building_panel, _settler_panel]:
-		panel.visibility_changed.connect(_place_pinned)
-
-
-func _add_undo_button() -> void:
-	undo_button = UndoButton.new()
-	$UI.add_child(undo_button)
-	$UI.move_child(undo_button, _message_label.get_index())
-	undo_button.setup(game_state)
-	undo_button.message.connect(_message_label.show_message)
-
-
-func _add_map_overlay() -> void:
-	map_overlay = MapOverlayView.new()
-	map_overlay.name = "MapOverlay"
-	add_child(map_overlay)
-	map_overlay.setup(_map_view)
-	map_overlay.busy = func() -> bool:
-		return _tools.is_active() or _scrolls.is_open() or _pause_menu.is_open()
-
-
-## The walking map (F3 or the build menu button): walk lengths from the storehouses.
-func _add_walk_map() -> void:
-	walk_map = WalkMapView.new()
-	walk_map.name = "WalkMapView"
-	add_child(walk_map)
-	walk_map.setup(game_state, map_overlay, pathfinding, start_settings.starting_worker_unit,
-			game_clock_def.seconds_per_game_hour)
-	walk_map.blocked = func() -> bool:
-		return _scrolls.is_open() or _pause_menu.is_open()
-	_build_panel.walk_map_requested.connect(walk_map.toggle)
-	map_overlay.view_changed.connect(func(id: StringName) -> void:
-		_build_panel.set_walk_map_pressed(id == WalkMapView.VIEW_ID))
-
-
-func _add_road_offer() -> void:
-	road_offer = RoadOfferView.new()
-	road_offer.name = "RoadOffer"
-	add_child(road_offer)
-	road_offer.setup(game_state, _map_view)
-	road_offer.message.connect(_message_label.show_message)
-	road_offer.blocked = func() -> bool:
-		return _scrolls.is_open() or _pause_menu.is_open()
-
-
-func _add_soil_view() -> void:
-	soil_view = SoilView.new()
-	soil_view.name = "SoilView"
-	add_child(soil_view)
-	soil_view.setup(game_state, map_overlay)
-	soil_view.busy = func() -> bool:
-		return _scrolls.is_open() or _pause_menu.is_open()
-	_build_panel.soil_view_requested.connect(soil_view.toggle)
-	map_overlay.view_changed.connect(func(id: StringName) -> void:
-		_build_panel.set_soil_view_pressed(id == SoilView.VIEW_ID))
-
-
-## The market scroll, and the Trade banner that stays greyed out until there is a market.
-func _add_market() -> void:
-	market = Market.new(game_state.rules.market, hunger_def, resource_catalog, worker_system)
-	market_panel = (load("res://ui/MarketPanel.tscn") as PackedScene).instantiate() as MarketPanel
-	$UI.add_child(market_panel)
-	$UI.move_child(market_panel, _pause_menu.get_index())
-	market_panel.setup(game_state, market, resource_catalog)
-	_follow_panel(&"trade", market_panel)
-	game_state.building_removed.connect(func(_building: PlacedBuilding) -> void: _update_market_lock())
-	game_state.building_placed.connect(func(_building: PlacedBuilding) -> void: _update_market_lock())
-	game_state.construction_finished.connect(func(_building: PlacedBuilding, _site: ConstructionSite) -> void: _update_market_lock())
-	game_state.ranks.changed.connect(_update_market_lock)
-	hud_banners.banner(&"trade").mouse_entered.connect(_update_market_lock)   # counts as of now
-	_update_market_lock()
-
-
-func _update_market_lock() -> void:
-	var reason := market.locked_reason(game_state)
-	if reason == Market.NEEDS_RANK:
-		for need in UnlockProgress.rank_lines(game_state.ranks, game_state.ranks.next(), worker_system):
-			reason += "\n" + ("Done: " if need["met"] else "Missing: ") + str(need["text"])
-	hud_banners.set_locked(&"trade", reason)
-
-
-## The stranger's parchment sits under the pause menu, like the letter.
-func _add_season_report() -> void:
-	season_report = preload("res://ui/SeasonReportPanel.tscn").instantiate()
-	$UI.add_child(season_report)
-	$UI.move_child(season_report, _pause_menu.get_index())
-	season_report.setup(game_state, resource_catalog)
-	season_report.opened.connect(_report_button.mark_read)
-
-
-## Opens the season report, over the Village scroll too.
-func open_season_report() -> void:
-	if _scrolls.can_replace() and not is_menu_open():
-		season_report.open()
 
 
 ## "N more needs": the Village scroll lists them all.
@@ -580,92 +463,11 @@ func _on_listed_need_clicked(line: VillageNeeds.Line) -> void:
 	_on_need_clicked(line)
 
 
-func _add_stranger_scroll() -> void:
-	stranger_scroll = (load("res://ui/StrangerScroll.tscn") as PackedScene).instantiate() as StrangerScroll
-	$UI.add_child(stranger_scroll)
-	$UI.move_child(stranger_scroll, _pause_menu.get_index())
-	stranger_scroll.welcome_pressed.connect(_answer_stranger.bind(WelcomeStrangerCommand.new(worker_system)))
-	stranger_scroll.turn_away_pressed.connect(_answer_stranger.bind(TurnAwayStrangerCommand.new()))
-	stranger_scroll.welcome_rule_chosen.connect(func(rule: int) -> void:
-		game_state.execute(SetAutoWelcomeCommand.new(rule)))
-	# Also when the automatic welcome lets them in: the parchment is about nobody then.
-	game_state.stranger_changed.connect(func() -> void:
-		if game_state.stranger == null:
-			stranger_scroll.close())
-
-
-## The questions of fortune seekers and the wandering master, under the pause menu too.
-func _add_question_scroll() -> void:
-	question_scroll = (load("res://ui/QuestionScroll.tscn") as PackedScene).instantiate() as QuestionScroll
-	$UI.add_child(question_scroll)
-	$UI.move_child(question_scroll, _pause_menu.get_index())
-	question_scroll.yes_pressed.connect(_answer_question.bind(true))
-	question_scroll.no_pressed.connect(_answer_question.bind(false))
-	question_scroll.stay_out_pressed.connect(func() -> void:
-		if game_state.execute(JudgeQuarrelCommand.new(stories, 0)):
-			question_scroll.close())
-
-
 func _add_master_view() -> void:
 	var view := MasterView.new()
 	view.name = "MasterView"
 	add_child(view)
 	view.setup(stories, _map_view)
-
-
-## Unrolls a waiting question (VillageNeeds.JOURNEY_KEY, MASTER_KEY or QUARREL_KEY), if it still waits.
-func show_question(kind: String) -> void:
-	if _scrolls.is_open() or is_menu_open():
-		return
-	_question_kind = kind
-	if kind == VillageNeeds.JOURNEY_KEY and stories.journey.asker() != null:
-		question_scroll.show_journey(stories.journey.asker(), stories.journey.ask_days_left)
-	elif kind == VillageNeeds.MASTER_KEY and stories.master.phase == MasterSystem.Phase.ASKING:
-		var master := stories.master
-		question_scroll.show_master(master.skill, master.days_left, master.def.stay_days, master.can_accept())
-	elif kind == VillageNeeds.QUARREL_KEY and not stories.quarrels.pair().is_empty():
-		var two := stories.quarrels.pair()
-		_quarrel_ids = Vector2i(two[0].settler_id, two[1].settler_id)
-		question_scroll.show_quarrel(two[0], two[1], game_state.quarrel.days_left)
-
-
-## A new question unrolls by itself once, like a letter.
-func show_due_question() -> void:
-	# A quarrel only unrolls when clicked, but must not stay open after it is over.
-	if _question_kind == VillageNeeds.QUARREL_KEY and question_scroll.is_open():
-		var two := stories.quarrels.pair()
-		if two.is_empty() or Vector2i(two[0].settler_id, two[1].settler_id) != _quarrel_ids:
-			question_scroll.close()
-	var kind := ""
-	var key := ""
-	if stories.journey.asker() != null:
-		kind = VillageNeeds.JOURNEY_KEY
-		key = "journey %d" % stories.journey.asker_id
-	elif stories.master.phase == MasterSystem.Phase.ASKING:
-		kind = VillageNeeds.MASTER_KEY
-		key = "master %d" % stories.master.last_year
-	if key.is_empty():
-		_question_shown = ""
-	if key.is_empty() or key == _question_shown or _scrolls.is_open() or is_menu_open():
-		return
-	_question_shown = key
-	show_question(kind)
-
-
-func _answer_question(yes: bool) -> void:
-	var command: Command
-	if _question_kind == VillageNeeds.JOURNEY_KEY:
-		command = BlessJourneyCommand.new(stories)
-		if not yes:
-			command = AskToStayCommand.new(stories)
-	elif _question_kind == VillageNeeds.QUARREL_KEY:
-		command = JudgeQuarrelCommand.new(stories, _quarrel_ids.x if yes else _quarrel_ids.y)
-	else:
-		command = AcceptMasterCommand.new(stories)
-		if not yes:
-			command = DeclineMasterCommand.new(stories)
-	if game_state.execute(command):
-		question_scroll.close()
 
 
 ## The stranger's figure. Added after the selectors, so a click on it reaches it first.
@@ -674,73 +476,7 @@ func _add_stranger_view() -> void:
 	stranger_view.name = "StrangerView"
 	add_child(stranger_view)
 	stranger_view.setup(game_state, _map_view, _camera_rig, _is_mouse_tool_active)
-	stranger_view.clicked.connect(show_stranger)
-
-
-## Unrolls the parchment about the waiting stranger, if there is one.
-func show_stranger() -> void:
-	if game_state.stranger == null or _scrolls.is_open() or is_menu_open():
-		return
-	stranger_scroll.show_stranger(game_state.stranger, WelcomeStrangerCommand.new(worker_system).is_valid(game_state),
-			game_state.village_orders.welcome, game_state.road_word.describe())
-
-
-func _answer_stranger(command: Command) -> void:
-	if game_state.execute(command):
-		stranger_scroll.close()
-
-
-## The letter parchment sits under the pause menu, so Esc can open the menu over a letter.
-## The settler list scroll, opened by clicking the settlers tag on the pole.
-func _add_settler_list() -> void:
-	settler_list = (load("res://ui/SettlerListPanel.tscn") as PackedScene).instantiate() as SettlerListPanel
-	$UI.add_child(settler_list)
-	$UI.move_child(settler_list, _pause_menu.get_index())
-	settler_list.setup(worker_system, game_state)
-	settler_list.settler_clicked.connect(_on_listed_settler_clicked)
-	hud_tags.tag_pressed.connect(_on_tag_pressed)
-
-
-func _on_tag_pressed(tag_id: StringName) -> void:
-	if tag_id == &"settlers" and _scrolls.can_replace():
-		settler_list.toggle()
-
-
-func _on_listed_settler_clicked(worker: Worker) -> void:
-	settler_list.close()
-	if jump_to_worker(worker) and _followed_before_scroll:
-		toggle_follow()   # opening the list let go of the one followed before
-
-
-func _add_letter_scroll() -> void:
-	game_state.letters.catalog = letter_catalog
-	letter_scroll = (load("res://ui/LetterScroll.tscn") as PackedScene).instantiate() as LetterScroll
-	$UI.add_child(letter_scroll)
-	$UI.move_child(letter_scroll, _pause_menu.get_index())
-	letter_scroll.choice_pressed.connect(_on_letter_choice)
-
-
-## Delivers a letter when one is due and unrolls it once no other scroll or menu is open.
-func show_due_letter() -> void:
-	game_state.letters.update(game_state.clock)
-	var letter := game_state.letters.waiting()
-	if letter == null or _scrolls.is_open() or is_menu_open():
-		return
-	var reasons: Array[String] = []
-	for i in letter.choices.size():
-		reasons.append(_answer_command(i).unavailable_reason(game_state, letter.choices[i]))
-	letter_scroll.show_letter(letter, reasons)
-
-
-func _answer_command(index: int) -> AnswerLetterCommand:
-	return AnswerLetterCommand.new(index, worker_system, pathfinding, start_settings.starting_worker_unit)
-
-
-func _on_letter_choice(index: int) -> void:
-	var command := _answer_command(index)
-	if not game_state.execute(command):
-		return
-	letter_scroll.close()
+	stranger_view.clicked.connect(popups.show_stranger)
 
 
 ## A world cell was merged: the camera may now go as far as the bigger map.
@@ -785,92 +521,13 @@ func _use_session(session: GameSession) -> void:
 	warmth_system = session.warmth_system
 
 
-func _make_save_context() -> SaveContext:
-	var ctx := SaveContext.new()
-	ctx.building_catalog = building_catalog
-	ctx.resource_catalog = resource_catalog
-	ctx.road_catalog = road_catalog
-	ctx.unit_catalog = unit_catalog
-	ctx.crop_catalog = crop_catalog
-	ctx.research_catalog = research_catalog
-	ctx.rank_catalog = rank_catalog
-	ctx.terrain_catalog = terrain_catalog
-	ctx.path_wear_def = path_wear_def
-	ctx.game_rules = game_rules
-	ctx.clock_def = game_clock_def
-	ctx.hunger_def = hunger_def
-	ctx.daily_routine_def = daily_routine_def
-	ctx.letter_catalog = letter_catalog
-	ctx.social_def = social_def
-	ctx.warmth_def = warmth_def
-	return ctx
-
-
-func quick_save() -> void:
-	save_to_slot(SaveSlots.QUICK_NAME, "Quick save")
-
-
-## Saves the running game into a slot (a file in user://saves). Returns true if it worked.
-func save_to_slot(slot_name: String, display_name: String) -> bool:
-	var saved := _save_paused_free(func(session: GameSession) -> bool:
-		return SaveLoadService.save_slot(session, _make_save_context(), slot_name, display_name))
-	var text := "Saved" if saved else "Could not save"
-	_message_label.show_message(text)
-	_pause_menu.show_status("%s: %s" % [text, slot_name] if saved else text)
-	return saved
-
-
-## The morning save: keeps the last few (see Autosave).
-func autosave() -> void:
-	var saved := _save_paused_free(func(session: GameSession) -> bool:
-		return Autosave.save(session, _make_save_context(), autosave_def))
-	# A quiet "Autosaved" must not cover news the player can still click.
-	if not saved or not _message_label.is_clickable():
-		_message_label.show_message("Autosaved" if saved else "Could not autosave")
-
-
-## Saves, then ends the program. If the save fails the player is told and asked first.
-func save_and_quit() -> void:
-	confirm_dialog.dismiss()   # an open question must not save the game as paused
-	var saved := _save_paused_free(func(session: GameSession) -> bool:
-		return Autosave.save(session, _make_save_context(), quit_save_def, QUIT_SAVE_NAME))
-	if saved:
-		quit_game.call()
-		return
-	if not _pause_menu.is_open():
-		open_menu()
-	_pause_menu.ask_quit_unsaved(quit_game)
-
-
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
-		save_and_quit()
+		saves.save_and_quit()
 	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		_window_unfocused = true
 	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
 		_window_unfocused = false
-
-
-## Hands the running game to `write` for saving and returns its answer.
-func _save_paused_free(write: Callable) -> bool:
-	var session := GameSession.new()
-	session.settings = _map_view.settings
-	session.state = game_state
-	session.pathfinding = pathfinding
-	session.worker_system = worker_system
-	session.path_wear = path_wear
-	session.hunger_system = hunger_system
-	# A letter holds the clock paused: save the player's own pause and speed, not the hold.
-	var holding := _scrolls.clock_hold.is_holding()
-	_scrolls.clock_hold.release(game_state)
-	session.social = social
-	session.stories = stories
-	session.warmth_system = warmth_system
-	session.picture = _menu_picture if is_menu_open() else SavePicture.capture(get_viewport())
-	var saved: bool = write.call(session)
-	if holding:
-		_scrolls.clock_hold.hold(game_state)
-	return saved
 
 
 func _on_hour_changed(hour: int) -> void:
@@ -880,20 +537,6 @@ func _on_hour_changed(hour: int) -> void:
 		var orders := MarketOrders.run(market, game_state)
 		game_state.messages.add(&"merchant",
 				"A merchant has come to trade. %sOpen Trade before %d:00." % [orders, market.def.leave_hour])
-
-
-## The sundial's coming days and its Time scroll (pause goal, pause boxes, faster nights).
-func _add_time_controls() -> void:
-	pause_settings.load_or_default()
-	_clock_panel.set_calendar(worker_system, market,
-			FeastService.new(feast_def, hunger_def, resource_catalog, worker_system))
-	time_scroll = (load("res://ui/TimeScroll.tscn") as PackedScene).instantiate() as TimeScroll
-	$UI.add_child(time_scroll)
-	$UI.move_child(time_scroll, _resources_panel.get_index())
-	time_scroll.setup(game_state, worker_system, resource_catalog, pause_settings)
-	_clock_panel.time_pressed.connect(func() -> void:
-		if _scrolls.can_replace() and not _pause_menu.is_open():
-			time_scroll.toggle())
 
 
 ## Shows a new line of the message log at the bottom of the screen. News about someone or
@@ -915,87 +558,6 @@ func start_new_game(seed_value: int, start: StartSettings = null) -> void:
 	pending_session = null
 	pending_start = start
 	MapView.pending_seed = seed_value
-	get_tree().reload_current_scene()
-
-
-## F4. Loading throws the running village away, so it asks first.
-func quick_load() -> void:
-	if not SaveSlots.exists(SaveSlots.QUICK_NAME):
-		load_from_slot(SaveSlots.QUICK_NAME)   # only says there is none
-		return
-	confirm_dialog.ask("Load the quick save? Your current village is replaced, and anything not saved is lost.",
-			load_from_slot.bind(SaveSlots.QUICK_NAME))
-
-
-## A load picked on the Load screen: like load_from_slot, then the summary scroll (not after F4).
-func load_from_menu(slot_name: String) -> void:
-	var view_settings := ViewSettings.new()
-	view_settings.load_or_default()
-	pending_summary = view_settings.load_summary
-	load_from_slot(slot_name)
-	if pending_session == null:
-		pending_summary = false
-
-
-## Unrolls the summary once no other scroll or menu is open (after What is new, before a letter).
-func show_due_summary() -> void:
-	if not _summary_due or _scrolls.is_open() or is_menu_open():
-		return
-	_summary_due = false
-	village_needs.tick(village_needs_def.recompute_seconds)
-	var needs := PackedStringArray()
-	for line in village_needs.lines():
-		needs.append(line.text)
-	summary_scroll.show_summary(LoadSummary.village(game_state, settlement_summary), needs,
-			LoadSummary.lately(game_state.chronicle))
-
-
-func _add_summary_scroll() -> void:
-	summary_scroll = (load("res://ui/LoadSummaryScroll.tscn") as PackedScene).instantiate() as LoadSummaryScroll
-	$UI.add_child(summary_scroll)
-	$UI.move_child(summary_scroll, _pause_menu.get_index())
-	var view_settings := ViewSettings.new()
-	view_settings.load_or_default()
-	_pause_menu.set_load_summary(view_settings.load_summary)
-	_pause_menu.load_summary_toggled.connect(_set_load_summary)
-	summary_scroll.turn_off_pressed.connect(func() -> void:
-		_set_load_summary(false)
-		_pause_menu.set_load_summary(false)
-		summary_scroll.close())
-
-
-func _set_load_summary(on: bool) -> void:
-	var view_settings := ViewSettings.new()
-	view_settings.load_or_default()
-	view_settings.set_load_summary(on)
-
-
-## Writes a settler's life story into a file; the message opens its folder.
-func save_life_story(settler_id: int, folder: String = LifeStoryFile.FOLDER) -> String:
-	var path := LifeStoryFile.write(game_state, worker_system, settler_id, folder)
-	if path.is_empty():
-		_message_label.show_message("Could not save the life story")
-		return ""
-	var full := ProjectSettings.globalize_path(path)
-	_message_label.show_message("Saved %s. Click to open the folder." % full.get_file(),
-			func() -> void: _pause_menu.open_folder.call(full.get_base_dir()))
-	return path
-
-
-## Builds the saved game in logic, then reloads the scene so every view is made fresh for it.
-func load_from_slot(slot_name: String) -> void:
-	if not SaveSlots.exists(slot_name):
-		_message_label.show_message("No saved game yet (F2 saves)" if slot_name == SaveSlots.QUICK_NAME else "No such save")
-		return
-	var session := SaveLoadService.load_slot(_make_save_context(), slot_name)
-	if session == null:
-		var reason := SaveLoadService.last_error if not SaveLoadService.last_error.is_empty() else "Could not load the save"
-		_message_label.show_message(reason)
-		_pause_menu.show_status(reason)
-		return
-	pending_session = session
-	MapView.pending_map = session.state.map
-	MapView.pending_settings = session.settings
 	get_tree().reload_current_scene()
 
 
@@ -1039,23 +601,6 @@ func show_guide(page: StringName) -> void:
 			help.show_news_scroll()
 		&"credits":
 			help.show_credits()
-
-
-## Makes the zip a player can send. The village goes in from a fresh save of its own, so no
-## save slot is touched.
-func report_problem(what_happened: String, folder: String = NewPlayerHelp.REPORT_DIR) -> String:
-	var village := folder + "/village.tmp"
-	_save_paused_free(func(session: GameSession) -> bool:
-		return SaveLoadService.save_game(session, _make_save_context(), village, "Problem report"))
-	var zip_path := help.write_report(what_happened, village, _menu_screenshot, folder)
-	DirAccess.remove_absolute(village)
-	if zip_path.is_empty():
-		_pause_menu.show_status("Could not make the report file.")
-		return ""
-	var full := ProjectSettings.globalize_path(zip_path)
-	_pause_menu.show_status("Saved %s. Send it to whoever gave you the game." % full.get_file())
-	_pause_menu.open_folder.call(full.get_base_dir())
-	return zip_path
 
 
 ## Puts the chosen start on the fresh map and writes the chronicle's first line.
@@ -1138,10 +683,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif _press_speed_key(event):
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("quick_save"):
-		quick_save()
+		saves.quick_save()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("quick_load"):
-		quick_load()
+		saves.quick_load()
 		get_viewport().set_input_as_handled()
 	elif DebugKeys.pressed(event, &"debug_reveal_deposits"):
 		if game_state.execute(RevealDepositsCommand.new(&"coal")):
@@ -1168,119 +713,12 @@ func _start_debug_fire() -> void:
 		_message_label.show_message("Debug: nothing that can burn")
 
 
-## The top HUD: rope tag numbers, the banner menu and which panel each banner opens.
-## The Build panel and the Resources panel start closed; pinned resources show bottom right.
-func _setup_hud() -> void:
-	settlement_summary = SettlementSummary.new()
-	settlement_summary.setup(game_state, worker_system, resource_catalog, hunger_def,
-			game_clock_def.hours_per_day)
-	village_needs = VillageNeeds.new()
-	village_needs.setup(game_state, worker_system, village_needs_def, hunger_def, resource_catalog)
-	village_needs.set_warmth(warmth_system)
-	village_needs.start_part_way(0.37)
-	var weakest_link := WeakestLink.new(game_state, worker_system, building_catalog,
-			village_needs_def.slow_after_hours)
-	village_needs.set_weakest_link(weakest_link)
-	_building_panel.links = weakest_link
-	_needs_note.setup(village_needs)
-	_build_panel.set_note_below(_needs_note)
-	_needs_note.line_clicked.connect(_on_need_clicked)
-	var feast_button := FeastButton.new()
-	feast_button.held.connect(_message_label.show_message)
-	_needs_note.add_footer(feast_button)
-	feast_button.setup(game_state, FeastService.new(feast_def, hunger_def, resource_catalog, worker_system))
-	var firewood_line := FirewoodLine.new()
-	_needs_note.add_footer(firewood_line)
-	firewood_line.setup(warmth_system, village_needs)
-	_report_button = ReportButton.new()
-	_needs_note.add_footer(_report_button)
-	_report_button.setup(game_state, village_needs)
-	_report_button.pressed.connect(open_season_report)
-	hud_tags.position = HUD_TAGS_POSITION
-	hud_tags.setup(settlement_summary)
-	population = PopulationSystem.new(population_def, game_state, worker_system, start_settings.starting_worker_unit,
-			func() -> float: return settlement_summary.food_meals())
-	game_state.clock.day_changed.connect(func(_day: int) -> void: population.on_new_day())
-	illness = IllnessSystem.new(illness_def, game_state, worker_system)
-	game_state.clock.day_changed.connect(func(_day: int) -> void: illness.on_new_day())
-	village_needs.set_illness(illness)
-	village_needs.set_stories(stories)
-	# After the population, so newcomers and newly grown adults are counted the same day.
-	game_state.clock.day_changed.connect(func(_day: int) -> void: social.on_new_day())
-	game_state.clock.day_changed.connect(func(_day: int) -> void: stories.on_new_day())
-	chronicle_recorder = ChronicleRecorder.new(chronicle_def, game_state, worker_system, population)
-	social.connect_routine(worker_system.routine)
-	chronicle_recorder.connect_features(social, warmth_system, worker_system.routine)
-	chronicle_recorder.connect_illness(illness)
-	village_needs.set_population(population)
-	message_recorder = MessageRecorder.new(game_state, worker_system, population, illness, chronicle_def)
-	message_recorder.connect_needs(village_needs)
-	pause_watch = PauseWatch.new(game_state, worker_system)
-	game_state.messages.added.connect(_show_news)
-	_chronicle_panel.setup(game_state.chronicle, func(settler_id: int) -> bool: return worker_system.worker_by_id(settler_id) != null)
-	_chronicle_panel.settler_clicked.connect(jump_to_settler)
-	_chronicle_panel.setup_archive(game_state.letters, game_state.messages)
-	_chronicle_panel.cell_clicked.connect(_on_log_cell_clicked)
-	_chronicle_panel.story_requested.connect(save_life_story)
-	_chronicle_panel.setup_legacy(game_state)
-	hud_banners.position = HUD_BANNERS_POSITION
-	hud_banners.setup(hud_banner_catalog)
-	hud_banners.banner_pressed.connect(_on_banner_pressed)
-	_show_rank()
-	game_state.ranks.changed.connect(_show_rank)
-	_build_panel.visible = false
-	resource_pins = ResourcePins.new(resource_catalog)
-	resource_pins.load_or_default()
-	_resources_panel.setup(game_state.stockpile, resource_catalog, resource_pins, game_state)
-	_pinned_resources.setup(game_state.stockpile, resource_pins)
-	_follow_panel(&"build", _build_panel)
-	_follow_panel(&"jobs", _jobs_panel)
-	_follow_panel(&"stores", _resources_panel)
-	_follow_panel(&"chronicle", _chronicle_panel)
-	_follow_panel(&"research", _research_panel)
-	_village_panel.setup(game_state, worker_system)
-	_village_panel.set_needs(village_needs)
-	_village_panel.need_clicked.connect(_on_listed_need_clicked)
-	_village_panel.settler_clicked.connect(jump_to_worker)
-	_village_panel.report_requested.connect(open_season_report)
-	_needs_note.more_requested.connect(_on_more_needs)
-	_follow_panel(&"happiness", _village_panel)
-
-
 ## A message about a building: rolls up the scroll and goes there.
 func _on_log_cell_clicked(cell: Vector2i) -> void:
 	if not _scrolls.can_replace():
 		return
 	_scrolls.close()
 	focus_camera_on_cell(cell)
-
-
-## Keeps a banner hanging low while its panel is open, however the panel was opened.
-func _follow_panel(banner_id: StringName, panel: Control) -> void:
-	hud_banners.set_open(banner_id, panel.visible)
-	panel.visibility_changed.connect(func() -> void: hud_banners.set_open(banner_id, panel.visible))
-
-
-## What each enabled banner opens. Disabled banners never send banner_pressed.
-func _on_banner_pressed(banner_id: StringName) -> void:
-	if not _scrolls.can_replace():
-		return
-	match banner_id:
-		&"build":
-			_scrolls.close()
-			_build_panel.visible = not _build_panel.visible
-		&"jobs":
-			_jobs_panel.toggle()
-		&"stores":
-			_resources_panel.toggle()
-		&"chronicle":
-			_chronicle_panel.toggle()
-		&"research":
-			_research_panel.toggle()
-		&"happiness":
-			_village_panel.toggle()
-		&"trade":
-			market_panel.toggle()
 
 
 ## Keys 1 to 5 (`game_speed_1` ... `game_speed_5`) jump straight to that speed step.
@@ -1318,7 +756,7 @@ func _press_banner_key(event: InputEvent) -> bool:
 			continue
 		if event.is_action_pressed(banner.input_action):
 			if banner.id == &"trade":
-				_update_market_lock()
+				hud.update_market_lock()
 			var button := hud_banners.banner(banner.id)
 			if not hud_banners.press(banner.id) and button != null:
 				_message_label.show_message(button.tooltip_text)
@@ -1345,10 +783,10 @@ func _process(delta: float) -> void:
 	worker_system.set_render_blend(game_state.clock.slice_fraction())
 	if _autosave_due:
 		_autosave_due = false
-		autosave()
-	show_due_summary()
-	show_due_letter()
-	show_due_question()
+		saves.autosave()
+	popups.show_due_summary()
+	popups.show_due_letter()
+	popups.show_due_question()
 
 
 ## One frame's worth of game time. Takes whole millionths of a second, so a replay can feed the
@@ -1470,11 +908,11 @@ func _on_need_clicked(line: VillageNeeds.Line) -> void:
 		jump_to_next_idle()
 	elif line.key == VillageNeeds.STRANGER_KEY:
 		focus_camera_on_building(line.building)
-		show_stranger()
+		popups.show_stranger()
 	elif line.key == VillageNeeds.WISH_KEY:
 		_on_more_needs()   # the Village scroll, where wishes are given
 	elif line.key in [VillageNeeds.JOURNEY_KEY, VillageNeeds.MASTER_KEY, VillageNeeds.QUARREL_KEY]:
-		show_question(line.key)
+		popups.show_question(line.key)
 	elif line.building != null:
 		focus_camera_on_building(line.building)
 	elif line.has_cell:

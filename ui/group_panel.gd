@@ -80,7 +80,7 @@ func row_texts() -> Array[String]:
 
 
 static func _row_text(state: GameState, worker: Worker) -> String:
-	var job := "free" if state.workplace_of(worker) == null else worker.profession_name()
+	var job := "free" if state.workplace_of(worker) == null else WorkerText.profession_name(worker)
 	return "%s · %s" % [worker.display_name, job]
 
 

@@ -27,7 +27,7 @@ func _init() -> void:
 	first.route = path
 	first.route_changed.emit()
 	for i in 10:
-		first.walk(0.1)
+		WorkerWalk.walk(first, 0.1)
 	_check(first.skills.to_dictionary().get("riding", 0.0) > 0.0, "riding trains the skill")
 	first.skills.load_dictionary({"riding": riding.xp_per_level * 50})
 	first.refresh_move_speed()

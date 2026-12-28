@@ -162,14 +162,14 @@ func _test_in_game() -> void:
 	main.social.add_affinity(workers[0], workers[1], -60.0)
 	main.stories.quarrels.on_new_day()
 	_check(not main.stories.quarrels.pair().is_empty(), "the village has a quarrel")
-	main.show_question(VillageNeeds.QUARREL_KEY)
+	main.popups.show_question(VillageNeeds.QUARREL_KEY)
 	_check(main.question_scroll.is_open(), "the quarrel parchment opens")
 	main.question_scroll.stay_out_button().pressed.emit()
 	_check(not main.question_scroll.is_open() and main.stories.quarrels.pair().is_empty(), "staying out closes it")
 	main.game_state.road_word.welcomed()
-	var ctx: SaveContext = main._make_save_context()
+	var ctx: SaveContext = main.saves.make_save_context()
 	var taken: Array[Dictionary] = []
-	main._save_paused_free(func(session: GameSession) -> bool:
+	main.saves.save_paused_free(func(session: GameSession) -> bool:
 		taken.append(SaveLoadService.to_dictionary(session, ctx))
 		return true)
 	var data := taken[0]

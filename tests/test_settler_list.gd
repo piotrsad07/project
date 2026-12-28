@@ -50,7 +50,7 @@ func _test_filters(system: WorkerSystem) -> void:
 	var worker: Worker = system.workers[0]
 	_check(SettlerList.matches(worker, ""), "no filter")
 	_check(SettlerList.matches(worker, " %s " % worker.display_name.left(3).to_upper()), "part of the name")
-	_check(SettlerList.matches(worker, worker.profession_name()), "the job")
+	_check(SettlerList.matches(worker, WorkerText.profession_name(worker)), "the job")
 	_check(not SettlerList.matches(worker, "zzzz"), "no match")
 	_check(SettlerList.matches(worker, "", true) == (worker.home == null), "no home")
 	var skill: SkillDef = SettlerList.skills_of(system.workers)[0]
@@ -61,9 +61,9 @@ func _test_filters(system: WorkerSystem) -> void:
 
 
 func _test_save(main: Node) -> void:
-	var ctx: SaveContext = main._make_save_context()
+	var ctx: SaveContext = main.saves.make_save_context()
 	var data := {}
-	main._save_paused_free(func(session: GameSession) -> bool:
+	main.saves.save_paused_free(func(session: GameSession) -> bool:
 		data.merge(SaveLoadService.to_dictionary(session, ctx))
 		return true)
 	var loaded := SaveLoadService.from_dictionary(JSON.parse_string(JSON.stringify(data)), ctx)

@@ -92,14 +92,14 @@ func shown_needs() -> Array[OverheadNeeds.Need]:
 ## Walks the worker for `delta` seconds and draws it there. In the game WorkerSystem.move_workers
 ## does the walking; scene tests that step one worker by hand use this.
 func advance(delta: float) -> void:
-	worker.walk(delta)
+	WorkerWalk.walk(worker, delta)
 	_sync_position()
 	_turn_model(delta)
 
 
 ## Runs the worker's stuck safety net (see Worker.check_stuck) and draws it where it ends up.
 func check_stuck() -> void:
-	worker.check_stuck(_service)
+	WorkerWalk.check_stuck(worker, _service)
 	_sync_position()
 
 
@@ -241,7 +241,7 @@ func _push_below_hud(count: int, lift: float) -> float:
 func _update_label() -> void:
 	_label.text = _overhead_name()
 	if _focused:
-		_label.text += "\n" + worker.state_text()
+		_label.text += "\n" + WorkerText.state_text(worker)
 	visible = not worker.is_indoors()
 	_carried_log.visible = is_carrying_logs()
 	if _carried_log.visible and worker.carried_resource != null:

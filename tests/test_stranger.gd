@@ -109,7 +109,7 @@ func _test_in_game() -> void:
 	_check(main.stranger_view.is_shown(), "the figure stands at the door")
 	var lines: Array = main.village_needs.lines().filter(func(line: VillageNeeds.Line) -> bool: return line.key == VillageNeeds.STRANGER_KEY)
 	_check(lines.size() == 1, "the Village needs note mentions them")
-	main.show_stranger()
+	main.popups.show_stranger()
 	_check(main.stranger_scroll.is_open() and state.clock.paused, "the parchment opens and pauses the game")
 	_check(not main.stranger_scroll.welcome_button().disabled, "welcome is offered")
 	main.stranger_scroll.close()
@@ -123,7 +123,7 @@ func _test_in_game() -> void:
 	session.hunger_system = main.hunger_system
 	session.social = main.social
 	session.warmth_system = main.warmth_system
-	var ctx: SaveContext = main._make_save_context()
+	var ctx: SaveContext = main.saves.make_save_context()
 	var data: Dictionary = JSON.parse_string(JSON.stringify(SaveLoadService.to_dictionary(session, ctx)))
 	var loaded := SaveLoadService.from_dictionary(data, ctx)
 	var waiting := loaded.state.stranger if loaded != null else null
@@ -136,7 +136,7 @@ func _test_in_game() -> void:
 	data.erase("stranger")
 	var older := SaveLoadService.from_dictionary(data, ctx)
 	_check(older != null and older.state.stranger == null, "a save without the entry loads")
-	main.show_stranger()
+	main.popups.show_stranger()
 	var before := system.workers.size()
 	main.stranger_scroll.welcome_button().pressed.emit()
 	_check(system.workers.size() == before + 1 and not main.stranger_scroll.is_open(), "the button lets them in and closes")

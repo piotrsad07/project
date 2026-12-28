@@ -4,7 +4,6 @@ extends SceneTree
 ## Run: bash .claude/scripts/godot_locked.sh --headless -s res://tests/test_action_replay.gd
 
 const Replay := preload("res://tests/replay_session.gd")
-const Main := preload("res://scripts/main.gd")
 const RECORDING := "user://test_replay.jsonl"
 const SEED := 4242
 
@@ -67,7 +66,7 @@ func _test_new_game() -> String:
 
 func _test_loaded_game(saved: String) -> void:
 	var reader: Node = (load("res://scenes/Main.tscn") as PackedScene).instantiate()
-	var session := SaveLoadService.from_dictionary(JSON.parse_string(saved), reader._make_save_context())
+	var session := SaveLoadService.from_dictionary(JSON.parse_string(saved), reader.saves.make_save_context())
 	reader.free()
 	session.source_text = saved
 	Main.pending_session = session
@@ -122,7 +121,7 @@ func _village_text(main: Node) -> String:
 	session.hunger_system = main.hunger_system
 	session.social = main.social
 	session.warmth_system = main.warmth_system
-	var data := SaveLoadService.to_dictionary(session, main._make_save_context())
+	var data := SaveLoadService.to_dictionary(session, main.saves.make_save_context())
 	data.erase("meta")   # holds the real time of saving
 	return JSON.stringify(data)
 
@@ -141,11 +140,11 @@ func _report_difference(lived: String, replayed: String) -> void:
 func _frames(count: int) -> void:
 	for i in count:
 		_main.step_frame(_rng.randi_range(80000, 120000))
-		_main.show_due_letter()
+		_main.popups.show_due_letter()
 		if i % 10 == 9:
 			await process_frame
 		if _main.letter_scroll.visible:
-			_main._on_letter_choice(_main.game_state.letters.waiting().choices.size() - 1)
+			_main.popups._on_letter_choice(_main.game_state.letters.waiting().choices.size() - 1)
 
 
 func _play_days(days: int) -> void:

@@ -38,7 +38,7 @@ func label() -> String:
 	if worker.state == Worker.State.AT_WORKPLACE:
 		var status := worker.workplace.status
 		return "Idle: %s" % status.to_lower() if status != "" else "Working inside"
-	return worker.carrying_text() if worker.carried_amount > 0 else "Going to work"
+	return WorkerText.carrying_text(worker) if worker.carried_amount > 0 else "Going to work"
 
 
 func destination() -> PlacedBuilding:
@@ -51,7 +51,7 @@ func _walk() -> bool:
 		worker.route_changed.emit()
 		_go_inside()
 		return true
-	if worker.plan_route_to(worker.workplace, service):
+	if WorkerWalk.plan_route_to(worker, worker.workplace, service):
 		return true
 	worker.route = []
 	worker.route_changed.emit()

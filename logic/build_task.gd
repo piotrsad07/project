@@ -15,7 +15,7 @@ func _init(claimed_job: Job, board: JobBoard, path_service: PathfindingService) 
 
 func start() -> bool:
 	worker.job = job
-	if not worker.plan_route_to(job.source, service):
+	if not WorkerWalk.plan_route_to(worker, job.source, service):
 		_board.release(job)
 		worker.job = null
 		return false
@@ -33,7 +33,7 @@ func on_arrived() -> void:
 func revalidate() -> bool:
 	if worker.state == Worker.State.WORKING:
 		return true
-	if worker.plan_route_to(job.source, service):
+	if WorkerWalk.plan_route_to(worker, job.source, service):
 		return true
 	worker.drop_task()
 	return false

@@ -27,6 +27,7 @@ signal tile_entered(cell: Vector2i)
 ## Sent when the state changes (the debug label listens to this).
 signal state_changed
 ## Sent after the worker walked its whole route and its task has dealt with the arrival.
+@warning_ignore("unused_signal")  # used by the helper file
 signal arrived
 ## The worker picked, mined or cut goods (not goods fetched from a store or pile).
 @warning_ignore("unused_signal")
@@ -238,44 +239,9 @@ func use_service(service: PathfindingService) -> void:
 		return PathSmoother.is_line_clear(from, to, service)
 
 
-## Walks for `delta` seconds along the route. On arrival the worker faces the door it came to
-## use (or the tree it will chop) and its task deals with the arrival.
-func walk(delta: float) -> void:
-	if not walker.is_moving():
-		return
-	var arrived_now := walker.advance(delta)
-	if is_riding():
-		_train_general(SkillDef.Training.RIDING, delta)
-	else:
-		_train_general(SkillDef.Training.WALKING, delta)
-	if carried_amount > 0:
-		_train_general(SkillDef.Training.CARRYING, delta)
-	tile = Vector2i(floori(walker.position.x), floori(walker.position.y))
-	if arrived_now:
-		_arrive()
-
-
 ## True while walking a route.
 func is_walking() -> bool:
 	return walker.is_moving()
-
-
-## Safety net: if the worker is on a solid tile, or should be walking but has speed 0, it is
-## put in the middle of the nearest walkable tile and plans again (or gives up its job if there
-## is no way). Does nothing in normal play. True if it was rescued.
-func check_stuck(service: PathfindingService) -> bool:
-	var on_solid_tile := not service.is_walkable(tile)
-	var cannot_move := walker.is_moving() and walker.current_speed() <= 0.0
-	if not on_solid_tile and not cannot_move:
-		return false
-	var rescue_tile: Variant = service.nearest_walkable(tile)
-	if rescue_tile == null:
-		return false
-	tile = rescue_tile
-	walker.position = tile_centre(tile)
-	walker.stop()
-	revalidate()
-	return true
 
 
 ## Re-plans start from the tile the worker stands on (route[0]), so a worker that is
@@ -288,33 +254,6 @@ func _follow_route() -> void:
 	if not route.is_empty():
 		_route_end = route[-1]
 	walker.follow(waypoints)
-
-
-func _arrive() -> void:
-	tile = _route_end
-	var building := destination_building()
-	if building != null:
-		var door := building.door_direction()
-		walker.face(Vector2(-door.x, -door.y))   # door_direction points out of the building
-	on_route_finished()
-	if state == State.CHOPPING:
-		walker.face(Vector2(tree_cell - tile))
-	elif state == State.GATHERING_HERBS:
-		walker.face(Vector2(herb_cell - tile))
-	elif state == State.PICKING:
-		walker.face(Vector2(bush_cell - tile))
-	elif state == State.MINING:
-		walker.face(Vector2(rock_cell - tile))
-	elif state == State.CLEARING:
-		walker.face(Vector2((task as ClearTileTask).cell - tile))
-	arrived.emit()
-
-
-## Text for the debug label above the worker.
-func state_text() -> String:
-	if hunger_status != "" and (task == null or state == State.AT_WORKPLACE):
-		return hunger_status
-	return task.label() if task != null else "Idle"
 
 
 ## Work speed: the profession's work_speed (builders 1.5), times the skill bonus of the current
@@ -370,15 +309,6 @@ func take_new_tool() -> void:
 	state_changed.emit()
 
 
-## "2 days left", "Worn out" or "Not needed".
-func tool_text() -> String:
-	if not uses_tool():
-		return "Not needed"
-	if has_worn_tool():
-		return "Worn out"
-	return "%d %s left" % [tool_left, "day" if tool_left == 1 else "days"]
-
-
 func has_warm_clothes() -> bool:
 	return clothes_left > 0
 
@@ -391,13 +321,6 @@ func needs_clothes() -> bool:
 func put_on_clothes() -> void:
 	clothes_left = clothing_def.wear_days
 	state_changed.emit()
-
-
-## "Warm, 8 days left" or "Plain".
-func clothes_text() -> String:
-	if not has_warm_clothes():
-		return "Plain"
-	return "Warm, %d %s left" % [clothes_left, "day" if clothes_left == 1 else "days"]
 
 
 ## The boost that makes up for nights off (1.0 without a daily routine).
@@ -516,13 +439,6 @@ func is_gravely_ill() -> bool:
 	return is_ill() and untreated_days >= grave_after_days
 
 
-## "Ill", "Gravely ill" or "".
-func health_text() -> String:
-	if not is_ill():
-		return ""
-	return "Gravely ill" if is_gravely_ill() else "Ill"
-
-
 ## The speeds that go with the settler's health (IllnessSystem works them out).
 func set_sick_factors(work_factor: float, walk_factor: float) -> void:
 	if work_factor == sick_work_multiplier and walk_factor == sick_walk_multiplier:
@@ -566,22 +482,6 @@ func carry_capacity() -> int:
 	return maxi(1, int(type.carry_capacity * multiplier * stat(Stats.CARRY_CAPACITY)))
 
 
-## The message shown when this worker reaches a new level, e.g. "Aldric is now Woodcutting 3".
-func level_up_message(skill: SkillDef, reached: int) -> String:
-	return "%s is now %s %d" % [display_name, skill.display_name, reached]
-
-
-## Current skill for the UI, e.g. "Woodcutting 2 (40%)" ("" with no skill).
-func skill_text() -> String:
-	var skill := current_skill()
-	if skill == null:
-		return ""
-	var level := skills.level(skill)
-	if level >= skills.cap(skill):
-		return "%s %d (max)" % [skill.display_name, level]
-	return "%s %d (%d%%)" % [skill.display_name, level, int(skills.level_progress(skill) * 100.0)]
-
-
 ## True if the worker is hungry enough to eat and carries nothing (never mid-carry).
 func wants_to_eat() -> bool:
 	return hunger_def != null and hunger < hunger_def.eat_below and carried_amount == 0
@@ -605,16 +505,6 @@ func record_meal(food: ResourceDef) -> void:
 		recent_meals.pop_front()
 
 
-## E.g. "Berries, 2 h ago", "Bread, just now" or "Nothing yet".
-func last_meal_text() -> String:
-	if last_meal == null or hours_since_meal < 0.0:
-		return "Nothing yet"
-	var hours := int(hours_since_meal)
-	if hours < 1:
-		return "%s, just now" % last_meal.display_name
-	return "%s, %d h ago" % [last_meal.display_name, hours]
-
-
 ## True while younger than the unit's adult age: children take a child bed and do no jobs.
 func is_child() -> bool:
 	return age < type.adult_age
@@ -631,22 +521,9 @@ func is_working() -> bool:
 			State.PLOWING, State.SOWING, State.HARVESTING, State.MINING, State.CLEARING, State.GATHERING_HERBS]
 
 
-## E.g. "Woodcutter, age 21", "Farmer, elder, age 41" or "Elder, age 45".
-func job_and_age_text() -> String:
-	if is_elder():
-		var job_name := "Elder" if workplace == null else profession_name() + ", elder"
-		return "%s, age %d" % [job_name, age]
-	return "%s, age %d" % [profession_name(), age]
-
-
 ## True for a woman (the female portrait and marker).
 func is_female() -> bool:
 	return gender == Gender.FEMALE
-
-
-## E.g. "Carrying 10 wood".
-func carrying_text() -> String:
-	return "Carrying %d %s" % [carried_amount, carried_resource.display_name.to_lower()]
 
 
 ## The worker's profession: its workplace's (e.g. woodcutter), or its unit's default (hauler).
@@ -654,14 +531,6 @@ func profession() -> ProfessionDef:
 	if workplace != null and workplace.type.required_profession != null:
 		return workplace.type.required_profession
 	return type.default_profession
-
-
-## Profession name for the UI ("Hauler" if the unit has no default profession).
-func profession_name() -> String:
-	if is_child():
-		return "Child"
-	var current := profession()
-	return current.display_name if current != null else "Hauler"
 
 
 ## True while inside its workplace (only then does it count for production).
@@ -834,36 +703,6 @@ func release_job(_board: JobBoard = null) -> void:
 ## The building the worker is walking to right now (null when idle).
 func destination_building() -> PlacedBuilding:
 	return task.destination() if task != null else null
-
-
-## Works out the smoothed route from the worker's tile to the building's entrance tile.
-func plan_route_to(building: PlacedBuilding, service: PathfindingService) -> bool:
-	var path := service.find_path_to_building(tile, building)
-	if path.is_empty():
-		return false
-	route = PathSmoother.smooth(path, service)
-	route_changed.emit()
-	return true
-
-
-## Works out the smoothed route from the worker's tile to a tile beside `cell`.
-func plan_route_next_to(cell: Vector2i, service: PathfindingService) -> bool:
-	var path := service.find_path_next_to(tile, cell)
-	if path.is_empty():
-		return false
-	route = PathSmoother.smooth(path, service)
-	route_changed.emit()
-	return true
-
-
-## Works out the smoothed route from the worker's tile to `cell` itself.
-func plan_route_to_tile(cell: Vector2i, service: PathfindingService) -> bool:
-	var path := service.find_path(tile, cell)
-	if path.is_empty():
-		return false
-	route = PathSmoother.smooth(path, service)
-	route_changed.emit()
-	return true
 
 
 ## Sets the state (tasks call this) and tells the label.

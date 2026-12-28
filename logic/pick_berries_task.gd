@@ -66,7 +66,7 @@ func tick(delta: float) -> void:
 
 ## With no way to the bush any more it gives the bush up and goes back to work.
 func revalidate() -> bool:
-	if worker.state == Worker.State.PICKING or worker.plan_route_next_to(bush_cell, service):
+	if worker.state == Worker.State.PICKING or WorkerWalk.plan_route_next_to(worker, bush_cell, service):
 		return true
 	_bushes.release(bush_cell)
 	worker.finish_task()

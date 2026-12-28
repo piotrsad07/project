@@ -169,9 +169,9 @@ func _test_never_brought() -> void:
 
 func _test_damaged_save() -> void:
 	_new_visit(30)
-	var ctx: SaveContext = _main._make_save_context()
+	var ctx: SaveContext = _main.saves.make_save_context()
 	var data: Dictionary = {}
-	_main._save_paused_free(func(session: GameSession) -> bool:
+	_main.saves.save_paused_free(func(session: GameSession) -> bool:
 		data.assign(SaveLoadService.to_dictionary(session, ctx))
 		return true)
 	var text := JSON.stringify(data)

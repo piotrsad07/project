@@ -88,7 +88,7 @@ func _go_to_fire() -> bool:
 
 func _walk(spot: Vector2i, state: Worker.State) -> bool:
 	_spot = spot
-	if worker.tile != spot and not worker.plan_route_to_tile(spot, service):
+	if worker.tile != spot and not WorkerWalk.plan_route_to_tile(worker, spot, service):
 		return false
 	worker.enter_state(state)
 	if worker.tile == spot:

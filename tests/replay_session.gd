@@ -2,7 +2,6 @@ extends RefCounted
 ## Test helper (not a test). Plays an action recording (see ActionRecorder) in the real Main
 ## scene. Used by replay.gd and test_action_replay.gd.
 
-const Main := preload("res://scripts/main.gd")
 
 var main: Node
 ## What went differently from the recording (empty when all is well).
@@ -50,7 +49,7 @@ func _begin(tree: SceneTree, header: Dictionary) -> bool:
 	Main.pending_dice_seed = int(header["dice"])
 	if start.has("save"):
 		var reader: Node = scene.instantiate()
-		var session := SaveLoadService.from_dictionary(JSON.parse_string(start["save"]), reader._make_save_context())
+		var session := SaveLoadService.from_dictionary(JSON.parse_string(start["save"]), reader.saves.make_save_context())
 		reader.free()
 		if session == null:
 			problems.append("the starting save can't be loaded: %s" % SaveLoadService.last_error)

@@ -196,25 +196,25 @@ func refresh() -> void:
 	_portrait.look_seed = _worker.look_name
 	_name_label.text = _worker.display_name
 	_gender.female = _worker.is_female()
-	_subtitle.text = _worker.job_and_age_text()
+	_subtitle.text = WorkerText.job_and_age_text(_worker)
 	if _worker.is_ill():
-		_subtitle.text += ", " + _worker.health_text().to_lower()
+		_subtitle.text += ", " + WorkerText.health_text(_worker).to_lower()
 	_values["lives_in"].text = home_text(_worker)
 	if not _home_picker.get_popup().visible:
 		_home_picker.fill()
 	_values["works_at"].text = _worker.workplace.display_name if _worker.workplace != null else "Nowhere (hauler)"
 	_refresh_card_link("lives_in")
 	_refresh_card_link("works_at")
-	_values["doing_now"].text = _worker.state_text()
-	_values["last_meal"].text = _worker.last_meal_text()
-	_values["tool"].text = _worker.tool_text()
-	_values["clothes"].text = _worker.clothes_text()
+	_values["doing_now"].text = WorkerText.state_text(_worker)
+	_values["last_meal"].text = WorkerText.last_meal_text(_worker)
+	_values["tool"].text = WorkerText.tool_text(_worker)
+	_values["clothes"].text = WorkerText.clothes_text(_worker)
 	var max_hunger := _worker.hunger_def.max_hunger if _worker.hunger_def != null else 100.0
 	_hunger_bar.max_value = max_hunger
 	_hunger_bar.value = _worker.hunger
 	_hunger_value.text = "%d / %d" % [int(_worker.hunger), int(max_hunger)]
 	_refresh_happiness()
-	_profession_label.text = "Profession: %s" % _worker.profession_name()
+	_profession_label.text = "Profession: %s" % WorkerText.profession_name(_worker)
 	_workplace_label.text = "Workplace: %s" % _values["works_at"].text
 	_refresh_social()
 	_refresh_stories()

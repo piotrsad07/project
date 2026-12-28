@@ -79,10 +79,10 @@ func _test_new_game() -> void:
 	var first_tiles := _tiles(first)
 	_check(first_tiles != standard_tiles, "another seed gives another map")
 
-	_check(first.save_to_slot(SLOT, "seed 777"), "it saves")
+	_check(first.saves.save_to_slot(SLOT, "seed 777"), "it saves")
 	var other := await _new_game(first, "778")
 	_check(_tiles(other) != first_tiles, "seed 778 differs from 777")
-	other.load_from_slot(SLOT)
+	other.saves.load_from_slot(SLOT)
 	var loaded := await _reloaded(other)
 	_check(loaded._map_view.settings.map_seed == 777, "a loaded save keeps its seed")
 

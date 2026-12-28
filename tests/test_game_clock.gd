@@ -127,7 +127,7 @@ func _walk(speed: int, frame_seconds: float, frames: int) -> Vector2:
 	var system := WorkerSystem.new(state, service)
 	var store := state.add_building(_storehouse, Vector2i(35, 2))
 	var worker := system.spawn_worker_at(_unit, Vector2i(1, 5))
-	worker.plan_route_to(store, service)
+	WorkerWalk.plan_route_to(worker, store, service)
 	var start := worker.walker.position
 	for i in range(frames):
 		for step in state.clock.sim_steps(state.clock.advance(frame_seconds)):

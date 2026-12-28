@@ -3,7 +3,6 @@ extends "res://tests/year_village.gd"
 ## every step of the game, remembers its dice and can be saved and loaded in place.
 
 const GoodsCount = preload("res://tests/goods_count.gd")
-const Main = preload("res://scripts/main.gd")
 
 var goods := GoodsCount.new()
 ## One line for each time the goods stopped adding up.
@@ -39,15 +38,15 @@ func check_goods(when: String) -> void:
 ## The village as the text of a save file.
 func save_text() -> String:
 	var box := {}
-	main._save_paused_free(func(session: GameSession) -> bool:
-		box["text"] = JSON.stringify(SaveLoadService.to_dictionary(session, main._make_save_context()))
+	main.saves.save_paused_free(func(session: GameSession) -> bool:
+		box["text"] = JSON.stringify(SaveLoadService.to_dictionary(session, main.saves.make_save_context()))
 		return true)
 	return box["text"]
 
 
 ## Closes the game and opens it again from a save, the way the Load screen does.
 func load_text(text: String) -> void:
-	var session := SaveLoadService.from_dictionary(JSON.parse_string(text), main._make_save_context())
+	var session := SaveLoadService.from_dictionary(JSON.parse_string(text), main.saves.make_save_context())
 	main.free()
 	Main.pending_session = session
 	MapView.pending_map = session.state.map
@@ -81,7 +80,7 @@ func _answer_letter() -> void:
 	if letter == null:
 		return
 	for i in letter.choices.size():
-		if state.execute(main._answer_command(i)):
+		if state.execute(main.popups.answer_command(i)):
 			goods.allow(letter.choices[i].reward)
 			_add("letters", 1)
 			return

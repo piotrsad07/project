@@ -17,7 +17,7 @@ func start() -> bool:
 	if worker.tile == gathering.place.entrance_cell():
 		_arrive()
 		return true
-	if not worker.plan_route_to(gathering.place, service):
+	if not WorkerWalk.plan_route_to(worker, gathering.place, service):
 		return false
 	worker.enter_state(Worker.State.TO_PASTIME)
 	return true
@@ -34,7 +34,7 @@ func tick(_delta: float) -> void:
 
 func revalidate() -> bool:
 	if routine.is_standing(gathering.place):
-		if worker.state == Worker.State.PASTIME or worker.plan_route_to(gathering.place, service):
+		if worker.state == Worker.State.PASTIME or WorkerWalk.plan_route_to(worker, gathering.place, service):
 			return true
 	if routine.gathering == gathering:
 		routine.gathering = null

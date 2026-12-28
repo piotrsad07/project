@@ -19,12 +19,16 @@ signal cause_clicked(building: PlacedBuilding)
 ## An arrow by the title was pressed (-1 previous, 1 next).
 signal step_requested(step: int)
 ## "Set work area" was pressed (main.gd starts the work area tool).
+@warning_ignore("unused_signal")  # used by the helper file
 signal work_area_requested
 ## "Add field" was pressed.
+@warning_ignore("unused_signal")  # used by the helper file
 signal add_field_requested
 ## "Remove field" was pressed.
+@warning_ignore("unused_signal")  # used by the helper file
 signal remove_field_requested
 ## "Move" was pressed (main.gd starts choosing the new spot).
+@warning_ignore("unused_signal")  # used by the helper file
 signal move_requested
 ## The building was demolished through the panel; `message` says what it refunded.
 signal demolished(message: String)
@@ -78,6 +82,11 @@ var _picker: WorkerPicker
 var _resident_picker: ResidentPicker
 
 
+## The parts of the panel that have their own files.
+var actions := BuildingButtons.new(self)
+var storage_rows := BuildingStorageRows.new(self)
+
+
 func _init() -> void:
 	custom_minimum_size = Vector2(420, 0)
 	visible = false
@@ -111,7 +120,7 @@ func setup(state: GameState, system: WorkerSystem) -> void:
 	state.building_moved.connect(func(building: PlacedBuilding, _old_cells: Array[Vector2i]) -> void:
 		if building == _building:
 			_reshow.call_deferred())
-	state.research.completed.connect(func(_done: ResearchDef) -> void: _update_upgrade_button())
+	state.research.completed.connect(func(_done: ResearchDef) -> void: actions.update_upgrade_button())
 
 
 ## Shows this building (null hides the panel, like close).
@@ -123,7 +132,7 @@ func show_building(building: PlacedBuilding) -> void:
 		return
 	building.status_changed.connect(_request_refresh)
 	_signature = ""
-	_build_buttons()
+	actions.build_buttons()
 	refresh()
 
 
@@ -146,10 +155,10 @@ func refresh() -> void:
 	_subtitle.text = _subtitle_text()
 	_field_line.text = "\n".join(FieldForecast.lines(_state, _building))
 	_field_line.visible = _field_line.text != ""
-	_update_upgrade_button()
-	_update_start_button()
-	_update_hunt_button()
-	_update_move_button()
+	actions.update_upgrade_button()
+	actions.update_start_button()
+	actions.update_hunt_button()
+	actions.update_move_button()
 	var workers := _state.assigned_workers(_building)
 	var residents := _residents()
 	var everyone: Array[Worker] = []
@@ -321,152 +330,6 @@ func _shown_site() -> PlacedBuilding:
 	return _building.upgrade_site if _building.upgrade_site != null else _building.move_site
 
 
-func _build_buttons() -> void:
-	_clear(_buttons)
-	var site := _shown_site()
-	if site != null and site.is_planned():
-		_add_button("Start", "Start building", _start)
-		_update_start_button()
-	elif site != null:
-		var first := site.construction.build_first
-		_add_button("BuildFirst", "No longer first" if first else "Build this first", _toggle_build_first)
-		_add_button("Pause", "Resume" if site.construction.paused else "Pause", _toggle_pause)
-	if _building.is_under_construction():
-		var cancel_text := "Demolish" if _building.move_of == null else "Cancel move"
-		_add_button("Demolish", cancel_text, _demolish).theme_type_variation = &"DangerButton"
-		return
-	var type := _building.type
-	if type.worker_slots > 0:
-		_add_button("PauseWork", "Resume work" if _building.work_paused else "Pause work", _toggle_work_pause)
-	if type.work_radius > 0:
-		_add_button("WorkArea", "Set work area (G)", work_area_requested.emit)
-	if type.max_field_distance > 0:
-		_add_button("AddField", "Add field (F)", add_field_requested.emit)
-		_add_button("RemoveField", "Remove field (Shift+F)", remove_field_requested.emit)
-	_add_hunt_button()
-	_add_crop_button()
-	_add_upgrade_button()
-	_add_move_button()
-	_add_button("Demolish", "Demolish", _demolish).theme_type_variation = &"DangerButton"
-
-
-func _add_button(node_name: String, text: String, on_pressed: Callable) -> Button:
-	var item := Button.new()
-	item.name = node_name
-	item.text = text
-	item.custom_minimum_size = Vector2(0, 44)
-	item.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	item.pressed.connect(on_pressed)
-	_buttons.add_child(item)
-	return item
-
-
-## "Crop: Wheat" on a farm; a press goes to the next crop, and after the last one to "Rest".
-## In autumn a hunter's lodge can call the hunt, once a year.
-func _add_hunt_button() -> void:
-	var def := Wilds.def_of(_state)
-	var season := _state.clock.season()
-	if def == null or not _building.type.hunts or season == null or season.id != def.hunt_season:
-		return
-	var item := _add_button("AutumnHunt", "Call the autumn hunt", _call_hunt)
-	_update_hunt_button()
-	item.tooltip_text = "Once a year: much meat at once, but less game is left to hunt."
-
-
-func _update_hunt_button() -> void:
-	var item := button("AutumnHunt")
-	if item != null:
-		item.disabled = not AutumnHuntCommand.new(_building).is_valid(_state)
-
-
-func _call_hunt() -> void:
-	if _state.execute(AutumnHuntCommand.new(_building)):
-		_build_buttons()
-
-
-func _add_crop_button() -> void:
-	var work := _building.type.work as FarmWork
-	if work == null or work.crops.is_empty() or not work.tires_soil():
-		return
-	var item := _add_button("Crop", "", _switch_crop)
-	_update_crop_button(item)
-
-
-func _update_crop_button(item: Button) -> void:
-	var work := _building.type.work as FarmWork
-	item.text = "Crop: %s" % ("Rest" if _building.fields_resting else work.crop_for(_building).display_name)
-	var next := work.next_choice(_building)
-	var does := "rest the fields" if next == null else "sow %s" % next.display_name.to_lower()
-	item.tooltip_text = "Click to %s instead. What is planted stays and is harvested.\n" % does \
-			+ "The same crop again and again tires the soil."
-
-
-func _switch_crop() -> void:
-	var work := _building.type.work as FarmWork
-	if _state.execute(SetCropCommand.new(_building, work.next_choice(_building))):
-		_update_crop_button(button("Crop"))
-
-
-## "Upgrade to Timber house: 20 plank, 10 cut stone"; only when there is a next tier and no
-## upgrade is running. Greyed out, with what is missing, while the goods aren't there.
-func _add_upgrade_button() -> void:
-	var next := _building.type.upgrade_to
-	if next == null or _building.upgrade_site != null:
-		return
-	var text := "Upgrade to %s: %s" % [next.display_name, StockpileService.describe(next.cost)]
-	var item := _add_button("Upgrade", text, _upgrade)
-	item.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	item.custom_minimum_size.x = UPGRADE_BUTTON_WIDTH   # or it wraps letter by letter
-	_update_upgrade_button()
-
-
-func _update_upgrade_button() -> void:
-	if _building == null:
-		return
-	var item := _buttons.get_node_or_null("Upgrade") as Button
-	if item == null:
-		return
-	var next := _building.type.upgrade_to
-	var lock := _state.research.lock_for(next)
-	var missing := _state.stockpile.missing(next.cost)
-	var dug_out := _state.is_dug_out(_building)
-	item.disabled = lock != null or not missing.is_empty() or not dug_out
-	var problem := ""
-	if lock != null:
-		problem = "Research %s first" % lock.display_name
-	elif not dug_out:
-		problem = "Dig out the work area first"
-	elif item.disabled:
-		problem = "Needs %s more" % StockpileService.describe(missing)
-	item.tooltip_text = next.description if problem == "" else "%s\n%s" % [problem, next.description]
-
-
-## "Move (X): 9 Wood", or "Cancel move" while one is running. Greyed out, saying why, while
-## it can't be done.
-func _add_move_button() -> void:
-	if _building.move_site != null:
-		_add_button("CancelMove", "Cancel move", _cancel_move)
-		return
-	if _building.type.is_pile:
-		return
-	var cost := _state.move_cost(_building)
-	var price := StockpileService.describe(cost) if not cost.is_empty() else "free"
-	_add_button("Move", "Move (X): %s" % price, move_requested.emit)
-	_update_move_button()
-
-
-func _update_move_button() -> void:
-	var item := _buttons.get_node_or_null("Move") as Button
-	if item == null or _building == null or _building.move_site != null:
-		return
-	var problem := _state.move_problem(_building)
-	var missing := _state.stockpile.missing(_state.move_cost(_building))
-	if problem == "" and not missing.is_empty():
-		problem = "Needs %s more" % StockpileService.describe(missing)
-	item.disabled = problem != ""
-	item.tooltip_text = problem
-
-
 func _signature_of(workers: Array[Worker], residents: Array[Worker]) -> String:
 	var parts: PackedStringArray = [str(_state.free_slots(_building)), _left_text,
 			str(_building.worker_places()), str(_copy_targets_exist()),
@@ -479,11 +342,11 @@ func _signature_of(workers: Array[Worker], residents: Array[Worker]) -> String:
 	if site != null:
 		parts.append(str(site.builder_limit()))
 	for worker in workers + residents:
-		parts.append("%s|%s" % [worker.display_name, worker.state_text()])
+		parts.append("%s|%s" % [worker.display_name, WorkerText.state_text(worker)])
 	if _building.is_under_construction():
 		parts.append_array(_site_lines(_building.construction))
 	else:
-		parts.append_array(_storage_lines())
+		parts.append_array(storage_rows.storage_lines())
 		for resource in _building.storage.refused():
 			parts.append("off:%s" % resource.id)
 		if _building.upgrade_site != null:
@@ -493,7 +356,7 @@ func _signature_of(workers: Array[Worker], residents: Array[Worker]) -> String:
 	if _building.herd != null:
 		parts.append(_herd_line())
 	for resource in WorkOrders.goods_made(_building):
-		parts.append(_limit_line(resource))
+		parts.append(storage_rows.limit_line(resource))
 	return "\n".join(parts)
 
 
@@ -540,7 +403,7 @@ func _rebuild_body(workers: Array[Worker], residents: Array[Worker]) -> void:
 		if _state.free_slots(_building) > 0:
 			_add_auto_assign()
 		_add_places()
-		_add_limits()
+		storage_rows.add_limits()
 	if type.is_house():
 		_add_heading("Residents %d of %d" % [residents.size(), type.beds()])
 		for worker in residents:
@@ -556,8 +419,8 @@ func _rebuild_body(workers: Array[Worker], residents: Array[Worker]) -> void:
 	if not type.storage.is_empty():
 		_add_heading("Storage")
 		if _building.is_warehouse():
-			_add_tick_all()
-		_add_storage()
+			storage_rows.add_tick_all()
+		storage_rows.add_storage()
 	if _building.upgrade_site != null:
 		_add_site(_building.upgrade_site, "Upgrade materials")
 	if _building.move_site != null:
@@ -571,7 +434,7 @@ func _add_site(building: PlacedBuilding, heading: String) -> void:
 	_add_heading(heading)
 	var cost := site.cost()
 	for resource in cost:
-		_add_amount(_material_line(site, resource), site.materials.get_amount(resource), cost[resource])
+		storage_rows.add_amount(_material_line(site, resource), site.materials.get_amount(resource), cost[resource])
 	_body.add_child(_label(_work_line(site), "MutedLabel"))
 	var builders := building.builder_limit()
 	var most := maxi(_state.rules.max_builders_per_site, building.type.max_builders)
@@ -617,14 +480,14 @@ func _add_worker_row(worker: Worker, with_unassign: bool) -> void:
 	worker_name.pressed.connect(func() -> void: worker_clicked.emit(worker))
 	_name_links.append(worker_name)
 	row.add_child(worker_name)
-	row.add_child(_label(worker.state_text(), "DetailNoteGoodLabel"))
+	row.add_child(_label(WorkerText.state_text(worker), "DetailNoteGoodLabel"))
 	if with_unassign:
 		var unassign := Button.new()
 		unassign.text = "Unassign"
 		unassign.pressed.connect(_unassign.bind(worker))
 		row.add_child(unassign)
 		_unassign_buttons.append(unassign)
-	_worker_rows.append("%s|%s" % [worker.display_name, worker.state_text()])
+	_worker_rows.append("%s|%s" % [worker.display_name, WorkerText.state_text(worker)])
 	_body.add_child(row)
 
 
@@ -745,106 +608,10 @@ func _add_stepper(node_name: String, line: String, value: int, lowest: int, high
 	_body.add_child(row)
 
 
-## "Stop making at (whole village)" with a row and − / + for each good made here.
-func _add_limits() -> void:
-	var made := WorkOrders.goods_made(_building)
-	if made.is_empty():
-		return
-	_add_heading("Stop making at (whole village)")
-	for resource in made:
-		var row := HBoxContainer.new()
-		var text := _label(_limit_line(resource), "CardNameLabel")
-		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(text)
-		var limit := _state.orders.limit_of(resource)
-		var step := _state.rules.production_limit_step
-		var down := _limit_button("LimitDown_" + String(resource.id), "-", resource, maxi(limit - step, 0))
-		down.disabled = limit <= 0
-		row.add_child(down)
-		row.add_child(_limit_button("LimitUp_" + String(resource.id), "+", resource, limit + step))
-		_body.add_child(row)
-
-
-func _limit_button(node_name: String, text: String, resource: ResourceDef, new_limit: int) -> Button:
-	var item := Button.new()
-	item.name = node_name
-	item.text = text
-	item.custom_minimum_size = Vector2(44, 0)
-	item.pressed.connect(func() -> void: _state.execute(SetProductionLimitCommand.new(resource, new_limit)))
-	return item
-
-
-## "Plank: 40" or "Plank: no limit".
-func _limit_line(resource: ResourceDef) -> String:
-	var limit := _state.orders.limit_of(resource)
-	return "%s: %s" % [resource.display_name, str(limit) if limit > 0 else "no limit"]
-
-
-## A storehouse gets a tick box per good: ticked = it accepts that good.
-func _add_storage() -> void:
-	for resource in _building.type.storage:
-		_add_amount(_storage_line(resource), _building.storage.get_amount(resource), _building.storage.capacity_of(resource),
-				resource if _building.is_warehouse() else null)
-
-
-## "Tick all" and "Untick all" above the list of a storehouse.
-func _add_tick_all() -> void:
-	var row := HBoxContainer.new()
-	for accept: bool in [true, false]:
-		var item := Button.new()
-		item.name = "TickAll" if accept else "UntickAll"
-		item.text = "Tick all" if accept else "Untick all"
-		item.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		item.pressed.connect(_accept_all.bind(accept))
-		row.add_child(item)
-	_body.add_child(row)
-
-
-## The tick box of a good, with the storage line as its text.
-func _tick_box(line: String, resource: ResourceDef) -> CheckBox:
-	var box := CheckBox.new()
-	box.name = "Accept_%s" % resource.id
-	box.theme_type_variation = &"StorageCheck"
-	box.text = line
-	box.button_pressed = _building.storage.accepts(resource)
-	box.tooltip_text = "Ticked: this storehouse accepts %s" % resource.display_name.to_lower()
-	box.toggled.connect(_set_accepted.bind(resource))
-	return box
-
-
-## A line like "14 / 20 wood" with its bar.
-func _add_amount(line: String, amount: int, maximum: int, tickable: ResourceDef = null) -> void:
-	_storage_texts.append(line)
-	if tickable == null:
-		_body.add_child(_label(line, "CardNameLabel"))
-	else:
-		_body.add_child(_tick_box(line, tickable))
-	var bar := ProgressBar.new()
-	bar.theme_type_variation = &"StorageBar"
-	bar.show_percentage = false
-	bar.custom_minimum_size = Vector2(0, 6)
-	bar.max_value = maximum
-	bar.value = amount
-	_storage_bars.append(bar)
-	_body.add_child(bar)
-
-
 ## "Chickens 3 of 6".
 func _herd_line() -> String:
 	var herd := _building.herd
 	return "%s %d of %d" % [herd.type.display_name, herd.count, herd.type.max_count]
-
-
-## "14 / 20 wood" for every resource this building can hold.
-func _storage_lines() -> PackedStringArray:
-	var lines: PackedStringArray = []
-	for resource in _building.type.storage:
-		lines.append(_storage_line(resource))
-	return lines
-
-
-func _storage_line(resource: ResourceDef) -> String:
-	return "%d / %d %s" % [_building.storage.get_amount(resource), _building.storage.capacity_of(resource), resource.display_name.to_lower()]
 
 
 ## The workers that live here (only for a house).
@@ -877,58 +644,6 @@ func _copy_settings() -> void:
 
 func _unassign(worker: Worker) -> void:
 	_state.execute(UnassignWorkerCommand.new(worker))
-
-
-func _set_accepted(accept: bool, resource: ResourceDef) -> void:
-	_state.execute(SetStorehouseGoodsCommand.new(_building.grid_position, [resource], accept))
-	_request_refresh()
-
-
-func _accept_all(accept: bool) -> void:
-	var goods: Array[ResourceDef] = []
-	goods.assign(_building.type.storage.keys())
-	_state.execute(SetStorehouseGoodsCommand.new(_building.grid_position, goods, accept))
-	_request_refresh()
-
-
-func _upgrade() -> void:
-	_state.execute(UpgradeBuildingCommand.new(_building.grid_position))
-
-
-## Removes the move site: the building stays, and what was delivered comes back.
-func _cancel_move() -> void:
-	var site := _building.move_site
-	var command := DemolishBuildingCommand.new(site.grid_position)
-	if _state.execute(command):
-		demolished.emit(DemolishTool.demolish_message(site, true, command))
-
-
-## Start building is greyed out, saying why, while it can't be done.
-func _update_start_button() -> void:
-	var item := _buttons.get_node_or_null("Start") as Button
-	if item == null or _building == null or not _building.is_planned():
-		return
-	var problem := _state.start_problem(_building)
-	item.disabled = problem != ""
-	item.tooltip_text = problem
-
-
-func _start() -> void:
-	_state.execute(StartBuildingCommand.new(_building.grid_position))
-
-
-func _toggle_build_first() -> void:
-	var site := _shown_site()
-	_state.execute(BuildFirstCommand.new(_building.grid_position, not site.construction.build_first))
-
-
-func _toggle_pause() -> void:
-	var site := _shown_site()
-	_state.execute(PauseSiteCommand.new(_building.grid_position, not site.construction.paused))
-
-
-func _toggle_work_pause() -> void:
-	_state.execute(PauseWorkplaceCommand.new(_building.grid_position, not _building.work_paused))
 
 
 ## The buttons' texts change (deferred: one of them is being pressed).

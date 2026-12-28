@@ -85,7 +85,7 @@ func _test_labels(main: Node) -> void:
 	_check(first.shown_needs() == OverheadNeeds.of(first.worker), "the icons match the needs, also without a name")
 	view.set_focus(first.worker, null)
 	_check(label.visible and not other.visible, "hovering shows that settler's name only")
-	_check(label.text == first.worker.first_name + "\n" + first.worker.state_text(), "with what they are doing")
+	_check(label.text == first.worker.first_name + "\n" + WorkerText.state_text(first.worker), "with what they are doing")
 	view.set_focus(null, second.worker)
 	_check(not label.visible and other.visible, "the selected settler keeps the name")
 	view.set_focus(null, null)

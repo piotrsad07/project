@@ -60,7 +60,7 @@ func tick(delta: float) -> void:
 
 ## With no way to the spot any more it gives the spot up and goes back to work.
 func revalidate() -> bool:
-	if worker.state == Worker.State.PLANTING or worker.plan_route_next_to(spot, service):
+	if worker.state == Worker.State.PLANTING or WorkerWalk.plan_route_next_to(worker, spot, service):
 		return true
 	cancel()
 	worker.finish_task()

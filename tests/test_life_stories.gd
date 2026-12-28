@@ -163,13 +163,13 @@ func _test_in_game() -> void:
 	var young := workers[0]
 	young.age = 18
 	stories.journey.ask(young)
-	main.show_due_question()
+	main.popups.show_due_question()
 	_check(main.open_scroll() == main.question_scroll, "the question unrolls")
 	main.question_scroll.yes_button().pressed.emit()
 	_check(stories.journey.away == young and main.open_scroll() == null, "blessing sends them off")
 	stories.master.ask(_woodcutting)
 	stories.rivalry.start(workers[0], workers[1])
-	var ctx: SaveContext = main._make_save_context()
+	var ctx: SaveContext = main.saves.make_save_context()
 	var session := GameSession.new()
 	session.state = main.game_state
 	session.settings = main._map_view.settings
