@@ -117,6 +117,7 @@ static func to_dictionary(session: GameSession, _ctx: SaveContext, display_name:
 		"grove": session.state.grove.to_dictionary(),
 		"camera_spots": session.state.camera_spots.to_dictionary(),
 		"life": session.state.life.to_dictionary(),
+		"legacy": session.state.legacy.to_dictionary(),
 		"departed": session.worker_system.family.departed_to_array(),
 		"food_order": session.state.food_order.to_array(),
 		"mix_foods": session.state.food_order.mix,
@@ -188,6 +189,7 @@ static func from_dictionary(data: Dictionary, ctx: SaveContext) -> GameSession:
 	state.pause_goal.read(data.get("pause_goal", {}), ctx.find_resource)   # older saves have none
 	state.life.read(data.get("life", {}))
 	state.life.find_wisher_ids(system.workers)
+	state.legacy.read(data.get("legacy", {}))   # older saves have none
 	state.food_order.read(data.get("food_order", []))
 	state.food_order.set_mix(bool(data.get("mix_foods", true)))
 	state.ledger.read(data.get("day_tally", {}))
