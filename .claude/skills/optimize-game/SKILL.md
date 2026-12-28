@@ -20,7 +20,7 @@ Ask me for what is missing: what I was doing, how many settlers and buildings, w
 ## 2. Measure
 - Logic: `bash .claude/scripts/godot_locked.sh --headless -s res://tests/test_speed.gd` prints the average step, the slowest step and how many are over 30 ms. It runs 100 settlers and does **not** measure drawing.
 - To narrow it down, write a throwaway script outside `/tests` that fills the village with `crowded_village.gd` and times single systems with `Time.get_ticks_usec()`. Delete it afterwards.
-- Cloud machines have no graphics card and uneven speed: run before and after three times each, one at a time, and compare. Frame rate and draw calls only count from my PC.
+- Speed varies between runs: run before and after three times each, one at a time, and compare.
 - Write down the "before" number.
 
 ## 3. Plan, then wait for my yes

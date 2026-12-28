@@ -8,7 +8,7 @@ description: Update the Claude notes in the Obsidian vault after a change, even 
 The vault is `C:\Users\48667\Desktop\projekt\settlement-game\Banners over Thornvale`. The Obsidian MCP only works while the app is open; otherwise edit the Markdown files directly. This is allowed because the vault is the sibling folder named in CLAUDE.md.
 
 ## Read little
-- Work from what this session changed. Use `git log` and `git diff` only for changes made elsewhere (merge, cloud).
+- Work from what this session changed. Use `git log` and `git diff` only for changes made elsewhere (such as a merge).
 - Never read a whole note. Grep `^## ` (with line numbers) in the area file, then Read only the sections you will change (offset and limit). In `index.md`, Grep for the line and read a few lines around it.
 - Write only in `Claude notes/`. Don't create or update notes in `Settlement Game/`.
 - Collect all changes first, edit each section once, and don't re-read after editing.

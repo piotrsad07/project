@@ -20,7 +20,7 @@ So: **bring in less first**, then take fewer steps, then write less.
 After an hour without activity the whole conversation is charged again as new text. That was roughly a quarter to a third of the cost of the big threads.
 
 ## 1. Bring in less
-- Order: the feature's section in the Claude notes (when my PC is reachable), then grep, then only the lines you need. Never a whole big file: `scripts/main.gd` and `ui/theme/thornvale_theme.tres` are about 60 KB each; `ui/building_panel.gd`, `logic/worker.gd`, `logic/game_state.gd` and `logic/worker_system.gd` about 30 KB each.
+- Order: the feature's section in the Claude notes, then grep, then only the lines you need. Never a whole big file: `scripts/main.gd` and `ui/theme/thornvale_theme.tres` are about 60 KB each; `ui/building_panel.gd`, `logic/worker.gd`, `logic/game_state.gd` and `logic/worker_system.gd` about 30 KB each.
 - Leave `addons/` out of every code search. It is a plugin, not the game.
 - Limit output you can't predict: `git diff --stat` first, `grep -l` or `| head -n 40`, no whole logs, `.tscn`, `.tres` or JSON.
 - Don't re-read a file you just read or edited, and don't check what a tool already confirmed.

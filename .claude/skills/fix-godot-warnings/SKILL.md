@@ -9,7 +9,7 @@ My Godot editor is in Polish: the Errors tab is "Błędy" and the Output panel m
 
 ## Steps
 1. For each line, find the file and line number and say in plain English what Godot is complaining about and why it matters (or why it is harmless).
-2. Fix the cause, not the symptom. Do not silence a warning with `@warning_ignore` unless there is no clean fix, and say why if you do.
+2. Post a short plan of the fixes and wait for my yes (skip if this is part of an approved job). Fix the cause, not the symptom. Do not silence a warning with `@warning_ignore` unless there is no clean fix, and say why if you do.
 3. Common causes in this project:
    - A parameter or variable named like a built-in property (`position`, `rotation`, `scale`, `name`) shadows it. Rename it (e.g. `world_pos`).
    - Integer division: write `int(a / b)` or use floats on purpose.
