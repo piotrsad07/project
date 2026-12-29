@@ -4,7 +4,8 @@ extends Node3D
 ## Left-click asks the game state to place it; right-click or Escape cancels;
 ## holding Shift (build_repeat) while clicking keeps the building chosen, to place another;
 ## R / Shift+R rotate it (Input Map actions build_rotate_cw / build_rotate_ccw).
-## Pointing at a building and pressing Q (build_pick) chooses its type, turned the same way.
+## Pointing at a building and pressing Q (build_pick) or middle-clicking it without dragging
+## (build_pick_click) chooses its type, turned the same way.
 ## The preview marks its door tile and shows the walk to the nearest storehouse.
 ## Around the preview: grid lines, the sacred grove's quiet ring and a well's reach.
 ## In planning mode (`planning`) a click places a plan, which costs nothing until started.
@@ -15,6 +16,9 @@ extends Node3D
 signal placement_problem(message: String)
 ## Sent when the player picked a type from a building on the map (Main starts placing it).
 signal type_picked(type: BuildingDef)
+
+## A middle click that moves further than this (screen pixels) was a camera drag.
+@export var click_slop: float = 8.0
 
 const VALID_COLOR := Color(0.2, 1.0, 0.3, 0.45)
 const BLOCKED_COLOR := Color(1.0, 0.2, 0.2, 0.45)
@@ -29,6 +33,8 @@ var planning: bool = false
 var _state: GameState
 ## The building being moved (null when placing a new one).
 var _moving: PlacedBuilding
+## Where the middle button went down (INF = not down on the map).
+var _click_from := Vector2.INF
 var _map_view: MapView
 var _camera_rig: CameraController
 var _type: BuildingDef
@@ -142,6 +148,11 @@ func cancel() -> void:
 	_remove_preview()
 
 
+func _pick_under(screen_position: Vector2) -> bool:
+	var hit: Variant = _camera_rig.ground_point_at(screen_position)
+	return hit != null and pick_at(_map_view.world_to_grid(hit as Vector3))
+
+
 func is_placing() -> bool:
 	return _type != null
 
@@ -162,9 +173,18 @@ func _process(_delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("build_pick"):
-		var hit: Variant = _camera_rig.ground_point_at(get_viewport().get_mouse_position())
-		if hit != null and pick_at(_map_view.world_to_grid(hit as Vector3)):
+		if _pick_under(get_viewport().get_mouse_position()):
 			get_viewport().set_input_as_handled()
+		return
+	# Never marked as handled: the camera needs the release to stop its drag.
+	if event.is_action_pressed("build_pick_click"):
+		_click_from = (event as InputEventMouse).position
+		return
+	if event.is_action_released("build_pick_click"):
+		var at := (event as InputEventMouse).position
+		if at.distance_to(_click_from) < click_slop:
+			_pick_under(at)
+		_click_from = Vector2.INF
 		return
 	if not is_placing():
 		return

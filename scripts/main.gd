@@ -324,13 +324,16 @@ func _ready() -> void:
 	help.setup(game_state, worker_system, _needs_note)
 	_add_hover_highlight()
 	_placer.placement_problem.connect(_message_label.show_message)
-	_placer.type_picked.connect(_tools.place)
+	_placer.type_picked.connect(func(type: BuildingDef) -> void:
+		if not photo_mode.is_active():   # the middle button gets through photo mode, to drag
+			_tools.place(type))
 	_road_placer.placement_problem.connect(_message_label.show_message)
 	_add_tools()
 	_add_stranger_view()
 	_add_master_view()
 	_add_worker_names()
 	hud.add_building_panel()
+	_add_building_menu()
 	hud.add_undo_button()
 	hud.add_map_overlay()
 	hud.add_walk_map()
@@ -431,6 +434,7 @@ func _add_tools() -> void:
 	building_selector = _tools.building_selector
 	worker_selector = _tools.worker_selector
 	_jumps.selector = worker_selector
+	worker_selector.double_clicked.connect(_jumps.start_following)
 	_jumps.building_selector = building_selector
 	group_controls = _tools.group_controls
 	group_controls.add_panel($UI, _building_panel)
@@ -652,6 +656,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("toggle_world_map"):
 		_world_map_panel.toggle()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("demolish_selected", false, true) and building_selector.selected() == null \
+			and not confirm_dialog.visible:
+		# With a building selected the key is the building panel's (see BuildingPanel).
+		_tools.toggle_demolish()
+		if _demolish_tool.is_active():
+			_message_label.show_message("Demolish mode: click or drag. Delete to stop")
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("follow_settler"):
 		toggle_follow()
@@ -879,12 +890,25 @@ func _add_worker_names() -> void:
 		_workers_view.set_show_all_names(on))
 
 
-## Camera spots, photo mode and the screen-edge setting.
+## Added last, so it sees a right-click before the selectors use it to deselect.
+func _add_building_menu() -> void:
+	var menu := BuildingMenu.new()
+	menu.name = "BuildingMenu"
+	add_child(menu)
+	menu.setup(_building_panel, building_selector, game_state, _map_view, _camera_rig,
+			_is_mouse_tool_active)
+
+
+## Camera spots, photo mode, building names and the screen-edge setting.
 func _add_camera_extras() -> void:
 	var spot_keys := CameraSpotKeys.new()
 	spot_keys.name = "CameraSpotKeys"
 	add_child(spot_keys)
 	spot_keys.setup(game_state, _camera_rig, _message_label)
+	var names := BuildingNamesView.new()
+	names.name = "BuildingNames"
+	add_child(names)
+	names.setup(game_state, _map_view)
 	photo_mode = PhotoMode.new()
 	photo_mode.name = "PhotoMode"
 	add_child(photo_mode)

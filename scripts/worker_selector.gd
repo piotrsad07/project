@@ -9,6 +9,8 @@ extends Node3D
 
 ## Sent when the selection changes (null = nothing selected).
 signal selection_changed(worker: Worker)
+## A settler was double-clicked in the world.
+signal double_clicked(worker: Worker)
 
 ## How close to a settler's feet a click must land, in tiles. A bit more than the body,
 ## because the camera looks down at an angle and the click hits the ground behind the head.
@@ -95,4 +97,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			deselect()
 			return
 		select(worker)
+		if event is InputEventMouseButton and (event as InputEventMouseButton).double_click:
+			double_clicked.emit(worker)
 		get_viewport().set_input_as_handled()

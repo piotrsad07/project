@@ -30,12 +30,19 @@ extends Node3D
 ## How close (screen pixels) the mouse must be to the window edge to move the camera.
 @export var edge_margin: float = 8.0
 
+## How many places the back key (camera_back) remembers.
+@export var back_steps: int = 10
+## A jump shorter than this (metres) is not worth coming back from.
+@export var back_min_distance: float = 1.0
+
 ## Turns (radians) closer than this snap onto the target.
 const TURN_SNAP: float = 0.002
 ## Distance (metres) at which the glide snaps onto its target and stops.
 const FOCUS_SNAP_DISTANCE: float = 0.05
 
 var _is_focusing: bool = false
+## Views left behind by jumps, newest last: [ground point, quarter turns, distance].
+var _back: Array[Array] = []
 var _focus_target: Vector3 = Vector3.ZERO
 ## Returns the world point to stay on, asked every frame (unset = not following).
 var _follow_target: Callable
@@ -164,6 +171,7 @@ func _notification(what: int) -> void:
 ## Glides the camera to a ground point (only x and z are used). Any manual
 ## pan (WASD or middle-mouse drag) stops the glide; zooming does not.
 func focus_on(world_point: Vector3) -> void:
+	_remember(world_point)
 	_follow_target = Callable()
 	_set_focus_target(world_point)
 
@@ -171,8 +179,31 @@ func focus_on(world_point: Vector3) -> void:
 ## Stays on a moving point until the player pans or focus_on picks another place.
 ## `target` takes nothing and returns a world position. Zooming does not stop it.
 func follow(target: Callable) -> void:
+	_remember(target.call() as Vector3)
 	_follow_target = target
 	_set_focus_target(target.call() as Vector3)
+
+
+## Glides back to the view before the last jump. False if there is none.
+func go_back() -> bool:
+	if _back.is_empty():
+		return false
+	var view: Array = _back.pop_back()
+	_follow_target = Callable()
+	_set_focus_target(view[0] as Vector3)
+	_quarter_turns = view[1]
+	_zoom_target = view[2]
+	return true
+
+
+## Keeps the view a jump leaves. During a glide that is where it was heading.
+func _remember(destination: Vector3) -> void:
+	var from := _focus_target if _is_focusing and not is_following() else position
+	if Vector2(from.x - destination.x, from.z - destination.z).length() < back_min_distance:
+		return
+	_back.append([from, _quarter_turns, _zoom])
+	if _back.size() > back_steps:
+		_back.pop_front()
 
 
 func is_following() -> bool:

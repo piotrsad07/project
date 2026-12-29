@@ -24,6 +24,7 @@ const HINTS: Array = [
 	["scripts/map_tools.gd", &"build_cancel", "Right-click or {k} to cancel"],
 	["scripts/map_tools.gd", &"work_area_cancel", "Right-click or {k} to cancel"],
 	["scripts/map_tools.gd", &"field_cancel", "Right-click or {k} to cancel"],
+	["scripts/main.gd", &"demolish_selected", "{k} to stop"],
 	["scripts/camera_jumps.gd", &"follow_settler", "press {k} to follow"],
 	["scripts/road_offer_view.gd", &"accept_road_offer", "else \"{k}\""],
 	["data/buildings/scholars_hut.tres", &"toggle_research", "Research scroll ({k})"],

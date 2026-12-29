@@ -226,6 +226,18 @@ func unassign_buttons() -> Array[Button]:
 	return _unassign_buttons
 
 
+## The buttons of the button bar, then the named row buttons that exist, for the right-click menu.
+func action_buttons(row_names: Array[String]) -> Array[Button]:
+	var result: Array[Button] = []
+	for child in _buttons.get_children():
+		result.append(child as Button)
+	for row_name in row_names:
+		var item := button(row_name)
+		if item != null:
+			result.append(item)
+	return result
+
+
 ## A button of the panel by its node name: Close, AutoAssign, WorkArea, AddField, RemoveField,
 ## Upgrade, BuildFirst, Pause, PauseWork, PlacesDown, PlacesUp, CopySettings, BuildersDown,
 ## BuildersUp, LimitDown_<good id>, LimitUp_<good id>, Crop, Start,

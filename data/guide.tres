@@ -189,7 +189,7 @@ text = "Shift+F3 shows how tired the field soil is."
 [sub_resource type="Resource" id="tip_demolish"]
 script = ExtResource("4_tip")
 action = &"demolish_selected"
-text = "Delete demolishes the selected building."
+text = "Delete demolishes the selected building, or starts demolish mode."
 
 [sub_resource type="Resource" id="tip_resource"]
 script = ExtResource("4_tip")

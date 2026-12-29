@@ -73,8 +73,12 @@ func toggle_follow() -> void:
 	elif selector.selected() == null:
 		_message_label.show_message("Click a settler first, then press ` to follow them")
 	else:
-		_follow(selector.selected())
-		_message_label.show_message("Following %s" % selector.selected().display_name)
+		start_following(selector.selected())
+
+
+func start_following(worker: Worker) -> void:
+	_follow(worker)
+	_message_label.show_message("Following %s" % worker.display_name)
 
 
 ## Following moves over to the newly picked settler, and ends with no selection.

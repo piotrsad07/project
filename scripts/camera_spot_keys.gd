@@ -1,6 +1,7 @@
 class_name CameraSpotKeys
 extends Node
-## Ctrl+6 to Ctrl+9 remember the current view; 6 to 9 glide back to it.
+## Ctrl+6 to Ctrl+9 remember the current view; 6 to 9 glide back to it. camera_back returns
+## to the view before the last jump.
 
 var _state: GameState
 var _camera_rig: CameraController
@@ -16,6 +17,11 @@ func setup(state: GameState, camera_rig: CameraController, message_label: Messag
 func _unhandled_input(event: InputEvent) -> void:
 	if not _camera_rig.is_processing():
 		return   # a menu or scroll is open
+	if event.is_action_pressed("camera_back"):
+		if not _camera_rig.go_back():
+			_message_label.show_message("Nowhere to go back to")
+		get_viewport().set_input_as_handled()
+		return
 	for slot in range(1, CameraSpots.COUNT + 1):
 		if event.is_action_pressed("camera_spot_save_%d" % slot, false, true):
 			save_spot(slot)
