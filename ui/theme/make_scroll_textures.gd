@@ -111,11 +111,12 @@ func _body() -> Image:
 		for px in side * K:
 			var x := px / float(K)
 			var y := py / float(K)
-			var edge := minf(x, side - x) - SIDE + (_noise(x, y, 8) - 0.5) * 3.0
+			var inward := minf(x, side - x) - SIDE
+			var edge := inward + (_noise(x, y, 8) - 0.5) * 3.0
 			if edge < 0.0:
 				continue
-			var color := PAPER.lerp(PAPER_DARK, pow(clampf(1.0 - edge / 40.0, 0.0, 1.0), 2.0))
-			color = color.darkened((_noise(x, y, 16) - 0.5) * 0.07 + (_noise(x, y, 4) - 0.5) * 0.05)
+			# No grain here: the middle repeats down a long sheet and any blotch would show as bands.
+			var color := PAPER.lerp(PAPER_DARK, pow(clampf(1.0 - inward / 40.0, 0.0, 1.0), 2.0))
 			# The shadow the rollers throw on the paper.
 			var from_roller := minf(y, side - y)
 			color = color.darkened(0.4 * pow(clampf(1.0 - from_roller / 22.0, 0.0, 1.0), 2.0))

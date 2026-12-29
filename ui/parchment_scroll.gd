@@ -9,6 +9,11 @@ signal opened
 signal closed
 
 const WHEEL_STEP := 60.0
+## Space left under the bottom rod when a long sheet is scrolled to its end.
+const BOTTOM_PAD := 40.0
+## The clear strip above the roll in the roller art. The pinned rod sits this much higher, so
+## no paper shows above it.
+const ROD_LIFT := 6.0
 ## The scroll art has this many pixels per screen unit (make_scroll_textures.gd).
 const ART_DENSITY := 2
 
@@ -57,7 +62,7 @@ func _ready() -> void:
 ## Keeps every pixel of the art but gives it its screen size: the 9-slice margins stay in
 ## screen units, and a bigger window or UI size has real detail to show.
 func _use_sharp_art() -> void:
-	for roller: NinePatchRect in [%Sheet.get_node("TopRod"), %Sheet.get_node("BottomRod")]:
+	for roller: NinePatchRect in [%Sheet.get_node("TopRod"), %Sheet.get_node("BottomRod"), %PinnedRod]:
 		roller.texture = _sharp(roller.texture)
 	var paper: PanelContainer = %Sheet.get_node("Unroll/Margin/Parchment")
 	var style := paper.get_theme_stylebox(&"panel") as StyleBoxTexture
@@ -147,7 +152,9 @@ func restore_scroll(offset: float) -> void:
 
 
 func max_scroll() -> float:
-	return maxf(0.0, %Sheet.size.y - size.y)
+	if %Sheet.size.y <= size.y:
+		return 0.0
+	return %Sheet.size.y - size.y + BOTTOM_PAD
 
 
 ## Jumps the unroll animation to its end (tests).
@@ -192,6 +199,24 @@ func _clamp_offset() -> void:
 
 func _apply_offset() -> void:
 	%Sheet.position.y = _centre_gap() - scroll_offset()
+	_pin_top_rod()
+
+
+## Once the sheet moves up, a copy of the top rod stays at the top edge with its shadow, so the
+## paper seems to wind onto it. It stops clicks on whatever is under it (the wheel passes).
+func _pin_top_rod() -> void:
+	var sheet: Control = %Sheet
+	var top := sheet.position.y
+	%PinnedRod.visible = top < 0.0
+	%RollShadow.visible = top < 0.0
+	if top >= 0.0:
+		return
+	var paper: Control = sheet.get_node("Unroll/Margin/Parchment")
+	%PinnedRod.position = Vector2(sheet.position.x, maxf(top, -ROD_LIFT))
+	%PinnedRod.size.x = sheet.size.x
+	%RollShadow.position = Vector2(sheet.position.x + paper.position.x, %PinnedRod.position.y + %PinnedRod.size.y - ROD_LIFT)
+	%RollShadow.size.x = paper.size.x
+	%RollShadow.modulate.a = minf(-top / WHEEL_STEP, 1.0)
 
 
 ## A sheet shorter than the scroll area sits in its middle; a longer one starts at the top.
@@ -234,7 +259,7 @@ func _start_roll_up() -> void:
 	var shown := clampf(size.y - top.size.y - bottom.size.y, 0.0, paper.size.y)
 	middle.custom_minimum_size.y = shown
 	get_parent().add_child(_ghost)
-	_ghost.global_position = global_position + Vector2(sheet.position.x, maxf(sheet.position.y, 0.0))
+	_ghost.global_position = global_position + Vector2(sheet.position.x, maxf(sheet.position.y, -ROD_LIFT))
 	_ghost.size.x = sheet.size.x
 	var roll := _ghost.create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	roll.set_parallel(true)
