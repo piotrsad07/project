@@ -70,7 +70,7 @@ theme_override_constants/margin_left = 46
 theme_override_constants/margin_right = 46
 
 [node name="Parchment" type="PanelContainer" parent="Sheet/Unroll/Margin"]
-texture_filter = 4
+texture_filter = 2
 layout_mode = 2
 mouse_filter = 1
 theme_type_variation = &"ParchmentPanel"
