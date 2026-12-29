@@ -34,6 +34,8 @@ func setup(state: GameState) -> void:
 	state.clock.paused_changed.connect(_on_clock_changed)
 	_add_forward_button()
 	_add_time_button()
+	for button in _row.get_children():
+		button.add_child(KeyFace.new())
 	_notes = Label.new()
 	_notes.theme_type_variation = &"SundialNote"
 	_notes.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

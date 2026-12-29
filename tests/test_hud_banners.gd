@@ -43,6 +43,8 @@ func _test_standalone() -> void:
 	_check(seen.is_empty(), "(standalone) disabled banners emit nothing")
 	_check(not banners.press(&"nothing"), "(standalone) an unknown id returns false")
 	_check(banners.banner_height(&"jobs") == HudBanners.CLOSED_HEIGHT, "(standalone) closed height is 126")
+	_check(banners.slide_target(&"jobs", true) == HudBanners.CLOSED_HEIGHT + HudBanners.HOVER_DROP, "(standalone) a hovered banner slides down")
+	_check(banners.slide_target(&"military", true) == HudBanners.CLOSED_HEIGHT, "(standalone) a disabled banner does not")
 	banners.set_open(&"jobs", true)
 	_check(banners.is_open(&"jobs") and banners.banner_height(&"jobs") == HudBanners.OPEN_HEIGHT, "(standalone) open height target is 150")
 	banners.set_open(&"jobs", false)

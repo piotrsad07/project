@@ -1,6 +1,6 @@
 class_name SundialFace
 extends Control
-## The half dial of the clock: a sky gradient, a rim, tick marks and a sun that travels from the
+## The half dial of the clock: a sky gradient in a carved frame with a brass rim, tick marks and a sun that travels from the
 ## left horizon (sunrise) to the right horizon (sunset). Only draws; the clock panel feeds it.
 
 const DIAL_SIZE := Vector2(150.0, 86.0)
@@ -11,6 +11,9 @@ const SUN_ORBIT := 54.0
 const NIGHT_SKY := Color("#16203a")
 const NIGHT_MIX := 0.65
 const TICK_COUNT := 12
+## The painted frame: its size and where the dial's centre sits in it (as make_hud_textures.gd paints it).
+const FRAME_SIZE := Vector2(168.0, 93.0)
+const FRAME_CENTRE := Vector2(84.0, 83.0)
 
 var hour: float = 12.0
 var sunrise: float = 6.0
@@ -20,6 +23,7 @@ var sunset: float = 20.0
 func _init() -> void:
 	custom_minimum_size = DIAL_SIZE
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	HudArt.prepare(self)
 
 
 ## The sun's angle on the dial in radians: PI at sunrise (left), PI / 2 at the middle of the day,
@@ -53,8 +57,7 @@ func _draw() -> void:
 	var night := is_night(hour, sunrise, sunset)
 	_draw_sky(night)
 	_draw_ticks()
-	draw_arc(CENTRE, RADIUS, PI, TAU, 48, UiPalette.DIAL_RIM, 4.0, true)
-	draw_line(CENTRE + Vector2(-RADIUS - 2.0, 0.0), CENTRE + Vector2(RADIUS + 2.0, 0.0), UiPalette.DIAL_DARK, 6.0)
+	draw_texture_rect(HudArt.DIAL_FRAME, Rect2(CENTRE - FRAME_CENTRE, FRAME_SIZE), false)
 	if not night:
 		_draw_sun()
 

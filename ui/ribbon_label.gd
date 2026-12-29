@@ -12,6 +12,7 @@ func _init() -> void:
 	add_theme_constant_override("margin_left", 18)
 	add_theme_constant_override("margin_right", 18)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	HudArt.prepare(self)
 	_label = Label.new()
 	_label.theme_type_variation = &"RibbonLabel"
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -45,4 +46,8 @@ static func shape(width: float, height: float) -> PackedVector2Array:
 
 func _draw() -> void:
 	var colour := UiPalette.RIBBON_PAUSED if paused else UiPalette.RIBBON
-	draw_colored_polygon(shape(size.x, size.y), colour)
+	var points := shape(size.x, size.y)
+	draw_colored_polygon(points, colour, HudArt.cloth_uvs(points), HudArt.CLOTH)
+	points.append(points[0])
+	draw_polyline(points, UiPalette.TRIM_INK, 3.0, true)
+	draw_polyline(points, UiPalette.TRIM_GOLD, 1.0, true)

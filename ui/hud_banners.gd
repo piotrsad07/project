@@ -13,12 +13,15 @@ const GAP: float = 4.0
 const ICON_SIZE: float = 26.0
 const CREST_ICON_SIZE: float = 62.0
 const TWEEN_SECONDS: float = 0.12
+## How far a hovered banner slides down.
+const HOVER_DROP: float = 8.0
 const CREST_ICON: Texture2D = preload("res://ui/icons/banners/crest.svg")
 
 var _catalog: HudBannerCatalog
 var _buttons: Dictionary[StringName, BaseButton] = {}
 var _open: Dictionary[StringName, bool] = {}
 var _rank_label: Label
+var _tweens: Dictionary[StringName, Tween] = {}
 
 
 func setup(catalog: HudBannerCatalog) -> void:
@@ -60,9 +63,7 @@ func set_open(banner_id: StringName, open: bool) -> void:
 	if not _buttons.has(banner_id) or _open[banner_id] == open:
 		return
 	_open[banner_id] = open
-	var button := _buttons[banner_id]
-	var tween := create_tween()
-	tween.tween_property(button, "size:y", banner_height(banner_id), TWEEN_SECONDS)
+	_slide(banner_id)
 
 
 func is_open(banner_id: StringName) -> bool:
@@ -76,6 +77,22 @@ func banner(banner_id: StringName) -> BaseButton:
 ## The height the banner has (or is moving to).
 func banner_height(banner_id: StringName) -> float:
 	return OPEN_HEIGHT if is_open(banner_id) else CLOSED_HEIGHT
+
+
+## Where a banner should hang: an open one stays put, a hovered closed one drops a little.
+func slide_target(banner_id: StringName, hovered: bool) -> float:
+	var hovering := hovered and not is_open(banner_id) and not _buttons[banner_id].disabled
+	return banner_height(banner_id) + (HOVER_DROP if hovering else 0.0)
+
+
+## Moves a banner to its height: lower while open, and a little lower under the mouse.
+func _slide(banner_id: StringName) -> void:
+	var button := _buttons[banner_id]
+	var target := slide_target(banner_id, button.is_hovered())
+	if _tweens.has(banner_id):
+		_tweens[banner_id].kill()
+	_tweens[banner_id] = create_tween()
+	_tweens[banner_id].tween_property(button, "size:y", target, TWEEN_SECONDS)
 
 
 ## Greys a banner out with a reason as its tooltip, or with "" lets it be pressed again.
@@ -134,6 +151,8 @@ func _make_banner(def: HudBannerDef) -> BaseButton:
 	button.disabled = not def.enabled
 	button.tooltip_text = def.disabled_tooltip if not def.enabled else ""
 	button.pressed.connect(banner_pressed.emit.bind(def.id))
+	button.mouse_entered.connect(_slide.bind(def.id))
+	button.mouse_exited.connect(_slide.bind(def.id))
 	var cloth := BannerCloth.new()
 	cloth.colour = def.colour
 	cloth.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

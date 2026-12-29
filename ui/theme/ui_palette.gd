@@ -23,23 +23,20 @@ const PLANK_CAPTION := Color("#f0d9b0")
 const HOMELESS_TEXT := Color("#ffb39a")
 
 ## The wooden pole across the top and its gold end knobs.
-const POLE_TOP := Color("#8a5a2e")
-const POLE_BOTTOM := Color("#4a2c14")
-const KNOB_LIGHT := Color("#f6dc8c")
-const KNOB_MID := Color("#b8892f")
-const KNOB_DARK := Color("#7a5518")
 
 ## Banner cloth: the crest, the inner stitch and the text.
 const CREST_CLOTH := Color("#2f4a2a")
 const BANNER_STITCH := Color(1.0, 236.0 / 255.0, 190.0 / 255.0, 0.55)
 const CREST_STITCH := Color(242.0 / 255.0, 214.0 / 255.0, 140.0 / 255.0, 0.75)
+## Gold braid on banners and ribbon.
+const TRIM_GOLD := Color("#d9b04c")
+const TRIM_INK := Color("#1c0f08")
 const BANNER_TEXT := Color("#fff3dc")
 const KEY_BADGE := Color(0.0, 0.0, 0.0, 0.45)
 
 ## Sundial and its ribbon.
 const SKY_TOP := Color("#7fc0e0")
 const SKY_BOTTOM := Color("#f4d08a")
-const DIAL_RIM := Color("#c9a24a")
 const DIAL_DARK := Color("#4a2c14")
 const SUN := Color("#f7d256")
 const SUN_EDGE := Color("#fff3c4")

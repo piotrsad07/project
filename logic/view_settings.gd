@@ -10,7 +10,7 @@ const KEY_EDGE_SCROLL := "edge_scroll"
 const KEY_LOAD_SUMMARY := "load_summary"
 const KEY_UI_SIZE := "ui_size"
 ## The UI size before the player moves the slider, and the slider's ends (1.0 = full size).
-const DEFAULT_UI_SIZE := 0.65
+const DEFAULT_UI_SIZE := 0.9
 const MIN_UI_SIZE := 0.5
 const MAX_UI_SIZE := 1.0
 

@@ -1,11 +1,10 @@
 class_name PinnedResources
 extends VBoxContainer
 ## The narrow stack of pinned resources in the bottom-right corner: per row a small dark
-## square with the icon, then the number, on a dark see-through bar. Hidden when nothing is pinned.
+## square with the icon, then the number, on a painted oak plank. Hidden when nothing is pinned.
 
 const SQUARE_SIZE := 30.0
 const ICON_SIZE := 22.0
-const BAR_BG := Color(0.0, 0.0, 0.0, 0.5)
 const MIN_NUMBER_WIDTH := 44.0
 
 var _stockpile: StockpileService
@@ -57,13 +56,14 @@ func _make_row(res: ResourceDef) -> PanelContainer:
 	bar.tooltip_text = "%s (drag to reorder)" % res.display_name
 	bar.set_drag_forwarding(_drag_row.bind(res), _can_drop_row, _drop_row.bind(res))
 	bar.mouse_filter = Control.MOUSE_FILTER_STOP
-	var back := _flat_box(BAR_BG, 4)
-	back.set_border_width_all(1)
-	back.border_color = UiPalette.PARCHMENT_RULE
-	back.shadow_color = UiPalette.ROD_SHADOW
-	back.shadow_size = 5
-	back.shadow_offset = Vector2(0.0, 3.0)
-	bar.add_theme_stylebox_override("panel", back)
+	var room := StyleBoxEmpty.new()
+	room.content_margin_left = 7.0
+	room.content_margin_right = 11.0
+	room.content_margin_top = 4.0
+	room.content_margin_bottom = 4.0
+	bar.add_theme_stylebox_override("panel", room)
+	HudArt.prepare(bar)
+	bar.draw.connect(func() -> void: HudArt.slice(bar, HudArt.PLANK, Rect2(Vector2.ZERO, bar.size), HudArt.PLANK_MARGIN))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
 	row.mouse_filter = Control.MOUSE_FILTER_PASS
