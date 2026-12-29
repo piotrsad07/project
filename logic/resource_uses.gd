@@ -15,7 +15,7 @@ static func makers(resource: ResourceDef) -> PackedStringArray:
 	for def in _first_tiers():
 		if def.is_warehouse or def.is_pile:
 			continue
-		var makes := def.output == resource or def.extra_outputs.has(resource) or def.side_goods.has(resource)
+		var makes := def.output == QualityGoods.base_of(resource) or def.extra_outputs.has(resource) or def.side_goods.has(resource)
 		if def.herd != null and def.herd.product == resource:
 			makes = true
 		if makes:
@@ -41,9 +41,9 @@ static func users(resource: ResourceDef, rules: GameRulesDef) -> PackedStringArr
 		_add(names, "Meals")
 	if resource.heat_value > 0:
 		_add(names, "Heating houses")
-	if rules.tools != null and (rules.tools.resource == resource or rules.tools.fine_resource == resource):
+	if rules.tools != null and rules.tools.resource == QualityGoods.base_of(resource):
 		_add(names, "Workers' tools")
-	if rules.clothing != null and (rules.clothing.resource == resource or rules.clothing.fine_resource == resource):
+	if rules.clothing != null and rules.clothing.resource == QualityGoods.base_of(resource):
 		_add(names, "Clothing settlers")
 	if rules.visitors != null and rules.visitors.dye == resource:
 		_add(names, "Dyeing clothes and doors")

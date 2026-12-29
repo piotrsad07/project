@@ -82,7 +82,7 @@ static func _write_worker(worker: Worker, state: GameState) -> Dictionary:
 		"recent_meals": worker.recent_meals.map(func(food: ResourceDef) -> String: return String(food.id)),
 		"moments": worker.moments.duplicate(true),
 		"tool_left": worker.tool_left,
-		"tool_fine": worker.tool_fine,
+		"tool_quality": String(worker.tool_quality),
 		"clothes_left": worker.clothes_left,
 		"priorities": worker.priorities.to_dictionary(),
 		"ambition": String(worker.ambition),
@@ -186,7 +186,9 @@ static func _restore_worker(entry: Dictionary, system: WorkerSystem, state: Game
 		worker.skills.load_dictionary(saved_skills)
 	_restore_profile(entry, worker, ctx)
 	_restore_mood(entry, worker, ctx)
-	worker.tool_fine = bool(entry.get("tool_fine", false))
+	# Saves from before the tiers only know "fine", which had the numbers of Superior.
+	var old_quality := "superior" if bool(entry.get("tool_fine", false)) else ""
+	worker.tool_quality = StringName(str(entry.get("tool_quality", old_quality)))
 	worker.tool_left = int(entry.get("tool_left", worker.tool_left))   # older saves: a new tool
 	worker.clothes_left = maxi(int(entry.get("clothes_left", 0)), 0)
 	var saved_priorities: Variant = entry.get("priorities", {})   # older saves: the defaults

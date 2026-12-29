@@ -2,10 +2,8 @@
 
 [ext_resource type="Script" path="res://data/clothing_def.gd" id="1_clothing"]
 [ext_resource type="Resource" path="res://data/resources/clothes.tres" id="2_res"]
-[ext_resource type="Resource" path="res://data/resources/fine_clothes.tres" id="3_fine"]
 
 [resource]
 script = ExtResource("1_clothing")
 resource = ExtResource("2_res")
-fine_resource = ExtResource("3_fine")
 wear_days = 12

@@ -9,7 +9,6 @@
 [ext_resource type="Script" path="res://data/production_def.gd" id="5_prod"]
 [ext_resource type="Resource" path="res://data/professions/tailor.tres" id="6_prof"]
 [ext_resource type="Resource" path="res://data/build_categories/production.tres" id="cat_production"]
-[ext_resource type="Resource" path="res://data/resources/fine_clothes.tres" id="r_fine"]
 
 [sub_resource type="Resource" id="Resource_recipe"]
 script = ExtResource("5_prod")
@@ -34,15 +33,12 @@ ExtResource("r_stone"): 10
 })
 build_time_seconds = 20.0
 output = ExtResource("r_out")
-extra_outputs = Array[ExtResource("1_res")]([ExtResource("r_fine")])
-fine_output = ExtResource("r_fine")
 production = SubResource("Resource_recipe")
 worker_slots = 1
 required_profession = ExtResource("6_prof")
 storage = Dictionary[ExtResource("1_res"), int]({
 ExtResource("r_cloth"): 20,
-ExtResource("r_out"): 10,
-ExtResource("r_fine"): 10
+ExtResource("r_out"): 10
 })
 build_category = ExtResource("cat_production")
 description = "A tailor turns cloth into warm clothes. Adults take a set from the storehouse by themselves."

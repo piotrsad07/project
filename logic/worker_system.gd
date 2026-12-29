@@ -244,8 +244,8 @@ func tick(delta: float) -> void:
 	if _claim_timer >= CLAIM_INTERVAL:
 		_claim_timer = 0.0
 		_update_hunger_status()
-		ToolSystem.replace_worn(workers, _state.stockpile)
-		ClothingSystem.dress(workers, _state.stockpile)
+		ToolSystem.replace_worn(workers, _state.stockpile, _state.market)
+		ClothingSystem.dress(workers, _state.stockpile, _state.market)
 		happiness.refresh()
 		for worker in workers:
 			if worker.is_building() and worker.try_start_meal():

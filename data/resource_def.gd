@@ -22,6 +22,8 @@ extends Resource
 @export var can_be_salted: bool = false
 ## Small picture shown in the Resources panel and the pinned stack.
 @export var icon: Texture2D
+## True = crafters make it in the qualities of data/quality.tres.
+@export var has_quality: bool = false
 ## True = pinned to the screen corner until the player changes it.
 @export var pinned_by_default: bool = false
 ## Resources a recipe may use instead of this one, 1 for 1, after this one runs out (coal:
@@ -37,3 +39,7 @@ extends Resource
 @export_group("Stores")
 ## How many units one press of − or + keeps back in the Stores scroll.
 @export_range(1, 100) var reserve_step: int = 10
+
+## Set by QualityGoods on a better version of a good: the plain good and the quality.
+var base: ResourceDef
+var tier: QualityTierDef

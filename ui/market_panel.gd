@@ -100,6 +100,7 @@ func refresh() -> void:
 	if open_now:
 		_add_deal()
 		_add_map_piece()
+	_add_use_or_trade()
 	_add_report()
 	for resource in _catalog.resources:
 		if Market.can_trade(resource):
@@ -146,8 +147,11 @@ func _add_good(resource: ResourceDef, open_now: bool) -> void:
 	name_label.tooltip_text = price
 	name_label.mouse_filter = Control.MOUSE_FILTER_PASS
 	var controls := _row()
-	controls.add_child(_label("Keep", &"ParchmentMutedLabel"))
-	_add_stepper(controls, str(_state.market.keep_of(resource)), change_keep, resource)
+	if _state.market.is_for_trade(resource):
+		controls.add_child(_label("For trade: none kept", &"ParchmentMutedLabel"))
+	else:
+		controls.add_child(_label("Keep", &"ParchmentMutedLabel"))
+		_add_stepper(controls, str(_state.market.keep_of(resource)), change_keep, resource)
 	var reserve := _state.reserves.of(resource)
 	if reserve > _state.market.keep_of(resource):
 		_line("Stores keeps back %d, so only what is above that is sold." % reserve, &"ParchmentMutedLabel")
@@ -173,6 +177,36 @@ func _add_order(resource: ResourceDef) -> void:
 	row.add_child(button)
 	if order == MarketState.Order.BUY_UP_TO:
 		_add_stepper(row, str(_state.market.target_of(resource)), change_target, resource)
+
+
+## Which qualities settlers may take, and which wait for the merchant.
+func _add_use_or_trade() -> void:
+	content().add_child(HSeparator.new())
+	_line("For use or trade", &"ParchmentHeadingLabel")
+	_line("Settlers take the best that is for use. They never take what is for trade.",
+			&"ParchmentMutedLabel")
+	for resource in _catalog.resources:
+		var versions := QualityGoods.variants(resource)
+		if versions.is_empty():
+			continue
+		for good: ResourceDef in [resource] + versions:
+			var row := _row()
+			var title := good.display_name if good.tier != null \
+					else "%s %s" % [QualityGoods.def().plain_name, good.display_name.to_lower()]
+			var name_label := _label(title, &"ParchmentLabel")
+			name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			row.add_child(name_label)
+			var button := _button("For trade" if _state.market.is_for_trade(good) else "For use",
+					toggle_for_trade.bind(good))
+			button.name = "Trade_%s" % good.id
+			button.custom_minimum_size.x = ORDER_WIDTH
+			row.add_child(button)
+
+
+func toggle_for_trade(resource: ResourceDef) -> void:
+	_state.execute(SetForTradeCommand.new(resource, not _state.market.is_for_trade(resource)))
+	_offer.erase(resource)
+	refresh()
 
 
 ## What standing orders did last time.

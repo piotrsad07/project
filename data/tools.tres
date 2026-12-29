@@ -2,11 +2,9 @@
 
 [ext_resource type="Script" path="res://data/tool_def.gd" id="1_tool"]
 [ext_resource type="Resource" path="res://data/resources/tools.tres" id="2_res"]
-[ext_resource type="Resource" path="res://data/resources/fine_tools.tres" id="3_fine"]
 
 [resource]
 script = ExtResource("1_tool")
 resource = ExtResource("2_res")
-fine_resource = ExtResource("3_fine")
 work_days = 4
 worn_work_multiplier = 0.6

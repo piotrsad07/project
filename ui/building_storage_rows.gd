@@ -46,7 +46,7 @@ func limit_line(resource: ResourceDef) -> String:
 
 ## A storehouse gets a tick box per good: ticked = it accepts that good.
 func add_storage() -> void:
-	for resource in _panel._building.type.storage:
+	for resource in QualityGoods.with_variants(_panel._building.type.storage.keys()):
 		add_amount(_storage_line(resource), _panel._building.storage.get_amount(resource), _panel._building.storage.capacity_of(resource),
 				resource if _panel._building.is_warehouse() else null)
 
@@ -96,7 +96,7 @@ func add_amount(line: String, amount: int, maximum: int, tickable: ResourceDef =
 ## "14 / 20 wood" for every resource this building can hold.
 func storage_lines() -> PackedStringArray:
 	var lines: PackedStringArray = []
-	for resource in _panel._building.type.storage:
+	for resource in QualityGoods.with_variants(_panel._building.type.storage.keys()):
 		lines.append(_storage_line(resource))
 	return lines
 
@@ -112,6 +112,6 @@ func _set_accepted(accept: bool, resource: ResourceDef) -> void:
 
 func _accept_all(accept: bool) -> void:
 	var goods: Array[ResourceDef] = []
-	goods.assign(_panel._building.type.storage.keys())
+	goods = QualityGoods.with_variants(_panel._building.type.storage.keys())
 	_panel._state.execute(SetStorehouseGoodsCommand.new(_panel._building.grid_position, goods, accept))
 	_panel._request_refresh()

@@ -97,7 +97,7 @@ func _test_storage(panel: BuildingPanel, state: GameState) -> void:
 	panel.show_building(store)
 	var capacity := _storehouse.storage[_wood]
 	_check("14 / %d wood" % capacity in panel.storage_texts(), "storage line (%s)" % str(panel.storage_texts()))
-	_check(panel.storage_bars().size() == _storehouse.storage.size(), "a bar per stored resource")
+	_check(panel.storage_bars().size() == QualityGoods.with_variants(_storehouse.storage.keys()).size(), "a bar per stored resource")
 	_check(panel.storage_bars()[0].max_value == capacity or panel.storage_bars()[1].max_value == capacity, "the bar's maximum is the capacity")
 	store.storage.add_produced(_wood, 6)
 	panel.refresh()

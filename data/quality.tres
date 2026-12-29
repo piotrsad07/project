@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="QualityDef" format=3]
+
+[ext_resource type="Script" path="res://data/quality_def.gd" id="1_def"]
+[ext_resource type="Script" path="res://data/quality_tier_def.gd" id="2_tier"]
+
+[sub_resource type="Resource" id="fine"]
+script = ExtResource("2_tier")
+id = &"fine"
+display_name = "Fine"
+chances = PackedFloat32Array(0, 15, 35, 40, 38, 25, 15)
+days_multiplier = 1.5
+price_multiplier = 1.5
+work_multiplier = 1.05
+
+[sub_resource type="Resource" id="superior"]
+script = ExtResource("2_tier")
+id = &"superior"
+display_name = "Superior"
+chances = PackedFloat32Array(0, 0, 10, 22, 32, 40, 35)
+days_multiplier = 2.0
+price_multiplier = 2.0
+work_multiplier = 1.1
+
+[sub_resource type="Resource" id="masterwork"]
+script = ExtResource("2_tier")
+id = &"masterwork"
+display_name = "Masterwork"
+chances = PackedFloat32Array(0, 0, 0, 3, 10, 25, 50)
+days_multiplier = 3.0
+price_multiplier = 4.0
+work_multiplier = 1.2
+
+[resource]
+script = ExtResource("1_def")
+plain_name = "Plain"
+levels = PackedInt32Array(0, 25, 50, 75, 100, 125, 150)
+tiers = Array[ExtResource("2_tier")]([SubResource("fine"), SubResource("superior"), SubResource("masterwork")])

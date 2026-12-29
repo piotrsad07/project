@@ -8,11 +8,14 @@ var _system: WorkerSystem
 var _timers: Dictionary[PlacedBuilding, float] = {}
 ## building -> batches credited so far (not saved)
 var _turns: Dictionary[PlacedBuilding, int] = {}
+## The dice for quality. Set rng.seed in tests.
+var rng := RandomNumberGenerator.new()
 
 
 func _init(state: GameState, system: WorkerSystem) -> void:
 	_state = state
 	_system = system
+	rng.randomize()
 
 
 ## Drops the saved-up time of a building that is gone.
@@ -112,9 +115,12 @@ func tick(delta: float) -> void:
 						building.storage.remove_available(dish.ingredient, dish.ingredient_amount))
 				made = dish.dish
 			var maker := _next_maker(building)
-			if def.fine_output != null and maker != null and maker.skills.level(maker.current_skill()) >= def.fine_level:
-				made = def.fine_output
-			_store_made(building, maker, made, amount)
+			if made.has_quality and maker != null:
+				var level := maker.skills.level(maker.current_skill())
+				for i in amount:   # each item rolls its own quality
+					_store_made(building, maker, QualityGoods.roll(made, level, rng), 1)
+			else:
+				_store_made(building, maker, made, amount)
 			for extra in production.extra_amounts:
 				_store_made(building, maker, extra, production.extra_amounts[extra])
 		# If the store is full or the inputs ran out, don't save up time for a burst later.
@@ -175,10 +181,9 @@ static func recipe_status(building: PlacedBuilding) -> String:
 	for resource in production.inputs:
 		if _inputs_inside(building, resource) < production.inputs[resource]:
 			return "Needs " + resource.display_name.to_lower()
-	var fine := building.type.fine_output
-	if building.storage.free_space(building.type.output) < production.amount \
-			or (fine != null and building.storage.free_space(fine) < production.amount):
-		return "Output full"
+	for good in [building.type.output] + QualityGoods.variants(building.type.output):
+		if building.storage.free_space(good) < production.amount:
+			return "Output full"
 	return ""
 
 

@@ -44,7 +44,8 @@ func _test_resources(resources: Array[Resource]) -> void:
 		_check(not def.id in ids, "resource id '%s' is unique" % def.id)
 		ids.append(def.id)
 		_check(def in _catalog.resources, "resource '%s' is listed in the catalog" % def.id)
-	_check(_catalog.resources.size() == resources.size(), "catalog lists exactly the resource files")
+	var plain := _catalog.resources.filter(func(def: ResourceDef) -> bool: return def.base == null)
+	_check(plain.size() == resources.size(), "catalog lists exactly the resource files")
 	_check(_catalog.find(&"wood") != null and _catalog.find(&"nothing") == null, "catalog.find works")
 	_test_resource_icons_and_pins()
 

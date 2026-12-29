@@ -12,14 +12,19 @@ static func wear_day(workers: Array[Worker]) -> void:
 			worker.tool_left = maxi(worker.tool_left - 1, 0)
 
 
-static func replace_worn(workers: Array[Worker], stockpile: StockpileService) -> void:
+## The best quality in store is taken first; goods kept for trade are left alone.
+static func replace_worn(workers: Array[Worker], stockpile: StockpileService, market: MarketState = null) -> void:
+	var goods: Array[ResourceDef] = []
+	var looked := false
 	for worker in workers:
 		if not worker.has_worn_tool():
 			continue
-		var fine := worker.tool_def.fine_resource
-		if fine != null and stockpile.spend({fine: 1} as Dictionary[ResourceDef, int]):
-			worker.take_new_tool(true)
-			continue
-		var cost: Dictionary[ResourceDef, int] = {worker.tool_def.resource: 1}
-		if stockpile.spend(cost):
-			worker.take_new_tool()
+		if not looked:   # once a pass: this runs every tick
+			looked = true
+			for good in QualityGoods.best_first(worker.tool_def.resource):
+				if (market == null or not market.is_for_trade(good)) and stockpile.total(good) > 0:
+					goods.append(good)
+		for good in goods:
+			if stockpile.spend({good: 1} as Dictionary[ResourceDef, int]):
+				worker.take_new_tool(good.tier)
+				break

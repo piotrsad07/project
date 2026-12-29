@@ -13,3 +13,4 @@ silver_value = 8.0
 keep_default = 4
 trade_lot = 1
 reserve_step = 1
+has_quality = true

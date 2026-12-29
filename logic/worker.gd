@@ -181,7 +181,7 @@ var tool_def: ToolDef
 ## Days of work left in the settler's tool (0 = worn out).
 var tool_left: int = 0
 ## True while the tool they hold is a fine one.
-var tool_fine: bool = false
+var tool_quality: StringName = &""
 ## The clothing rules (null = no warm clothes). WorkerSystem sets it.
 var clothing_def: ClothingDef
 ## Days the settler's warm clothes still last (0 = only plain clothes).
@@ -313,12 +313,13 @@ func has_worn_tool() -> bool:
 func tool_work_multiplier() -> float:
 	if has_worn_tool():
 		return tool_def.worn_work_multiplier
-	return tool_def.fine_work_multiplier if tool_fine and uses_tool() else 1.0
+	var tier := QualityGoods.tier(tool_quality) if tool_quality != &"" and uses_tool() else null
+	return tier.work_multiplier if tier != null else 1.0
 
 
-func take_new_tool(fine: bool = false) -> void:
-	tool_fine = fine
-	tool_left = tool_def.fine_work_days if fine else tool_def.work_days
+func take_new_tool(tier: QualityTierDef = null) -> void:
+	tool_quality = tier.id if tier != null else &""
+	tool_left = tool_def.days_for(tier)
 	state_changed.emit()
 
 
@@ -331,8 +332,8 @@ func needs_clothes() -> bool:
 	return clothing_def != null and not has_warm_clothes() and not is_child()
 
 
-func put_on_clothes(fine: bool = false) -> void:
-	clothes_left = clothing_def.fine_wear_days if fine else clothing_def.wear_days
+func put_on_clothes(tier: QualityTierDef = null) -> void:
+	clothes_left = clothing_def.days_for(tier)
 	state_changed.emit()
 
 

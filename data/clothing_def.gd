@@ -9,7 +9,8 @@ extends Resource
 @export var resource: ResourceDef
 ## Days one set lasts (a year is 12 days).
 @export_range(1, 100) var wear_days: int = 12
-## The better set a skilled tailor makes (empty = none). Taken before a plain one.
-@export var fine_resource: ResourceDef
-## Days one fine set lasts.
-@export_range(1, 100) var fine_wear_days: int = 24
+
+
+## Days one of this quality lasts (null = plain).
+func days_for(tier: QualityTierDef) -> int:
+	return roundi(wear_days * tier.days_multiplier) if tier != null else wear_days

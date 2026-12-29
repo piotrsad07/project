@@ -14,14 +14,19 @@ static func wear_day(workers: Array[Worker]) -> void:
 		worker.state_changed.emit()
 
 
-static func dress(workers: Array[Worker], stockpile: StockpileService) -> void:
+## The best quality in store is taken first; goods kept for trade are left alone.
+static func dress(workers: Array[Worker], stockpile: StockpileService, market: MarketState = null) -> void:
+	var goods: Array[ResourceDef] = []
+	var looked := false
 	for worker in workers:
 		if not worker.needs_clothes():
 			continue
-		var fine := worker.clothing_def.fine_resource
-		if fine != null and stockpile.spend({fine: 1} as Dictionary[ResourceDef, int]):
-			worker.put_on_clothes(true)
-			continue
-		var cost: Dictionary[ResourceDef, int] = {worker.clothing_def.resource: 1}
-		if stockpile.spend(cost):
-			worker.put_on_clothes()
+		if not looked:   # once a pass: this runs every tick
+			looked = true
+			for good in QualityGoods.best_first(worker.clothing_def.resource):
+				if (market == null or not market.is_for_trade(good)) and stockpile.total(good) > 0:
+					goods.append(good)
+		for good in goods:
+			if stockpile.spend({good: 1} as Dictionary[ResourceDef, int]):
+				worker.put_on_clothes(good.tier)
+				break

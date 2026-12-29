@@ -49,6 +49,7 @@ const ARGS: Dictionary[String, Array] = {
 	"set_lesson_command": ["building", "skill"],
 	"set_rotation_command": ["building", "crops"],
 	"set_food_order_command": ["foods"],
+	"set_for_trade_command": ["resource", "for_trade"],
 	"set_game_speed_command": ["step"],
 	"set_home_command": ["_system", "worker", "house", "swap_with"],
 	"set_keep_amount_command": ["resource", "amount"],
@@ -173,6 +174,8 @@ static func _encode_object(value: Object, state: GameState, _system: WorkerSyste
 			[Market, "market"], [FireSystem, "fire"], [LifeStories, "stories"]]:
 		if is_instance_of(value, service[0]):
 			return {"service": service[1]}
+	if value is ResourceDef and (value as ResourceDef).base != null:
+		return {"good": String((value as ResourceDef).id)}
 	if value is Resource and not (value as Resource).resource_path.is_empty():
 		return {"res": (value as Resource).resource_path}
 	return "?"
@@ -215,6 +218,8 @@ static func _decode_value(raw: Variant, state: GameState, system: WorkerSystem, 
 		return state.buildings[int(data["building"])]
 	if data.has("service"):
 		return system if data["service"] == "system" else services[data["service"]]
+	if data.has("good"):
+		return (load("res://data/resource_catalog.tres") as ResourceCatalog).find(StringName(data["good"]))
 	return load(data["res"])
 
 

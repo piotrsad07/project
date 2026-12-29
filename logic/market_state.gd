@@ -10,6 +10,8 @@ enum Order { NONE, SELL_SPARE, BUY_UP_TO }
 
 ## Good -> amount never sold. Goods not listed use ResourceDef.keep_default.
 var keep: Dictionary[ResourceDef, int] = {}
+## Goods kept for the merchant (a set): settlers never take them and none are kept back.
+var for_trade: Dictionary[ResourceDef, bool] = {}
 ## The day `purse` and `stock` belong to (0 = nobody has traded yet).
 var visit_day: int = 0
 ## Silver the merchant still has.
@@ -34,7 +36,20 @@ var report_short: PackedStringArray = []
 
 
 func keep_of(resource: ResourceDef) -> int:
-	return keep.get(resource, resource.keep_default)
+	return 0 if for_trade.has(resource) else keep.get(resource, resource.keep_default)
+
+
+func is_for_trade(resource: ResourceDef) -> bool:
+	return for_trade.has(resource)
+
+
+## Use execute(SetForTradeCommand) in play.
+func set_for_trade(resource: ResourceDef, on: bool) -> void:
+	if on:
+		for_trade[resource] = true
+	else:
+		for_trade.erase(resource)
+	changed.emit()
 
 
 ## Use execute(SetKeepAmountCommand) in play.
@@ -87,7 +102,8 @@ func set_report(day: int, sold: Dictionary[ResourceDef, int], bought: Dictionary
 ## For the save file.
 func to_dictionary() -> Dictionary:
 	var sells := sell_orders.keys().map(func(resource: ResourceDef) -> String: return String(resource.id))
-	return {"keep": _written(keep), "visit_day": visit_day, "purse": purse, "stock": _written(stock),
+	var trade := for_trade.keys().map(func(resource: ResourceDef) -> String: return String(resource.id))
+	return {"for_trade": trade, "keep": _written(keep), "visit_day": visit_day, "purse": purse, "stock": _written(stock),
 			"orders": {"sell": sells, "buy": _written(buy_orders)},
 			"last_give": _written(last_give), "last_take": _written(last_take),
 			"report": {"day": report_day, "sold": _written(report_sold), "bought": _written(report_bought),
@@ -100,6 +116,11 @@ func read(data: Variant, find: Callable) -> void:
 	purse = maxi(int(saved.get("purse", 0)), 0)
 	keep = _parsed(saved.get("keep", {}), find)
 	stock = _parsed(saved.get("stock", {}), find)
+	for_trade = {}
+	for id: Variant in saved.get("for_trade", []):
+		var resource: ResourceDef = find.call(StringName(str(id)))
+		if resource != null:
+			for_trade[resource] = true
 	# Saves from before standing orders have none of the rest.
 	_read_orders(saved.get("orders", {}), find)
 	last_give = _parsed(saved.get("last_give", {}), find)

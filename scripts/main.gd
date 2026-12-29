@@ -370,7 +370,7 @@ func _ready() -> void:
 	var dice_seed := pending_dice_seed if pending_dice_seed >= 0 else randi()
 	ActionRecorder.seed_dice(dice_seed, [population, illness, social, worker_system.life, worker_system.fire,
 			worker_system.herds, game_state.letters, worker_system.routine, worker_system.names,
-			worker_system.family, worker_system.legacy] + stories.dice())
+			worker_system.family, worker_system.legacy] + stories.dice() + [worker_system.production])
 	pending_dice_seed = -1
 	if loaded != null:
 		_message_label.show_message("Loaded")

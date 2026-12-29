@@ -34,7 +34,8 @@ func can_hold(resource: ResourceDef) -> bool:
 
 
 func capacity_of(resource: ResourceDef) -> int:
-	return _capacity.get(resource, 0)
+	# Better qualities share the plain good's numbers.
+	return _capacity.get(QualityGoods.base_of(resource), 0)
 
 
 ## How much is inside (including goods promised to jobs).

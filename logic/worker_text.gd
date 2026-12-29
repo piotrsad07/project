@@ -21,7 +21,8 @@ static func tool_text(worker: Worker) -> String:
 	if worker.has_worn_tool():
 		return "Worn out"
 	var left := "%d %s left" % [worker.tool_left, "day" if worker.tool_left == 1 else "days"]
-	return "Fine, " + left if worker.tool_fine else left
+	var tier := QualityGoods.tier(worker.tool_quality)
+	return "%s, %s" % [tier.display_name, left] if tier != null else left
 
 
 ## "Warm, 8 days left" or "Plain".

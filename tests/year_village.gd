@@ -124,7 +124,7 @@ func _restore_saves() -> void:
 func _seed_dice() -> void:
 	var holders: Array = [main.population, main.illness, main.social, system.life, system.fire,
 			system.herds, state.letters,
-			system.routine, system.names]
+			system.routine, system.names, system.production]
 	for i in holders.size():
 		if "rng" in holders[i]:
 			holders[i].rng.seed = _seed * 31 + i

@@ -79,7 +79,7 @@ var ledger: DailyLedger
 ## Day by day counts and samples behind the season report and year chart.
 var season_log: SeasonLog
 ## Paused workplaces and production limits.
-var orders: WorkOrders = WorkOrders.new(stockpile)
+var orders: WorkOrders = WorkOrders.new(stockpile, market)
 ## Priorities for everyone and the automatic welcome.
 var village_orders: VillageOrders = VillageOrders.new()
 ## Trees and stumps the player marked to be cleared.

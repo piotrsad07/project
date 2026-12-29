@@ -40,7 +40,7 @@ const SHAPE: Dictionary = {
 		"y": "num", "home": "num", "home_chosen": "bool", "pinned": "bool",
 		"workplace": "num", "joined": "num", "mount": "num", "carried_resource": "str",
 		"carried_amount": "num", "hunger": "num", "ill_days": "num", "untreated_days": "num",
-		"tool_left": "num", "tool_fine": "bool", "clothes_left": "num", "gender": "str", "age": "num", "year_days": "num", "traits": ["str"], "days_until_known": "num",
+		"tool_left": "num", "tool_fine": "bool", "tool_quality": "str", "clothes_left": "num", "gender": "str", "age": "num", "year_days": "num", "traits": ["str"], "days_until_known": "num",
 		"ambition": "str", "ambition_skill": "str", "ambition_done": "bool", "rival": "num", "rival_since": "num",
 		"last_meal": "str", "hours_since_meal": "num", "recent_meals": ["str"],
 		"moments": [{"text": "str", "points": "num", "until_hours": "num"}],
@@ -109,7 +109,7 @@ const SHAPE: Dictionary = {
 	},
 	"treasury": {"silver": "num"},
 	"market": {
-		"keep": {"*": "num"}, "visit_day": "num", "purse": "num", "stock": {"*": "num"},
+		"keep": {"*": "num"}, "for_trade": ["str"], "visit_day": "num", "purse": "num", "stock": {"*": "num"},
 		"orders": {"sell": ["str"], "buy": {"*": "num"}},
 		"last_give": {"*": "num"}, "last_take": {"*": "num"},
 		"report": {"day": "num", "sold": {"*": "num"}, "bought": {"*": "num"}, "silver": "num", "short": ["str"]},

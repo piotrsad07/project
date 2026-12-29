@@ -91,10 +91,6 @@ enum ModelShape { BOX, LOGS, WELL, LAMP }
 ## Made now and then (mushrooms, baked dishes): haulers fetch them, but they don't count
 ## towards "Limit reached" for the workplace.
 @export var side_goods: Array[ResourceDef] = []
-## Made instead of `output` by a maker skilled enough (also list it in `extra_outputs`).
-@export var fine_output: ResourceDef
-## The maker's skill level needed for `fine_output`.
-@export_range(0, 150) var fine_level: int = 50
 @export_group("School and library")
 ## The skills a school can teach; empty = not a school. Its worker places are the seats.
 @export var lesson_skills: SkillCatalog
@@ -231,3 +227,8 @@ func rests_in_season(season: SeasonDef) -> bool:
 ## True if the building has room for its own output (needed to make or bring it in).
 func can_hold_output() -> bool:
 	return output == null or storage.get(output, 0) > 0
+
+
+## What it gives out besides `output`: `extra_outputs` and the output's better qualities.
+func other_outputs() -> Array[ResourceDef]:
+	return extra_outputs + QualityGoods.variants(output)

@@ -240,7 +240,8 @@ static func _write_limits(orders: WorkOrders) -> Dictionary:
 static func _read_limits(data: Dictionary, orders: WorkOrders, ctx: SaveContext) -> void:
 	for id in data:
 		var resource := ctx.find_resource(StringName(str(id)))
-		if resource != null:
+		# A limit counts every quality, so it only sits on the plain good.
+		if resource != null and resource.base == null:
 			orders.set_limit(resource, int(data[id]))
 
 

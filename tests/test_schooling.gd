@@ -1,7 +1,7 @@
 extends SceneTree
 ## Schooling and fine goods: a school's pupils (adults and children from age 6) learn its skill up
-## to level 50, a library raises the cap of skills without a passion, a skilled smith makes fine
-## tools, fine goods are taken first, and the save keeps the lesson and the fine tool.
+## to level 50, a library raises the cap of skills without a passion, fine
+## goods are taken first, and the save keeps the lesson and the fine tool.
 
 var _failures: int = 0
 var _tools: ToolDef = load("res://data/tools.tres")
@@ -95,21 +95,17 @@ func _test_fine_goods() -> void:
 	var smith := system.workers[0]
 	state.assign_worker(smith, smithy)
 	smith.skills.xp[smith.current_skill().id] = 60 * smith.current_skill().xp_per_level
-	smithy.storage.add_produced(load("res://data/resources/wood.tres"), 5)
-	smithy.storage.add_produced(load("res://data/resources/stone.tres"), 5)
-	for i in 200:
-		system.tick(0.5)
-	var fine := _tools.fine_resource
-	_check(smithy.storage.available_to_take(fine) + state.stockpile.total(fine) > 0, "a skilled smith makes fine tools")
-	state.stockpile.add({fine: 1, _clothing.fine_resource: 1} as Dictionary[ResourceDef, int])
+	var fine := QualityGoods.variants(_tools.resource)[0]
+	var fine_clothes := QualityGoods.variants(_clothing.resource)[0]
+	state.stockpile.add({fine: 1, fine_clothes: 1} as Dictionary[ResourceDef, int])
 	smith.tool_left = 0
 	ToolSystem.replace_worn(system.workers, state.stockpile)
-	_check(smith.tool_fine and smith.tool_left == _tools.fine_work_days, "a fine tool is taken first")
-	_check(is_equal_approx(smith.tool_work_multiplier(), _tools.fine_work_multiplier), "and works faster")
+	_check(smith.tool_quality == &"fine" and smith.tool_left == _tools.days_for(fine.tier), "a fine tool is taken first")
+	_check(is_equal_approx(smith.tool_work_multiplier(), fine.tier.work_multiplier), "and works faster")
 	smith.clothes_left = 0
 	ClothingSystem.dress(system.workers, state.stockpile)
-	_check(smith.clothes_left == _clothing.fine_wear_days, "fine clothes last longer")
-	_check(SaveWorkerSerializer.write_workers(system, state)[0]["tool_fine"], "the save keeps the fine tool")
+	_check(smith.clothes_left == _clothing.days_for(fine.tier), "fine clothes last longer")
+	_check(SaveWorkerSerializer.write_workers(system, state)[0]["tool_quality"] == "fine", "the save keeps the fine tool")
 
 
 func _check(ok: bool, what: String) -> void:

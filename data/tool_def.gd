@@ -10,9 +10,8 @@ extends Resource
 @export_range(1, 100) var work_days: int = 4
 ## Work speed with a worn-out tool (0.6 = 40% slower).
 @export_range(0.1, 1.0) var worn_work_multiplier: float = 0.6
-## The better tool a skilled smith makes (empty = none). Taken before a plain one.
-@export var fine_resource: ResourceDef
-## Days in a tool job that one fine tool lasts.
-@export_range(1, 100) var fine_work_days: int = 8
-## Work speed with a fine tool.
-@export_range(1.0, 3.0) var fine_work_multiplier: float = 1.1
+
+
+## Days one of this quality lasts (null = plain).
+func days_for(tier: QualityTierDef) -> int:
+	return roundi(work_days * tier.days_multiplier) if tier != null else work_days

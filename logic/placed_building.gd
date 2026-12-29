@@ -143,7 +143,7 @@ func offers(resource: ResourceDef) -> bool:
 		return false
 	if type.is_pile or type.is_warehouse:
 		return true
-	return type.output != null and (resource == type.output or resource in type.extra_outputs
+	return type.output != null and (QualityGoods.base_of(resource) == type.output or resource in type.extra_outputs
 			or resource in type.side_goods)
 
 

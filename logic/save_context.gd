@@ -5,6 +5,9 @@ extends RefCounted
 
 ## Building ids that old saves use for what is now another building.
 const RENAMED_BUILDINGS: Dictionary[StringName, StringName] = {&"clay_pit": &"pit", &"sand_pit": &"pit"}
+## The same for goods: today's Superior has the numbers the old "fine" goods had.
+const RENAMED_RESOURCES: Dictionary[StringName, StringName] = {
+		&"fine_tools": &"tools_superior", &"fine_clothes": &"clothes_superior"}
 
 var building_catalog: BuildingCatalog
 var resource_catalog: ResourceCatalog
@@ -31,7 +34,7 @@ func find_building(id: StringName) -> BuildingDef:
 func find_resource(id: StringName) -> ResourceDef:
 	if resource_catalog == null:
 		return null
-	return resource_catalog.find(id)
+	return resource_catalog.find(RENAMED_RESOURCES.get(id, id))
 
 
 func find_road(id: StringName) -> RoadDef:
