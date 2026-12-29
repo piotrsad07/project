@@ -34,6 +34,7 @@ func build_buttons() -> void:
 		_add_button("RemoveField", "Remove field (Shift+F)", _panel.remove_field_requested.emit)
 	_add_hunt_button()
 	_add_crop_button()
+	_add_lesson_button()
 	_add_upgrade_button()
 	_add_move_button()
 	_add_button("Demolish", "Demolish", _panel._demolish).theme_type_variation = &"DangerButton"
@@ -71,6 +72,25 @@ func _after(value: int) -> int:
 
 func _set_hours(length: int, shift: int) -> void:
 	if _panel._state.execute(SetHoursCommand.new(_panel._building, length, shift)):
+		build_buttons()
+
+
+## "Lesson: Farming" on a school; a press goes to the next job skill.
+func _add_lesson_button() -> void:
+	var building := _panel._building
+	if building.type.lesson_skills == null:
+		return
+	var item := _add_button("Lesson", "Lesson: %s" % ("none" if building.lesson == null else building.lesson.display_name),
+			_switch_lesson)
+	item.tooltip_text = "Click for the next skill. Pupils learn it up to level %d." % building.type.teaches_up_to
+
+
+func _switch_lesson() -> void:
+	var building := _panel._building
+	var jobs := building.type.lesson_skills.skills.filter(
+			func(skill: SkillDef) -> bool: return skill.category == SkillDef.Category.JOB)
+	var next: SkillDef = jobs[(jobs.find(building.lesson) + 1) % jobs.size()]
+	if _panel._state.execute(SetLessonCommand.new(building, next)):
 		build_buttons()
 
 

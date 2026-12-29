@@ -57,6 +57,8 @@ var rotation: Array[CropDef] = []
 var fields_resting: bool = false
 ## Farms only: the crop the player picked (null = the farm's default, see FarmWork.crop_for).
 var crop: CropDef
+## Schools only: the skill taught (null = none picked). See SetLessonCommand.
+var lesson: SkillDef
 ## The animals of a pen (null for other buildings).
 var herd: Herd = null
 ## A house that got no fuel today in a heating season (see WarmthSystem).

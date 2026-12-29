@@ -187,7 +187,9 @@ static func _open_slots(state: GameState) -> Array[Slot]:
 	var slots: Array[Slot] = []
 	var index := 0
 	for building in state.buildings:
-		if building.type.required_profession == null or building.stop_reason != "":
+		# A school's seats make nothing, so the player picks its pupils.
+		if building.type.required_profession == null or building.stop_reason != "" \
+				or building.type.lesson_skills != null:
 			continue
 		var taken := state.assigned_workers(building).size()
 		for i in state.free_slots(building):

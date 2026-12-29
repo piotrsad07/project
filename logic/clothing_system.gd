@@ -18,7 +18,10 @@ static func dress(workers: Array[Worker], stockpile: StockpileService) -> void:
 	for worker in workers:
 		if not worker.needs_clothes():
 			continue
+		var fine := worker.clothing_def.fine_resource
+		if fine != null and stockpile.spend({fine: 1} as Dictionary[ResourceDef, int]):
+			worker.put_on_clothes(true)
+			continue
 		var cost: Dictionary[ResourceDef, int] = {worker.clothing_def.resource: 1}
-		if not stockpile.spend(cost):
-			return   # none left
-		worker.put_on_clothes()
+		if stockpile.spend(cost):
+			worker.put_on_clothes()

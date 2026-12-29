@@ -41,9 +41,9 @@ static func users(resource: ResourceDef, rules: GameRulesDef) -> PackedStringArr
 		_add(names, "Meals")
 	if resource.heat_value > 0:
 		_add(names, "Heating houses")
-	if rules.tools != null and rules.tools.resource == resource:
+	if rules.tools != null and (rules.tools.resource == resource or rules.tools.fine_resource == resource):
 		_add(names, "Workers' tools")
-	if rules.clothing != null and rules.clothing.resource == resource:
+	if rules.clothing != null and (rules.clothing.resource == resource or rules.clothing.fine_resource == resource):
 		_add(names, "Clothing settlers")
 	if rules.visitors != null and rules.visitors.dye == resource:
 		_add(names, "Dyeing clothes and doors")

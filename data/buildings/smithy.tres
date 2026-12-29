@@ -8,6 +8,7 @@
 [ext_resource type="Resource" path="res://data/professions/blacksmith.tres" id="6_prof"]
 [ext_resource type="Resource" path="res://data/build_categories/production.tres" id="cat_production"]
 [ext_resource type="Resource" path="res://data/resources/tools.tres" id="7_tools"]
+[ext_resource type="Resource" path="res://data/resources/fine_tools.tres" id="r_fine"]
 
 [sub_resource type="Resource" id="Resource_recipe"]
 script = ExtResource("5_prod")
@@ -32,6 +33,8 @@ ExtResource("3_stone"): 20
 })
 build_time_seconds = 25.0
 output = ExtResource("7_tools")
+extra_outputs = Array[ExtResource("1_res")]([ExtResource("r_fine")])
+fine_output = ExtResource("r_fine")
 production = SubResource("Resource_recipe")
 worker_slots = 1
 haul_load = 2
@@ -39,7 +42,8 @@ required_profession = ExtResource("6_prof")
 storage = Dictionary[ExtResource("1_res"), int]({
 ExtResource("2_wood"): 10,
 ExtResource("3_stone"): 10,
-ExtResource("7_tools"): 10
+ExtResource("7_tools"): 10,
+ExtResource("r_fine"): 10
 })
 build_category = ExtResource("cat_production")
 description = "Makes tools from wood and stone. Settlers with a worn-out tool work slower until they get a new one."

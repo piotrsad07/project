@@ -15,10 +15,10 @@ extends RefCounted
 ## HaulTask: TO_PICKUP -> TO_TARGET. BuildTask: TO_PICKUP -> WORKING. GoToWorkTask:
 ## TO_WORKPLACE -> AT_WORKPLACE. ChopTreeTask: TO_TREE -> CHOPPING. FetchLogsTask: TO_LOGS -> AT_LOGS.
 ## PlantTreeTask: TO_SPOT -> PLANTING. PickBerriesTask: TO_BUSH -> PICKING.
-## ClearTileTask: TO_CLEAR -> CLEARING. ElderHelpTask: TO_HELP -> HELPING. GatherHerbsTask: TO_HERBS -> GATHERING_HERBS. HomeTask: TO_HOME -> AT_HOME. TavernTask: TO_TAVERN -> AT_TAVERN.
+## ClearTileTask: TO_CLEAR -> CLEARING. ElderHelpTask: TO_HELP -> HELPING. GatherHerbsTask: TO_HERBS -> GATHERING_HERBS. HomeTask: TO_HOME -> AT_HOME. TavernTask: TO_TAVERN -> AT_TAVERN. SchoolTask: TO_SCHOOL -> AT_SCHOOL.
 ## PastimeTask and GatheringTask: TO_PASTIME -> PASTIME.
 enum Gender { MALE, FEMALE }
-enum State { IDLE, TO_PICKUP, TO_TARGET, WORKING, TO_WORKPLACE, AT_WORKPLACE, TO_TREE, CHOPPING, TO_LOGS, AT_LOGS, TO_SPOT, PLANTING, TO_BUSH, PICKING, TO_EAT, EATING, TO_FIELD, PLOWING, SOWING, HARVESTING, TO_ROCK, MINING, TO_HOME, AT_HOME, TO_TAVERN, AT_TAVERN, TO_WATER, FILLING_BUCKET, TO_FIRE, DOUSING, TO_HERBS, GATHERING_HERBS, TO_CLEAR, CLEARING, TO_HELP, HELPING, TO_PASTIME, PASTIME }
+enum State { IDLE, TO_PICKUP, TO_TARGET, WORKING, TO_WORKPLACE, AT_WORKPLACE, TO_TREE, CHOPPING, TO_LOGS, AT_LOGS, TO_SPOT, PLANTING, TO_BUSH, PICKING, TO_EAT, EATING, TO_FIELD, PLOWING, SOWING, HARVESTING, TO_ROCK, MINING, TO_HOME, AT_HOME, TO_TAVERN, AT_TAVERN, TO_WATER, FILLING_BUCKET, TO_FIRE, DOUSING, TO_HERBS, GATHERING_HERBS, TO_CLEAR, CLEARING, TO_HELP, HELPING, TO_PASTIME, PASTIME, TO_SCHOOL, AT_SCHOOL }
 
 ## Sent when there is a new route to walk (after claiming, after pickup, or after re-planning).
 signal route_changed
@@ -180,6 +180,8 @@ var ties_def: TiesDef
 var tool_def: ToolDef
 ## Days of work left in the settler's tool (0 = worn out).
 var tool_left: int = 0
+## True while the tool they hold is a fine one.
+var tool_fine: bool = false
 ## The clothing rules (null = no warm clothes). WorkerSystem sets it.
 var clothing_def: ClothingDef
 ## Days the settler's warm clothes still last (0 = only plain clothes).
@@ -309,11 +311,14 @@ func has_worn_tool() -> bool:
 
 ## Slower work with a worn-out tool (1.0 otherwise).
 func tool_work_multiplier() -> float:
-	return tool_def.worn_work_multiplier if has_worn_tool() else 1.0
+	if has_worn_tool():
+		return tool_def.worn_work_multiplier
+	return tool_def.fine_work_multiplier if tool_fine and uses_tool() else 1.0
 
 
-func take_new_tool() -> void:
-	tool_left = tool_def.work_days
+func take_new_tool(fine: bool = false) -> void:
+	tool_fine = fine
+	tool_left = tool_def.fine_work_days if fine else tool_def.work_days
 	state_changed.emit()
 
 
@@ -326,8 +331,8 @@ func needs_clothes() -> bool:
 	return clothing_def != null and not has_warm_clothes() and not is_child()
 
 
-func put_on_clothes() -> void:
-	clothes_left = clothing_def.wear_days
+func put_on_clothes(fine: bool = false) -> void:
+	clothes_left = clothing_def.fine_wear_days if fine else clothing_def.wear_days
 	state_changed.emit()
 
 

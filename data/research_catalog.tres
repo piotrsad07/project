@@ -13,7 +13,8 @@
 [ext_resource type="Resource" path="res://data/research/timber_framing.tres" id="timber_framing"]
 [ext_resource type="Resource" path="res://data/research/brick_building.tres" id="brick_building"]
 [ext_resource type="Resource" path="res://data/research/great_stores.tres" id="great_stores"]
+[ext_resource type="Resource" path="res://data/research/letters.tres" id="letters"]
 
 [resource]
 script = ExtResource("2_cat")
-researches = Array[ExtResource("1_def")]([ExtResource("stonemasonry"), ExtResource("digging"), ExtResource("milling"), ExtResource("charcoal_burning"), ExtResource("baking"), ExtResource("brickmaking"), ExtResource("glassmaking"), ExtResource("prospecting"), ExtResource("timber_framing"), ExtResource("brick_building"), ExtResource("great_stores")])
+researches = Array[ExtResource("1_def")]([ExtResource("stonemasonry"), ExtResource("digging"), ExtResource("milling"), ExtResource("charcoal_burning"), ExtResource("baking"), ExtResource("brickmaking"), ExtResource("glassmaking"), ExtResource("prospecting"), ExtResource("timber_framing"), ExtResource("brick_building"), ExtResource("great_stores"), ExtResource("letters")])

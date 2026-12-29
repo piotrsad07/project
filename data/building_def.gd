@@ -91,6 +91,23 @@ enum ModelShape { BOX, LOGS, WELL, LAMP }
 ## Made now and then (mushrooms, baked dishes): haulers fetch them, but they don't count
 ## towards "Limit reached" for the workplace.
 @export var side_goods: Array[ResourceDef] = []
+## Made instead of `output` by a maker skilled enough (also list it in `extra_outputs`).
+@export var fine_output: ResourceDef
+## The maker's skill level needed for `fine_output`.
+@export_range(0, 150) var fine_level: int = 50
+@export_group("School and library")
+## The skills a school can teach; empty = not a school. Its worker places are the seats.
+@export var lesson_skills: SkillCatalog
+## Experience a pupil gains each second (1.0 = as fast as real work).
+@export_range(0.0, 5.0) var teaching_rate: float = 0.8
+## Children learn this many times faster than adults.
+@export_range(1.0, 5.0) var child_teaching_multiplier: float = 1.5
+## Youngest age a child comes to school by themself.
+@export_range(1, 100) var school_age: int = 6
+## The school teaches no higher than this level.
+@export_range(1, 150) var teaches_up_to: int = 50
+## A library: skills without a passion can reach this level while it stands (0 = none).
+@export_range(0, 150) var open_skill_cap: int = 0
 ## Dishes a skilled worker here invents (the bakery).
 @export var dishes: Array[DishDef] = []
 ## Makes `output` on a timer (leave empty if it doesn't, e.g. the woodcutter, whose workers

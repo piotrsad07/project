@@ -16,7 +16,10 @@ static func replace_worn(workers: Array[Worker], stockpile: StockpileService) ->
 	for worker in workers:
 		if not worker.has_worn_tool():
 			continue
+		var fine := worker.tool_def.fine_resource
+		if fine != null and stockpile.spend({fine: 1} as Dictionary[ResourceDef, int]):
+			worker.take_new_tool(true)
+			continue
 		var cost: Dictionary[ResourceDef, int] = {worker.tool_def.resource: 1}
-		if not stockpile.spend(cost):
-			return   # none left
-		worker.take_new_tool()
+		if stockpile.spend(cost):
+			worker.take_new_tool()

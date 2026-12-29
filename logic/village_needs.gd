@@ -424,7 +424,8 @@ func _idle_free_workers() -> int:
 
 func _has_free_job_slot() -> bool:
 	for building in _state.buildings:
-		if _state.free_slots(building) > 0:
+		# An empty school seat is not a job going begging.
+		if building.type.lesson_skills == null and _state.free_slots(building) > 0:
 			return true
 	return false
 

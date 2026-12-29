@@ -41,6 +41,8 @@ func _test_catalog() -> void:
 	for profession in _professions.professions:
 		if profession == _unit.default_profession:
 			continue   # unassigned haulers train nothing
+		if profession.id == &"pupil":
+			continue   # pupils learn the lesson picked at their school
 		_check(_catalog.for_profession(profession) != null, "profession '%s' has a skill" % profession.id)
 	_check(_catalog.find(&"strength").category == SkillDef.Category.GENERAL, "strength is a general skill")
 	_check(_building.profession.id == &"builder", "Building is trained by builders")

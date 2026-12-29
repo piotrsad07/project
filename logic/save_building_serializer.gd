@@ -101,6 +101,8 @@ static func _write_one(building: PlacedBuilding, state: GameState,
 	if not building.made.is_empty():
 		entry["made"] = write_goods(building.made)
 		entry["made_since"] = building.made_since
+	if building.lesson != null:
+		entry["lesson"] = String(building.lesson.id)
 	if building.crop != null:
 		entry["crop"] = String(building.crop.id)
 	if not building.rotation.is_empty():
@@ -182,6 +184,8 @@ static func _apply_one(entry: Dictionary, state: GameState, ctx: SaveContext,
 		_fill(building.storage, goods)
 	building.made = read_goods(entry.get("made", {}), ctx)
 	building.made_since = int(entry.get("made_since", 0))
+	if building.type.lesson_skills != null:
+		building.lesson = building.type.lesson_skills.find(StringName(str(entry.get("lesson", ""))))
 	building.crop = ctx.find_crop(StringName(str(entry.get("crop", ""))))
 	building.rotation.clear()
 	for id: Variant in entry.get("rotation", []):

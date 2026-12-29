@@ -112,6 +112,8 @@ func tick(delta: float) -> void:
 						building.storage.remove_available(dish.ingredient, dish.ingredient_amount))
 				made = dish.dish
 			var maker := _next_maker(building)
+			if def.fine_output != null and maker != null and maker.skills.level(maker.current_skill()) >= def.fine_level:
+				made = def.fine_output
 			_store_made(building, maker, made, amount)
 			for extra in production.extra_amounts:
 				_store_made(building, maker, extra, production.extra_amounts[extra])
@@ -173,7 +175,9 @@ static func recipe_status(building: PlacedBuilding) -> String:
 	for resource in production.inputs:
 		if _inputs_inside(building, resource) < production.inputs[resource]:
 			return "Needs " + resource.display_name.to_lower()
-	if building.storage.free_space(building.type.output) < production.amount:
+	var fine := building.type.fine_output
+	if building.storage.free_space(building.type.output) < production.amount \
+			or (fine != null and building.storage.free_space(fine) < production.amount):
 		return "Output full"
 	return ""
 

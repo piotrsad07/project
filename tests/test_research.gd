@@ -54,7 +54,7 @@ func _finish(state: GameState, id: StringName) -> void:
 
 
 func _test_data() -> void:
-	_check(_catalog.researches.size() == 11, "11 researches")
+	_check(_catalog.researches.size() == 12, "12 researches")
 	for research in _catalog.researches:
 		_check(research != null and research.id != &"" and research.display_name != "", "every research has an id and a name")
 		for type in research.unlocks_buildings:

@@ -45,6 +45,8 @@
 [ext_resource type="Resource" path="res://data/resources/mushroom_pie.tres" id="r_mushroom_pie"]
 [ext_resource type="Resource" path="res://data/resources/honey_cake.tres" id="r_honey_cake"]
 [ext_resource type="Resource" path="res://data/resources/dye.tres" id="r_dye"]
+[ext_resource type="Resource" path="res://data/resources/fine_tools.tres" id="r_ftools"]
+[ext_resource type="Resource" path="res://data/resources/fine_clothes.tres" id="r_fclothes"]
 
 [resource]
 script = ExtResource("4_6vmkg")
@@ -82,6 +84,7 @@ ExtResource("35_cut_stone"): 200,
 ExtResource("36_charcoal"): 200,
 ExtResource("r_fish"): 200,
 ExtResource("r_tools"): 20,
+ExtResource("r_ftools"): 20,
 ExtResource("r_meat"): 200,
 ExtResource("r_eggs"): 200,
 ExtResource("r_milk"): 200,
@@ -89,6 +92,7 @@ ExtResource("r_wool"): 200,
 ExtResource("r_cloth"): 200,
 ExtResource("r_flax"): 200,
 ExtResource("r_clothes"): 80,
+ExtResource("r_fclothes"): 80,
 ExtResource("r_honey"): 200,
 ExtResource("r_ale"): 200,
 ExtResource("r_mushrooms"): 200,

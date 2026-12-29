@@ -31,7 +31,7 @@ const SHAPE: Dictionary = {
 		"work_area": ["num"], "owner_worker": "num", "name": "str", "cold": "bool", "work_paused": "bool", "status": "str", "stop_reason": "str",
 		"closed_places": "num", "builders": "num",
 		"past": [{"id": "num", "name": "str", "from": "num", "to": "num", "born": "bool", "end": "str"}],
-		"flames": "num", "fire_damage": "num", "crop": "str", "fields_resting": "bool",
+		"flames": "num", "fire_damage": "num", "crop": "str", "lesson": "str", "fields_resting": "bool",
 		"herd": {"count": "num", "hungry_days": "num", "care": "num", "care_yield": "num", "pending": "num", "manure_pending": "num"},
 	}],
 	"workers": [{
@@ -40,7 +40,7 @@ const SHAPE: Dictionary = {
 		"y": "num", "home": "num", "home_chosen": "bool", "pinned": "bool",
 		"workplace": "num", "joined": "num", "mount": "num", "carried_resource": "str",
 		"carried_amount": "num", "hunger": "num", "ill_days": "num", "untreated_days": "num",
-		"tool_left": "num", "clothes_left": "num", "gender": "str", "age": "num", "year_days": "num", "traits": ["str"], "days_until_known": "num",
+		"tool_left": "num", "tool_fine": "bool", "clothes_left": "num", "gender": "str", "age": "num", "year_days": "num", "traits": ["str"], "days_until_known": "num",
 		"ambition": "str", "ambition_skill": "str", "ambition_done": "bool", "rival": "num", "rival_since": "num",
 		"last_meal": "str", "hours_since_meal": "num", "recent_meals": ["str"],
 		"moments": [{"text": "str", "points": "num", "until_hours": "num"}],

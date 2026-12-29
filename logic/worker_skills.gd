@@ -16,6 +16,8 @@ var xp: Dictionary[StringName, float] = {}
 var passions: Dictionary[StringName, PassionDef] = {}
 ## What every skill without a passion has (the "none" passion; null = FALLBACK_CAP, 1x).
 var base_passion: PassionDef
+## The level skills without a passion can reach while a library stands (0 = no library).
+var open_cap: int = 0
 
 
 ## The passion for this skill (the base passion if none was rolled).
@@ -32,7 +34,8 @@ func special_passion(skill: SkillDef) -> PassionDef:
 ## The highest level reachable in this skill.
 func cap(skill: SkillDef) -> int:
 	var passion := passion_of(skill)
-	return passion.level_cap if passion != null else FALLBACK_CAP
+	var top := passion.level_cap if passion != null else FALLBACK_CAP
+	return maxi(top, open_cap) if passion == base_passion else top
 
 
 ## Adds `seconds` of training to the skill, times the passion's xp_multiplier and `rate` (trait

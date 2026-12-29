@@ -226,6 +226,7 @@ func tick(delta: float) -> void:
 		routine.tick()
 	production.tick(delta)
 	production.study(delta)
+	Schooling.tick(_state, self, delta)
 	herds.tick(delta)
 	sites.tick(delta)
 	for worker in workers:
@@ -261,6 +262,8 @@ func tick(delta: float) -> void:
 					_try_mend(worker)   # a builder with no site
 			elif worker.state == Worker.State.IDLE and worker.try_start_meal():
 				continue   # hungry and food exists: eat before taking a job
+			elif worker.is_child():
+				Schooling.send(_state, self, worker, _service)
 			elif worker.environment_multiplier > 0.0 and worker.is_elder():
 				_send_elder_to_help(worker)
 			elif worker.environment_multiplier > 0.0:
