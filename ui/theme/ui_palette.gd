@@ -26,8 +26,6 @@ const HOMELESS_TEXT := Color("#ffb39a")
 
 ## Banner cloth: the crest, the inner stitch and the text.
 const CREST_CLOTH := Color("#2f4a2a")
-const BANNER_STITCH := Color(1.0, 236.0 / 255.0, 190.0 / 255.0, 0.55)
-const CREST_STITCH := Color(242.0 / 255.0, 214.0 / 255.0, 140.0 / 255.0, 0.75)
 ## Gold braid on banners and ribbon.
 const TRIM_GOLD := Color("#d9b04c")
 const TRIM_INK := Color("#1c0f08")

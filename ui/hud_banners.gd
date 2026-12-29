@@ -128,8 +128,6 @@ func _build_crest() -> void:
 	crest.size = CREST_SIZE
 	var cloth := BannerCloth.new()
 	cloth.colour = UiPalette.CREST_CLOTH
-	cloth.stitch_colour = UiPalette.CREST_STITCH
-	cloth.stitch_bottom_gap = 34.0
 	cloth.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	crest.add_child(cloth)
 	var column := _make_column(CREST_SIZE.x, 14.0)
