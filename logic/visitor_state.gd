@@ -4,6 +4,7 @@ extends RefCounted
 ## road and the painted doors. No nodes.
 
 ## A door was painted, a piece offered or bought, or the old road opened.
+@warning_ignore("unused_signal")
 signal changed
 
 const NO_CACHE := Vector2i(-1000000, -1000000)

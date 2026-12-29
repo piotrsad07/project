@@ -70,6 +70,7 @@ var market: MarketState = MarketState.new()
 ## Village needs the player hid: line key -> the game hour it shows again.
 var dismissed_needs: Dictionary[String, float] = {}
 ## The player hid a Village need.
+@warning_ignore("unused_signal")
 signal need_dismissed
 var reserves: ResourceReserves = ResourceReserves.new()
 ## Which food settlers eat first (the player sets it in the Stores scroll).

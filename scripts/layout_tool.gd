@@ -198,7 +198,9 @@ func _show_area(area: Rect2i) -> void:
 
 func _mouse_cell() -> Variant:
 	var hit: Variant = _camera_rig.ground_point_at(get_viewport().get_mouse_position())
-	return _map_view.world_to_grid(hit as Vector3) if hit != null else null
+	if hit == null:
+		return null
+	return _map_view.world_to_grid(hit as Vector3)
 
 
 ## The tiles from one corner to the other, both included.

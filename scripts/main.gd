@@ -654,7 +654,8 @@ func _guard_key(event: InputEvent) -> void:
 	if _scrolls.is_open() and not focused is LineEdit and (event.is_action_pressed("build_pick")
 			or event.is_action_pressed("name_place") or event.is_action_pressed("plan_mode", false, true)
 			or DebugKeys.pressed(event, &"debug_path") or DebugKeys.pressed(event, &"debug_wear")
-			or DebugKeys.pressed(event, &"debug_entrances")):
+			or DebugKeys.pressed(event, &"debug_entrances") or DebugKeys.pressed(event, &"debug_stats")
+			or DebugKeys.pressed(event, &"debug_skill_down") or DebugKeys.pressed(event, &"debug_skill_up")):
 		get_viewport().set_input_as_handled()
 
 

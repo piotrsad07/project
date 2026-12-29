@@ -130,7 +130,9 @@ func _materials_for(buildings: Array[PlacedBuilding]) -> Array:
 
 func _cell_at(at: Vector2) -> Variant:
 	var hit: Variant = _camera_rig.ground_point_at(at)
-	return _map_view.world_to_grid(hit as Vector3) if hit != null else null
+	if hit == null:
+		return null
+	return _map_view.world_to_grid(hit as Vector3)
 
 
 static func _material(color: Color) -> StandardMaterial3D:

@@ -12,10 +12,10 @@ func next_task(worker: Worker, context: WorkplaceSystem) -> WorkerTask:
 	var building := worker.workplace
 	# Mushrooms first: they are only up for a day or two.
 	if context.mushrooms.are_up():
-		var task := _pick_from(context.mushrooms, worker, context)
-		if task != null:
+		var mushrooms := _pick_from(context.mushrooms, worker, context)
+		if mushrooms != null:
 			building.set_status("")
-			return task
+			return mushrooms
 	var task := _pick_from(context.bushes, worker, context)
 	if task != null:
 		building.set_status("")

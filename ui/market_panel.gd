@@ -191,9 +191,9 @@ func _add_use_or_trade() -> void:
 			continue
 		for good: ResourceDef in [resource] + versions:
 			var row := _row()
-			var title := good.display_name if good.tier != null \
+			var good_name := good.display_name if good.tier != null \
 					else "%s %s" % [QualityGoods.def().plain_name, good.display_name.to_lower()]
-			var name_label := _label(title, &"ParchmentLabel")
+			var name_label := _label(good_name, &"ParchmentLabel")
 			name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			row.add_child(name_label)
 			var button := _button("For trade" if _state.market.is_for_trade(good) else "For use",

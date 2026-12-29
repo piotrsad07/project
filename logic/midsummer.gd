@@ -32,7 +32,7 @@ func tick(def: LegacyDef) -> void:
 func _is_midsummer(def: LegacyDef) -> bool:
 	var season := _state.clock.season()
 	return season != null and season.id == def.contest_season \
-			and _state.clock.day_in_season() == (season.length_days + 1) / 2
+			and _state.clock.day_in_season() == int((season.length_days + 1) / 2.0)
 
 
 ## Runs every contest and returns the winners.

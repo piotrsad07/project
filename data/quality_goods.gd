@@ -20,14 +20,14 @@ static func variants(base: ResourceDef) -> Array[ResourceDef]:
 		return result
 	if not _made.has(base):
 		var made: Array[ResourceDef] = []
-		for tier in def().tiers:
+		for quality_tier in def().tiers:
 			var good := base.duplicate() as ResourceDef
-			good.id = StringName("%s_%s" % [base.id, tier.id])
-			good.display_name = "%s %s" % [tier.display_name, base.display_name.to_lower()]
-			good.silver_value = base.silver_value * tier.price_multiplier
+			good.id = StringName("%s_%s" % [base.id, quality_tier.id])
+			good.display_name = "%s %s" % [quality_tier.display_name, base.display_name.to_lower()]
+			good.silver_value = base.silver_value * quality_tier.price_multiplier
 			good.has_quality = false
 			good.base = base
-			good.tier = tier
+			good.tier = quality_tier
 			made.append(good)
 		_made[base] = made
 	result.assign(_made[base])

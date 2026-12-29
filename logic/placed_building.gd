@@ -85,11 +85,11 @@ var made_since: int = 0
 var past: Array[Dictionary] = []
 
 
-func _init(building_type: BuildingDef, position_on_grid: Vector2i, rotation: int = 0) -> void:
+func _init(building_type: BuildingDef, position_on_grid: Vector2i, degrees: int = 0) -> void:
 	type = building_type
 	display_name = building_type.display_name
 	grid_position = position_on_grid
-	rotation_degrees = rotation
+	rotation_degrees = degrees
 	storage = BuildingStorage.new(building_type.storage)
 	if building_type.herd != null:
 		herd = Herd.new(building_type.herd)
