@@ -46,6 +46,7 @@ const ARGS: Dictionary[String, Array] = {
 	"search_ruin_command": ["cell"],
 	"set_crop_command": ["building", "crop"],
 	"set_hours_command": ["building", "length", "shift"],
+	"set_lesson_command": ["building", "skill"],
 	"set_rotation_command": ["building", "crops"],
 	"set_food_order_command": ["foods"],
 	"set_game_speed_command": ["step"],

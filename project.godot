@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="Nowy projekt gry"
-config/version="0.12"
+config/version="0.13"
 run/main_scene="res://scenes/Main.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
 config/icon="res://icon.svg"
@@ -584,9 +584,9 @@ debug_stats={
 "meta_pressed": false,
 "pressed": false,
 "keycode": 0,
-"physical_keycode":73,
+"physical_keycode":92,
 "key_label": 0,
-"unicode":105,
+"unicode":92,
 "location": 0,
 "echo": false,
 "script": null

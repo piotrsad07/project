@@ -1,6 +1,6 @@
 class_name DebugStatsOverlay
 extends PanelContainer
-## Debug builds only. I (debug_stats) shows the selected settler's numbers and where each bonus
+## Debug builds only. Backslash (debug_stats) shows the selected settler's numbers and where each bonus
 ## comes from; while open, [ and ] move their job skill down or up LEVEL_STEP levels.
 
 const LEVEL_STEP := 25
