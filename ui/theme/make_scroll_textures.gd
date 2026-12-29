@@ -7,7 +7,7 @@ const DIR := "res://assets/ui/"
 ## Art pixels per screen unit in the saved files (parchment_scroll.gd shows them that much
 ## smaller, so they stay sharp on big screens), and how much finer they are drawn first.
 const DENSITY := 2
-const K := DENSITY * 2
+const SHARP := DENSITY * 2
 ## Roller: the wooden endcaps are CAP wide (the NinePatchRect margins in ParchmentScroll.tscn).
 const ROLL_SIZE := Vector2i(640, 60)
 const CAP := 56
@@ -45,10 +45,10 @@ func _save(file: String, image: Image) -> void:
 
 
 func _roller() -> Image:
-	var image := Image.create_empty(ROLL_SIZE.x * K, ROLL_SIZE.y * K, false, Image.FORMAT_RGBA8)
+	var image := Image.create_empty(ROLL_SIZE.x * SHARP, ROLL_SIZE.y * SHARP, false, Image.FORMAT_RGBA8)
 	var middle := ROLL_SIZE.y * 0.5
-	for x in ROLL_SIZE.x * K:
-		var from_end := mini(x, ROLL_SIZE.x * K - 1 - x) / float(K)
+	for x in ROLL_SIZE.x * SHARP:
+		var from_end := mini(x, ROLL_SIZE.x * SHARP - 1 - x) / float(SHARP)
 		var radius := 24.0   # the rolled parchment
 		if from_end < 8:
 			radius = 15.0 + sin(from_end / 8.0 * PI) * 5.0   # knob
@@ -61,8 +61,8 @@ func _roller() -> Image:
 		elif from_end < 38:
 			radius = 28.0   # collar
 		var wood := from_end < 38
-		for y in ROLL_SIZE.y * K:
-			var across := ((y + 0.5) / K - middle) / radius
+		for y in ROLL_SIZE.y * SHARP:
+			var across := ((y + 0.5) / SHARP - middle) / radius
 			if absf(across) > 1.0:
 				continue
 			# Light from above: brightest a third down, dark at both edges.
@@ -74,11 +74,11 @@ func _roller() -> Image:
 					color = color.darkened(0.35)
 			else:
 				color = PAPER_DARK.darkened(0.35).lerp(PAPER.lightened(0.15), light)
-				color = _paper_grain(color, x / float(K), y / float(K), from_end)
+				color = _paper_grain(color, x / float(SHARP), y / float(SHARP), from_end)
 				color = _seams(color, from_end, across)
 				if from_end < 42:
 					color = color.darkened(0.25)   # shadow next to the collar
-			color.a = clampf((1.0 - absf(across)) * radius * K, 0.0, 1.0)
+			color.a = clampf((1.0 - absf(across)) * radius * SHARP, 0.0, 1.0)
 			image.set_pixel(x, y, color)
 	return image
 
@@ -106,11 +106,11 @@ func _seams(color: Color, from_end: float, across: float) -> Color:
 
 func _body() -> Image:
 	var side := MARGIN * 2 + TILE
-	var image := Image.create_empty(side * K, side * K, false, Image.FORMAT_RGBA8)
-	for py in side * K:
-		for px in side * K:
-			var x := px / float(K)
-			var y := py / float(K)
+	var image := Image.create_empty(side * SHARP, side * SHARP, false, Image.FORMAT_RGBA8)
+	for py in side * SHARP:
+		for px in side * SHARP:
+			var x := px / float(SHARP)
+			var y := py / float(SHARP)
 			var inward := minf(x, side - x) - SIDE
 			var edge := inward + (_noise(x, y, 8) - 0.5) * 3.0
 			if edge < 0.0:
@@ -120,7 +120,7 @@ func _body() -> Image:
 			# The shadow the rollers throw on the paper.
 			var from_roller := minf(y, side - y)
 			color = color.darkened(0.4 * pow(clampf(1.0 - from_roller / 22.0, 0.0, 1.0), 2.0))
-			color.a = clampf(edge * K, 0.0, 1.0)
+			color.a = clampf(edge * SHARP, 0.0, 1.0)
 			image.set_pixel(px, py, color)
 	for mirror_x: bool in [false, true]:
 		# Side scrollwork: one wave per tile, so it repeats without a seam.
@@ -152,8 +152,8 @@ func _curl(image: Image, centre: Vector2, radius: float, start: float, mirror_x:
 
 ## One dab of wood: dark rim, lighter heart.
 func _dot(image: Image, at: Vector2, radius: float, mirror_x: bool, mirror_y: bool) -> void:
-	at *= K
-	radius *= K
+	at *= SHARP
+	radius *= SHARP
 	for y in range(floori(at.y - radius), ceili(at.y + radius) + 1):
 		for x in range(floori(at.x - radius), ceili(at.x + radius) + 1):
 			var away := Vector2(x, y).distance_to(at) / radius

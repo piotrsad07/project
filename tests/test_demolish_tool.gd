@@ -13,6 +13,7 @@ func _initialize() -> void:
 	var main: Node = (load("res://scenes/Main.tscn") as PackedScene).instantiate()
 	root.add_child(main)
 	await process_frame
+	root.content_scale_factor = 1.0   # the clicks are aimed at 100% UI size
 	main.set_process(false)
 	var state: GameState = main.game_state
 	var tool: DemolishTool = main.get_node("DemolishTool")

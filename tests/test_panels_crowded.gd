@@ -25,6 +25,8 @@ func _initialize() -> void:
 	root.content_scale_factor = FULL_SIZE
 	current_scene = _main
 	await _frames(3)
+	root.content_scale_factor = FULL_SIZE   # again: Main applies the saved UI size
+	await _frames(3)
 	Crowd.fill(_main)
 	_check(Vector2i(root.get_visible_rect().size) == LAYOUT, "the layout is %s" % root.get_visible_rect().size)
 	_check(_main.worker_system.workers.size() == Crowd.SETTLERS, "%d settlers live here" % _main.worker_system.workers.size())

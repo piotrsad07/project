@@ -43,6 +43,7 @@ func _fresh_main() -> void:
 	_main = (load("res://scenes/Main.tscn") as PackedScene).instantiate()
 	root.add_child(_main)
 	await process_frame
+	root.content_scale_factor = 1.0   # the points are checked against 100% UI size
 	_main.set_process(false)
 	_state = _main.game_state
 	_map_view = _main.get_node("MapView")
