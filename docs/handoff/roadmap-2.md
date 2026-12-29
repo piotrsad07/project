@@ -304,6 +304,8 @@ Round 1 done 29 December (version 0.10): the first eight (Thursday builds 1 to 8
 
 Round 2 done 29 December (version 0.11): Thursday builds 9 to 15 are built and in the main game.
 
+Round 3 done 29 December (version 0.12): Thursday builds 16 to 22 are built and in the main game. Stage 13 is finished.
+
 - A right-click menu for buildings (Thursday build 1)
 - A back key for the camera (Thursday build 2)
 - Hold Alt to see building names (Thursday build 3)
