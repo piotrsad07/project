@@ -1,6 +1,6 @@
 class_name BannerCloth
 extends Control
-## A hanging woven cloth with a V-cut tail, and a horizontal shade. Only draws.
+## A hanging woven cloth with a V-cut tail, a horizontal shade and gold trim. Only draws.
 ## Put it inside a BaseButton: it brightens while that button is hovered and darkens while it is disabled.
 
 const TAIL_FRACTION: float = 0.85
@@ -32,6 +32,7 @@ func _draw() -> void:
 		var points := PackedVector2Array([Vector2(x0, 0), Vector2(x1, 0), Vector2(x1, _bottom_at(x1, w, h)), Vector2(x0, _bottom_at(x0, w, h))])
 		var colours := PackedColorArray([_shaded(SHADE_STOPS[i]), _shaded(SHADE_STOPS[i + 1]), _shaded(SHADE_STOPS[i + 1]), _shaded(SHADE_STOPS[i])])
 		draw_polygon(points, colours, HudArt.cloth_uvs(points), HudArt.CLOTH)
+	_draw_trim(w, h)
 
 
 ## Bottom edge height at x: full height at the sides, 85% in the middle.
@@ -59,3 +60,10 @@ func _shade_at(fraction: float) -> Color:
 			var span := SHADE_STOPS[i + 1] - SHADE_STOPS[i]
 			return stops[i].lerp(stops[i + 1], (fraction - SHADE_STOPS[i]) / span)
 	return stops[stops.size() - 1]
+
+
+## Gold braid down the sides and along the tail, with an ink line outside it.
+func _draw_trim(w: float, h: float) -> void:
+	var edge := PackedVector2Array([Vector2(1.0, 0.0), Vector2(1.0, h - 1.5), Vector2(w / 2.0, _bottom_at(w / 2.0, w, h) - 1.5), Vector2(w - 1.0, h - 1.5), Vector2(w - 1.0, 0.0)])
+	draw_polyline(edge, UiPalette.TRIM_INK, 3.5, true)
+	draw_polyline(edge, UiPalette.TRIM_GOLD, 1.5, true)
