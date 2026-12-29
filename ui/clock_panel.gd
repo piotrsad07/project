@@ -9,6 +9,8 @@ signal time_pressed
 
 const PAUSED_TEXT := "Paused"
 const NOTE_WIDTH := 214.0
+## Extra room left of the Time button.
+const TIME_GAP := 4
 
 var _state: GameState
 var _speed_buttons: Dictionary[float, Button] = {}
@@ -34,7 +36,7 @@ func setup(state: GameState) -> void:
 	state.clock.paused_changed.connect(_on_clock_changed)
 	_add_forward_button()
 	_add_time_button()
-	for button in _row.get_children():
+	for button in _row.find_children("*", "Button", true, false):
 		button.add_child(KeyFace.new())
 	_notes = Label.new()
 	_notes.theme_type_variation = &"SundialNote"
@@ -112,7 +114,10 @@ func _add_time_button() -> void:
 	button.focus_mode = Control.FOCUS_NONE
 	button.theme_type_variation = &"SpeedButton"
 	button.pressed.connect(func() -> void: time_pressed.emit())
-	_row.add_child(button)
+	var gap := MarginContainer.new()
+	gap.add_theme_constant_override("margin_left", TIME_GAP)
+	gap.add_child(button)
+	_row.add_child(gap)
 
 
 ## The season and time, with today's weather after it unless it is fine.

@@ -57,9 +57,10 @@ func _draw() -> void:
 	var night := is_night(hour, sunrise, sunset)
 	_draw_sky(night)
 	_draw_ticks()
-	draw_texture_rect(HudArt.DIAL_FRAME, Rect2(CENTRE - FRAME_CENTRE, FRAME_SIZE), false)
 	if not night:
 		_draw_sun()
+	# Last, so the wood hides whatever of the sky and sun reaches past the opening.
+	draw_texture_rect(HudArt.DIAL_FRAME, Rect2(CENTRE - FRAME_CENTRE, FRAME_SIZE), false)
 
 
 func _draw_sky(night: bool) -> void:
