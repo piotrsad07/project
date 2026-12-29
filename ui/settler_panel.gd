@@ -5,7 +5,8 @@ extends PanelContainer
 ## - Overview: Lives in, Works at, Doing now, Last meal, the Hunger bar, and happiness with its reasons.
 ## - Jobs: the profession and workplace, and a drop-down to move the settler to a workplace with
 ##   a free slot or take them off work (AssignWorkerCommand / UnassignWorkerCommand).
-## - Skills: every skill with its level and a bar to the next level.
+## - Skills: every skill with its level and a bar to the next level; hovering a skill
+##   says what the level and the next step give.
 ## - Story: the settler's life story, every chronicle line about them, oldest first.
 ## - Family: grandparents, parents, husband or wife, brothers, sisters and children.
 ## The Rename button under the name opens two text boxes (RenameSettlerCommand).
@@ -763,11 +764,9 @@ func _build_skills() -> void:
 		var level := _label("", "MutedLabel")
 		line.add_child(level)
 		row.add_child(line)
-		row.add_child(_bar("SkillBar"))
-		var gains := _label("", "MutedLabel")
-		gains.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		gains.custom_minimum_size = Vector2(380, 0)
-		row.add_child(gains)
+		var bar := _bar("SkillBar")
+		bar.mouse_filter = Control.MOUSE_FILTER_PASS   # so the row's tooltip shows over the bar too
+		row.add_child(bar)
 		row.set_meta("skill", skill)
 		row.set_meta("note", note)
 		row.set_meta("level", level)
@@ -785,9 +784,9 @@ func _refresh_skill_rows() -> void:
 		(row.get_meta("note") as Label).text = "  (current job)" if skill == current else ""
 		(row.get_meta("level") as Label).text = "Level %d" % _worker.skills.level(skill)
 		(row.get_child(1) as ProgressBar).value = _worker.skills.level_progress(skill)
-		var gains := row.get_child(2) as Label
-		gains.text = SkillGainsText.describe(skill, _worker.skills.level(skill), _worker.skills.cap(skill))
-		gains.visible = not gains.text.is_empty()
+		# One sentence to a line: the tooltip doesn't wrap by itself.
+		(row as Control).tooltip_text = SkillGainsText.describe(skill, _worker.skills.level(skill),
+				_worker.skills.cap(skill)).replace(". ", "\n")
 
 
 ## Fills the drop-down: "No workplace", then every finished workplace with a free slot (and the
