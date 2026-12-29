@@ -274,6 +274,8 @@ func _destroy(fire: FireDef, building: PlacedBuilding) -> void:
 	if not saved.is_empty() and pile_type != null:
 		_state.add_pile(pile_type, DemolishBuildingCommand.pile_tile(building),
 				DemolishBuildingCommand.pile_rotation(building, pile_type), saved)
+	_state.burnt.append({"type": BuildingTiers.lower(building.type),
+			"position": building.grid_position, "rotation": building.rotation_degrees})
 	building_burned.emit(building)
 
 

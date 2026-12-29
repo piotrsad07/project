@@ -16,6 +16,9 @@ signal boxed(buildings: Array[PlacedBuilding])
 ## The highlight is a little bigger than the building so the two don't flicker.
 const HIGHLIGHT_MARGIN := 1.04
 
+## Optional: (buildings) -> one Material per building (null = no mark). Without it all are one colour.
+var materials_for: Callable
+
 var _state: GameState
 var _map_view: MapView
 var _material: Material
@@ -77,11 +80,15 @@ func mark(buildings: Array[PlacedBuilding]) -> void:
 		add_child(mesh)
 		_marks.append(mesh)
 	var tile := _map_view.settings.tile_size
+	var materials: Array = materials_for.call(buildings) if materials_for.is_valid() else []
 	for i in _marks.size():
 		_marks[i].visible = i < buildings.size()
 		if not _marks[i].visible:
 			continue
 		var building := buildings[i]
+		if not materials.is_empty():
+			_marks[i].material_override = materials[i]
+			_marks[i].visible = materials[i] != null
 		# Marks are refreshed every frame of a drag: build a mesh only when the building changes.
 		if _marks[i].get_meta(&"building", null) == building:
 			continue

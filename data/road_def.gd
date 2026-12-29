@@ -22,6 +22,8 @@ extends Resource
 
 ## Laid only over this other road, which it replaces (restoring the old road). Empty = not.
 @export var replaces: StringName = &""
+## May also be laid over this road, paving it (a stone road over a dirt road). Empty = not.
+@export var also_over: StringName = &""
 ## False for roads the player can't lay (the broken old road).
 @export var in_build_menu: bool = true
 

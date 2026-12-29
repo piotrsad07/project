@@ -18,6 +18,8 @@ var _farm: PlacedBuilding
 ## The building placed just before an offered road, remembered again once that road is undone.
 var _earlier: PlacedBuilding
 var _cells: Array[Vector2i] = []
+## Road tiles the last road step paved over: cell -> the road that was there.
+var _paved: Dictionary = {}
 
 
 ## A construction site, plan or move site.
@@ -28,11 +30,19 @@ func record_site(site: PlacedBuilding) -> void:
 	changed.emit()
 
 
-func record_road(road: RoadDef, cells: Array[Vector2i]) -> void:
+## `paved` holds the roads this step was laid over, so undo puts them back.
+func record_road(road: RoadDef, cells: Array[Vector2i], paved: Dictionary = {}) -> void:
 	_clear()
+	_paved = paved
 	kind = Kind.ROAD
 	_road = road
 	_cells = cells.duplicate()
+	changed.emit()
+
+
+## A step that can't be undone happened, so an older one can't be either.
+func forget() -> void:
+	_clear()
 	changed.emit()
 
 
@@ -111,6 +121,8 @@ func _undo_road(state: GameState) -> void:
 	var cells := _road_cells(state)
 	for cell in cells:
 		state.remove_road(cell)
+		if _paved.has(cell):
+			state.add_road(_paved[cell], cell)
 	var cost := RoadLine.total_cost(_road, cells.size())
 	for resource in cost:
 		state.ledger.take_back(DailyLedger.USED, resource, cost[resource])
@@ -147,3 +159,4 @@ func _clear() -> void:
 	_farm = null
 	_earlier = null
 	_cells = []
+	_paved = {}

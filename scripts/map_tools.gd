@@ -8,6 +8,10 @@ var work_area_tool: WorkAreaTool
 var field_tool: FieldTool
 var fields_view: FieldsView
 var clearing_tool: ClearingTool
+var upgrade_tool: UpgradeTool
+var layout_tool: LayoutTool
+## The saved layouts, shared by every village.
+var layouts := LayoutBook.new()
 var building_selector: BuildingSelector
 var worker_selector: WorkerSelector
 ## Box select, the group and its "Put to work at...", and walking routes.
@@ -48,6 +52,7 @@ func add_tools(workers: WorkerSystem) -> void:
 	_add_work_area_tool(workers)
 	_add_field_tool()
 	_add_clearing_tool()
+	_add_upgrade_and_layout_tools()
 
 
 ## Made in code rather than in the scene: added last, they get clicks first, so they step aside
@@ -82,6 +87,7 @@ func is_active() -> bool:
 	return _placer.is_placing() or _road_placer.is_placing() or _demolish_tool.is_active() \
 		or _debug_path.is_active() or work_area_tool.is_active() \
 		or field_tool.is_active() or clearing_tool.is_active() \
+		or upgrade_tool.is_active() or layout_tool.is_active() \
 		or (group_controls != null and group_controls.is_picking())
 
 
@@ -124,6 +130,39 @@ func toggle_clearing() -> void:
 	stop_all()
 	clearing_tool.start()
 	_message_label.show_message("Drag over trees and stumps. Right-click or Esc to cancel")
+
+
+## The Upgrade tab or card toggles upgrade mode.
+func toggle_upgrade() -> void:
+	if upgrade_tool.is_active():
+		upgrade_tool.cancel()
+		return
+	stop_all()
+	upgrade_tool.start()
+	_message_label.show_message("Click or drag over buildings. Right-click or Esc to cancel")
+
+
+func save_layout() -> void:
+	stop_all()
+	layout_tool.start_capture()
+	_message_label.show_message("Drag a rectangle over buildings and roads. Right-click or Esc to cancel")
+
+
+func place_layout(layout_name: String) -> void:
+	var layout := layouts.find(layout_name)
+	if layout.is_empty():
+		return
+	stop_all()
+	layout_tool.planning = _placer.planning
+	layout_tool.start_placing(layout)
+
+
+func rebuild_burnt() -> void:
+	var command := RebuildBurntCommand.new(_placer.planning)
+	if _state.execute(command):
+		_message_label.show_message(command.summary())
+	else:
+		_message_label.show_message("Something stands on every burnt spot")
 
 
 func set_planning(on: bool) -> void:
@@ -173,7 +212,8 @@ func start_fields(mode: FieldTool.Mode) -> void:
 
 ## Cancels every tool but `keep` (which restarts itself).
 func _cancel_tools(keep: Node = null) -> void:
-	for tool: Node in [_placer, _road_placer, _demolish_tool, work_area_tool, clearing_tool, field_tool]:
+	for tool: Node in [_placer, _road_placer, _demolish_tool, work_area_tool, clearing_tool, field_tool,
+			upgrade_tool, layout_tool]:
 		if tool != keep:
 			tool.call(&"cancel")
 
@@ -201,7 +241,8 @@ func _add_group_controls(workers: WorkerSystem) -> void:
 	group_controls.setup(_state, workers, _map_view, _camera_rig, worker_selector, building_selector, is_active)
 	group_controls.message.connect(_message_label.show_message)
 	_camera_rig.edge_held = func() -> bool:
-		return group_controls.box().is_dragging() or _demolish_tool.is_box_dragging()
+		return group_controls.box().is_dragging() or _demolish_tool.is_box_dragging() \
+				or upgrade_tool.is_box_dragging()
 
 
 func _add_work_area_tool(workers: WorkerSystem) -> void:
@@ -225,6 +266,19 @@ func _add_clearing_tool() -> void:
 	_host.add_child(clearing_tool)
 	clearing_tool.setup(_state, _map_view, _camera_rig)
 	clearing_tool.message.connect(_message_label.show_message)
+
+
+func _add_upgrade_and_layout_tools() -> void:
+	upgrade_tool = UpgradeTool.new()
+	upgrade_tool.name = "UpgradeTool"
+	_host.add_child(upgrade_tool)
+	upgrade_tool.setup(_state, _map_view, _camera_rig)
+	upgrade_tool.message.connect(_message_label.show_message)
+	layout_tool = LayoutTool.new()
+	layout_tool.name = "LayoutTool"
+	_host.add_child(layout_tool)
+	layout_tool.setup(_state, _map_view, _camera_rig)
+	layout_tool.message.connect(_message_label.show_message)
 
 
 func _add_field_tool() -> void:

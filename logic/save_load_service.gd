@@ -105,7 +105,7 @@ static func to_dictionary(session: GameSession, _ctx: SaveContext, display_name:
 		"stories": SaveStoriesSerializer.write(session.stories, session.state),
 		"feast": {"last_year": session.state.last_feast_year},
 		"ties": session.state.ties.to_dictionary(),
-		"fire": {"last_day": session.state.last_fire_day},
+		"fire": {"last_day": session.state.last_fire_day, "burnt": _write_burnt(session.state)},
 		"chronicle": SaveChronicleSerializer.write(session.state.chronicle),
 		"free_time": session.state.free_time.to_dictionary(),
 		"visitors": session.state.visitors.to_dictionary(),
@@ -164,6 +164,7 @@ static func from_dictionary(data: Dictionary, ctx: SaveContext) -> GameSession:
 	state.grove.read(data.get("grove", {}))
 	state.camera_spots.read(data.get("camera_spots", {}))
 	var buildings: Array[PlacedBuilding] = SaveBuildingSerializer.apply(data["buildings"], state, ctx)
+	_read_burnt(data.get("fire", {}).get("burnt", []), state, ctx)
 	_read_limits(data.get("production_limits", {}), state.orders, ctx)
 	state.village_orders.read(data.get("village_orders", {}))   # older saves have none
 	session.pathfinding = PathfindingService.new(state, ctx.terrain_catalog)
@@ -279,3 +280,18 @@ static func read_version(data: Dictionary) -> int:
 	if version is int or version is float or version is String:
 		return int(version)
 	return -1
+
+
+static func _write_burnt(state: GameState) -> Array:
+	return state.burnt.map(func(entry: Dictionary) -> Array:
+		return [String(entry["type"].id), entry["position"].x, entry["position"].y, entry["rotation"]])
+
+
+## Call after the buildings are back: placing one forgets what burnt under it.
+static func _read_burnt(raw: Array, state: GameState, ctx: SaveContext) -> void:
+	state.burnt.clear()
+	for entry: Array in raw:
+		var type := ctx.find_building(StringName(str(entry[0]))) if entry.size() == 4 else null
+		if type != null:
+			state.burnt.append({"type": type, "position": Vector2i(int(entry[1]), int(entry[2])),
+					"rotation": int(entry[3])})

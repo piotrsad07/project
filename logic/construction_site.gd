@@ -29,8 +29,10 @@ var _cost: Dictionary[ResourceDef, int]
 
 ## `cost_ratio` and `time_ratio` take a share of the type's cost and build time (a move is
 ## cheaper than a new building). Amounts are rounded up.
-func _init(type: BuildingDef, cost_ratio: float = 1.0, time_ratio: float = 1.0) -> void:
-	_cost = share_of(type.cost, cost_ratio)
+## `full_cost` replaces the type's cost (rebuilding an upgraded tier costs all its tiers).
+func _init(type: BuildingDef, cost_ratio: float = 1.0, time_ratio: float = 1.0,
+		full_cost: Dictionary[ResourceDef, int] = {}) -> void:
+	_cost = share_of(type.cost if full_cost.is_empty() else full_cost, cost_ratio)
 	materials = BuildingStorage.new(_cost)
 	build_time = maxf(type.build_time_seconds * time_ratio, 0.0)
 

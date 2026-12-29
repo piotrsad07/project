@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BuildCategoryDef" format=3]
+
+[ext_resource type="Script" path="res://data/build_category_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"upgrade"
+display_name = "Upgrade"
+kind = 4
+description = "Upgrades buildings to their next tier, as far as goods and research allow. The nearest to where you start dragging go first. A started upgrade cannot be cancelled."
+card_note = "Click or drag a box"

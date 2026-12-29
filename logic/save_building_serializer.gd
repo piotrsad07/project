@@ -87,6 +87,9 @@ static func _write_one(building: PlacedBuilding, state: GameState,
 		"flames": building.flames,
 		"fire_damage": building.fire_damage,
 	}
+	if building.construction != null and building.upgrade_of == null and building.move_of == null \
+			and building.construction.cost() != building.type.cost:
+		entry["cost"] = write_goods(building.construction.cost())
 	if building.closed_places > 0:
 		entry["closed_places"] = building.closed_places
 	if building.construction != null and building.construction.builder_choice > 0:
@@ -161,7 +164,8 @@ static func _apply_one(entry: Dictionary, state: GameState, ctx: SaveContext,
 				return null
 			building = state.add_upgrade_site(base)
 		else:
-			building = state.add_construction_site(type, cell, rotation, bool(entry.get("planned", false)))
+			building = state.add_construction_site(type, cell, rotation, bool(entry.get("planned", false)),
+					read_goods(entry.get("cost", {}), ctx))
 		building.construction.progress = float(entry.get("progress", 0.0))
 		building.construction.paused = bool(entry.get("paused", false))
 		building.construction.build_first = bool(entry.get("build_first", false))

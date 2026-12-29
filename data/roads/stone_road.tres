@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="RoadDef" format=3]
+
+[ext_resource type="Script" path="res://data/resource_def.gd" id="1_res"]
+[ext_resource type="Resource" path="res://data/resources/cut_stone.tres" id="2_stone"]
+[ext_resource type="Script" path="res://data/road_def.gd" id="3_road"]
+
+[resource]
+script = ExtResource("3_road")
+id = &"stone_road"
+display_name = "Stone road"
+speed_multiplier = 1.25
+color = Color(0.48, 0.48, 0.52, 1)
+also_over = &"dirt_road"
+cost = Dictionary[ExtResource("1_res"), int]({
+ExtResource("2_stone"): 1
+})
+description = "Settlers walk 25% faster. Can be laid straight over a dirt road."

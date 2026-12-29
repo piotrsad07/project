@@ -294,12 +294,20 @@ func _ready() -> void:
 	_demolish_tool.worker_system = worker_system
 	_build_panel.demolish_selected.connect(_tools.toggle_demolish)
 	_build_panel.clear_selected.connect(_tools.toggle_clearing)
+	_build_panel.upgrade_selected.connect(_tools.toggle_upgrade)
+	_build_panel.layout_save_requested.connect(_tools.save_layout)
+	_build_panel.layout_selected.connect(_tools.place_layout)
+	_build_panel.layout_delete_requested.connect(func(layout_name: String) -> void:
+		_tools.layouts.remove(layout_name)
+		_build_panel.refresh_layouts())
+	_build_panel.rebuild_requested.connect(_tools.rebuild_burnt)
 	_build_panel.building_selected.connect(_tools.place)
 	_build_panel.road_selected.connect(_tools.lay_road)
 	_build_panel.setup(game_state.stockpile, building_catalog, road_catalog, build_category_catalog)
 	_build_panel.set_research(game_state.research)
 	_build_panel.set_ranks(game_state.ranks, worker_system)
 	_build_panel.watch_plans(game_state)
+	_build_panel.set_layouts(_tools.layouts)
 	_build_panel.planning_toggled.connect(_tools.set_planning)
 	_build_panel.start_all_requested.connect(_tools.start_all_planned)
 	_research_panel.setup(game_state)
@@ -433,6 +441,10 @@ func _make_helpers() -> void:
 ## later one gets a click first.
 func _add_tools() -> void:
 	_tools.add_tools(worker_system)
+	_tools.upgrade_tool.confirm_dialog = confirm_dialog
+	_tools.layout_tool.captured.connect(func(layout: Dictionary) -> void:
+		_message_label.show_message("Saved %s" % _tools.layouts.add(layout))
+		_build_panel.refresh_layouts())
 	work_area_tool = _tools.work_area_tool
 	field_tool = _tools.field_tool
 	fields_view = _tools.fields_view

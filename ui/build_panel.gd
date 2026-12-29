@@ -22,9 +22,18 @@ signal soil_view_requested
 signal clear_selected
 ## The "Walking map" button was pressed.
 signal walk_map_requested
+## The player picked the Upgrade card.
+signal upgrade_selected
+signal layout_save_requested
+signal layout_selected(layout_name: String)
+signal layout_delete_requested(layout_name: String)
+## The "Rebuild burnt" button.
+signal rebuild_requested
 
 const DEMOLISH_ID := &"demolish"
 const CLEAR_ID := &"clear_land"
+const UPGRADE_ID := &"upgrade"
+const SAVE_LAYOUT_ID := &"save_layout"
 ## Gap between the panel's bottom edge and the "Village needs" note under it.
 const NOTE_GAP := 14.0
 ## Gap to the bottom of the window when the note is hidden.
@@ -35,7 +44,7 @@ const MIN_CARDS_HEIGHT := 100.0
 const CARD_HEIGHT := 66.0
 const CARD_PADDING := 10
 
-@onready var _tabs: HBoxContainer = $Margin/Content/Tabs
+@onready var _tabs: HFlowContainer = $Margin/Content/Tabs
 @onready var _scroll: ScrollContainer = $Margin/Content/Scroll
 @onready var _cards: GridContainer = $Margin/Content/Scroll/Cards
 @onready var _details: VBoxContainer = $Margin/Content/Details
@@ -61,6 +70,8 @@ var _research: ResearchService
 var _ranks: RankService
 var _planning := false
 var _plan_button: Button
+var _rebuild_button: Button
+var _layouts: LayoutBook
 var _start_all_button: Button
 var _soil_button: Button
 var _planned_state: GameState
@@ -103,6 +114,12 @@ func _add_plan_row() -> void:
 	_start_all_button.pressed.connect(func() -> void: start_all_requested.emit())
 	_start_all_button.visible = false
 	row.add_child(_start_all_button)
+	_rebuild_button = Button.new()
+	_rebuild_button.name = "RebuildBurnt"
+	_rebuild_button.focus_mode = Control.FOCUS_NONE
+	_rebuild_button.pressed.connect(func() -> void: rebuild_requested.emit())
+	_rebuild_button.visible = false
+	row.add_child(_rebuild_button)
 	var content: VBoxContainer = $Margin/Content
 	content.add_child(row)
 	content.move_child(row, 1)
@@ -177,6 +194,13 @@ func _update_start_all() -> void:
 	var count := _planned_state.buildings.filter(func(b: PlacedBuilding) -> bool: return b.is_planned()).size()
 	_start_all_button.text = "Start all planned (%d)" % count
 	_start_all_button.visible = count > 0
+
+
+## Polled with the rest: the fire notes what burnt after the building is already gone.
+func _update_rebuild() -> void:
+	var count := _planned_state.burnt.size() if _planned_state != null else 0
+	_rebuild_button.text = "Rebuild burnt (%d)" % count
+	_rebuild_button.visible = count > 0
 
 
 ## A plan costs nothing yet, so in planning mode any unlocked building can be chosen.
@@ -300,6 +324,19 @@ func tab_ids() -> Array[StringName]:
 	return ids
 
 
+## Where the Layouts tab reads its cards from.
+func set_layouts(book: LayoutBook) -> void:
+	_layouts = book
+	refresh_layouts()
+
+
+## Call after a layout was saved or deleted.
+func refresh_layouts() -> void:
+	var category := _categories.find(_current_tab) if _categories != null else null
+	if category != null and category.kind == BuildCategoryDef.Kind.LAYOUTS:
+		_open_tab(_current_tab)
+
+
 ## The card with this id (building, road or "demolish"); opens the tab that holds it. Null if none.
 func card_for(id: StringName) -> Button:
 	var entry := _entry(id)
@@ -358,6 +395,8 @@ func _on_tab_pressed(id: StringName) -> void:
 		_on_card_pressed(DEMOLISH_ID)
 	elif category != null and category.kind == BuildCategoryDef.Kind.CLEAR:
 		_on_card_pressed(CLEAR_ID)
+	elif category != null and category.kind == BuildCategoryDef.Kind.UPGRADE:
+		_on_card_pressed(UPGRADE_ID)
 
 
 func _open_tab(id: StringName) -> void:
@@ -383,6 +422,10 @@ func _open_tab(id: StringName) -> void:
 			_add_demolish_card(category)
 		BuildCategoryDef.Kind.CLEAR:
 			_add_clear_card(category)
+		BuildCategoryDef.Kind.UPGRADE:
+			_add_tool_card(UPGRADE_ID, category, &"upgrade", HousePicture.Shape.HOUSE)
+		BuildCategoryDef.Kind.LAYOUTS:
+			_add_layout_cards(category)
 	_refresh()
 	# Deferred: the new cards must be laid out before the list can scroll that far.
 	_scroll.set_deferred("scroll_vertical", _tab_scrolls.get(id, 0))
@@ -393,6 +436,10 @@ func _tab_holding(id: StringName) -> StringName:
 		return _first_tab_of_kind(BuildCategoryDef.Kind.DEMOLISH)
 	if id == CLEAR_ID:
 		return _first_tab_of_kind(BuildCategoryDef.Kind.CLEAR)
+	if id == UPGRADE_ID:
+		return _first_tab_of_kind(BuildCategoryDef.Kind.UPGRADE)
+	if id == SAVE_LAYOUT_ID:
+		return _first_tab_of_kind(BuildCategoryDef.Kind.LAYOUTS)
 	if _roads != null and _roads.find(id) != null:
 		return _first_tab_of_kind(BuildCategoryDef.Kind.ROADS)
 	var type := _buildings.find(id) if _buildings != null else null
@@ -438,6 +485,24 @@ func _add_clear_card(category: BuildCategoryDef) -> void:
 	var picture := _make_picture(HousePicture.Shape.STUMP)
 	var no_cost: Dictionary[ResourceDef, int] = {}
 	_add_card(CLEAR_ID, category.display_name, category.card_note, no_cost, picture, &"clear", category)
+
+
+## A card with no cost that starts a map tool.
+func _add_tool_card(id: StringName, category: BuildCategoryDef, kind: StringName, shape: HousePicture.Shape) -> void:
+	var no_cost: Dictionary[ResourceDef, int] = {}
+	_add_card(id, category.display_name, category.card_note, no_cost, _make_picture(shape), kind, category)
+
+
+func _add_layout_cards(category: BuildCategoryDef) -> void:
+	var no_cost: Dictionary[ResourceDef, int] = {}
+	_add_card(SAVE_LAYOUT_ID, "Save a new layout", category.card_note, no_cost,
+			_make_picture(HousePicture.Shape.HOUSE), &"save_layout", category)
+	if _layouts == null:
+		return
+	for layout in _layouts.layouts:
+		var text := "%d buildings, %d road tiles" % [layout["buildings"].size(), layout["roads"].size()]
+		_add_card(StringName(str(layout["name"])), layout["name"], text, no_cost,
+				_make_picture(HousePicture.Shape.HOUSE), &"layout", category)
 
 
 func _make_picture(shape: HousePicture.Shape, tint: Color = Color.WHITE) -> HousePicture:
@@ -514,6 +579,7 @@ func _queue_refresh() -> void:
 ## Updates the card styles and the note under the details to what the player can afford now.
 func _refresh() -> void:
 	_refresh_queued = false
+	_update_rebuild()
 	for entry in _entries:
 		var ok := _can_pick(entry)
 		(entry["button"] as Button).theme_type_variation = &"BuildCard" if ok else &"BuildCardUnaffordable"
@@ -546,6 +612,12 @@ func _on_card_pressed(id: StringName) -> void:
 			demolish_selected.emit()
 		&"clear":
 			clear_selected.emit()
+		&"upgrade":
+			upgrade_selected.emit()
+		&"save_layout":
+			layout_save_requested.emit()
+		&"layout":
+			layout_selected.emit(String(id))
 
 
 # --- details ---
@@ -568,6 +640,13 @@ func _show_details(id: StringName) -> void:
 	_note_label = _add_detail_label("", &"")
 	_progress_box = VBoxContainer.new()
 	_details.add_child(_progress_box)
+	if entry["kind"] == &"layout":
+		var delete := Button.new()
+		delete.name = "DeleteLayout"
+		delete.text = "Delete this layout"
+		delete.focus_mode = Control.FOCUS_NONE
+		delete.pressed.connect(func() -> void: layout_delete_requested.emit(String(id)))
+		_details.add_child(delete)
 	_update_note()
 
 
@@ -645,6 +724,12 @@ func _good_note(kind: StringName) -> String:
 			return "Click a building, or drag a box over several."
 		&"clear":
 			return "Drag a rectangle over trees and stumps."
+		&"upgrade":
+			return "Click a building, or drag a box over several."
+		&"save_layout":
+			return "Drag a rectangle over buildings and roads."
+		&"layout":
+			return "Click on the map to place it."
 	return "You can afford it. Click on the map to place it."
 
 

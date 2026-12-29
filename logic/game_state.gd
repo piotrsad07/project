@@ -128,6 +128,8 @@ var quarrel := QuarrelState.new()
 var stranger: Stranger
 ## The day the last fire broke out (see FireSystem).
 var last_fire_day: int = 0
+## What burnt down and can be rebuilt: {"type": BuildingDef (one tier lower), "position", "rotation"}.
+var burnt: Array[Dictionary] = []
 ## The village's history (see Chronicle).
 var chronicle: Chronicle
 ## Kitchen gardens and fire stories (see FreeTime).
@@ -324,7 +326,7 @@ func site_at(cell: Vector2i) -> PlacedBuilding:
 
 ## Why this planned building can't be started right now, or "" if it can.
 func start_problem(site: PlacedBuilding) -> String:
-	var missing := stockpile.missing(site.type.cost)
+	var missing := stockpile.missing(site.construction.cost())
 	if not missing.is_empty():
 		return "Needs %s more" % StockpileService.describe(missing)
 	if site.type.solid and site.cells().any(_has_unit_on):
@@ -357,6 +359,10 @@ func can_place_road(cell: Vector2i, road: RoadDef = null) -> bool:
 	if road != null and road.replaces != &"":
 		var old := road_at(cell)
 		return old != null and old.id == road.replaces
+	if road != null and road.also_over != &"":
+		var under := road_at(cell)
+		if under != null and under.id == road.also_over:
+			return true
 	if road != null and road.on_water:
 		return is_on_map(cell) and map.get_tile(cell.x, cell.y) == MapData.Tile.WATER and not _roads.has(cell)
 	return is_tile_buildable(cell)
@@ -405,9 +411,9 @@ func add_building(type: BuildingDef, grid_position: Vector2i, rotation_degrees: 
 ## but works only after its materials are delivered and a builder has finished it.
 ## Use execute(PlaceBuildingCommand) instead.
 func add_construction_site(type: BuildingDef, grid_position: Vector2i, rotation_degrees: int = 0,
-		planned: bool = false) -> PlacedBuilding:
+		planned: bool = false, full_cost: Dictionary[ResourceDef, int] = {}) -> PlacedBuilding:
 	var site := PlacedBuilding.new(type, grid_position, rotation_degrees)
-	site.construction = ConstructionSite.new(type)
+	site.construction = ConstructionSite.new(type, 1.0, 1.0, full_cost)
 	site.construction.planned = planned
 	site.storage = site.construction.materials
 	return _insert(site)
@@ -594,10 +600,20 @@ func _insert(building: PlacedBuilding) -> PlacedBuilding:
 	if building.upgrade_of == null:
 		for cell in building.cells():
 			_occupied[cell] = building
+		if not building.type.is_pile:
+			_forget_burnt(building.cells())
 	if building.construction == null and not building.type.is_pile:
 		building.display_name = next_name_for(building.type, building)
 	building_placed.emit(building)
 	return building
+
+
+## A building stands here now, so what burnt here no longer waits to be rebuilt.
+func _forget_burnt(cells: Array[Vector2i]) -> void:
+	burnt.assign(burnt.filter(func(entry: Dictionary) -> bool:
+		var type: BuildingDef = entry["type"]
+		return not Footprint.cells(type.footprint, entry["position"], entry["rotation"]).any(
+				func(cell: Vector2i) -> bool: return cells.has(cell))))
 
 
 ## A free spot for a building, as near as possible to `near` (searching in widening

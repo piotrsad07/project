@@ -21,6 +21,10 @@ func is_valid(state: GameState) -> bool:
 func apply(state: GameState) -> void:
 	var free := RoadLine.buildable(state, road_type, cells)
 	state.stockpile.spend(RoadLine.total_cost(road_type, free.size()))
+	var paved := {}
 	for cell in free:
+		var under := state.road_at(cell)
+		if under != null:
+			paved[cell] = under
 		state.add_road(road_type, cell)
-	state.history.record_road(road_type, free)
+	state.history.record_road(road_type, free, paved)
