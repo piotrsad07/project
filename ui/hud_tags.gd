@@ -1,6 +1,6 @@
 class_name HudTags
 extends Control
-## The five wooden tags hanging from the pole: settlers, homes, happiness, meals, coins.
+## The wooden tags hanging from the pole: settlers, buildings, homes, happiness, meals, coins.
 ## Shows numbers from a SettlementSummary and refreshes when it says `changed`.
 ## Hovering a tag shows a breakdown (the tag's tooltip_text).
 
@@ -8,8 +8,9 @@ extends Control
 signal tag_pressed(tag_id: StringName)
 
 const SETTLERS_HINT := "Click to see the settler list"
-const TAG_IDS: Array[StringName] = [&"settlers", &"homes", &"happiness", &"meals", &"coins"]
-const TAG_GAP := 6.0
+const BUILDINGS_HINT := "Click to see the building list"
+const TAG_IDS: Array[StringName] = [&"settlers", &"buildings", &"homes", &"happiness", &"meals", &"coins"]
+const TAG_GAP := 2.0
 const COMING_LATER := "Coming later"
 const DASH := "—"
 
@@ -35,6 +36,7 @@ func refresh() -> void:
 	if _summary == null or _tags.is_empty():
 		return
 	_show_settlers()
+	_show_buildings()
 	_show_homes()
 	_show_happiness()
 	_show_meals()
@@ -73,6 +75,12 @@ func _show_settlers() -> void:
 	var kids := _summary.children()
 	tag.set_texts(str(_summary.settlers()), "%d kids" % kids if kids > 0 else "settlers")
 	tag.tooltip_text = "%d adults, %d children, %d homeless\n%d working, %d idle" % [_summary.adults(), kids, _summary.homeless(), _summary.working(), _summary.idle()] + "\n" + SETTLERS_HINT
+
+
+func _show_buildings() -> void:
+	var tag := _tags[&"buildings"]
+	tag.set_texts(str(_summary.building_count()), "buildings")
+	tag.tooltip_text = BUILDINGS_HINT
 
 
 func _show_homes() -> void:

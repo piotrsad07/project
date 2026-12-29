@@ -6,10 +6,10 @@ extends Control
 ## The plank was clicked.
 signal pressed
 
-const TAG_WIDTH := 76.0
+const TAG_WIDTH := 70.0
 const STRING_HEIGHT := 12.0
 const STRING_WIDTH := 2.0
-const STRING_SPAN := 56.0
+const STRING_SPAN := 52.0
 const PLANK_HEIGHT := 50.0
 const PLANK_RADIUS := 4.0
 const SHADOW_OFFSET := 4.0

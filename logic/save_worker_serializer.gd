@@ -56,6 +56,7 @@ static func _write_worker(worker: Worker, state: GameState) -> Dictionary:
 		"heirloom": worker.heirloom.duplicate(),
 		"look": worker.look_name,
 		"deeds": _deeds(worker),
+		"made": SaveBuildingSerializer.write_goods(worker.made),
 		"x": worker.tile.x,
 		"y": worker.tile.y,
 		"home": _index_of(state, worker.home),
@@ -232,6 +233,7 @@ static func _full_hunger(ctx: SaveContext) -> float:
 
 
 static func _restore_carried(entry: Dictionary, worker: Worker, ctx: SaveContext) -> void:
+	worker.made = SaveBuildingSerializer.read_goods(entry.get("made", {}), ctx)
 	var id := String(entry.get("carried_resource", ""))
 	if id == "":
 		return

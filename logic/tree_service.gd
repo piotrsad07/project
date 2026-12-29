@@ -69,6 +69,8 @@ func chop(cell: Vector2i, stand: Vector2i, owner: Worker) -> PlacedBuilding:
 	var amount := roundi(tree.wood_amount * owner.stat(Stats.YIELD)) if owner != null else tree.wood_amount
 	var goods: Dictionary[ResourceDef, int] = {tree.yields: maxi(amount, 1)}
 	_state.ledger.record_all(DailyLedger.MADE, goods)
+	if owner != null:
+		ProducedGoods.record(_state, owner.workplace, owner, tree.yields, goods[tree.yields])
 	return _state.add_pile(tree.pile_type, cell, _rotation_towards(tree.pile_type, cell, stand), goods, owner)
 
 

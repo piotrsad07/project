@@ -68,6 +68,8 @@ var partner_id: int = 0
 var look_name: String = ""
 ## Progress towards earned names: EarnedNameDef id -> amount.
 var deeds: Dictionary[StringName, int] = {}
+## Goods this settler made in their life (see ProducedGoods).
+var made: Dictionary[ResourceDef, int] = {}
 ## The house this worker lives in.
 var home: PlacedBuilding:
 	set(value):

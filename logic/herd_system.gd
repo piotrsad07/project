@@ -102,7 +102,11 @@ func _give_product(building: PlacedBuilding, fed: int) -> void:
 	herd.pending += fed * def.product_per_day * tended * herd.care_yield
 	var whole := floori(herd.pending)
 	herd.pending -= whole
-	_state.ledger.record(DailyLedger.MADE, def.product, building.storage.add_produced(def.product, whole))
+	var stored := building.storage.add_produced(def.product, whole)
+	_state.ledger.record(DailyLedger.MADE, def.product, stored)
+	var herders := _state.assigned_workers(building)
+	var herder: Worker = null if herders.is_empty() else herders[_state.clock.day() % herders.size()]
+	ProducedGoods.record(_state, building, herder, def.product, stored)
 
 
 ## Fed animals leave manure, herder or not.
@@ -114,7 +118,9 @@ func _give_manure(building: PlacedBuilding, fed: int) -> void:
 	herd.manure_pending += fed * herd.type.manure_per_day
 	var whole := floori(herd.manure_pending)
 	herd.manure_pending -= whole
-	_state.ledger.record(DailyLedger.MADE, manure, building.storage.add_produced(manure, whole))
+	var stored := building.storage.add_produced(manure, whole)
+	_state.ledger.record(DailyLedger.MADE, manure, stored)
+	ProducedGoods.record(_state, building, null, manure, stored)
 
 
 ## Meadows in reach of the pen that have grass this season.

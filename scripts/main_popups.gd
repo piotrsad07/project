@@ -135,7 +135,23 @@ func add_settler_list() -> void:
 	_main.hud_tags.tag_pressed.connect(_on_tag_pressed)
 
 
+func add_building_list() -> void:
+	_main.building_list = (load("res://ui/BuildingListPanel.tscn") as PackedScene).instantiate() as BuildingListPanel
+	_main.get_node("UI").add_child(_main.building_list)
+	_main.get_node("UI").move_child(_main.building_list, _main._pause_menu.get_index())
+	_main.building_list.setup(_main.game_state)
+	_main.building_list.building_clicked.connect(_on_listed_building_clicked)
+
+
+func _on_listed_building_clicked(building: PlacedBuilding) -> void:
+	_main.building_list.close()
+	_main.open_building(building)
+
+
 func _on_tag_pressed(tag_id: StringName) -> void:
+	if tag_id == &"buildings" and _main._scrolls.can_replace():
+		_main.building_list.toggle()
+		return
 	if tag_id == &"settlers" and _main._scrolls.can_replace():
 		_main.settler_list.toggle()
 

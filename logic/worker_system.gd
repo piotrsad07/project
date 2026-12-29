@@ -526,7 +526,8 @@ func _register_worker(worker: Worker, keep_id: int = 0) -> Worker:
 		worker_levelled_up.emit(worker, skill, reached))
 	worker.gathered.connect(func(resource: ResourceDef, amount: int) -> void:
 		_state.ledger.record(DailyLedger.MADE, resource, amount)
-		earned.add(worker, EarnedNameDef.Deed.GATHERED, amount, resource))
+		earned.add(worker, EarnedNameDef.Deed.GATHERED, amount, resource)
+		ProducedGoods.record(_state, worker.workplace, worker, resource, amount))
 	worker_spawned.emit(worker)
 	return worker
 

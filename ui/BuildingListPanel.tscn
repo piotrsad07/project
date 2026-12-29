@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://ui/ParchmentScroll.tscn" id="1_base"]
+[ext_resource type="Script" path="res://ui/building_list_panel.gd" id="2_list"]
+
+[node name="BuildingListPanel" instance=ExtResource("1_base")]
+offset_left = -420.0
+offset_right = 420.0
+script = ExtResource("2_list")
+title = "Buildings"
+subtitle = "Everything the village has built"

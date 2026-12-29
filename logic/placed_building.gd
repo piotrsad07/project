@@ -70,6 +70,9 @@ var has_custom_work_area: bool = false
 var display_name: String = ""
 
 
+## Goods made here in the season that began on day `made_since` (see ProducedGoods).
+var made: Dictionary[ResourceDef, int] = {}
+var made_since: int = 0
 ## Who was born, lived and died here (see HouseMemory). Only houses fill it.
 var past: Array[Dictionary] = []
 

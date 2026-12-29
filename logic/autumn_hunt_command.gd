@@ -32,5 +32,8 @@ func apply(state: GameState) -> void:
 	state.life.animals.resize(state.life.animals.size() - taken)
 	var meat := lodge.storage.add_produced(lodge.type.output, taken * per_animal)
 	state.ledger.record(DailyLedger.MADE, lodge.type.output, meat)
+	var hunters := state.assigned_workers(lodge)
+	var hunter: Worker = null if hunters.is_empty() else hunters[state.clock.year() % hunters.size()]
+	ProducedGoods.record(state, lodge, hunter, lodge.type.output, meat)
 	state.life.last_hunt_year = state.clock.year()
 	state.messages.add(&"village", "The autumn hunt brought home %d meat" % meat, null, lodge)

@@ -73,7 +73,7 @@ const DEBUG_RESOURCE_AMOUNT := 100
 ## Top-left corner of the banner menu (the crest), just under the pole (screen pixels at 1440x810).
 const HUD_BANNERS_POSITION := Vector2(22.0, 12.0)
 ## Top-left corner of the first rope tag, to the right of the banners.
-const HUD_TAGS_POSITION := Vector2(778.0, 12.0)
+const HUD_TAGS_POSITION := Vector2(752.0, 12.0)
 
 var game_state: GameState
 var pathfinding: PathfindingService
@@ -132,6 +132,7 @@ var world_dim: ColorRect:
 var letter_scroll: LetterScroll
 ## Opened by the settlers tag.
 var settler_list: SettlerListPanel
+var building_list: BuildingListPanel
 ## The scroll shown after loading from the Load screen (made in code).
 var summary_scroll: LoadSummaryScroll
 ## It waits until nothing else is open.
@@ -306,6 +307,7 @@ func _ready() -> void:
 	_world_map_panel.merged.connect(_message_label.show_message)
 	popups.add_letter_scroll()
 	popups.add_settler_list()
+	popups.add_building_list()
 	popups.add_stranger_scroll()
 	popups.add_question_scroll()
 	popups.add_summary_scroll()
@@ -317,7 +319,7 @@ func _ready() -> void:
 	help.message.connect(_message_label.show_message)
 	hud.add_time_controls()
 	var all_scrolls: Array = [time_scroll, _jobs_panel, _resources_panel, _research_panel, _world_map_panel, letter_scroll,
-			_chronicle_panel, _village_panel, settler_list, stranger_scroll, market_panel,
+			_chronicle_panel, _village_panel, settler_list, building_list, stranger_scroll, market_panel,
 			summary_scroll, season_report, question_scroll]
 	all_scrolls.append_array(help.scrolls())
 	_scrolls.setup(all_scrolls, letter_scroll)
@@ -652,7 +654,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if not undo_button.undo():
 			_message_label.show_message("Nothing to undo")
 		get_viewport().set_input_as_handled()
-	elif _press_banner_key(event):
+	elif _press_banner_key(event) or _press_list_key(event):
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("toggle_world_map"):
 		_world_map_panel.toggle()
@@ -755,11 +757,20 @@ func _scroll_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("scroll_close") or event.is_action_pressed("pause_menu"):
 		_scrolls.close()
 		get_viewport().set_input_as_handled()
-	elif _press_banner_key(event):
+	elif _press_banner_key(event) or _press_list_key(event):
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("toggle_world_map"):
 		_world_map_panel.toggle()
 		get_viewport().set_input_as_handled()
+
+
+## The building list has a key of its own, like a banner. True if it was that key.
+func _press_list_key(event: InputEvent) -> bool:
+	if not event.is_action_pressed("toggle_buildings"):
+		return false
+	if _scrolls.can_replace():
+		building_list.toggle()
+	return true
 
 
 ## A banner's key (J, H, I, ...) works like clicking the banner. True if the key belonged

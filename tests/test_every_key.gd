@@ -1,6 +1,6 @@
 extends SceneTree
 ## Every key, plain, with Shift and with Ctrl, pressed behind every parchment scroll: nothing
-## may happen. Only Esc, the banner keys (J, H, I, ...) and M may close or switch scrolls.
+## may happen. Only Esc, the banner keys (J, H, I, ...), K and M may close or switch scrolls.
 ## Run: ..\..\Godot_v4.8-stable_win64_console.exe --headless --path . -s res://tests/test_every_key.gd
 
 var _failures: int = 0
@@ -80,6 +80,9 @@ func _may_change(event: InputEventKey) -> bool:
 	for action: StringName in [&"scroll_close", &"pause_menu", &"toggle_world_map"]:
 		if event.is_action(action):
 			return true
+	# The building list's key works like a banner key.
+	if event.is_action(&"toggle_buildings"):
+		return true
 	for banner: HudBannerDef in _main.hud_banner_catalog.banners:
 		if banner.input_action != &"" and event.is_action(banner.input_action):
 			return true

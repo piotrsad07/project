@@ -85,6 +85,7 @@ var _skills_box: VBoxContainer
 var _skills_scroll: ScrollContainer
 var _home_picker: HomePicker
 var _story_box: VBoxContainer
+var _made_line: Label
 var _family_page: FamilyPage
 var _rename_row: RenameRow
 
@@ -213,6 +214,7 @@ func refresh() -> void:
 	_workplace_label.text = "Workplace: %s" % _values["works_at"].text
 	_refresh_social()
 	_refresh_stories()
+	_made_line.text = "Made: %s" % ProducedGoods.text(_worker.made)
 	_refresh_skill_rows()
 	if _system != null:
 		_family_page.show_family(_system.family, _worker.settler_id)
@@ -636,6 +638,9 @@ func _make_story() -> Control:
 	_story_box.add_theme_constant_override("separation", 6)
 	scroll.add_child(_story_box)
 	var page := VBoxContainer.new()
+	_made_line = _label("", "")
+	_made_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	page.add_child(_made_line)
 	page.add_child(scroll)
 	var save := Button.new()
 	save.name = "SaveStory"

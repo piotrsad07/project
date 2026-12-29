@@ -68,6 +68,11 @@ func working() -> int:
 	return settlers() - idle()
 
 
+## Buildings and sites in the building list.
+func building_count() -> int:
+	return BuildingList.listed(_state).size()
+
+
 ## Beds (adult and child) in finished houses.
 func beds() -> int:
 	var total := 0

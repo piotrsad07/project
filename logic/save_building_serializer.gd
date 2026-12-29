@@ -95,6 +95,9 @@ static func _write_one(building: PlacedBuilding, state: GameState,
 		entry["past"] = building.past.duplicate(true)
 	if building.candle_days > 0:
 		entry["candle_days"] = building.candle_days
+	if not building.made.is_empty():
+		entry["made"] = write_goods(building.made)
+		entry["made_since"] = building.made_since
 	if building.crop != null:
 		entry["crop"] = String(building.crop.id)
 	if building.fields_resting:
@@ -139,7 +142,7 @@ static func _apply_one(entry: Dictionary, state: GameState, ctx: SaveContext,
 		return null
 	var cell := Vector2i(int(entry.get("x", 0)), int(entry.get("y", 0)))
 	var rotation := int(entry.get("rotation", 0))
-	var goods := _read_goods(entry.get("storage", {}), ctx)
+	var goods := read_goods(entry.get("storage", {}), ctx)
 	var building: PlacedBuilding
 	if type.is_pile and not bool(entry.get("site", false)):
 		building = state.add_pile(type, cell, rotation, goods)
@@ -167,6 +170,8 @@ static func _apply_one(entry: Dictionary, state: GameState, ctx: SaveContext,
 	else:
 		building = state.add_building(type, cell, rotation)
 		_fill(building.storage, goods)
+	building.made = read_goods(entry.get("made", {}), ctx)
+	building.made_since = int(entry.get("made_since", 0))
 	building.crop = ctx.find_crop(StringName(str(entry.get("crop", ""))))
 	building.fields_resting = bool(entry.get("fields_resting", false))
 	_apply_refused(building, entry, ctx)
@@ -184,7 +189,14 @@ static func _apply_one(entry: Dictionary, state: GameState, ctx: SaveContext,
 	return building
 
 
-static func _read_goods(raw: Variant, ctx: SaveContext) -> Dictionary[ResourceDef, int]:
+static func write_goods(goods: Dictionary[ResourceDef, int]) -> Dictionary:
+	var result := {}
+	for resource in goods:
+		result[String(resource.id)] = goods[resource]
+	return result
+
+
+static func read_goods(raw: Variant, ctx: SaveContext) -> Dictionary[ResourceDef, int]:
 	var goods: Dictionary[ResourceDef, int] = {}
 	if not raw is Dictionary:
 		return goods

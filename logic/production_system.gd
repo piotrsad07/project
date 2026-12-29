@@ -6,6 +6,8 @@ extends RefCounted
 var _state: GameState
 var _system: WorkerSystem
 var _timers: Dictionary[PlacedBuilding, float] = {}
+## building -> batches credited so far (not saved)
+var _turns: Dictionary[PlacedBuilding, int] = {}
 
 
 func _init(state: GameState, system: WorkerSystem) -> void:
@@ -16,6 +18,23 @@ func _init(state: GameState, system: WorkerSystem) -> void:
 ## Drops the saved-up time of a building that is gone.
 func forget(building: PlacedBuilding) -> void:
 	_timers.erase(building)
+	_turns.erase(building)
+
+
+## Settlers sharing a workshop are credited with its batches in turn; null if nobody is inside.
+func _next_maker(building: PlacedBuilding) -> Worker:
+	var inside := _system.workers_inside(building)
+	if inside.is_empty():
+		return null
+	var turn: int = _turns.get(building, 0)
+	_turns[building] = turn + 1
+	return inside[turn % inside.size()]
+
+
+func _store_made(building: PlacedBuilding, maker: Worker, resource: ResourceDef, amount: int) -> void:
+	var stored := building.storage.add_produced(resource, amount)
+	_state.ledger.record(DailyLedger.MADE, resource, stored)
+	ProducedGoods.record(_state, building, maker, resource, stored)
 
 
 ## Buildings with a `production` make `amount` of their `output` every `interval_seconds`.
@@ -92,9 +111,10 @@ func tick(delta: float) -> void:
 				_state.ledger.record(DailyLedger.USED, dish.ingredient,
 						building.storage.remove_available(dish.ingredient, dish.ingredient_amount))
 				made = dish.dish
-			_state.ledger.record(DailyLedger.MADE, made, building.storage.add_produced(made, amount))
+			var maker := _next_maker(building)
+			_store_made(building, maker, made, amount)
 			for extra in production.extra_amounts:
-				_state.ledger.record(DailyLedger.MADE, extra, building.storage.add_produced(extra, production.extra_amounts[extra]))
+				_store_made(building, maker, extra, production.extra_amounts[extra])
 		# If the store is full or the inputs ran out, don't save up time for a burst later.
 		if building.storage.free_space(def.output) == 0 or (has_recipe and recipe_status(building) != ""):
 			timer = minf(timer, production.interval_seconds)

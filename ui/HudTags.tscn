@@ -5,7 +5,7 @@
 [node name="HudTags" type="Control"]
 layout_mode = 3
 anchors_preset = 0
-offset_right = 454.0
+offset_right = 430.0
 offset_bottom = 62.0
 mouse_filter = 2
 script = ExtResource("1_tags")
