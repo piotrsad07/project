@@ -143,6 +143,38 @@ func add_building_list() -> void:
 	_main.building_list.building_clicked.connect(_on_listed_building_clicked)
 
 
+func add_compare_panel() -> void:
+	_main.compare_panel = (load("res://ui/ComparePanel.tscn") as PackedScene).instantiate() as ComparePanel
+	_main.get_node("UI").add_child(_main.compare_panel)
+	_main.get_node("UI").move_child(_main.compare_panel, _main._pause_menu.get_index())
+	_main._settler_panel.compare_requested.connect(_on_compare_requested)
+
+
+func _on_compare_requested(first: Worker, second: Worker) -> void:
+	if _main._scrolls.can_replace():
+		_main.compare_panel.show_pair(first, second)
+
+
+## Added after the building menu, so a right-click clears the highlight first.
+func add_goods_highlight() -> void:
+	var highlight := GoodsHighlight.new()
+	highlight.name = "GoodsHighlight"
+	_main.goods_highlight = highlight
+	_main.add_child(highlight)
+	highlight.setup(_main.game_state, _main._map_view)
+	highlight.set_workers(_main.worker_system)
+	_main._resources_panel.show_where_requested.connect(_on_show_where)
+	_main._scrolls.opening.connect(highlight.show_good.bind(null))
+
+
+func _on_show_where(good: ResourceDef) -> void:
+	_main._resources_panel.close()
+	_main.goods_highlight.show_good(good)
+	if GoodsHolders.buildings(_main.game_state, good).is_empty() \
+			and GoodsHolders.carriers(_main.worker_system.workers, good).is_empty():
+		_main._message_label.show_message("Nobody holds any %s." % good.display_name.to_lower())
+
+
 func _on_listed_building_clicked(building: PlacedBuilding) -> void:
 	_main.building_list.close()
 	_main.open_building(building)

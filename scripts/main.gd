@@ -133,6 +133,8 @@ var letter_scroll: LetterScroll
 ## Opened by the settlers tag.
 var settler_list: SettlerListPanel
 var building_list: BuildingListPanel
+var compare_panel: ComparePanel
+var goods_highlight: GoodsHighlight
 ## The scroll shown after loading from the Load screen (made in code).
 var summary_scroll: LoadSummaryScroll
 ## It waits until nothing else is open.
@@ -308,6 +310,7 @@ func _ready() -> void:
 	popups.add_letter_scroll()
 	popups.add_settler_list()
 	popups.add_building_list()
+	popups.add_compare_panel()
 	popups.add_stranger_scroll()
 	popups.add_question_scroll()
 	popups.add_summary_scroll()
@@ -320,7 +323,8 @@ func _ready() -> void:
 	hud.add_time_controls()
 	var all_scrolls: Array = [time_scroll, _jobs_panel, _resources_panel, _research_panel, _world_map_panel, letter_scroll,
 			_chronicle_panel, _village_panel, settler_list, building_list, stranger_scroll, market_panel,
-			summary_scroll, season_report, question_scroll]
+			summary_scroll, season_report, question_scroll,
+			compare_panel]
 	all_scrolls.append_array(help.scrolls())
 	_scrolls.setup(all_scrolls, letter_scroll)
 	help.setup(game_state, worker_system, _needs_note)
@@ -336,6 +340,7 @@ func _ready() -> void:
 	_add_worker_names()
 	hud.add_building_panel()
 	_add_building_menu()
+	popups.add_goods_highlight()
 	hud.add_undo_button()
 	hud.add_map_overlay()
 	hud.add_walk_map()

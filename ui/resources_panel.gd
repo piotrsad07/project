@@ -9,6 +9,9 @@ extends ParchmentScroll
 ## (StoresView). Right-click a good for a card: who makes and uses it, its value and the
 ## "keep back" amount.
 
+## "Show where" was pressed on a good's card.
+signal show_where_requested(res: ResourceDef)
+
 const ICON_SIZE := 24.0
 const PIN_ICON := preload("res://ui/icons/pin.svg")
 const PIN_BUTTON_SIZE := 26.0
@@ -277,6 +280,9 @@ func _fill_card() -> void:
 	var hide_button := _make_text_button("Show again" if view.is_hidden(res) else "Hide from list")
 	hide_button.pressed.connect(func() -> void: view.set_hidden(res, not view.is_hidden(res)))
 	_card.add_child(hide_button)
+	var where := _make_text_button("Show where")
+	where.pressed.connect(func() -> void: show_where_requested.emit(res))
+	_card.add_child(where)
 	_card.add_child(HSeparator.new())
 	_update_card()
 

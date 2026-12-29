@@ -49,6 +49,7 @@ func refresh() -> void:
 	_add_needs()
 	_add_rank()
 	_add_happiness()
+	_add_best_at_trade()
 	_add_speaker()
 	_add_newcomers()
 	_add_grove()
@@ -142,6 +143,19 @@ func _add_reason(reason: Dictionary) -> void:
 func settlers_with(reason_text: String) -> Array[Worker]:
 	return _system.workers.filter(func(worker: Worker) -> bool:
 		return worker.happiness_reasons.any(func(reason: HappinessReason) -> bool: return reason.text == reason_text))
+
+
+func _add_best_at_trade() -> void:
+	var best := BestAtTrade.list(_system.workers)
+	if best.is_empty():
+		return
+	_heading("Best at each trade")
+	for entry in best:
+		var skill: SkillDef = entry["skill"]
+		var worker: Worker = entry["worker"]
+		var row := _link("%s: %s (%d)" % [skill.display_name, worker.display_name, worker.skills.level(skill)],
+				func() -> void: settler_clicked.emit(worker))
+		row.tooltip_text = "Click to go there"
 
 
 func _add_speaker() -> void:

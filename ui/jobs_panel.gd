@@ -99,13 +99,30 @@ func refresh() -> void:
 	_refresh_people()
 	_add_heading("Workplaces")
 	_add_fill_row()
-	var any := false
-	for building in _state.buildings:
-		if building.type.worker_slots > 0 and not building.is_under_construction():
-			_add_building_rows(building)
-			any = true
-	if not any:
+	var workplaces := workplaces_in_order(_state)
+	for building in workplaces:
+		_add_building_rows(building)
+	if workplaces.is_empty():
 		_add_label("No buildings with worker slots yet.", &"ParchmentMutedLabel")
+
+
+## Finished workplaces: nobody working, then partly filled, then full, then paused.
+## Within each group they stay in building order.
+static func workplaces_in_order(state: GameState) -> Array[PlacedBuilding]:
+	var groups: Array[Array] = [[], [], [], []]
+	for building in state.buildings:
+		if building.type.worker_slots <= 0 or building.is_under_construction():
+			continue
+		var group := 2
+		if building.work_paused:
+			group = 3
+		elif state.free_slots(building) > 0:
+			group = 0 if state.assigned_workers(building).is_empty() else 1
+		groups[group].append(building)
+	var result: Array[PlacedBuilding] = []
+	for group in groups:
+		result.append_array(group)
+	return result
 
 
 func _build_people() -> void:

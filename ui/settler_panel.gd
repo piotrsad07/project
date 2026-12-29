@@ -23,6 +23,8 @@ signal settler_clicked(worker: Worker)
 ## "Lives in" or "Works at" was clicked.
 signal building_clicked(building: PlacedBuilding)
 ## An arrow by the name was pressed (-1 previous, 1 next).
+## Another settler was picked under "Compare with...".
+signal compare_requested(first: Worker, second: Worker)
 signal step_requested(step: int)
 
 enum Tab { OVERVIEW, JOBS, SKILLS, STORY, FAMILY }
@@ -87,6 +89,9 @@ var _home_picker: HomePicker
 var _story_box: VBoxContainer
 var _made_line: Label
 var _family_page: FamilyPage
+var _compare: OptionButton
+## The settler behind each "Compare with..." item (the first item is the title).
+var _compare_targets: Array[Worker] = []
 var _rename_row: RenameRow
 
 
@@ -162,11 +167,30 @@ func show_worker(worker: Worker) -> void:
 		return
 	worker.state_changed.connect(refresh)
 	_home_picker.show_worker(worker)
+	_fill_compare()
 	_build_chips()
 	_build_skills()
 	_build_story()
 	_refresh_jobs()
 	refresh()
+
+
+func _fill_compare() -> void:
+	_compare.clear()
+	_compare.add_item("Compare with...")
+	_compare_targets = [null]
+	if _system != null:
+		for other in _system.workers:
+			if other != _worker:
+				_compare.add_item(other.display_name)
+				_compare_targets.append(other)
+
+
+## Picks the settler to compare with, by its place in the drop-down.
+func choose_compare(index: int) -> void:
+	_compare.select(0)
+	if index > 0 and index < _compare_targets.size():
+		compare_requested.emit(_worker, _compare_targets[index])
 
 
 ## The settler shown, or null.
@@ -508,6 +532,13 @@ func _make_overview() -> Control:
 	_home_picker.name = "HomeChoice"
 	_home_picker.notice.connect(notice.emit)
 	page.add_child(_home_picker)
+	_compare = OptionButton.new()
+	_compare.name = "CompareChoice"
+	_compare.focus_mode = Control.FOCUS_NONE
+	_compare.fit_to_longest_item = false
+	_compare.get_popup().about_to_popup.connect(_fill_compare)
+	_compare.item_selected.connect(choose_compare)
+	page.add_child(_compare)
 	var hunger_row := HBoxContainer.new()
 	var caption := _label("Hunger", "MutedLabel")
 	caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
