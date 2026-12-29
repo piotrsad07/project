@@ -51,7 +51,7 @@ const BUTTON_BG := Color("#2a2219")
 const BUTTON_BORDER := Color(217.0 / 255.0, 180.0 / 255.0, 106.0 / 255.0, 0.5)
 
 ## World dimmer while a parchment scroll is open.
-const WORLD_DIM := Color(0.0, 0.0, 0.0, 0.4)
+const WORLD_DIM := Color(0.05, 0.04, 0.03, 0.55)
 
 ## Parchment scroll: the wooden rods (top -> bottom of the gradient; the caps use KNOB_*),
 ## the parchment shading, ink, rules and the red wax.

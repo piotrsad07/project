@@ -9,8 +9,8 @@ signal opened
 signal closed
 
 const WHEEL_STEP := 60.0
-const START_SCALE := 0.06
-const START_ALPHA := 0.4
+## The scroll art has this many pixels per screen unit (make_scroll_textures.gd).
+const ART_DENSITY := 2
 
 @export var title: String = "":
 	set(value):
@@ -29,11 +29,17 @@ const START_ALPHA := 0.4
 @export var remember_scroll: bool = true
 
 var _offset: float = 0.0
+## The scroll art shrunk to its screen size, shared by every scroll.
+static var _sharp_art: Dictionary[Texture2D, Texture2D] = {}
+
 var _tween: Tween
+## The blank copy of the sheet that rolls up after close().
+var _ghost: Control
 
 
 func _ready() -> void:
 	visible = false
+	_use_sharp_art()
 	%TitleLabel.text = title
 	%SubtitleLabel.text = subtitle
 	%SubtitleRule.color = UiPalette.PARCHMENT_RULE
@@ -48,9 +54,32 @@ func _ready() -> void:
 	resized.connect(_clamp_offset)
 
 
+## Keeps every pixel of the art but gives it its screen size: the 9-slice margins stay in
+## screen units, and a bigger window or UI size has real detail to show.
+func _use_sharp_art() -> void:
+	for roller: NinePatchRect in [%Sheet.get_node("TopRod"), %Sheet.get_node("BottomRod")]:
+		roller.texture = _sharp(roller.texture)
+	var paper: PanelContainer = %Sheet.get_node("Unroll/Margin/Parchment")
+	var style := paper.get_theme_stylebox(&"panel") as StyleBoxTexture
+	style.texture = _sharp(style.texture)
+
+
+static func _sharp(art: Texture2D) -> Texture2D:
+	if art is ImageTexture:
+		return art   # done already (the body style is shared between scrolls)
+	if not _sharp_art.has(art):
+		var image := art.get_image()
+		image.generate_mipmaps()
+		var texture := ImageTexture.create_from_image(image)
+		texture.set_size_override(Vector2i(art.get_size()) / ART_DENSITY)
+		_sharp_art[art] = texture
+	return _sharp_art[art]
+
+
 func open() -> void:
 	if visible:
 		return
+	drop_roll_up()
 	visible = true
 	if not remember_scroll:
 		_offset = 0.0
@@ -64,6 +93,7 @@ func close() -> void:
 		return
 	if _tween != null and _tween.is_valid():
 		_tween.kill()
+	_start_roll_up()
 	visible = false
 	closed.emit()
 
@@ -124,8 +154,15 @@ func max_scroll() -> float:
 func finish_animation() -> void:
 	if _tween != null and _tween.is_valid():
 		_tween.kill()
-	%Sheet.scale = Vector2.ONE
-	%Sheet.modulate.a = 1.0
+	%Unroll.share = 1.0
+	drop_roll_up()
+
+
+## Removes the rolling-up copy at once (another scroll takes this one's place).
+func drop_roll_up() -> void:
+	if is_instance_valid(_ghost):
+		_ghost.queue_free()
+	_ghost = null
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -165,9 +202,44 @@ func _centre_gap() -> float:
 func _start_unroll() -> void:
 	if _tween != null and _tween.is_valid():
 		_tween.kill()
-	%Sheet.pivot_offset = Vector2.ZERO
-	%Sheet.scale = Vector2(1.0, START_SCALE)
-	%Sheet.modulate.a = START_ALPHA
-	_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	_tween.tween_property(%Sheet, "scale:y", 1.0, unroll_seconds)
-	_tween.tween_property(%Sheet, "modulate:a", 1.0, unroll_seconds)
+	%Unroll.share = 0.0
+	_tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_tween.tween_property(%Unroll, "share", 1.0, unroll_seconds)
+
+
+## close() hides the scroll at once (the game carries on), so a blank copy of it rolls up:
+## the two rollers with the paper shrinking between them.
+func _start_roll_up() -> void:
+	drop_roll_up()
+	if not is_inside_tree() or get_parent() == null or unroll_seconds <= 0.0:
+		return
+	var sheet: Control = %Sheet
+	var top: Control = sheet.get_node("TopRod")
+	var bottom: Control = sheet.get_node("BottomRod")
+	var paper: PanelContainer = sheet.get_node("Unroll/Margin/Parchment")
+	_ghost = VBoxContainer.new()
+	_ghost.add_theme_constant_override(&"separation", sheet.get_theme_constant(&"separation"))
+	_ghost.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var middle := Panel.new()
+	middle.add_theme_stylebox_override(&"panel", paper.get_theme_stylebox(&"panel"))
+	var holder := MarginContainer.new()
+	for side: StringName in [&"margin_left", &"margin_right"]:
+		holder.add_theme_constant_override(side, int(paper.position.x))
+	holder.add_child(middle)
+	for part: Control in [top.duplicate(), holder, bottom.duplicate()]:
+		part.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_ghost.add_child(part)
+	middle.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Only what is on screen rolls up, however long the sheet was.
+	var shown := clampf(size.y - top.size.y - bottom.size.y, 0.0, paper.size.y)
+	middle.custom_minimum_size.y = shown
+	get_parent().add_child(_ghost)
+	_ghost.global_position = global_position + Vector2(sheet.position.x, maxf(sheet.position.y, 0.0))
+	_ghost.size.x = sheet.size.x
+	var roll := _ghost.create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	roll.set_parallel(true)
+	roll.tween_property(middle, "custom_minimum_size:y", 0.0, unroll_seconds)
+	var ghost := _ghost
+	roll.tween_method(func(_v: float) -> void: ghost.size.y = 0.0, 0.0, 1.0, unroll_seconds)
+	roll.tween_property(_ghost, "global_position:y", _ghost.global_position.y + shown * 0.5, unroll_seconds)
+	roll.chain().tween_callback(_ghost.queue_free)

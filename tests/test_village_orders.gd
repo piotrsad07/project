@@ -173,7 +173,7 @@ func _test_in_game() -> void:
 	await process_frame
 	var haul: Button = main._jobs_panel._everyone_buttons[WorkPriorities.Kind.HAUL]
 	haul.pressed.emit()
-	_check(haul.text == "Haul 3" and main.worker_system.workers.all(func(worker: Worker) -> bool:
+	_check(haul.text == "3" and main.worker_system.workers.all(func(worker: Worker) -> bool:
 			return worker.priorities.level_of(WorkPriorities.Kind.HAUL) == 3), "the Everyone button sets all")
 	main.queue_free()
 	await process_frame

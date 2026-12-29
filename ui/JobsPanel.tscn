@@ -7,3 +7,5 @@
 script = ExtResource("2_jobs")
 title = "Jobs"
 subtitle = "Who works where"
+offset_left = -440.0
+offset_right = 440.0

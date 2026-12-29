@@ -63,12 +63,12 @@ func _run() -> void:
 	scroll.open()
 	_check(scroll.is_open() and scroll.visible, "open() shows it")
 	_check(_opened == 1, "opened emitted once")
-	_check(sheet.scale.y < 0.5, "sheet starts rolled up")
+	_check((scroll.get_node("%Unroll") as UnrollBox).share < 0.5, "sheet starts rolled up")
 	for i in 40:
 		await process_frame
 	await create_timer(0.4).timeout
 	await process_frame
-	_check(is_equal_approx(sheet.scale.y, 1.0), "sheet fully unrolled after the animation")
+	_check(is_equal_approx((scroll.get_node("%Unroll") as UnrollBox).share, 1.0), "sheet fully unrolled after the animation")
 	_check(scroll.content() != null, "content() exists")
 
 	scroll.seal_button().pressed.emit()

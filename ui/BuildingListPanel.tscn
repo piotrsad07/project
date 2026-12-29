@@ -4,8 +4,8 @@
 [ext_resource type="Script" path="res://ui/building_list_panel.gd" id="2_list"]
 
 [node name="BuildingListPanel" instance=ExtResource("1_base")]
-offset_left = -420.0
-offset_right = 420.0
+offset_left = -432.0
+offset_right = 432.0
 script = ExtResource("2_list")
 title = "Buildings"
 subtitle = "Everything the village has built"

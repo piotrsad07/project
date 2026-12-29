@@ -1013,7 +1013,37 @@ corner_radius_bottom_left = 3
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_skill_fill"]
 bg_color = Color(0.56078431, 0.74901961, 0.35294118, 1)
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ledger_bar_bg"]
+bg_color = Color(0.72, 0.6, 0.39, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ledger_bar_fill"]
+bg_color = Color(0.33, 0.45, 0.16, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_sundial_back"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 4.0
+bg_color = Color(0.05882353, 0.04705882, 0.03529412, 0.65)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_needs_note"]
+border_width_left = 2
+border_width_top = 2
+border_width_right = 1
+border_width_bottom = 2
+border_color = Color(0.6784314, 0.54901963, 0.33333334, 1)
 content_margin_left = 18.0
 content_margin_top = 16.0
 content_margin_right = 18.0
@@ -1024,8 +1054,8 @@ corner_radius_top_right = 2
 corner_radius_bottom_right = 2
 corner_radius_bottom_left = 2
 shadow_color = Color(0, 0, 0, 0.45)
-shadow_size = 18
-shadow_offset = Vector2(0, 8)
+shadow_size = 10
+shadow_offset = Vector2(0, 6)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_danger_normal"]
 content_margin_left = 10.0
@@ -1337,6 +1367,7 @@ SundialNote/colors/font_color = Color(0.92156863, 0.8901961, 0.8156863, 1)
 SundialNote/colors/font_outline_color = Color(0.12156863, 0.14901961, 0.10980392, 1)
 SundialNote/constants/outline_size = 5
 SundialNote/font_sizes/font_size = 13
+SundialNote/styles/normal = SubResource("StyleBoxFlat_sundial_back")
 ParchmentCheck/base_type = &"CheckBox"
 ParchmentCheck/colors/font_color = Color(0.22745098, 0.14117648, 0.07058824, 1)
 ParchmentCheck/colors/font_focus_color = Color(0.22745098, 0.14117648, 0.07058824, 1)
@@ -1477,6 +1508,9 @@ DangerButton/styles/hover = SubResource("StyleBoxFlat_danger_hover")
 DangerButton/styles/hover_pressed = SubResource("StyleBoxFlat_danger_pressed")
 DangerButton/styles/normal = SubResource("StyleBoxFlat_danger_normal")
 DangerButton/styles/pressed = SubResource("StyleBoxFlat_danger_pressed")
+ParchmentHungerBar/base_type = &"ProgressBar"
+ParchmentHungerBar/styles/background = SubResource("StyleBoxFlat_ledger_bar_bg")
+ParchmentHungerBar/styles/fill = SubResource("StyleBoxFlat_ledger_bar_fill")
 HungerBar/base_type = &"ProgressBar"
 HungerBar/styles/background = SubResource("StyleBoxFlat_storage_bg")
 HungerBar/styles/fill = SubResource("StyleBoxFlat_hunger_fill")

@@ -39,18 +39,24 @@ func _initialize() -> void:
 	_check(not panel.visible, "J closes it")
 	_press(main, "toggle_jobs")
 	_check(panel.visible, "J opens it again")
+	panel.finish_animation()
 	for i in 3:
 		await process_frame
 	var sheet: Control = panel.get_node("%Sheet")
-	_check(sheet.size.x <= panel.size.x and sheet.size.y <= sheet.get_combined_minimum_size().y, "the sheet fits the scroll: %s" % sheet.size)
+	_check(sheet.size.x <= panel.size.x and sheet.size.y <= sheet.get_combined_minimum_size().y + 0.5, "the sheet fits the scroll: %s" % sheet.size)
 
 	# The worker list.
 	var texts := _label_texts(panel)
 	for worker in system.workers:
-		_check(texts.has(JobsPanel.worker_line(worker)), "the list shows '%s'" % JobsPanel.worker_line(worker))
+		_check(texts.has(worker.display_name) and texts.has(JobsPanel.detail_line(worker)), "the list shows %s" % worker.display_name)
 	_check(texts.has("No buildings with worker slots yet."), "with no woodcutter it says there are no workplaces")
 	_check(panel.content().get_child_count() > 0 and _all_nodes(panel.content()).any(func(n: Node) -> bool: return n is Label and (n as Label).text.begins_with("Workers")), "the rows live under content()")
-	_check(texts.has("Hauler 2 · Woodcutter 0 · Forester 0 · Forager 0 · Farmer 0 · Builder 0 · Stonecutter 0 · Digger 0 · Miner 0 · Sawyer 0 · Miller 0 · Baker 0 · Brickmaker 0 · Glassmaker 0 · Stonemason 0 · Charcoal burner 0 · Scholar 0 · Fisher 0 · Hunter 0 · Bard 0 · Healer 0 · Blacksmith 0 · Herder 0 · Weaver 0 · Tailor 0 · Beekeeper 0 · Chandler 0 · Salter 0 · Brewer 0 · Pupil 0"), "it counts workers per profession from the catalog")
+	_check(texts.has("Hauler 2") and not texts.has("Woodcutter 0"), "only staffed roles are listed")
+	_buttons(panel, JobsPanel.SHOW_ROLES_TEXT)[0].pressed.emit()
+	await process_frame
+	_check(_label_texts(panel).has("Woodcutter 0") and _label_texts(panel).has("Pupil 0"), "Show all roles lists the empty ones")
+	_buttons(panel, JobsPanel.HIDE_ROLES_TEXT)[0].pressed.emit()
+	await process_frame
 
 	# A woodcutter appears with two free slots.
 	var spot: Vector2i = state.find_building_spot(load("res://data/buildings/woodcutter.tres"), Vector2i(int(state.map.width / 2.0) + 6, int(state.map.height / 2.0)))
@@ -69,8 +75,8 @@ func _initialize() -> void:
 	await process_frame
 	_check(state.workplace_of(nearest) == cutter, "Auto-assign gave the slot to the nearest free worker (%s)" % nearest.display_name)
 	_check(_label_texts(panel).has("%s  1/2" % cutter.display_name), "the woodcutter shows 1/2")
-	_check(_label_texts(panel).has(JobsPanel.worker_line(nearest)) and WorkerText.profession_name(nearest) == "Woodcutter", "the worker's line says Woodcutter")
-	_check(_label_texts(panel).has("Hauler 1 · Woodcutter 1 · Forester 0 · Forager 0 · Farmer 0 · Builder 0 · Stonecutter 0 · Digger 0 · Miner 0 · Sawyer 0 · Miller 0 · Baker 0 · Brickmaker 0 · Glassmaker 0 · Stonemason 0 · Charcoal burner 0 · Scholar 0 · Fisher 0 · Hunter 0 · Bard 0 · Healer 0 · Blacksmith 0 · Herder 0 · Weaver 0 · Tailor 0 · Beekeeper 0 · Chandler 0 · Salter 0 · Brewer 0 · Pupil 0"), "the profession counts update")
+	_check(_label_texts(panel).has(JobsPanel.detail_line(nearest)) and WorkerText.profession_name(nearest) == "Woodcutter", "the worker's line says Woodcutter")
+	_check(_label_texts(panel).has("Hauler 1") and _label_texts(panel).has("Woodcutter 1"), "the profession counts update")
 
 	# Picking the other worker by name.
 	var other := system.workers[0] if system.workers[0] != nearest else system.workers[1]
@@ -99,7 +105,7 @@ func _initialize() -> void:
 	await process_frame
 	_check(state.workplace_of(nearest) == null and state.workplace_of(other) == null, "demolishing frees every worker")
 	_check(_buttons(panel, "Unassign").is_empty() and _label_texts(panel).has("No buildings with worker slots yet."), "the woodcutter is gone from the list")
-	_check(_label_texts(panel).has(JobsPanel.worker_line(nearest)) and WorkerText.profession_name(nearest) == "Hauler", "the freed worker is a hauler again")
+	_check(_label_texts(panel).has(JobsPanel.detail_line(nearest)) and WorkerText.profession_name(nearest) == "Hauler", "the freed worker is a hauler again")
 
 	main.queue_free()
 	await process_frame
@@ -130,7 +136,7 @@ func _test_mouse(panel: JobsPanel, cutter: PlacedBuilding, worker: Worker) -> vo
 	title.gui_input.emit(click)
 	_check(b_click == [cutter], "clicking a workplace name sends building_clicked")
 
-	var line := _find_label(panel, JobsPanel.worker_line(worker))
+	var line := _find_label(panel, worker.display_name)
 	_check(line.mouse_filter == Control.MOUSE_FILTER_STOP, "a worker line reacts to the mouse")
 	line.mouse_entered.emit()
 	line.mouse_exited.emit()
@@ -195,9 +201,9 @@ func _test_swap_and_flames(state: GameState, system: WorkerSystem, panel: JobsPa
 	var with := _buttons(panel, JobsPanel.SWAP_WITH_TEXT)
 	_check(_buttons(panel, JobsPanel.SWAP_CANCEL_TEXT).size() == 1 and with.size() == 1, "after Swap: one Cancel, one Swap with")
 	_check(with[0].disabled and with[0].tooltip_text == "They work in the same place.", "the same workplace is greyed out, with the reason")
-	_check(_label_texts(panel).has(JobsPanel.worker_line(a) + JobsPanel.PICKED_TEXT), "the picked settler's line says so")
+	_check(_label_texts(panel).has(a.display_name + JobsPanel.PICKED_TEXT), "the picked settler's line says so")
 	_buttons(panel, JobsPanel.SWAP_CANCEL_TEXT)[0].pressed.emit()
-	_check(_label_texts(panel).has(JobsPanel.worker_line(a)), "after Cancel the line is plain again")
+	_check(_label_texts(panel).has(a.display_name), "after Cancel the line is plain again")
 	_check(_buttons(panel, JobsPanel.SWAP_TEXT).size() == 2, "Cancel puts the buttons back")
 
 	state.execute(UnassignWorkerCommand.new(b))
@@ -217,7 +223,7 @@ func _test_swap_and_flames(state: GameState, system: WorkerSystem, panel: JobsPa
 	a.skills.passions[skill.id] = load("res://data/passions/burning.tres")
 	panel.refresh()
 	_check(_flames(panel) == 2, "a passion shows a flame in the Workers list and beside the workplace")
-	_check(_label_texts(panel).has(skill.display_name), "the Workers list names the skill")
+	_check(_all_nodes(panel).any(func(n: Node) -> bool: return n is PassionIcon and (n as PassionIcon).tooltip_text.begins_with(skill.display_name)), "the flame's tooltip names the skill")
 	a.skills.passions.clear()
 	panel.refresh()
 

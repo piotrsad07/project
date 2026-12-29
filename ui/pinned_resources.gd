@@ -57,7 +57,13 @@ func _make_row(res: ResourceDef) -> PanelContainer:
 	bar.tooltip_text = "%s (drag to reorder)" % res.display_name
 	bar.set_drag_forwarding(_drag_row.bind(res), _can_drop_row, _drop_row.bind(res))
 	bar.mouse_filter = Control.MOUSE_FILTER_STOP
-	bar.add_theme_stylebox_override("panel", _flat_box(BAR_BG, 3))
+	var back := _flat_box(BAR_BG, 4)
+	back.set_border_width_all(1)
+	back.border_color = UiPalette.PARCHMENT_RULE
+	back.shadow_color = UiPalette.ROD_SHADOW
+	back.shadow_size = 5
+	back.shadow_offset = Vector2(0.0, 3.0)
+	bar.add_theme_stylebox_override("panel", back)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
 	row.mouse_filter = Control.MOUSE_FILTER_PASS

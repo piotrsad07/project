@@ -14,8 +14,15 @@ const SWAP_TEXT := "Swap"
 const SWAP_WITH_TEXT := "Swap with"
 const SWAP_CANCEL_TEXT := "Cancel"
 const PICKED_TEXT := " · picked to swap"
-## Extra space between two settlers' rows.
-const BLOCK_GAP := 8
+## Column widths of the settlers' table (the name column takes the rest). The order is
+## Settler, Hunger, Traits, Build, Haul, Clear, Swap.
+const ROW_GAP := 2
+const HUNGER_WIDTH := 56.0
+const TRAITS_WIDTH := 230.0
+const LEVEL_WIDTH := 52.0
+const SWAP_WIDTH := 92.0
+const SHOW_ROLES_TEXT := "Show all roles"
+const HIDE_ROLES_TEXT := "Hide empty roles"
 
 ## The mouse is over a workplace name (null = no longer over one).
 signal building_hovered(building: PlacedBuilding)
@@ -36,7 +43,7 @@ var _state: GameState
 var _system: WorkerSystem
 ## Every profession, for the "how many of each" line (optional).
 var _professions: ProfessionCatalog
-## The label showing each worker's line, so it can be updated without a rebuild.
+## The label showing each worker's name, so it can be updated without a rebuild.
 var _worker_labels: Dictionary[Worker, Label] = {}
 ## Each settler's priority buttons, in WorkPriorities.Kind order.
 var _priority_buttons: Dictionary[Worker, Array] = {}
@@ -45,7 +52,11 @@ var _people: VBoxContainer
 var _people_heading: Label
 ## The "Everyone" priority buttons, in WorkPriorities.Kind order.
 var _everyone_buttons: Array[Button] = []
-var _people_counts: Label
+var _roles: HFlowContainer
+var _show_all_roles: bool = false
+## The detail line under each settler's name, and their hunger bar.
+var _detail_labels: Dictionary[Worker, Label] = {}
+var _hunger_bars: Dictionary[Worker, ProgressBar] = {}
 var _blocks: Dictionary[Worker, VBoxContainer] = {}
 ## What each block was made from (grown-up or child, passions); a change means a new block.
 var _block_keys: Dictionary[Worker, String] = {}
@@ -127,26 +138,39 @@ static func workplaces_in_order(state: GameState) -> Array[PlacedBuilding]:
 
 func _build_people() -> void:
 	_people = VBoxContainer.new()
-	# A wider gap between settlers than inside one settler's rows.
-	_people.add_theme_constant_override(&"separation", content().get_theme_constant(&"separation") + BLOCK_GAP)
+	_people.add_theme_constant_override(&"separation", ROW_GAP)
 	content().add_child(_people)
 	_people_heading = _add_label("", &"ParchmentHeadingLabel", _people)
 	if _professions != null:
-		_people_counts = _add_label("", &"ParchmentMutedLabel", _people)
+		_roles = HFlowContainer.new()
+		_people.add_child(_roles)
 	_add_label("Free settlers help out in this order: 1 is first. Click to change.", &"ParchmentMutedLabel", _people)
 	_add_label("To trade jobs, press Swap on one settler, then Swap with on another.", &"ParchmentMutedLabel", _people)
+	var header := _add_row(_people)
+	_add_cell(header, "Settler", 0.0)
+	_add_cell(header, "Hunger", HUNGER_WIDTH, HORIZONTAL_ALIGNMENT_CENTER)
+	_add_cell(header, "Traits", TRAITS_WIDTH, HORIZONTAL_ALIGNMENT_CENTER)
+	for kind_name in PRIORITY_NAMES:
+		_add_cell(header, kind_name, LEVEL_WIDTH, HORIZONTAL_ALIGNMENT_CENTER)
+	_add_cell(header, SWAP_TEXT, SWAP_WIDTH, HORIZONTAL_ALIGNMENT_CENTER)
+	_people.add_child(HSeparator.new())
 	_add_everyone_row()
 
 
 func _add_everyone_row() -> void:
-	_add_label("Everyone (changes all settlers, and newcomers start with it):", &"ParchmentLabel", _people)
-	var row := HBoxContainer.new()
-	_people.add_child(row)
+	var row := _add_row(_people)
+	var label := _add_cell(row, "Everyone", 0.0)
+	label.tooltip_text = "Changes all settlers, and newcomers start with it"
+	label.mouse_filter = Control.MOUSE_FILTER_PASS
+	_add_gap(row, HUNGER_WIDTH)
+	_add_gap(row, TRAITS_WIDTH)
 	for kind: int in WorkPriorities.Kind.values():
 		var button := _make_button(row, "")
-		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.custom_minimum_size.x = LEVEL_WIDTH
 		button.pressed.connect(_cycle_everyone.bind(kind))
 		_everyone_buttons.append(button)
+	_add_gap(row, SWAP_WIDTH)
+	_people.add_child(HSeparator.new())
 
 
 func _cycle_everyone(kind: WorkPriorities.Kind) -> void:
@@ -159,15 +183,36 @@ func _cycle_everyone(kind: WorkPriorities.Kind) -> void:
 
 func _update_everyone() -> void:
 	for kind in _everyone_buttons.size():
-		_everyone_buttons[kind].text = _priority_label(kind as WorkPriorities.Kind, _state.village_orders.level_of(kind as WorkPriorities.Kind))
+		var level := _state.village_orders.level_of(kind as WorkPriorities.Kind)
+		_everyone_buttons[kind].text = _level_text(level)
+		_everyone_buttons[kind].tooltip_text = "Everyone: " + _priority_label(kind as WorkPriorities.Kind, level)
+
+
+## A button chip per role that has somebody (or every role), and the toggle for the empty ones.
+func _update_roles() -> void:
+	if _roles == null:
+		return
+	for child in _roles.get_children():
+		_roles.remove_child(child)
+		child.queue_free()
+	for profession in _professions.professions:
+		var count := profession_count(_system.workers, profession)
+		if count > 0 or _show_all_roles:
+			var chip := Label.new()
+			chip.theme_type_variation = &"ChipLabel"
+			chip.text = "%s %d" % [profession.display_name, count]
+			_roles.add_child(chip)
+	var toggle_button := _make_button(_roles, HIDE_ROLES_TEXT if _show_all_roles else SHOW_ROLES_TEXT)
+	toggle_button.pressed.connect(func() -> void:
+		_show_all_roles = not _show_all_roles
+		_update_roles.call_deferred())
 
 
 ## Drops the blocks of settlers who left, makes blocks for new or changed ones and updates the texts.
 func _refresh_people() -> void:
 	_update_everyone()
 	_people_heading.text = "Workers (%d)" % _system.workers.size()
-	if _people_counts != null:
-		_people_counts.text = profession_counts(_system.workers, _professions)
+	_update_roles()
 	for worker: Worker in _blocks.keys():
 		if not _system.workers.has(worker):
 			_drop_block(worker)
@@ -176,7 +221,8 @@ func _refresh_people() -> void:
 	var first_block := _people.get_child_count() - _blocks.size()
 	for i in _system.workers.size():
 		var worker := _system.workers[i]
-		var key := "%s %s %s" % [worker.is_child(), worker.is_elder(), worker.skills.passions_to_dictionary()]
+		var key := "%s %s %s %s %s" % [worker.is_child(), worker.is_elder(), worker.skills.passions_to_dictionary(),
+				worker.days_until_known > 0, worker.traits.size()]
 		if _block_keys.get(worker, "") != key:
 			_drop_block(worker)
 			_add_block(worker)
@@ -186,18 +232,30 @@ func _refresh_people() -> void:
 	_update_swap_buttons()
 
 
-## One settler's rows: the line, the passion flames and the buttons.
+## One settler's row in the table.
 func _add_block(worker: Worker) -> void:
 	var block := VBoxContainer.new()
-	block.add_theme_constant_override(&"separation", content().get_theme_constant(&"separation"))
+	block.add_theme_constant_override(&"separation", ROW_GAP)
 	_people.add_child(block)
 	_blocks[worker] = block
-	var label := _add_label("", &"ParchmentLabel", block)
+	var row := _add_row(block)
+	var names := VBoxContainer.new()
+	names.add_theme_constant_override(&"separation", 0)
+	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(names)
+	var label := _add_label("", &"ParchmentLabel", names)
 	_make_worker_hoverable(label, worker)
 	_worker_labels[worker] = label
-	_add_passion_row(worker, block)
+	_detail_labels[worker] = _add_label("", &"ParchmentMutedLabel", names)
+	_add_hunger(worker, row)
+	_add_traits(worker, row)
 	if not worker.is_child() and not worker.is_elder():
-		_add_priority_row(worker, block)
+		_add_priority_cells(worker, row)
+	else:
+		for i in PRIORITY_NAMES.size():
+			_add_gap(row, LEVEL_WIDTH)
+		_add_gap(row, SWAP_WIDTH)
+	block.add_child(HSeparator.new())
 
 
 func _drop_block(worker: Worker) -> void:
@@ -211,32 +269,40 @@ func _drop_block(worker: Worker) -> void:
 	_blocks.erase(worker)
 	_block_keys.erase(worker)
 	_worker_labels.erase(worker)
+	_detail_labels.erase(worker)
+	_hunger_bars.erase(worker)
 	_priority_buttons.erase(worker)
 	_swap_buttons.erase(worker)
 
 
-## How many workers have each profession in the catalog, e.g. "Hauler 1 · Woodcutter 1".
+## How many grown workers have this profession.
+static func profession_count(workers: Array[Worker], profession: ProfessionDef) -> int:
+	return workers.filter(func(w: Worker) -> bool:
+		return not w.is_child() and w.profession() == profession).size()
+
+
+## Every role with its count, e.g. "Hauler 1 · Woodcutter 1".
 ## Follows the catalog's order, so a new profession shows up without code changes.
 static func profession_counts(workers: Array[Worker], catalog: ProfessionCatalog) -> String:
 	var parts: PackedStringArray = []
 	for profession in catalog.professions:
-		var count := workers.filter(func(w: Worker) -> bool:
-			return not w.is_child() and w.profession() == profession).size()
-		parts.append("%s %d" % [profession.display_name, count])
+		parts.append("%s %d" % [profession.display_name, profession_count(workers, profession)])
 	return " · ".join(parts)
 
 
-## One line per worker: "Aldric: Woodcutter, Working inside, Woodcutting 1 (40%)".
-static func worker_line(worker: Worker) -> String:
-	var line := "%s: %s, %s" % [worker.display_name, WorkerText.profession_name(worker), WorkerText.state_text(worker)]
+## The small line under a settler's name: "Woodcutter, Working inside, Woodcutting 1 (40%)".
+static func detail_line(worker: Worker) -> String:
+	var line := "%s, %s" % [WorkerText.profession_name(worker), WorkerText.state_text(worker)]
 	var skill := WorkerText.skill_text(worker)
 	if skill != "":
 		line += ", " + skill
-	if worker.get("hunger_def") != null:
-		line += ", Hunger %d" % int(round(worker.hunger))
-		if worker.hunger < worker.hunger_def.eat_below:
-			line += " (hungry)"
+	if _is_hungry(worker):
+		line += " (hungry)"
 	return line
+
+
+static func _is_hungry(worker: Worker) -> bool:
+	return worker.get("hunger_def") != null and worker.hunger < worker.hunger_def.eat_below
 
 
 func _add_building_rows(building: PlacedBuilding) -> void:
@@ -310,46 +376,89 @@ static func _priority_label(kind: WorkPriorities.Kind, level: int) -> String:
 	return "%s %s" % [PRIORITY_NAMES[kind], "Off" if level == WorkPriorities.OFF else str(level)]
 
 
-func _add_priority_row(worker: Worker, parent: Control) -> void:
-	var row := _add_row(parent)
+func _add_priority_cells(worker: Worker, row: HBoxContainer) -> void:
 	var buttons: Array = []
 	for kind: int in WorkPriorities.Kind.values():
 		var button := _make_button(row, "")
-		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.custom_minimum_size.x = LEVEL_WIDTH
 		button.pressed.connect(_cycle_priority.bind(worker, kind))
 		buttons.append(button)
 	_priority_buttons[worker] = buttons
 	var swap := _make_button(row, SWAP_TEXT)
-	swap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	swap.custom_minimum_size.x = SWAP_WIDTH
 	swap.pressed.connect(_on_swap_pressed.bind(worker))
 	_swap_buttons[worker] = swap
 
 
-## A flame and the skill's name for each job skill the settler has a passion for (no row if none).
-func _add_passion_row(worker: Worker, parent: Control) -> void:
-	if worker.type == null or worker.type.skills == null:
+func _add_hunger(worker: Worker, row: HBoxContainer) -> void:
+	if worker.get("hunger_def") == null:
+		_add_gap(row, HUNGER_WIDTH)
 		return
-	var row: HFlowContainer = null
-	for skill in worker.type.skills.skills:
-		if skill.category != SkillDef.Category.JOB:
-			continue
-		var passion := worker.skills.special_passion(skill)
-		if passion == null or passion.icon == null:
-			continue
-		if row == null:
-			row = HFlowContainer.new()
-			parent.add_child(row)
-		row.add_child(_passion_icon(skill, passion))
-		var label := Label.new()
-		label.theme_type_variation = &"ParchmentMutedLabel"
-		label.text = skill.display_name
-		row.add_child(label)
+	var bar := ProgressBar.new()
+	bar.theme_type_variation = &"ParchmentHungerBar"
+	bar.show_percentage = false
+	bar.max_value = 100.0
+	bar.custom_minimum_size = Vector2(HUNGER_WIDTH, 8.0)
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(bar)
+	_hunger_bars[worker] = bar
+
+
+## A flame for each job skill the settler has a passion for, then their traits as chips.
+func _add_traits(worker: Worker, row: HBoxContainer) -> void:
+	var box := HFlowContainer.new()
+	box.custom_minimum_size.x = TRAITS_WIDTH
+	box.alignment = FlowContainer.ALIGNMENT_CENTER
+	box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(box)
+	if worker.type != null and worker.type.skills != null:
+		for skill in worker.type.skills.skills:
+			if skill.category != SkillDef.Category.JOB:
+				continue
+			var passion := worker.skills.special_passion(skill)
+			if passion != null and passion.icon != null:
+				box.add_child(_passion_icon(skill, passion))
+	if worker.days_until_known > 0:
+		_add_chip(box, "?", "%s Traits show after %d more days here" % [WorkerText.TRAITS_UNKNOWN, worker.days_until_known])
+		return
+	for item in worker.traits:
+		_add_chip(box, item.display_name, item.description)
+
+
+func _add_chip(parent: Control, text: String, tooltip: String) -> void:
+	var chip := Label.new()
+	chip.theme_type_variation = &"ChipLabel"
+	chip.text = text
+	chip.tooltip_text = tooltip
+	chip.mouse_filter = Control.MOUSE_FILTER_PASS
+	parent.add_child(chip)
 
 
 func _passion_icon(skill: SkillDef, passion: PassionDef) -> PassionIcon:
 	var icon := PassionIcon.new(passion)
 	icon.tooltip_text = "%s: %s" % [skill.display_name, PassionIcon.describe(passion)]
 	return icon
+
+
+## A table cell with text; width 0 takes the room that is left.
+func _add_cell(row: HBoxContainer, text: String, width: float,
+		alignment: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT) -> Label:
+	var label := Label.new()
+	label.theme_type_variation = &"ParchmentLabel"
+	label.text = text
+	label.horizontal_alignment = alignment
+	label.custom_minimum_size.x = width
+	if width == 0.0:
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(label)
+	return label
+
+
+func _add_gap(row: HBoxContainer, width: float) -> void:
+	var gap := Control.new()
+	gap.custom_minimum_size.x = width
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(gap)
 
 
 ## The first press picks a settler, a press on a second one trades their jobs.
@@ -480,11 +589,22 @@ func _on_worker_changed(worker: Worker) -> void:
 func _update_worker_label(worker: Worker) -> void:
 	var label: Label = _worker_labels.get(worker)
 	if label != null and is_instance_valid(label):
-		label.text = worker_line(worker) + (PICKED_TEXT if worker == _swap_first else "")
+		label.text = worker.display_name + (PICKED_TEXT if worker == _swap_first else "")
+		_detail_labels[worker].text = detail_line(worker)
+	var bar: ProgressBar = _hunger_bars.get(worker)
+	if bar != null and is_instance_valid(bar):
+		bar.value = worker.hunger
+		bar.tooltip_text = "Hunger %d%s" % [int(round(worker.hunger)), " (hungry)" if _is_hungry(worker) else ""]
 	var buttons: Array = _priority_buttons.get(worker, [])
 	for kind in buttons.size():
 		if is_instance_valid(buttons[kind]):
-			(buttons[kind] as Button).text = priority_text(worker, kind)
+			var button := buttons[kind] as Button
+			button.text = _level_text(worker.priorities.level_of(kind))
+			button.tooltip_text = priority_text(worker, kind)
+
+
+static func _level_text(level: int) -> String:
+	return "Off" if level == WorkPriorities.OFF else str(level)
 
 
 func _add_heading(text: String) -> void:
@@ -512,5 +632,7 @@ func _make_button(parent: Control, text: String) -> Button:
 	button.theme_type_variation = &"ParchmentButton"
 	button.text = text
 	button.focus_mode = Control.FOCUS_NONE
+	# A settler's row grows when their traits wrap; the buttons keep their own height.
+	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	parent.add_child(button)
 	return button

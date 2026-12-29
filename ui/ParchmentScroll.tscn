@@ -1,8 +1,27 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://ui/parchment_scroll.gd" id="1_scroll"]
-[ext_resource type="Script" path="res://ui/scroll_rod.gd" id="2_rod"]
+[ext_resource type="Script" path="res://ui/unroll_box.gd" id="2_unroll"]
+[ext_resource type="Texture2D" path="res://assets/ui/scroll_top.png" id="4_top"]
+[ext_resource type="Texture2D" path="res://assets/ui/scroll_body.png" id="5_body"]
+[ext_resource type="Texture2D" path="res://assets/ui/scroll_bottom.png" id="6_bottom"]
 [ext_resource type="Texture2D" path="res://ui/icons/close_x.svg" id="3_x"]
+
+[sub_resource type="StyleBoxTexture" id="body"]
+texture = ExtResource("5_body")
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+texture_margin_left = 48.0
+texture_margin_top = 56.0
+texture_margin_right = 48.0
+texture_margin_bottom = 56.0
+axis_stretch_vertical = 2
+
+[sub_resource type="StyleBoxLine" id="rule"]
+color = Color(0.45, 0.31, 0.15, 0.55)
+thickness = 2
 
 [node name="ParchmentScroll" type="Control"]
 visible = false
@@ -12,9 +31,9 @@ anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -352.0
+offset_left = -364.0
 offset_top = 104.0
-offset_right = 352.0
+offset_right = 364.0
 offset_bottom = -16.0
 grow_horizontal = 2
 mouse_filter = 0
@@ -24,65 +43,84 @@ script = ExtResource("1_scroll")
 unique_name_in_owner = true
 layout_mode = 1
 anchor_right = 1.0
-offset_left = 22.0
-offset_right = -22.0
+offset_left = 4.0
+offset_right = -4.0
 mouse_filter = 1
-theme_override_constants/separation = 0
+theme_override_constants/separation = -8
 
-[node name="TopRod" type="Control" parent="Sheet"]
-custom_minimum_size = Vector2(0, 24)
+[node name="TopRod" type="NinePatchRect" parent="Sheet"]
+texture_filter = 4
+z_index = 1
+custom_minimum_size = Vector2(0, 60)
 layout_mode = 2
 mouse_filter = 2
-script = ExtResource("2_rod")
+texture = ExtResource("4_top")
+patch_margin_left = 56
+patch_margin_right = 56
 
-[node name="Margin" type="MarginContainer" parent="Sheet"]
+[node name="Unroll" type="Container" parent="Sheet"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("2_unroll")
+
+[node name="Margin" type="MarginContainer" parent="Sheet/Unroll"]
 layout_mode = 2
 mouse_filter = 1
-theme_override_constants/margin_left = 16
-theme_override_constants/margin_right = 16
+theme_override_constants/margin_left = 46
+theme_override_constants/margin_right = 46
 
-[node name="Parchment" type="PanelContainer" parent="Sheet/Margin"]
+[node name="Parchment" type="PanelContainer" parent="Sheet/Unroll/Margin"]
+texture_filter = 4
 layout_mode = 2
 mouse_filter = 1
 theme_type_variation = &"ParchmentPanel"
+theme_override_styles/panel = SubResource("body")
 
-[node name="Body" type="VBoxContainer" parent="Sheet/Margin/Parchment"]
+[node name="Pad" type="MarginContainer" parent="Sheet/Unroll/Margin/Parchment"]
+layout_mode = 2
+mouse_filter = 1
+theme_override_constants/margin_left = 36
+theme_override_constants/margin_top = 26
+theme_override_constants/margin_right = 36
+theme_override_constants/margin_bottom = 28
+
+[node name="Body" type="VBoxContainer" parent="Sheet/Unroll/Margin/Parchment/Pad"]
 layout_mode = 2
 mouse_filter = 1
 
-[node name="Header" type="HBoxContainer" parent="Sheet/Margin/Parchment/Body"]
+[node name="Header" type="HBoxContainer" parent="Sheet/Unroll/Margin/Parchment/Pad/Body"]
 layout_mode = 2
 mouse_filter = 1
 
-[node name="Titles" type="VBoxContainer" parent="Sheet/Margin/Parchment/Body/Header"]
+[node name="Titles" type="VBoxContainer" parent="Sheet/Unroll/Margin/Parchment/Pad/Body/Header"]
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 1
 
-[node name="TitleLabel" type="Label" parent="Sheet/Margin/Parchment/Body/Header/Titles"]
+[node name="TitleLabel" type="Label" parent="Sheet/Unroll/Margin/Parchment/Pad/Body/Header/Titles"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"ParchmentTitleLabel"
 
-[node name="SubtitleRow" type="HBoxContainer" parent="Sheet/Margin/Parchment/Body/Header/Titles"]
+[node name="SubtitleRow" type="HBoxContainer" parent="Sheet/Unroll/Margin/Parchment/Pad/Body/Header/Titles"]
 layout_mode = 2
 mouse_filter = 1
 theme_override_constants/separation = 10
 
-[node name="SubtitleRule" type="ColorRect" parent="Sheet/Margin/Parchment/Body/Header/Titles/SubtitleRow"]
+[node name="SubtitleRule" type="ColorRect" parent="Sheet/Unroll/Margin/Parchment/Pad/Body/Header/Titles/SubtitleRow"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(60, 2)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
 
-[node name="DiamondSlot" type="Control" parent="Sheet/Margin/Parchment/Body/Header/Titles/SubtitleRow"]
+[node name="DiamondSlot" type="Control" parent="Sheet/Unroll/Margin/Parchment/Pad/Body/Header/Titles/SubtitleRow"]
 custom_minimum_size = Vector2(12, 12)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
 
-[node name="SubtitleDiamond" type="ColorRect" parent="Sheet/Margin/Parchment/Body/Header/Titles/SubtitleRow/DiamondSlot"]
+[node name="SubtitleDiamond" type="ColorRect" parent="Sheet/Unroll/Margin/Parchment/Pad/Body/Header/Titles/SubtitleRow/DiamondSlot"]
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 2.0
@@ -93,12 +131,12 @@ pivot_offset = Vector2(4, 4)
 rotation = 0.785398
 mouse_filter = 2
 
-[node name="SubtitleLabel" type="Label" parent="Sheet/Margin/Parchment/Body/Header/Titles/SubtitleRow"]
+[node name="SubtitleLabel" type="Label" parent="Sheet/Unroll/Margin/Parchment/Pad/Body/Header/Titles/SubtitleRow"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"ParchmentSubtitleLabel"
 
-[node name="SealButton" type="Button" parent="Sheet/Margin/Parchment/Body/Header"]
+[node name="SealButton" type="Button" parent="Sheet/Unroll/Margin/Parchment/Pad/Body/Header"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(52, 52)
 layout_mode = 2
@@ -110,42 +148,56 @@ icon = ExtResource("3_x")
 icon_alignment = 1
 expand_icon = false
 
-[node name="Content" type="VBoxContainer" parent="Sheet/Margin/Parchment/Body"]
+[node name="HeaderRule" type="HSeparator" parent="Sheet/Unroll/Margin/Parchment/Pad/Body"]
+layout_mode = 2
+theme_override_styles/separator = SubResource("rule")
+
+[node name="Content" type="VBoxContainer" parent="Sheet/Unroll/Margin/Parchment/Pad/Body"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 1
 
-[node name="RollUpRow" type="HBoxContainer" parent="Sheet/Margin/Parchment/Body"]
+[node name="FooterRule" type="HSeparator" parent="Sheet/Unroll/Margin/Parchment/Pad/Body"]
+layout_mode = 2
+theme_override_styles/separator = SubResource("rule")
+
+[node name="RollUpRow" type="MarginContainer" parent="Sheet/Unroll/Margin/Parchment/Pad/Body"]
 layout_mode = 2
 mouse_filter = 1
-alignment = 1
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_bottom = 6
 
-[node name="RollUpButton" type="Button" parent="Sheet/Margin/Parchment/Body/RollUpRow"]
+[node name="RollUpButton" type="Button" parent="Sheet/Unroll/Margin/Parchment/Pad/Body/RollUpRow"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
+size_flags_horizontal = 4
 focus_mode = 0
 theme_type_variation = &"WaxButton"
 text = "Roll up the scroll"
 
-[node name="HintRow" type="HBoxContainer" parent="Sheet/Margin/Parchment/Body"]
+[node name="HintRow" type="HBoxContainer" parent="Sheet/Unroll/Margin/Parchment/Pad/Body"]
 layout_mode = 2
 mouse_filter = 1
 
-[node name="WheelHint" type="Label" parent="Sheet/Margin/Parchment/Body/HintRow"]
+[node name="WheelHint" type="Label" parent="Sheet/Unroll/Margin/Parchment/Pad/Body/HintRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"ParchmentMutedLabel"
 text = "Mouse wheel moves the whole scroll"
 
-[node name="CloseHint" type="Label" parent="Sheet/Margin/Parchment/Body/HintRow"]
+[node name="CloseHint" type="Label" parent="Sheet/Unroll/Margin/Parchment/Pad/Body/HintRow"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"ParchmentMutedLabel"
 text = "Game paused, Esc closes"
 
-[node name="BottomRod" type="Control" parent="Sheet"]
-custom_minimum_size = Vector2(0, 24)
+[node name="BottomRod" type="NinePatchRect" parent="Sheet"]
+texture_filter = 4
+z_index = 1
+custom_minimum_size = Vector2(0, 60)
 layout_mode = 2
 mouse_filter = 2
-script = ExtResource("2_rod")
+texture = ExtResource("6_bottom")
+patch_margin_left = 56
+patch_margin_right = 56

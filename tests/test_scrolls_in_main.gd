@@ -148,7 +148,7 @@ func _test_build_panel_and_scroll() -> void:
 func _test_wheel_over_dim() -> void:
 	var jobs := _jobs()
 	jobs.open()
-	for i in 40:
+	for i in 80:
 		var label := Label.new()
 		label.text = "Filler %d" % i
 		jobs.content().add_child(label)

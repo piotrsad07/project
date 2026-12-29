@@ -69,6 +69,7 @@ func _on_opened(scroll: ParchmentScroll) -> void:
 	current = scroll
 	if previous != null and previous != scroll:
 		previous.close()
+		previous.drop_roll_up()
 	opening.emit()
 	clock_hold.hold(_state)
 	dim.visible = true
