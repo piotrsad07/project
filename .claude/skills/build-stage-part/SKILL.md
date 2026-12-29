@@ -1,11 +1,11 @@
 ---
 name: build-stage-part
-description: Build one part of a roadmap stage on the round's shared branch - plan, wait for my yes, build, run the related tests, and leave a note for the merge. Use when a thread's job is one part or feature of a stage.
+description: Build one part of a roadmap stage straight on main - plan, wait for my yes, build, run the related tests, commit, push and leave a note for the round wrap-up. Use when a thread's job is one part or feature of a stage.
 ---
 
 # Build one part of a stage
 
-One part per thread: the same thread plans its part and later builds it. All parts of a round (one stage, or two run together) share one branch in one folder.
+One part per thread: the same thread plans its part and later builds it. All parts of a round (one stage, or two run together) are built on `main` in the main game folder, one after another.
 
 In a project thread, keep `hearthbot` calls few: post the plan, questions that block you and the final report. Update the progress checklist only when the plan is approved, the build is done and the tests are done.
 
@@ -16,12 +16,12 @@ In a project thread, keep `hearthbot` calls few: post the plan, questions that b
 
 ## 2. Build
 - Start coding only when the thread coding before you is finished. If you can't tell, ask the coordinator.
-- The first part to build makes the round's branch and folder beside the main game folder: `git fetch`, then `git worktree add ../stage-<N> -b stage-<N> origin/main`. Later parts work in that same folder, after `git status` shows it clean.
+- Work in the main game folder, on `main`: no branch and no extra folder. First `git status` (never overwrite uncommitted work) and `git pull --ff-only`.
 - Follow CLAUDE.md: rules in `/logic`, numbers in `/data`, player actions as Commands (skills `add-player-command`, `add-game-definition`, `write-logic-tests`).
-- Don't edit What is new, Help or the roadmap: the merge does that once.
+- Don't edit What is new, Help or the roadmap: the round wrap-up does that once.
 
 ## 3. Check and hand over
 - `BASE=HEAD SUITE=changed` once before committing, so only this part's changes pick the tests (skill `run-all-tests`). After a fix, rerun only the tests that failed. Never the full set here.
-- Commit by file name in the round's folder. Don't push: only `main` is pushed, at the merge.
+- Commit by file name, then `git push origin main`. No force-push.
 - Save one short project memory note marked "read before merging": part, what it adds, likely clashes, anything left open.
-- Report in plain language: what it does, the test result, and what to try after the merge. The thread that builds the last part then merges (skill `merge-stage`).
+- Report in plain language: what it does, the test result, the commit, and what to try. The thread that builds the last part then does the wrap-up (skill `merge-stage`).

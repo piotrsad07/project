@@ -29,7 +29,7 @@ Top-down 3D settlement builder with squad battles and a 4-player PvP "Blitz" mod
 - Workers roll random traits and passions that change speed, carry and experience, so tests that check exact numbers start with `WorkerProfiles.neutral_stats = true` (or clear `worker.traits` and `worker.skills.passions`).
 - Which tests to run (`bash .claude/scripts/run_all_tests.sh`, settings in its header):
   - After any change: only the tests it affects (`SUITE=changed`, run before pushing).
-  - Only at a round's merge: the full set, everything except the slow night tests (the default, `SUITE=fast`).
+  - Only at the end of a round: the full set, everything except the slow night tests (the default, `SUITE=fast`).
   - The slow tests run every night on GitHub when main changed. A failed night opens a GitHub issue; fix that first.
 - Headless runs don't print GDScript warnings. Those only show in the editor, so ask me to check the warning list there.
 
@@ -43,7 +43,7 @@ Top-down 3D settlement builder with squad battles and a 4-player PvP "Blitz" mod
 - Vault: `C:\Users\48667\Desktop\projekt\settlement-game\Banners over Thornvale`. Read and search it with Read and Grep; the obsidian MCP only works while the app is open.
 - `Claude notes\` is yours: before searching code, find the topic in `Claude notes\index.md`, Grep `^## <topic>` in that area file and read only that section, then only the source files you need.
 - `Settlement Game\` is my own page (`Start here.md` and my ideas); don't write feature notes there.
-- Keep the Claude notes up to date automatically, without being asked: after every change (files, classes, rules, tests or controls) update them in the same step. How: skill `update-vault-notes`. A stage part leaves the notes to the stage merge.
+- Keep the Claude notes up to date automatically, without being asked: after every change (files, classes, rules, tests or controls) update them in the same step. How: skill `update-vault-notes`. A stage part leaves the notes to the end of the round.
 
 ## Workflow
 Only one thread in the project writes code at a time; a job that needs to write waits its turn.
@@ -51,8 +51,8 @@ Only one thread in the project writes code at a time; a job that needs to write 
 ### A stage (run two stages together as one round where possible)
 1. **Plan:** each part gets its own thread. The threads plan side by side and change no code.
 2. **Approve:** I get all the plans in one post. Nothing is built before I say yes. That yes covers everything up to the push to `main`.
-3. **Build:** the same threads build their own parts, one at a time; the next starts when the one before is finished. The whole round shares one branch, in its own folder (skill `build-stage-part`).
-4. **Merge:** when all parts are built, run the full test set once. If every test passes, merge into `main`, push, and delete the branch and its folder (skill `merge-stage`).
+3. **Build:** the same threads build their own parts, one at a time, straight on `main` in the main game folder; the next starts when the one before is finished. Each part commits and pushes when its tests pass (skill `build-stage-part`).
+4. **Finish:** when all parts are built, run the full test set once, then do the round wrap-up and push (skill `merge-stage`).
 
 ### Any other job
 - One fresh thread makes a plan, waits for my yes, then builds it on `main`, tests, commits and pushes (skill `finish-step`).
@@ -67,9 +67,7 @@ Only one thread in the project writes code at a time; a job that needs to write 
 - While building, run only the affected tests and report the result.
 
 ## Git and branches
-- Claude commits finished work itself, without asking: one commit per finished step, short English message, only when its tests pass. Only `main` is pushed.
+- Claude commits and pushes finished work itself, without asking: one commit per finished step, short English message, only when its tests pass.
 - Check `git status` first and stage files by name (never `git add -A`; never local settings or secrets). Never overwrite uncommitted work. No force-push, no history rewriting.
-- Only a stage round gets a branch: a git worktree in its own folder beside the main game folder, inside `C:\Users\48667\Desktop\projekt\settlement-game`. The branch stays on my PC.
-- `main` is committed and merged only in the main game folder (`C:\Users\48667\Desktop\projekt\settlement-game\settlement-game`, the one opened in Godot). Bring a change in with git, never by copying files over.
-- Once a branch is merged into `main` and `main` is pushed, delete the branch and its folder without asking (`git worktree remove`, then `git branch -d`; its GitHub copy too if it has one). Only branches whose work is fully in `main`: if a folder has uncommitted or unmerged work, keep it and tell me.
-- Never edit files outside this project, except: a round's folder; the notes vault `C:\Users\48667\Desktop\projekt\settlement-game\Banners over Thornvale` (to keep the notes up to date, or when I ask); and the overview page `project-overview\index.html` beside the game folder at a stage merge.
+- No branches and no extra folders (git worktrees): all work is done on `main` in the main game folder (`C:\Users\48667\Desktop\projekt\settlement-game\settlement-game`, the one opened in Godot) and pushed straight to GitHub.
+- Never edit files outside this project, except: the notes vault `C:\Users\48667\Desktop\projekt\settlement-game\Banners over Thornvale` (to keep the notes up to date, or when I ask); and the overview page `project-overview\index.html` beside the game folder at the end of a round.
