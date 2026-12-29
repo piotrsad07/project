@@ -25,6 +25,8 @@ const START_ALPHA := 0.4
 @export var unroll_seconds: float = 0.25
 ## False hides the close buttons and ignores Esc: the scroll closes only when its own code says so.
 @export var dismissable: bool = true
+## False: the scroll opens at the top every time (one-off news and questions).
+@export var remember_scroll: bool = true
 
 var _offset: float = 0.0
 var _tween: Tween
@@ -50,7 +52,8 @@ func open() -> void:
 	if visible:
 		return
 	visible = true
-	_offset = 0.0
+	if not remember_scroll:
+		_offset = 0.0
 	_apply_offset()
 	_start_unroll()
 	opened.emit()
@@ -89,12 +92,28 @@ func roll_up_button() -> Button:
 
 
 func scroll_by(pixels: float) -> void:
-	_offset = clampf(_offset + pixels, 0.0, max_scroll())
+	scroll_to(scroll_offset() + pixels)
+
+
+func scroll_to(offset: float) -> void:
+	_offset = clampf(offset, 0.0, max_scroll())
 	_apply_offset()
 
 
+## Where the sheet is now. `_offset` itself keeps the place asked for, so a sheet that is short
+## for a moment while its rows are rebuilt does not lose it.
 func scroll_offset() -> float:
+	return clampf(_offset, 0.0, max_scroll())
+
+
+func wanted_scroll() -> float:
 	return _offset
+
+
+## Sets the place to return to, even before the rows are laid out.
+func restore_scroll(offset: float) -> void:
+	_offset = maxf(offset, 0.0)
+	_apply_offset()
 
 
 func max_scroll() -> float:
@@ -131,12 +150,11 @@ func _fit_sheet() -> void:
 
 
 func _clamp_offset() -> void:
-	_offset = clampf(_offset, 0.0, max_scroll())
 	_apply_offset()
 
 
 func _apply_offset() -> void:
-	%Sheet.position.y = _centre_gap() - _offset
+	%Sheet.position.y = _centre_gap() - scroll_offset()
 
 
 ## A sheet shorter than the scroll area sits in its middle; a longer one starts at the top.

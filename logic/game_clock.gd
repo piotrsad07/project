@@ -8,7 +8,7 @@ signal hour_changed(hour: int)
 ## A new day started. The first day is day 1.
 signal day_changed(day: int)
 ## The speed step changed (1 = normal).
-signal speed_changed(step: int)
+signal speed_changed(step: float)
 ## A new season started (sent on the day change that begins it).
 signal season_changed(season: SeasonDef)
 ## The game was paused or resumed.
@@ -19,7 +19,9 @@ var def: GameClockDef
 var total_hours: float = 0.0
 var paused: bool = false
 ## The chosen speed step (one of `def.speed_steps`).
-var speed: int = 1
+var speed: float = 1.0
+## Simulation slices still to play of the hour asked for while paused (see `forward_hour`).
+var _forward_slices: int = 0
 ## Game time that was handed out but not yet given to the simulation (see `sim_steps`).
 var _carry: float = 0.0
 
@@ -70,8 +72,10 @@ func advance(real_delta: float) -> float:
 ## with `pass_time(step)` just before simulating it, so the clock never runs ahead of the village
 ## and every speed gives the same result. Empty while paused.
 func frame_steps(real_delta: float) -> Array[float]:
-	if paused or real_delta <= 0.0:
+	if real_delta <= 0.0:
 		return []
+	if paused:
+		return _forward_steps(real_delta)
 	return sim_steps(real_delta * float(speed))
 
 
@@ -79,6 +83,9 @@ func frame_steps(real_delta: float) -> Array[float]:
 func pass_time(game_seconds: float) -> void:
 	var old_hours := int(floor(total_hours))
 	total_hours += game_seconds / def.seconds_per_game_hour
+	# Adding many small slices must not leave a full hour reading 06:59.
+	if absf(total_hours - roundf(total_hours)) < 0.000001:
+		total_hours = roundf(total_hours)
 	_emit_changes(old_hours, int(floor(total_hours)))
 
 
@@ -94,7 +101,7 @@ func sim_steps(game_delta: float) -> Array[float]:
 
 
 ## Picks a speed step. Returns false (and changes nothing) if it is not one of the allowed steps.
-func set_speed(step: int) -> bool:
+func set_speed(step: float) -> bool:
 	if not def.speed_steps.has(step):
 		return false
 	if step != speed:
@@ -105,7 +112,7 @@ func set_speed(step: int) -> bool:
 
 ## The allowed step next to the current one: direction +1 = faster, -1 = slower.
 ## Stays on the current step at either end of the list.
-func neighbour_step(direction: int) -> int:
+func neighbour_step(direction: int) -> float:
 	var index := def.speed_steps.find(speed)
 	if index == -1:
 		return speed
@@ -116,7 +123,31 @@ func set_paused(value: bool) -> void:
 	if paused == value:
 		return
 	paused = value
+	stop_forward()
 	paused_changed.emit(paused)
+
+
+## Plays one game hour while the game stays paused.
+func forward_hour() -> void:
+	_forward_slices = roundi(def.seconds_per_game_hour / def.max_step_seconds)
+
+
+## True while that hour is still playing.
+func is_forwarding() -> bool:
+	return _forward_slices > 0
+
+
+func stop_forward() -> void:
+	_forward_slices = 0
+
+
+func _forward_steps(real_delta: float) -> Array[float]:
+	var steps: Array[float] = []
+	var count := mini(_forward_slices, ceili(real_delta * def.forward_speed / def.max_step_seconds))
+	for i in count:
+		steps.append(def.max_step_seconds)
+	_forward_slices -= count
+	return steps
 
 
 func _emit_changes(old_hours: int, new_hours: int) -> void:

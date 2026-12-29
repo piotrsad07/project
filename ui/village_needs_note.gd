@@ -8,6 +8,8 @@ extends PanelContainer
 
 ## A line with a target was clicked.
 signal line_clicked(line: VillageNeeds.Line)
+## A line was right-clicked away.
+signal dismiss_requested(line: VillageNeeds.Line)
 ## The "N more needs" line was clicked.
 signal more_requested
 
@@ -144,6 +146,14 @@ func click_line(index: int) -> void:
 	_rows[index].gui_input.emit(click)
 
 
+## Right-clicks a line (for tests).
+func dismiss_line(index: int) -> void:
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_RIGHT
+	click.pressed = true
+	_rows[index].gui_input.emit(click)
+
+
 ## The row's mouse filter and cursor, for tests.
 func row_is_clickable(index: int) -> bool:
 	return _rows[index].mouse_filter == Control.MOUSE_FILTER_STOP and _rows[index].mouse_default_cursor_shape == Control.CURSOR_POINTING_HAND
@@ -168,16 +178,21 @@ func _make_row(line: VillageNeeds.Line) -> HBoxContainer:
 	# Rows without a target let the click fall through to the note, which just absorbs it.
 	row.mouse_filter = Control.MOUSE_FILTER_PASS
 	row.tooltip_text = line.text   # a long line is trimmed by its label
+	if not line.key.begins_with(VillageNeeds.FIRE_KEY):
+		row.tooltip_text += "\nRight-click to hide for a day"
+	row.gui_input.connect(_on_row_input.bind(row, line))
 	if line.is_clickable():
 		row.mouse_filter = Control.MOUSE_FILTER_STOP
 		row.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		row.gui_input.connect(_on_row_input.bind(row, line))
 	return row
 
 
 func _on_row_input(event: InputEvent, row: Control, line: VillageNeeds.Line) -> void:
-	if event.is_action_pressed("select_building"):
+	if event.is_action_pressed("select_building") and line.is_clickable():
 		line_clicked.emit(line)
+		row.accept_event()
+	elif event.is_action_pressed("dismiss_need") and not line.key.begins_with(VillageNeeds.FIRE_KEY):
+		dismiss_requested.emit(line)
 		row.accept_event()
 
 

@@ -132,6 +132,8 @@ func setup_hud() -> void:
 	_main._needs_note.setup(_main.village_needs)
 	_main._build_panel.set_note_below(_main._needs_note)
 	_main._needs_note.line_clicked.connect(_main._on_need_clicked)
+	_main._needs_note.dismiss_requested.connect(func(line: VillageNeeds.Line) -> void:
+		_main.game_state.execute(DismissNeedCommand.new(line.key, _main.village_needs_def.dismiss_hours)))
 	var feast_button := FeastButton.new()
 	feast_button.held.connect(_main._message_label.show_message)
 	_main._needs_note.add_footer(feast_button)

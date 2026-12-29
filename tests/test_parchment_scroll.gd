@@ -112,7 +112,11 @@ func _run() -> void:
 	scroll.scroll_by(150.0)
 	scroll.close()
 	scroll.open()
-	_check(scroll.scroll_offset() == 0.0, "open() resets the offset")
+	_check(scroll.scroll_offset() == 150.0, "it reopens where it was left")
+	scroll.remember_scroll = false
+	scroll.close()
+	scroll.open()
+	_check(scroll.scroll_offset() == 0.0, "a one-off scroll opens at the top")
 
 	scroll.queue_free()
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)

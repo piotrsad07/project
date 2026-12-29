@@ -6,7 +6,7 @@ extends RefCounted
 
 var _holding: bool = false
 var _saved_paused: bool = false
-var _saved_speed: int = 1
+var _saved_speed: float = 1.0
 
 
 ## True between `hold` and `release`.
@@ -22,6 +22,7 @@ func hold(state: GameState) -> void:
 	_holding = true
 	_saved_paused = state.clock.paused
 	_saved_speed = state.clock.speed
+	state.clock.stop_forward()   # nothing may play behind a scroll
 	if not state.clock.paused:
 		state.execute(TogglePauseCommand.new())
 

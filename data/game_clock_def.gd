@@ -9,8 +9,10 @@ extends Resource
 @export_range(1, 48) var hours_per_day: int = 24
 ## The hour of day 1 the game starts at (6 = 06:00).
 @export_range(0, 47) var start_hour: int = 6
-## The speeds the player can choose (1 = normal, 5 = five times faster).
-@export var speed_steps: Array[int] = [1, 2, 3, 4, 5]
+## The speeds the player can choose (1 = normal, 5 = five times faster, 0.5 = half).
+@export var speed_steps: Array[float] = [0.5, 1.0, 2.0, 3.0, 4.0, 5.0]
+## How fast the "+1h" button plays its hour while paused.
+@export_range(1.0, 20.0) var forward_speed: float = 5.0
 ## The longest slice of game time the simulation is run in at once, in seconds. Bigger game
 ## time is split into slices this long, so every speed gives the same result.
 @export_range(0.005, 0.5) var max_step_seconds: float = 0.05

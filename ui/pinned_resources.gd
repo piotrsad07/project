@@ -54,7 +54,8 @@ func _rebuild(wanted: Array[ResourceDef]) -> void:
 func _make_row(res: ResourceDef) -> PanelContainer:
 	var bar := PanelContainer.new()
 	bar.name = String(res.id).capitalize() + "Row"
-	bar.tooltip_text = res.display_name
+	bar.tooltip_text = "%s (drag to reorder)" % res.display_name
+	bar.set_drag_forwarding(_drag_row.bind(res), _can_drop_row, _drop_row.bind(res))
 	bar.mouse_filter = Control.MOUSE_FILTER_STOP
 	bar.add_theme_stylebox_override("panel", _flat_box(BAR_BG, 3))
 	var row := HBoxContainer.new()
@@ -71,6 +72,21 @@ func _make_row(res: ResourceDef) -> PanelContainer:
 	row.add_child(number)
 	_numbers[res] = number
 	return bar
+
+
+func _drag_row(_at: Vector2, res: ResourceDef) -> Variant:
+	var preview := Label.new()
+	preview.text = res.display_name
+	set_drag_preview(preview)
+	return res
+
+
+func _can_drop_row(_at: Vector2, data: Variant) -> bool:
+	return data is ResourceDef and _pins.is_pinned(data)
+
+
+func _drop_row(_at: Vector2, data: Variant, onto: ResourceDef) -> void:
+	_pins.move(data, onto)
 
 
 func _make_square(res: ResourceDef) -> PanelContainer:

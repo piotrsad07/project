@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://ui/load_summary_scroll.gd" id="2_summary"]
 
 [node name="LoadSummaryScroll" instance=ExtResource("1_base")]
+remember_scroll = false
 script = ExtResource("2_summary")
 title = "Welcome back"
 subtitle = "Where Thornvale stands"

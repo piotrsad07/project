@@ -181,10 +181,11 @@ func _add_needs() -> void:
 		_line("Nothing is needed right now.")
 	for need in _needs.all_lines():
 		# The wishes are listed in this scroll already.
+		var text := need.text + (" (hidden)" if need.hidden else "")
 		if need.is_clickable() and need.key != VillageNeeds.WISH_KEY:
-			_link(need.text, func() -> void: need_clicked.emit(need))
+			_link(text, func() -> void: need_clicked.emit(need))
 		else:
-			_line(need.text)
+			_line(text)
 
 
 ## A clickable line.

@@ -48,6 +48,8 @@ var _categories: BuildCategoryCatalog
 var _tab_group := ButtonGroup.new()
 var _tab_buttons: Dictionary[StringName, Button] = {}
 var _current_tab: StringName = &""
+## Where each tab was scrolled to (tab id -> pixels).
+var _tab_scrolls: Dictionary[StringName, int] = {}
 var _card_group := ButtonGroup.new()
 ## One entry per card of the open tab: id, button, name, cost_label, cost (Dictionary), kind, def.
 var _entries: Array[Dictionary] = []
@@ -359,6 +361,8 @@ func _on_tab_pressed(id: StringName) -> void:
 
 
 func _open_tab(id: StringName) -> void:
+	if _current_tab != &"":
+		_tab_scrolls[_current_tab] = _scroll.scroll_vertical
 	_current_tab = id
 	_clear_cards()
 	_selected_id = &""
@@ -380,6 +384,8 @@ func _open_tab(id: StringName) -> void:
 		BuildCategoryDef.Kind.CLEAR:
 			_add_clear_card(category)
 	_refresh()
+	# Deferred: the new cards must be laid out before the list can scroll that far.
+	_scroll.set_deferred("scroll_vertical", _tab_scrolls.get(id, 0))
 
 
 func _tab_holding(id: StringName) -> StringName:

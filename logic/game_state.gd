@@ -67,6 +67,10 @@ var treasury: Treasury = Treasury.new()
 ## What market day remembers: keep amounts and what is left of this visit.
 var market: MarketState = MarketState.new()
 ## What the player keeps back from workshops and selling (set in the Stores scroll).
+## Village needs the player hid: line key -> the game hour it shows again.
+var dismissed_needs: Dictionary[String, float] = {}
+## The player hid a Village need.
+signal need_dismissed
 var reserves: ResourceReserves = ResourceReserves.new()
 ## Which food settlers eat first (the player sets it in the Stores scroll).
 var food_order: FoodOrder = FoodOrder.new()

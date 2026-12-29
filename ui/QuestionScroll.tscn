@@ -4,4 +4,5 @@
 [ext_resource type="Script" path="res://ui/question_scroll.gd" id="2_question"]
 
 [node name="QuestionScroll" instance=ExtResource("1_base")]
+remember_scroll = false
 script = ExtResource("2_question")

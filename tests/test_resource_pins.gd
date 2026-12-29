@@ -1,6 +1,6 @@
 extends SceneTree
 ## Pinned resources: defaults without a file, toggling saves and emits changed once, loading
-## restores, catalog order, unknown ids ignored, other keys of the file kept, no-op when unchanged.
+## restores, pin order, unknown ids ignored, other keys of the file kept, no-op when unchanged.
 ## Run: ..\..\Godot_v4.8-stable_win64_console.exe --headless --path . -s res://tests/test_resource_pins.gd
 
 const PATH := "user://test_ui_settings.cfg"
@@ -115,11 +115,7 @@ func _test_load_restores_in_catalog_order() -> void:
 	var second := _make()
 	second.load_or_default()
 	_check(_ids(second.pinned()) == _ids(first.pinned()), "a new instance restores the saved pins")
-	var order: Array = []
-	for res in _catalog.resources:
-		if res.id == &"wood" or res.id == &"wheat":
-			order.append(String(res.id))
-	_check(_ids(second.pinned()) == order, "pins come in catalog order")
+	_check(_ids(second.pinned()) == ["wheat", "wood"], "pins come in the order they were pinned")
 	_check(second.pinned().size() == 2, "only the saved pins are pinned, not the defaults")
 
 

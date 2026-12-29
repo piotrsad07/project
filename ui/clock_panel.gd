@@ -11,7 +11,8 @@ const PAUSED_TEXT := "Paused"
 const NOTE_WIDTH := 214.0
 
 var _state: GameState
-var _speed_buttons: Dictionary[int, Button] = {}
+var _speed_buttons: Dictionary[float, Button] = {}
+var _forward_button: Button
 var _system: WorkerSystem
 var _market: Market
 var _feast: FeastService
@@ -31,6 +32,7 @@ func setup(state: GameState) -> void:
 		_add_speed_button(step)
 	state.clock.speed_changed.connect(_on_clock_changed)
 	state.clock.paused_changed.connect(_on_clock_changed)
+	_add_forward_button()
 	_add_time_button()
 	_notes = Label.new()
 	_notes.theme_type_variation = &"SundialNote"
@@ -89,6 +91,17 @@ func _refresh_notes() -> void:
 		_notes.text = text
 
 
+func _add_forward_button() -> void:
+	_forward_button = Button.new()
+	_forward_button.name = "ForwardButton"
+	_forward_button.text = "+1h"
+	_forward_button.tooltip_text = "Play one hour, then stay paused (;)"
+	_forward_button.focus_mode = Control.FOCUS_NONE
+	_forward_button.theme_type_variation = &"SpeedButton"
+	_forward_button.pressed.connect(func() -> void: _state.execute(ForwardHourCommand.new()))
+	_row.add_child(_forward_button)
+
+
 func _add_time_button() -> void:
 	var button := Button.new()
 	button.name = "TimeButton"
@@ -129,9 +142,9 @@ static func sun_angle(hour_of_day: float, sunrise_hour: float, sunset_hour: floa
 	return SundialFace.sun_angle(hour_of_day, sunrise_hour, sunset_hour)
 
 
-func _add_speed_button(step: int) -> void:
+func _add_speed_button(step: float) -> void:
 	var button := Button.new()
-	button.text = "%dx" % step
+	button.text = "%sx" % (str(step) if step < 1.0 else str(int(step)))
 	button.focus_mode = Control.FOCUS_NONE
 	button.toggle_mode = true
 	button.theme_type_variation = &"SpeedButton"
@@ -140,7 +153,7 @@ func _add_speed_button(step: int) -> void:
 	_speed_buttons[step] = button
 
 
-func _on_speed_pressed(step: int) -> void:
+func _on_speed_pressed(step: float) -> void:
 	_state.execute(SetGameSpeedCommand.new(step))
 	_refresh_buttons()
 
@@ -157,6 +170,7 @@ func _on_clock_changed(_value: Variant) -> void:
 
 func _refresh_buttons() -> void:
 	_pause_button.set_pressed_no_signal(_state.clock.paused)
+	_forward_button.visible = _state.clock.paused
 	for step in _speed_buttons:
 		_speed_buttons[step].set_pressed_no_signal(step == _state.clock.speed)
 

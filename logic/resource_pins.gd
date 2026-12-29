@@ -11,8 +11,8 @@ const KEY := "resources"
 
 var _catalog: ResourceCatalog
 var _path: String
-## Pinned ids (StringName -> true).
-var _ids: Dictionary = {}
+## Pinned ids, in the order the player arranged them.
+var _ids: Array[StringName] = []
 
 
 func _init(catalog: ResourceCatalog, settings_path: String = DEFAULT_PATH) -> void:
@@ -50,7 +50,7 @@ func set_pinned(res: ResourceDef, pin: bool) -> void:
 	if res == null or _catalog.find(res.id) == null or is_pinned(res) == pin:
 		return
 	if pin:
-		_ids[res.id] = true
+		_ids.append(res.id)
 	else:
 		_ids.erase(res.id)
 	save()
@@ -64,26 +64,36 @@ func toggle(res: ResourceDef) -> void:
 ## The pinned resources in catalog order.
 func pinned() -> Array[ResourceDef]:
 	var result: Array[ResourceDef] = []
-	for res in _catalog.resources:
-		if _ids.has(res.id):
-			result.append(res)
+	for id in _ids:
+		result.append(_catalog.find(id))
 	return result
 
 
-func _default_ids() -> Dictionary:
-	var ids: Dictionary = {}
+## Moves a pinned resource to the place `onto` has now. Saves and emits changed.
+func move(res: ResourceDef, onto: ResourceDef) -> void:
+	if not is_pinned(res) or not is_pinned(onto) or res == onto:
+		return
+	var to := _ids.find(onto.id)
+	_ids.erase(res.id)
+	_ids.insert(to, res.id)
+	save()
+	changed.emit()
+
+
+func _default_ids() -> Array[StringName]:
+	var ids: Array[StringName] = []
 	for res in _catalog.resources:
 		if res.pinned_by_default:
-			ids[res.id] = true
+			ids.append(res.id)
 	return ids
 
 
-func _ids_from_file(value: Variant) -> Dictionary:
-	var ids: Dictionary = {}
+func _ids_from_file(value: Variant) -> Array[StringName]:
+	var ids: Array[StringName] = []
 	if not value is Array:
 		return ids
 	for entry in value:
 		var id := StringName(str(entry))
-		if _catalog.find(id) != null:
-			ids[id] = true
+		if _catalog.find(id) != null and not ids.has(id):
+			ids.append(id)
 	return ids

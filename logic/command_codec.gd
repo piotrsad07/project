@@ -17,7 +17,9 @@ const ARGS: Dictionary[String, Array] = {
 	"build_first_command": ["cell", "first"],
 	"copy_workplace_settings_command": ["cell"],
 	"demolish_building_command": ["cell"],
+	"dismiss_need_command": ["key", "hours"],
 	"dismount_command": ["worker"],
+	"forward_hour_command": [],
 	"grant_wish_command": ["index"],
 	"judge_quarrel_command": ["_stories", "winner_id"],
 	"hold_feast_command": ["_feast"],
@@ -172,8 +174,8 @@ static func _encode_object(value: Object, state: GameState, _system: WorkerSyste
 
 static func _decode_value(raw: Variant, state: GameState, system: WorkerSystem, services: Dictionary) -> Variant:
 	if raw is float:
-		# JSON has only floats; no command takes a fraction, so they are all whole numbers.
-		return int(raw)
+		# JSON has only floats; whole ones become ints again, 0.5 (the half speed) stays.
+		return int(raw) if raw == floorf(raw) else raw
 	if not raw is Dictionary:
 		return raw
 	var data := raw as Dictionary

@@ -16,6 +16,8 @@ const WISH_KEY := "wish"
 const JOURNEY_KEY := "journey"
 const MASTER_KEY := "master"
 const QUARREL_KEY := "quarrel"
+## The start of a burning building's key; these can't be hidden.
+const FIRE_KEY := "fire:"
 
 signal changed
 ## Food became short or someone is hungry. Sent again only after a whole day without either.
@@ -32,6 +34,8 @@ class Line extends RefCounted:
 	var building: PlacedBuilding = null
 	var cell: Vector2i = Vector2i.ZERO
 	var has_cell: bool = false
+	## Hidden from the note by the player; the Village scroll still lists it.
+	var hidden: bool = false
 
 	## True if a click on the line goes somewhere.
 	func is_clickable() -> bool:
@@ -76,6 +80,7 @@ func setup(state: GameState, system: WorkerSystem, def: VillageNeedsDef, hunger_
 		if resource.food_value > 0.0:
 			_foods.append(resource)
 	state.construction_finished.connect(_on_construction_finished)
+	state.need_dismissed.connect(_recompute)
 	_recompute()
 
 
@@ -129,7 +134,7 @@ func all_lines() -> Array[Line]:
 
 ## Problems (red and amber), and the wish reminder, that did not fit on the note.
 func more_count() -> int:
-	return _all.slice(_lines.size()).filter(func(line: Line) -> bool: return line.severity != Severity.GREEN or line.key == WISH_KEY).size()
+	return _shown_lines().slice(_lines.size()).filter(func(line: Line) -> bool: return line.severity != Severity.GREEN or line.key == WISH_KEY).size()
 
 
 ## A finished watchtower sees tomorrow's storm or flood coming.
@@ -176,7 +181,12 @@ func _recompute() -> void:
 	_watch_food(found, now)
 	found.sort_custom(_is_before)
 	_all = found
-	_lines = found.slice(0, _def.max_lines)
+	for key in _state.dismissed_needs.keys():
+		if _state.dismissed_needs[key] <= now:
+			_state.dismissed_needs.erase(key)
+	for line in found:
+		line.hidden = _state.dismissed_needs.has(line.key)
+	_lines = _shown_lines().slice(0, _def.max_lines)
 	_add_goal()
 	_emit_if_visible_changed()
 	rechecked.emit()
@@ -193,10 +203,14 @@ func _watch_food(found: Array[Line], now: float) -> void:
 	_food_looked = true
 
 
+func _shown_lines() -> Array[Line]:
+	return _all.filter(func(line: Line) -> bool: return not line.hidden)
+
+
 ## The next thing to work towards, when the note has room for it.
 func _add_goal() -> void:
 	var goal := _state.ranks.goal_text(_system)
-	if goal != "" and _lines.size() < _def.max_lines:
+	if goal != "" and _lines.size() < _def.max_lines and not _state.dismissed_needs.has("goal"):
 		_lines.append(_make_line(Severity.GREEN, goal, "goal"))
 
 
@@ -217,7 +231,7 @@ func _collect_red(found: Array[Line]) -> void:
 		var alarm := "%s is on fire!" % building.display_name
 		if _system.fire.water_spot(building) == null:
 			alarm = "%s burns: no water!" % building.display_name
-		found.append(_make_line(Severity.RED, alarm, "fire:%d" % building.get_instance_id(), building))
+		found.append(_make_line(Severity.RED, alarm, FIRE_KEY + str(building.get_instance_id()), building))
 	if settlers > 0 and _state.stockpile.warehouses().is_empty():
 		found.append(_make_line(Severity.RED, "No storehouse", "nostorehouse"))
 
@@ -293,7 +307,8 @@ func _collect_buildings(found: Array[Line], food_cause: String) -> void:
 		var why: WeakestLink.Finding = null
 		if _links != null and (building.is_under_construction() or building.status.begins_with("Needs ")):
 			why = _links.for_building(building)
-		var key := "status:%d" % building.get_instance_id()
+		# By cell, not instance, so a hidden line stays hidden after loading.
+		var key := "status:%d,%d" % [building.grid_position.x, building.grid_position.y]
 		if why != null:
 			# "No storehouse takes flour" has a line of its own (see _collect_refused).
 			if not told.has(why.cause) and not why.cause.begins_with(WeakestLink.NO_STORE_TAKES.trim_suffix("%s")):
@@ -449,7 +464,7 @@ func _emit_if_visible_changed() -> void:
 		parts.append("%s|%s" % [line.key, line.text])
 	parts.append("+")
 	for line in _all:
-		parts.append("%s|%s" % [line.key, line.text])
+		parts.append("%s|%s|%s" % [line.key, line.text, line.hidden])
 	var signature := "\n".join(parts)
 	if signature != _signature:
 		_signature = signature

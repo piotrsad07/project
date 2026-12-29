@@ -6,3 +6,4 @@
 [node name="LetterScroll" instance=ExtResource("1_base")]
 script = ExtResource("2_letter")
 dismissable = false
+remember_scroll = false

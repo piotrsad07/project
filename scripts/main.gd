@@ -685,6 +685,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("game_pause"):
 		game_state.execute(TogglePauseCommand.new())
 		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("game_forward_hour"):
+		game_state.execute(ForwardHourCommand.new())
+		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("game_speed_up"):
 		game_state.execute(SetGameSpeedCommand.new(game_state.clock.neighbour_step(1)))
 		get_viewport().set_input_as_handled()
@@ -805,13 +808,16 @@ func _process(delta: float) -> void:
 func step_frame(microseconds: int) -> void:
 	pause_watch.begin_frame()
 	game_state.set_simulating(true)
-	if not game_state.clock.paused and microseconds > 0:
+	if (not game_state.clock.paused or game_state.clock.is_forwarding()) and microseconds > 0:
 		action_recorder.frame(microseconds)
 	for step in game_state.clock.frame_steps(microseconds / 1000000.0):
 		game_state.clock.pass_time(step)
 		simulate(step)
 		pause_watch.check_goal()
 	game_state.set_simulating(false)
+	# News that pauses the game also stops a "+1h" hour.
+	if auto_pause_enabled and game_state.clock.is_forwarding() and pause_watch.wants_pause(pause_settings.events):
+		game_state.clock.stop_forward()
 	# Outside the simulation, so the recording has the pause in it.
 	if auto_pause_enabled and pause_watch.wants_pause(pause_settings.events):
 		game_state.execute(PauseGameCommand.new())

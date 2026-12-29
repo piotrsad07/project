@@ -126,6 +126,7 @@ static func to_dictionary(session: GameSession, _ctx: SaveContext, display_name:
 		"treasury": session.state.treasury.to_dictionary(),
 		"market": session.state.market.to_dictionary(),
 		"reserve": session.state.reserves.to_dictionary(),
+		"hidden_needs": session.state.dismissed_needs.duplicate(),
 	}
 	if not session.picture.is_empty():
 		result["meta"]["picture"] = session.picture
@@ -197,6 +198,9 @@ static func from_dictionary(data: Dictionary, ctx: SaveContext) -> GameSession:
 	state.treasury.read(data.get("treasury", {}))
 	state.market.read(data.get("market", {}), ctx.find_resource)
 	state.reserves.read(data.get("reserve", {}), ctx.find_resource)   # older saves have none
+	var hidden_needs: Dictionary = data.get("hidden_needs", {})   # older saves have none
+	for key: String in hidden_needs:
+		state.dismissed_needs[key] = float(hidden_needs[key])
 	state.season_log.read(data.get("history", {}))   # older saves have none
 	state.free_time.read(data.get("free_time", {}))   # older saves have none
 	state.ties.read(data.get("ties", {}))   # older saves have none

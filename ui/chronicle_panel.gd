@@ -35,6 +35,8 @@ var _messages: MessageLog
 var _state: GameState
 var _def: ChronicleDef
 var _tab: Tab = Tab.CHRONICLE
+## Where each tab was left (Tab -> scroll offset).
+var _tab_offsets: Dictionary[int, float] = {}
 var _filter: StringName = ALL
 var _tab_buttons: Array[Button] = []
 var _filter_buttons: Dictionary[StringName, Button] = {}
@@ -70,8 +72,13 @@ func setup_archive(letters: LetterBox, messages: MessageLog) -> void:
 
 
 func select_tab(tab: Tab) -> void:
+	if tab == _tab:
+		refresh()
+		return
+	_tab_offsets[_tab] = wanted_scroll()
 	_tab = tab
-	_redraw_from_top()
+	refresh()
+	restore_scroll(_tab_offsets.get(_tab, 0.0))
 
 
 ## One of FILTERS: which kind of chronicle line to show.

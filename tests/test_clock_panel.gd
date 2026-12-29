@@ -17,12 +17,12 @@ func _initialize() -> void:
 	_check(_label_texts(panel).has(state.clock.describe_with_season()), "the panel shows the season and time at the start (%s)" % state.clock.describe_with_season())
 	_check(_label_texts(panel).any(func(t: String) -> bool: return t.contains("Day 1, 06:00")), "the start text has Day 1, 06:00")
 	var speed_buttons := _speed_buttons(panel)
-	_check(speed_buttons.size() == 5, "there is a button for each of the 5 speed steps")
-	_check(speed_buttons[0].button_pressed and not speed_buttons[1].button_pressed, "1x is the active one")
+	_check(speed_buttons.size() == 6, "there is a button for half speed and each of 1x to 5x")
+	_check(speed_buttons[1].button_pressed and not speed_buttons[0].button_pressed, "1x is the active one")
 
-	speed_buttons[3].pressed.emit()
+	speed_buttons[4].pressed.emit()
 	_check(state.clock.speed == 4, "the 4x button sets speed 4")
-	_check(speed_buttons[3].button_pressed and not speed_buttons[0].button_pressed, "and 4x is now the active one")
+	_check(speed_buttons[4].button_pressed and not speed_buttons[1].button_pressed, "and 4x is now the active one")
 
 	_check(panel.ribbon_text() == state.clock.describe_with_season() and not panel.is_ribbon_paused(), "the ribbon shows the season and time, green")
 	var pause_button := _find_button(panel, "II")
@@ -66,10 +66,10 @@ func _initialize() -> void:
 	_check(state.clock.speed == 2, "the speed up key goes from 1x to 2x")
 	_press(main, "game_speed_down")
 	_press(main, "game_speed_down")
-	_check(state.clock.speed == 1, "the slow down key stops at 1x")
+	_check(state.clock.speed == 0.5, "the slow down key goes on to half speed and stops there")
 	var digit_keys: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5]
 	for step in range(1, 6):
-		var action := "game_speed_%d" % step
+		var action := "game_speed_%d" % int(step)
 		_check(InputMap.has_action(action) and _key_is(digit_keys[step - 1], action), "key %d is %s" % [step, action])
 	_press(main, "game_speed_3")
 	_check(state.clock.speed == 3, "key 3 jumps straight to 3x")

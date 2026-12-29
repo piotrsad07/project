@@ -68,18 +68,18 @@ func _test_pause() -> void:
 
 func _test_speed() -> void:
 	var clock := GameClock.new(_def)
-	var speeds: Array[int] = []
-	clock.speed_changed.connect(func(step: int) -> void: speeds.append(step))
+	var speeds: Array[float] = []
+	clock.speed_changed.connect(func(step: float) -> void: speeds.append(step))
 	_check(clock.set_speed(5) and clock.speed == 5, "speed 5x is allowed")
 	_check(is_equal_approx(clock.advance(2.0), 10.0), "at 5x, 2 real seconds are 10 game seconds")
 	_check(clock.hour() == 7, "and the clock runs five times as fast (%s)" % clock.describe())
 	_check(not clock.set_speed(6) and clock.speed == 5, "6x is refused")
 	_check(not clock.set_speed(0), "0x is refused (that is what pause is for)")
 	clock.set_speed(5)
-	_check(speeds == [5], "choosing the same step again sends no signal")
+	_check(speeds.size() == 1 and speeds[0] == 5.0, "choosing the same step again sends no signal")
 	_check(clock.neighbour_step(1) == 5 and clock.neighbour_step(-1) == 4, "neighbour steps stop at the ends")
 	clock.set_speed(1)
-	_check(clock.neighbour_step(-1) == 1 and clock.neighbour_step(1) == 2, "and work from 1x")
+	_check(clock.neighbour_step(-1) == 0.5 and clock.neighbour_step(1) == 2, "and work from 1x, down to half speed")
 
 
 func _test_commands() -> void:
@@ -91,7 +91,7 @@ func _test_commands() -> void:
 	_check(state.execute(TogglePauseCommand.new()) and state.clock.paused, "TogglePauseCommand pauses")
 	_check(state.execute(TogglePauseCommand.new()) and not state.clock.paused, "and resumes")
 	var custom := GameClockDef.new()
-	custom.speed_steps = [1, 10] as Array[int]
+	custom.speed_steps = [1.0, 10.0] as Array[float]
 	state.clock = GameClock.new(custom)
 	_check(state.execute(SetGameSpeedCommand.new(10)), "the allowed steps come from the data, not the code")
 

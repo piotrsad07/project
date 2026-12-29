@@ -115,6 +115,7 @@ const SHAPE: Dictionary = {
 		"report": {"day": "num", "sold": {"*": "num"}, "bought": {"*": "num"}, "silver": "num", "short": ["str"]},
 	},
 	"reserve": {"*": "num"},
+	"hidden_needs": {"*": "num"},
 	"research": {"done": ["str"], "progress": {"*": "num"}, "active": "str", "queue": ["str"]},
 	"life": {
 		"animals": [CELL], "cats": "num", "dogs": "num",

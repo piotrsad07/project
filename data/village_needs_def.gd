@@ -8,6 +8,8 @@ extends Resource
 @export var green_hold_hours: float = 6.0
 ## The most lines the note shows.
 @export var max_lines: int = 3
+## Game hours a need stays hidden after the player right-clicks it away (fires can't be).
+@export_range(1.0, 240.0) var dismiss_hours: float = 24.0
 ## Real seconds between two checks of the settlement.
 @export var recompute_seconds: float = 0.5
 ## Game hours a workshop or site must wait for a good, while somebody makes it, before the
