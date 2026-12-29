@@ -55,3 +55,7 @@ func work_multiplier(score: int) -> float:
 	if score <= 50:
 		return lerpf(work_multiplier_at_0, work_multiplier_at_50, score / 50.0)
 	return lerpf(work_multiplier_at_50, work_multiplier_at_100, (score - 50) / 50.0)
+
+## A settler whose workplace keeps long or short hours.
+@export var long_hours_points: int = -5
+@export var short_hours_points: int = 5

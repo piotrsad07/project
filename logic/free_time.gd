@@ -28,8 +28,8 @@ func pastime_for(worker: Worker) -> PastimeTask:
 	var bath := _bath_for(worker)
 	if bath != null:
 		return bath
-	var resting := _routine.rest_day and _routine.phase() == DailyRoutine.Phase.WORK
-	if not resting and (_routine.phase() != DailyRoutine.Phase.EVENING
+	var resting := _routine.rest_day and _routine.phase(worker) == DailyRoutine.Phase.WORK
+	if not resting and (_routine.phase(worker) != DailyRoutine.Phase.EVENING
 			or _routine.rng.randf() >= def.pastime_chance):
 		return null
 	var spots := _spots(worker)
@@ -51,7 +51,7 @@ func pastime_for(worker: Worker) -> PastimeTask:
 ## An evening bath for a settler who has not had one lately, or null.
 func _bath_for(worker: Worker) -> PastimeTask:
 	var life := _life()
-	if life == null or life.bath_fuel == null or _routine.phase() != DailyRoutine.Phase.EVENING \
+	if life == null or life.bath_fuel == null or _routine.phase(worker) != DailyRoutine.Phase.EVENING \
 			or _state.life.bathed_since(worker.settler_id, _state.clock.day() - life.bath_every_days):
 		return null
 	for building in _state.buildings:

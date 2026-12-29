@@ -3,12 +3,17 @@ extends RefCounted
 ## The upgrade chain seen from the top: what a building was one tier lower, and what that
 ## tier costs to build from nothing.
 
-const CATALOG: BuildingCatalog = preload("res://data/building_catalog.tres")
+## Loaded when first asked for: a preload here ran in a circle and broke some scripts.
+const CATALOG_PATH := "res://data/building_catalog.tres"
+
+
+static func catalog() -> BuildingCatalog:
+	return load(CATALOG_PATH) as BuildingCatalog
 
 
 ## The building that upgrades into this one, or null for a basic building.
 static func _below(type: BuildingDef) -> BuildingDef:
-	for candidate in CATALOG.buildings:
+	for candidate in catalog().buildings:
 		if candidate.upgrade_to != null and candidate.upgrade_to.id == type.id:
 			return candidate
 	return null

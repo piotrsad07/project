@@ -68,7 +68,7 @@ func label() -> String:
 ## Meals and the end of the day come first; otherwise on to the next thing.
 func _end() -> void:
 	_clearing.release(cell, worker)
-	var off_duty := worker.routine != null and worker.routine.is_off_duty()
+	var off_duty := worker.routine != null and worker.routine.is_off_duty(worker)
 	if next_task.is_valid() and not off_duty and not worker.wants_to_eat():
 		worker.finish_task(next_task.call())
 	else:

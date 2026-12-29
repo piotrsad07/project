@@ -20,7 +20,7 @@ func _init(pastime: Kind, at: Vector2i, daily_routine: DailyRoutine, path_servic
 
 
 func start() -> bool:
-	_phase = routine.phase()
+	_phase = routine.phase(worker)
 	if worker.tile == spot:
 		_arrive()
 		return true
@@ -35,8 +35,8 @@ func on_arrived() -> void:
 
 
 func tick(_delta: float) -> void:
-	if (kind != Kind.WATCH and routine.phase() != _phase) or not routine.is_off_duty() \
-			or (kind == Kind.WATCH and routine.phase() == DailyRoutine.Phase.WORK):
+	if (kind != Kind.WATCH and routine.phase(worker) != _phase) or not routine.is_off_duty(worker) \
+			or (kind == Kind.WATCH and routine.phase(worker) == DailyRoutine.Phase.WORK):
 		worker.finish_task()
 
 

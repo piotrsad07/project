@@ -28,7 +28,7 @@ func on_arrived() -> void:
 
 
 func tick(_delta: float) -> void:
-	if routine.phase() != DailyRoutine.Phase.EVENING:
+	if routine.phase(worker) != DailyRoutine.Phase.EVENING:
 		_leave()
 
 
@@ -61,4 +61,4 @@ func _sit_down() -> void:
 
 
 func _leave() -> void:
-	worker.finish_task(HomeTask.new(routine, service) if routine.is_off_duty() else null)
+	worker.finish_task(HomeTask.new(routine, service) if routine.is_off_duty(worker) else null)

@@ -21,10 +21,12 @@ func is_valid(state: GameState) -> bool:
 		return false
 	if crop == null:
 		return not building.fields_resting
-	return work.crops.has(crop) and (building.fields_resting or work.crop_for(building) != crop)
+	return work.crops.has(crop) and (building.fields_resting or not building.rotation.is_empty()
+			or work.crop_for(building) != crop)
 
 
 func apply(_state: GameState) -> void:
 	building.fields_resting = crop == null
+	building.rotation.clear()
 	if crop != null:
 		building.crop = crop

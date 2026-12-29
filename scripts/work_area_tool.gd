@@ -2,7 +2,8 @@ class_name WorkAreaTool
 extends Node3D
 ## Choose a building's work area. With a woodcutter or forester selected, press the "Set work
 ## area" button (or G, set_work_area), then hold the left mouse button and drag a rectangle on the
-## map. The preview is green while the rectangle is allowed and red when it reaches too far. Let
+## map. The preview is green while the rectangle is allowed and red when it reaches too far. A
+## press on an edge or corner of the area shown moves only those sides. Let
 ## go of the button to apply it (a SetWorkAreaCommand). Right-click or Escape
 ## (work_area_cancel) leaves the tool.
 
@@ -22,6 +23,8 @@ var _active: bool = false
 var _dragging: bool = false
 var _drag_start: Vector2i
 var _drag_end: Vector2i
+## The sides being stretched: x -1 left, 1 right; y -1 top, 1 bottom. Zero = draw a new one.
+var _grab: Vector2i
 var _preview: WorkRadiusView
 ## Says what is left to harvest in the dragged rectangle.
 var _count: FloatingLabel
@@ -50,7 +53,23 @@ func start(building: PlacedBuilding) -> bool:
 	_building = building
 	_active = true
 	_dragging = false
+	_show_current()
 	return true
+
+
+## The building's area as a rectangle (a round default area: the square around it).
+func current_rect() -> Rect2i:
+	if _building == null:
+		return Rect2i()
+	if _building.has_custom_work_area:
+		return _building.work_area
+	var cells := _building.work_area_cells()
+	if cells.is_empty():
+		return Rect2i()
+	var rect := Rect2i(cells[0], Vector2i.ONE)
+	for cell in cells:
+		rect = rect.expand(cell).expand(cell + Vector2i.ONE)
+	return rect
 
 
 ## Leaves the tool and hides the preview.
@@ -73,8 +92,19 @@ func is_dragging() -> bool:
 func drag_rect() -> Rect2i:
 	if not _dragging:
 		return Rect2i()
-	var top_left := Vector2i(mini(_drag_start.x, _drag_end.x), mini(_drag_start.y, _drag_end.y))
-	var bottom_right := Vector2i(maxi(_drag_start.x, _drag_end.x), maxi(_drag_start.y, _drag_end.y))
+	var from := _drag_start
+	var to := _drag_end
+	if _grab != Vector2i.ZERO:
+		# Stretching: a grabbed side follows the mouse, its opposite stays; other sides stay.
+		var area := current_rect()
+		var first := area.position
+		var last := area.end - Vector2i.ONE
+		for axis in 2:
+			from[axis] = last[axis] if _grab[axis] < 0 else first[axis]
+			if _grab[axis] == 0:
+				to[axis] = last[axis]
+	var top_left := Vector2i(mini(from.x, to.x), mini(from.y, to.y))
+	var bottom_right := Vector2i(maxi(from.x, to.x), maxi(from.y, to.y))
 	return Rect2i(top_left, bottom_right - top_left + Vector2i.ONE)
 
 
@@ -95,7 +125,22 @@ func begin_drag(cell: Vector2i) -> void:
 	_dragging = true
 	_drag_start = cell
 	_drag_end = cell
+	_grab = _sides_at(cell)
 	_update_preview()
+
+
+## The sides of the area within one tile of the cell (zero away from the edges).
+func _sides_at(cell: Vector2i) -> Vector2i:
+	var area := current_rect()
+	var sides := Vector2i.ZERO
+	if not area.grow(1).has_point(cell):
+		return sides
+	for axis in 2:
+		if absi(cell[axis] - area.position[axis]) <= 1:
+			sides[axis] = -1
+		elif absi(cell[axis] - area.end[axis] + 1) <= 1:
+			sides[axis] = 1
+	return sides
 
 
 ## The mouse is over this tile while dragging.
@@ -112,13 +157,17 @@ func finish_drag() -> void:
 	if not _dragging:
 		return
 	var rect := drag_rect()
+	var untouched := _grab != Vector2i.ZERO and _drag_end == _drag_start
 	_dragging = false
+	if untouched:
+		_show_current()
+		return
 	if _state.execute(SetWorkAreaCommand.new(_building, rect)):
 		message.emit("Work area set")
 		cancel()
 		return
 	message.emit("Too far from the building (at most %d tiles)" % _building.type.max_work_distance)
-	_hide_preview()
+	_show_current()
 
 
 ## The count shown above the dragged rectangle ("" when hidden). Used by tests.
@@ -169,6 +218,11 @@ func _show_count() -> void:
 	var middle := rect.position + Vector2i(int(rect.size.x / 2.0), int(rect.size.y / 2.0))
 	_count.position = _map_view.ground_transform(middle).origin + Vector3(0, TEXT_HEIGHT, 0)
 	_count.visible = _count.text != ""
+
+
+func _show_current() -> void:
+	_count.visible = false
+	_preview.show_rect(current_rect(), VALID_COLOR)
 
 
 func _hide_preview() -> void:

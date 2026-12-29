@@ -164,7 +164,7 @@ func _go_on() -> void:
 	# Harvesting goes on at a production limit; nothing goes on while paused.
 	var stopped := building.work_paused or (wanted_state() < FieldService.CropState.RIPE
 			and _context.state.orders.is_stopped(building))
-	var off_duty := worker.routine != null and worker.routine.is_off_duty()
+	var off_duty := worker.routine != null and worker.routine.is_off_duty(worker)
 	if can_chain() and not stopped and not _is_rested() and not off_duty:
 		var found := _fields.find_nearest(building, worker.tile, wanted_state(), service, accepts_next)
 		if not found.is_empty():

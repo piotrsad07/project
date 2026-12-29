@@ -59,7 +59,7 @@ func take(worker: Worker) -> ClearTileTask:
 func try_give(worker: Worker) -> bool:
 	if not worker.can_help():
 		return false
-	if worker.carried_amount > 0 or (worker.routine != null and worker.routine.is_off_duty()):
+	if worker.carried_amount > 0 or (worker.routine != null and worker.routine.is_off_duty(worker)):
 		return false
 	var task := take(worker)
 	return task != null and worker.begin(task)

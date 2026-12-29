@@ -26,6 +26,7 @@ func build_buttons() -> void:
 	var type := _panel._building.type
 	if type.worker_slots > 0:
 		_add_button("PauseWork", "Resume work" if _panel._building.work_paused else "Pause work", _toggle_work_pause)
+		_add_hours_buttons()
 	if type.work_radius > 0:
 		_add_button("WorkArea", "Set work area (G)", _panel.work_area_requested.emit)
 	if type.max_field_distance > 0:
@@ -49,7 +50,32 @@ func _add_button(node_name: String, text: String, on_pressed: Callable) -> Butto
 	return item
 
 
-## "Crop: Wheat" on a farm; a press goes to the next crop, and after the last one to "Rest".
+## "Hours: Long" and "Shift: Early", two settings that combine; a press goes to the next.
+func _add_hours_buttons() -> void:
+	var building := _panel._building
+	var def: DailyRoutineDef = preload("res://data/daily_routine.tres")
+	var own := def.hours_for(building.hours_length, building.hours_shift)
+	var hours := "Work %d:00 to %d:00, bed at %d:00." % [posmod(own.x, 24), posmod(own.y, 24), posmod(own.z, 24)]
+	var length := _add_button("Hours", "Hours: %s" % ["Short", "Normal", "Long"][building.hours_length + 1],
+			_set_hours.bind(_after(building.hours_length), building.hours_shift))
+	length.tooltip_text = hours + "\nLong: more work, less happiness. Short: less work, more happiness."
+	var shift := _add_button("Shift", "Shift: %s" % ["Early", "Normal", "Late"][building.hours_shift + 1],
+			_set_hours.bind(building.hours_length, _after(building.hours_shift)))
+	shift.tooltip_text = hours + "\nEarly and late shifts can miss village gatherings."
+
+
+## Normal -> 1 -> -1 -> normal.
+func _after(value: int) -> int:
+	return -1 if value == 1 else value + 1
+
+
+func _set_hours(length: int, shift: int) -> void:
+	if _panel._state.execute(SetHoursCommand.new(_panel._building, length, shift)):
+		build_buttons()
+
+
+## "Crop: Wheat" on a farm; a press goes to the next crop, then "Rest", then "Rotate" (with a
+## tick box for each crop).
 ## In autumn a hunter's lodge can call the hunt, once a year.
 func _add_hunt_button() -> void:
 	var def := Wilds.def_of(_panel._state)
@@ -78,21 +104,61 @@ func _add_crop_button() -> void:
 		return
 	var item := _add_button("Crop", "", _switch_crop)
 	_update_crop_button(item)
+	if not _panel._building.rotation.is_empty():
+		for one in work.crops:
+			_add_rotation_box(one)
+
+
+func _add_rotation_box(one: CropDef) -> void:
+	var box := CheckBox.new()
+	box.name = "Rotate_%s" % one.id
+	box.theme_type_variation = &"StorageCheck"
+	box.text = one.display_name
+	box.button_pressed = _panel._building.rotation.has(one)
+	box.tooltip_text = "Ticked: this crop takes its turn (at least two)"
+	box.toggled.connect(_tick_crop.bind(one, box))
+	_panel._buttons.add_child(box)
+
+
+func _tick_crop(on: bool, one: CropDef, box: CheckBox) -> void:
+	var picked: Array = _panel._building.rotation.duplicate()
+	if on:
+		picked.append(one)
+	else:
+		picked.erase(one)
+	if not _panel._state.execute(SetRotationCommand.new(_panel._building, picked)):
+		box.set_pressed_no_signal(not on)
 
 
 func _update_crop_button(item: Button) -> void:
 	var work := _panel._building.type.work as FarmWork
-	item.text = "Crop: %s" % ("Rest" if _panel._building.fields_resting else work.crop_for(_panel._building).display_name)
-	var next := work.next_choice(_panel._building)
+	var building := _panel._building
+	var next := work.next_choice(building)
 	var does := "rest the fields" if next == null else "sow %s" % next.display_name.to_lower()
+	if not building.rotation.is_empty():
+		item.text = "Crop: Rotate"
+		does = "sow %s only" % work.crops[0].display_name.to_lower()
+	elif building.fields_resting:
+		item.text = "Crop: Rest"
+		does = "rotate the crops"
+	else:
+		item.text = "Crop: %s" % work.crop_for(building).display_name
 	item.tooltip_text = "Click to %s instead. What is planted stays and is harvested.\n" % does \
 			+ "The same crop again and again tires the soil."
 
 
 func _switch_crop() -> void:
 	var work := _panel._building.type.work as FarmWork
-	if _panel._state.execute(SetCropCommand.new(_panel._building, work.next_choice(_panel._building))):
-		_update_crop_button(_panel.button("Crop"))
+	var building := _panel._building
+	var command: Command
+	if not building.rotation.is_empty():
+		command = SetCropCommand.new(building, work.crops[0])
+	elif building.fields_resting:
+		command = SetRotationCommand.new(building, work.crops)
+	else:
+		command = SetCropCommand.new(building, work.next_choice(building))
+	if _panel._state.execute(command):
+		build_buttons()
 
 
 ## "Upgrade to Timber house: 20 plank, 10 cut stone"; only when there is a next tier and no

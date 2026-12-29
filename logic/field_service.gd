@@ -47,6 +47,8 @@ var _state_ref: WeakRef
 ## Tiredness of each tile that has any, and the id of the crop it is tired of.
 var _tiredness: Dictionary[Vector2i, int] = {}
 var _tired_crop: Dictionary[Vector2i, StringName] = {}
+## The crop each tile was sown with last (for rotating farms).
+var _last_crop: Dictionary[Vector2i, StringName] = {}
 ## The last day the soil was looked at (-1 = not yet, so a loaded game gets no extra rest).
 var _soil_day: int = -1
 ## Which farmhouse owns each field tile.
@@ -332,9 +334,15 @@ func plant(cell: Vector2i, crop: CropDef) -> bool:
 		return false
 	_states[cell] = CropState.GROWING
 	_crops[cell] = crop
+	_last_crop[cell] = crop.id
 	_growth[cell] = 0.0
 	crop_changed.emit(cell)
 	return true
+
+
+## The id of the crop last sown here (&"" if never).
+func last_crop(cell: Vector2i) -> StringName:
+	return _last_crop.get(cell, &"")
 
 
 ## RIPE -> UNPLOWED (a tree that still has years left: GROWING). Returns the units harvested (yield_for), 0 if not ripe.
@@ -574,7 +582,8 @@ func export_entries(buildings: Array[PlacedBuilding]) -> Array:
 		if index < 0:
 			continue
 		var crop: CropDef = _crops.get(cell)
-		result.append([cell.x, cell.y, index, _states.get(cell, 0), String(crop.id) if crop != null else "", growth(cell)])
+		result.append([cell.x, cell.y, index, _states.get(cell, 0), String(crop.id) if crop != null else "", growth(cell),
+				String(last_crop(cell))])
 	return result
 
 
@@ -594,6 +603,8 @@ func import_entries(entries: Array, buildings: Array[PlacedBuilding], find_crop:
 		var cell := Vector2i(int(entry[0]), int(entry[1]))
 		_owners[cell] = buildings[index]
 		_restore_crop(cell, int(entry[3]), String(entry[4]), float(entry[5]), find_crop)
+		if entry.size() > 6 and String(entry[6]) != "":
+			_last_crop[cell] = StringName(String(entry[6]))
 		state.set_tile(cell, MapData.Tile.FIELD)
 		crop_changed.emit(cell)
 

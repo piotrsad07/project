@@ -26,4 +26,4 @@ static func is_hungry(worker: Worker) -> bool:
 static func is_sleepy(worker: Worker) -> bool:
 	if not worker.task is HomeTask or worker.is_indoors():
 		return false
-	return worker.state == Worker.State.TO_HOME or worker.routine.phase() == DailyRoutine.Phase.NIGHT
+	return worker.state == Worker.State.TO_HOME or worker.routine.phase(worker) == DailyRoutine.Phase.NIGHT

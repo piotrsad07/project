@@ -140,6 +140,10 @@ func _add_living(reasons: Array[HappinessReason], worker: Worker, happiness: Hap
 		reasons.append(HappinessReason.new("Cold", happiness.cold_points))
 	if worker.is_ill():
 		reasons.append(HappinessReason.new("Ill", happiness.ill_points))
+	if worker.workplace != null and worker.workplace.hours_length > 0:
+		reasons.append(HappinessReason.new("Long hours", happiness.long_hours_points))
+	elif worker.workplace != null and worker.workplace.hours_length < 0:
+		reasons.append(HappinessReason.new("Short hours", happiness.short_hours_points))
 
 
 func _add_meals(reasons: Array[HappinessReason], worker: Worker, happiness: HappinessDef) -> void:

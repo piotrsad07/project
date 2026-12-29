@@ -47,17 +47,22 @@ func _init(routine_def: DailyRoutineDef, state: GameState, service: PathfindingS
 		free_time = FreeTime.new(def.free_time, self, state, service)
 
 
-func phase() -> Phase:
+## The part of this settler's day, by their workplace's hours. With no settler: the village's.
+func phase(worker: Worker = null) -> Phase:
 	var hour := _state.clock.hour()
-	if _is_between(hour, def.work_start_hour, def.work_end_hour - early_hours):
+	var place := worker.workplace if worker != null else null
+	var own := def.hours_for(0, 0) if place == null else def.hours_for(place.hours_length, place.hours_shift)
+	var day := _state.clock.def.hours_per_day
+	var end := posmod(own.y - early_hours, day)
+	if _is_between(hour, posmod(own.x, day), end):
 		return Phase.WORK
-	if _is_between(hour, def.work_end_hour - early_hours, def.sleep_hour):
+	if _is_between(hour, end, posmod(own.z, day)):
 		return Phase.EVENING
 	return Phase.NIGHT
 
 
-func is_off_duty() -> bool:
-	return rest_day or (phase() != Phase.WORK and (not works_late or early_hours > 0))
+func is_off_duty(worker: Worker = null) -> bool:
+	return rest_day or (phase(worker) != Phase.WORK and (not works_late or early_hours > 0))
 
 
 ## Call once per simulation step.
@@ -82,10 +87,12 @@ func call_gathering(called: EveningGathering) -> bool:
 
 
 func _is_free_to_come(worker: Worker) -> bool:
+	if phase(worker) == Phase.NIGHT:
+		return false   # an early shift is already asleep
 	if worker.task is HomeTask or worker.task is TavernTask or worker.task is PastimeTask \
 			or worker.task is GatheringTask:
 		return true
-	return is_off_duty() and worker.can_stop_work()
+	return is_off_duty(worker) and worker.can_stop_work()
 
 
 ## What a worker who has just stopped working does now.
@@ -96,7 +103,7 @@ func off_duty_task(worker: Worker) -> WorkerTask:
 	var tower := _watch_for(worker)
 	if tower != null:
 		return PastimeTask.new(PastimeTask.Kind.WATCH, tower.entrance_cell(), self, _service)
-	if phase() == Phase.EVENING and not worker.is_child() and rng.randf() < def.tavern_chance:
+	if phase(worker) == Phase.EVENING and not worker.is_child() and rng.randf() < def.tavern_chance:
 		var tavern := _nearest_tavern(worker)
 		if tavern != null:
 			return TavernTask.new(tavern, self, _service)
@@ -110,7 +117,7 @@ func off_duty_task(worker: Worker) -> WorkerTask:
 ## The watchtower this settler stands at tonight, or null. Healthy grown-ups take turns, one
 ## per tower; the night counts as the day it began.
 func _watch_for(worker: Worker) -> PlacedBuilding:
-	if free_time == null or phase() == Phase.WORK or worker.is_child() or worker.is_ill():
+	if free_time == null or phase(worker) == Phase.WORK or worker.is_child() or worker.is_ill():
 		return null
 	var towers := _state.buildings.filter(func(building: PlacedBuilding) -> bool:
 		return building.type.keeps_watch and not building.is_under_construction())

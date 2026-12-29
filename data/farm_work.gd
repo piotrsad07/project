@@ -29,6 +29,31 @@ func crop_for(building: PlacedBuilding) -> CropDef:
 	return building.crop if building.crop != null else crop
 
 
+## What to sow on this tile now, or null if the season allows nothing. A rotating farm takes
+## the crop after the one the tile grew last, skipping those out of season.
+func crop_to_plant(building: PlacedBuilding, cell: Vector2i, fields: FieldService, season: SeasonDef) -> CropDef:
+	if building.rotation.is_empty():
+		var one := crop_for(building)
+		return one if one.can_plant_in(season) else null
+	var last := fields.last_crop(cell)
+	var from := -1
+	for i in crops.size():
+		if crops[i].id == last:
+			from = i
+	for step in range(1, crops.size() + 1):
+		var next := crops[(from + step) % crops.size()]
+		if building.rotation.has(next) and next.can_plant_in(season):
+			return next
+	return null
+
+
+## True if the season allows any of what this farm sows.
+func can_sow_in(building: PlacedBuilding, season: SeasonDef) -> bool:
+	if building.rotation.is_empty():
+		return crop_for(building).can_plant_in(season)
+	return building.rotation.any(func(one: CropDef) -> bool: return one.can_plant_in(season))
+
+
 ## False for an orchard: trees never tire the ground, so there is nothing to switch or rest.
 func tires_soil() -> bool:
 	return crop == null or not crop.is_tree()
@@ -88,7 +113,7 @@ func _find_task(worker: Worker, context: WorkplaceSystem, season: SeasonDef) -> 
 		return HarvestCropTask.new(ripe["cell"], ripe["path"], self, context)
 	if building.fields_resting:
 		return null
-	if crop_for(building).can_plant_in(season):
+	if can_sow_in(building, season):
 		var plowed := _claim(worker, context, FieldService.CropState.PLOWED)
 		if not plowed.is_empty():
 			return PlantCropTask.new(plowed["cell"], plowed["path"], self, context)
@@ -110,7 +135,13 @@ func _claim(worker: Worker, context: WorkplaceSystem, wanted: FieldService.CropS
 
 
 func goods(building: PlacedBuilding) -> Array[ResourceDef]:
-	return [crop_for(building).yields]
+	if building.rotation.is_empty():
+		return [crop_for(building).yields]
+	var result: Array[ResourceDef] = []
+	for one in building.rotation:
+		if not result.has(one.yields):
+			result.append(one.yields)
+	return result
 
 
 ## At the limit ripe fields are still harvested, so nothing is left to stand; paused does nothing.
@@ -138,7 +169,7 @@ func _has_room_for(building: PlacedBuilding, context: WorkplaceSystem) -> Callab
 func _blocked_by_season(fields: FieldService, building: PlacedBuilding, season: SeasonDef) -> bool:
 	for cell in fields.cells_of(building):
 		var state := fields.crop_state(cell)
-		if state == FieldService.CropState.PLOWED and not crop_for(building).can_plant_in(season):
+		if state == FieldService.CropState.PLOWED and not can_sow_in(building, season):
 			return true
 		if state == FieldService.CropState.UNPLOWED and not can_plow_in(season):
 			return true

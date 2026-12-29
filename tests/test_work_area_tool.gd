@@ -54,10 +54,29 @@ func _initialize() -> void:
 
 	# Dragging backwards (bottom-right to top-left) gives the same kind of rectangle.
 	building_panel.work_area_requested.emit()
-	tool.begin_drag(rect.end - Vector2i.ONE)
-	tool.update_drag(rect.position)
-	_check(tool.drag_rect() == rect, "dragging backwards gives the same rectangle")
+	var elsewhere := Rect2i(rect.position + Vector2i(0, 6), rect.size)
+	tool.begin_drag(elsewhere.end - Vector2i.ONE)
+	tool.update_drag(elsewhere.position)
+	_check(tool.drag_rect() == elsewhere, "dragging backwards gives the same rectangle")
 	tool.cancel()
+
+	# Stretching: a press on a corner or edge moves only those sides.
+	building_panel.work_area_requested.emit()
+	_check(tool.preview_view().shown_tile_count() == 9, "the tool shows the present area")
+	tool.begin_drag(rect.end - Vector2i.ONE)
+	tool.finish_drag()
+	_check(cutter.work_area == rect and tool.is_active(), "a click on the edge without dragging changes nothing")
+	tool.begin_drag(rect.end - Vector2i.ONE)
+	tool.update_drag(rect.end + Vector2i.ONE)
+	_check(tool.drag_rect() == Rect2i(rect.position, Vector2i(5, 5)), "a corner drag moves two sides")
+	tool.finish_drag()
+	tool.start(cutter)
+	var side := Vector2i(cutter.work_area.end.x - 1, cutter.work_area.position.y + 2)
+	tool.begin_drag(side)
+	tool.update_drag(side + Vector2i(-2, 3))
+	_check(tool.drag_rect() == Rect2i(rect.position, Vector2i(3, 5)), "an edge drag moves one side only")
+	tool.cancel()
+	cutter.set_work_area(rect)
 
 	# A too-far drag: red, refused, tool stays on.
 	var messages: Array[String] = []

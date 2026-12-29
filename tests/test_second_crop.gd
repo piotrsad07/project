@@ -145,5 +145,7 @@ func _test_panel() -> void:
 	panel.button("Crop").pressed.emit()
 	_check(panel.button("Crop").text == "Crop: Rest" and farm.fields_resting, "then the fields rest")
 	panel.button("Crop").pressed.emit()
-	_check(panel.button("Crop").text == "Crop: Wheat" and not farm.fields_resting, "and back to wheat")
+	_check(panel.button("Crop").text == "Crop: Rotate" and farm.rotation.size() == 3, "then all three rotate")
+	panel.button("Crop").pressed.emit()
+	_check(panel.button("Crop").text == "Crop: Wheat" and farm.rotation.is_empty(), "and back to wheat")
 	panel.queue_free()

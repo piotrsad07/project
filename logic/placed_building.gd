@@ -47,6 +47,12 @@ var stop_reason: String = ""
 var work_paused: bool = false
 ## Worker places the player closed (see SetWorkerPlacesCommand).
 var closed_places: int = 0
+## This workplace's hours (see SetHoursCommand): length -1 short, 0 normal, 1 long.
+var hours_length: int = 0
+## -1 early shift, 0 normal, 1 late.
+var hours_shift: int = 0
+## Farms only: the crops sown in turn (empty = the one crop). See SetRotationCommand.
+var rotation: Array[CropDef] = []
 ## Farms only: the player rests the fields, so nothing is plowed or sown (see SetCropCommand).
 var fields_resting: bool = false
 ## Farms only: the crop the player picked (null = the farm's default, see FarmWork.crop_for).

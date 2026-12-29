@@ -18,7 +18,7 @@ func work_time() -> float:
 
 
 func season_allows() -> bool:
-	return _crop().can_plant_in(_context.state.clock.season())
+	return _pick() != null
 
 
 ## The season may end while the farmer is on its way or sowing: then it gives the tile up.
@@ -36,4 +36,9 @@ func work_label() -> String:
 
 ## What the tile's farmhouse sows now (the player may switch while the farmer walks).
 func _crop() -> CropDef:
-	return _farm.crop_for(worker.workplace)
+	var picked := _pick()
+	return picked if picked != null else _farm.crop_for(worker.workplace)
+
+
+func _pick() -> CropDef:
+	return _farm.crop_to_plant(worker.workplace, cell, _fields, _context.state.clock.season())

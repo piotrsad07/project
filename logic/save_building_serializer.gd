@@ -103,6 +103,12 @@ static func _write_one(building: PlacedBuilding, state: GameState,
 		entry["made_since"] = building.made_since
 	if building.crop != null:
 		entry["crop"] = String(building.crop.id)
+	if not building.rotation.is_empty():
+		entry["rotation"] = building.rotation.map(func(crop: CropDef) -> String: return String(crop.id))
+	if building.hours_length != 0:
+		entry["hours_length"] = building.hours_length
+	if building.hours_shift != 0:
+		entry["hours_shift"] = building.hours_shift
 	if building.fields_resting:
 		entry["fields_resting"] = true
 	if not building.storage.refused().is_empty():
@@ -177,6 +183,13 @@ static func _apply_one(entry: Dictionary, state: GameState, ctx: SaveContext,
 	building.made = read_goods(entry.get("made", {}), ctx)
 	building.made_since = int(entry.get("made_since", 0))
 	building.crop = ctx.find_crop(StringName(str(entry.get("crop", ""))))
+	building.rotation.clear()
+	for id: Variant in entry.get("rotation", []):
+		var crop := ctx.find_crop(StringName(str(id)))
+		if crop != null:
+			building.rotation.append(crop)
+	building.hours_length = clampi(int(entry.get("hours_length", 0)), -1, 1)
+	building.hours_shift = clampi(int(entry.get("hours_shift", 0)), -1, 1)
 	building.fields_resting = bool(entry.get("fields_resting", false))
 	_apply_refused(building, entry, ctx)
 	building.is_cold = bool(entry.get("cold", false))

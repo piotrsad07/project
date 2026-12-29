@@ -249,7 +249,7 @@ func tick(delta: float) -> void:
 		for worker in workers:
 			if worker.is_building() and worker.try_start_meal():
 				continue   # building takes long: a hungry builder leaves the site to eat
-			if routine != null and routine.is_off_duty() and worker.can_stop_work():
+			if routine != null and routine.is_off_duty(worker) and worker.can_stop_work():
 				if not worker.try_start_meal():
 					worker.try_off_duty()
 				continue
@@ -307,8 +307,6 @@ func _apply_environment() -> void:
 			night = minf(rules.night_work_multiplier + bonus, 1.0)
 	else:
 		routine.works_late = bonus > 0.0
-		if routine.works_late and routine.phase() != DailyRoutine.Phase.WORK:
-			night = bonus
 	var weather := WeatherService.today(rules.weather, _state.clock)
 	var outdoor := weather.outdoor_work_multiplier if weather != null else 1.0
 	var rest := life.is_rest_day()
@@ -316,7 +314,10 @@ func _apply_environment() -> void:
 		routine.rest_day = rest and routine.free_time != null
 	var flood := WeatherService.is_flood_day(rules.weather, _state.clock, _state.clock.day())
 	for worker in workers:
-		var speed := night if worker.is_at_work() else night * outdoor
+		var own_night := night
+		if routine != null and routine.works_late and routine.phase(worker) != DailyRoutine.Phase.WORK:
+			own_night = bonus
+		var speed := own_night if worker.is_at_work() else own_night * outdoor
 		if flood and WeatherService.is_near_water(_state.map, worker.tile, rules.flood_reach):
 			speed = 0.0
 		worker.environment_multiplier = 0.0 if rest else speed

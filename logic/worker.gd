@@ -333,7 +333,7 @@ func day_work_multiplier() -> float:
 ## Stops work for the evening or night, if it is that time and the hands are empty (call only
 ## between tasks). True if the worker is now off duty.
 func try_off_duty() -> bool:
-	if routine == null or not routine.is_off_duty() or carried_amount > 0:
+	if routine == null or not routine.is_off_duty(self) or carried_amount > 0:
 		return false
 	return begin(routine.off_duty_task(self))
 
@@ -346,7 +346,7 @@ func can_stop_work() -> bool:
 
 ## True at home during the night.
 func is_asleep() -> bool:
-	return state == State.AT_HOME and routine != null and routine.phase() == DailyRoutine.Phase.NIGHT
+	return state == State.AT_HOME and routine != null and routine.phase(self) == DailyRoutine.Phase.NIGHT
 
 
 ## True while out of sight inside a building (workplace, house or tavern).
@@ -658,7 +658,7 @@ func try_claim(board: JobBoard, service: PathfindingService,
 	var haul := kinds.has(WorkPriorities.Kind.HAUL)
 	if not (build or haul) or not can_help():
 		return false
-	if routine != null and routine.is_off_duty():
+	if routine != null and routine.is_off_duty(self):
 		return false
 	var claimed := board.claim_nearest(self, tile, service, carry_capacity(), build, haul)
 	if claimed == null:

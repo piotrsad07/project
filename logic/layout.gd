@@ -63,7 +63,7 @@ static func turned(layout: Dictionary, steps: int) -> Dictionary:
 
 
 static func building_of(entry: Dictionary) -> BuildingDef:
-	return BuildingTiers.CATALOG.find(StringName(str(entry["type"])))
+	return BuildingTiers.catalog().find(StringName(str(entry["type"])))
 
 
 static func road_of(entry: Dictionary) -> RoadDef:

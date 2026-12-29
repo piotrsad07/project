@@ -14,7 +14,7 @@ func _init(daily_routine: DailyRoutine, path_service: PathfindingService) -> voi
 
 
 func start() -> bool:
-	_phase = routine.phase()
+	_phase = routine.phase(worker)
 	_go()
 	return true
 
@@ -25,8 +25,8 @@ func on_arrived() -> void:
 
 func tick(_delta: float) -> void:
 	# A day of rest starts at home: get up for a pastime.
-	var getting_up := routine.rest_day and routine.phase() == DailyRoutine.Phase.WORK and _phase != routine.phase()
-	if not routine.is_off_duty() or getting_up:
+	var getting_up := routine.rest_day and routine.phase(worker) == DailyRoutine.Phase.WORK and _phase != routine.phase(worker)
+	if not routine.is_off_duty(worker) or getting_up:
 		worker.finish_task()
 
 
@@ -42,7 +42,7 @@ func revalidate() -> bool:
 func label() -> String:
 	if worker.state == Worker.State.TO_HOME:
 		return "Going home" if worker.home != null else "Going to sleep"
-	if routine.phase() == DailyRoutine.Phase.NIGHT:
+	if routine.phase(worker) == DailyRoutine.Phase.NIGHT:
 		return "Sleeping" if worker.home != null else "Sleeping rough"
 	return "At home" if worker.home != null else "Resting outside"
 

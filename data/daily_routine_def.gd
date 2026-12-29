@@ -15,3 +15,26 @@ extends Resource
 @export_range(0.0, 1.0) var tavern_chance: float = 0.4
 ## Gardens, pastimes and fire stories (null = off duty is only home and the tavern).
 @export var free_time: FreeTimeDef
+
+## A workplace's own hours (SetHoursCommand): how much longer or shorter the day is.
+@export_range(0, 6) var long_start_earlier: int = 1
+@export_range(0, 6) var long_end_later: int = 2
+@export_range(0, 6) var short_start_later: int = 1
+@export_range(0, 6) var short_end_earlier: int = 2
+## How far an early or late shift moves the whole day, bedtime too.
+@export_range(0, 6) var shift_hours: int = 2
+
+
+## (work starts, work ends, bedtime) for a length (-1 short, 0 normal, 1 long) and a shift
+## (-1 early, 0 normal, 1 late). Not wrapped: bedtime 24 is midnight.
+func hours_for(length: int, shift: int) -> Vector3i:
+	var start := work_start_hour
+	var end := work_end_hour
+	if length > 0:
+		start -= long_start_earlier
+		end += long_end_later
+	elif length < 0:
+		start += short_start_later
+		end -= short_end_earlier
+	var moved := shift * shift_hours
+	return Vector3i(start + moved, end + moved, sleep_hour + moved)
