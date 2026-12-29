@@ -50,6 +50,7 @@ func on_new_day() -> void:
 func _age_everyone() -> void:
 	for worker in _system.workers:
 		worker.year_days += 1
+		worker.days_until_known = maxi(worker.days_until_known - 1, 0)
 		if worker.year_days < def.days_per_year:
 			continue
 		worker.year_days = 0
@@ -111,6 +112,7 @@ func _maybe_stranger() -> void:
 			break
 	var person := _system.make_newcomer(_unit, house, gender)
 	_follow_word(person)
+	person.days_until_known = def.days_to_know
 	_state.stranger = Stranger.new(person, def.stranger_wait_days)
 	_state.stranger_changed.emit()
 	stranger_arrived.emit(person)

@@ -45,3 +45,5 @@ extends Resource
 @export_range(0.0, 1.0) var salvage_ratio: float = 0.5
 ## The "Village needs" note warns when a building that burns is farther than this from water.
 @export_range(1, 60) var water_warning_distance: int = 12
+## Work seconds a mender needs to repair a wholly damaged building.
+@export_range(1.0, 600.0) var repair_seconds: float = 60.0

@@ -22,6 +22,14 @@ description = "Pack mule: carries 20% more"
 stat = &"carry_capacity"
 amount = 0.2
 
+[sub_resource type="Resource" id="Resource_secondtrip"]
+script = ExtResource("2_4fmcg")
+id = &"second_trip"
+level = 50
+description = "Second trip: one more haul after work"
+stat = &"extra_trip"
+amount = 1.0
+
 [resource]
 script = ExtResource("3_tbc21")
 id = &"strength"
@@ -30,4 +38,4 @@ category = 1
 training = 3
 xp_per_level = 30.0
 bonuses = Array[ExtResource("1_twsen")]([SubResource("Resource_0l0hu")])
-perks = Array[ExtResource("2_4fmcg")]([SubResource("Resource_yr5tn")])
+perks = Array[ExtResource("2_4fmcg")]([SubResource("Resource_yr5tn"), SubResource("Resource_secondtrip")])

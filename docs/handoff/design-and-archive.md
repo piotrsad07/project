@@ -40,7 +40,7 @@ Brainstorm of 18 December 2026: finished, and the ideas are now worked into the 
 **NPC skills, passions and traits** (idea, 18 December 2026)
 
 - Three skill groups. Job skills (woodcutting, building, hauling, farming, foresting) make that job faster or yield more. General skills (strength, agility, endurance) change carry capacity, move speed and how fast needs drain. Combat skills (melee, ranged, defense, leadership) feed both the 3D battles and Simulate Battle.
-- Skills level up by doing the matching work and slowly fade when unused.
+- Skills level up by doing the matching work. They never fade.
 - Passions per skill set the level cap and the XP speed: none caps at 100, interested at 125, burning at 150 (XP for example 1x, 1.5x and 2x). Passions are the only thing visible when recruiting; traits are discovered later.
 - Traits change stats and XP rates (for example Strong: +carry; Lazy: slower work; Brave: higher morale; Clumsy: slower building). Some traits could block a job.
 - Fully data-driven, so a new skill or a number change never needs code: one SkillDef file per skill (id, name, category, XP per level, fade rate, what it boosts), listed in a skill catalog like the profession catalog. PassionDef files hold each passion’s cap and XP multiplier. TraitDef files list stat changes. The passion limit (3) and the homeless penalty sit in GameRulesDef. Each ProfessionDef names the skill it trains. The rules (XP, level-ups, fading, modifiers) go in /logic with tests.

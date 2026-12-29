@@ -253,14 +253,40 @@ func tick(delta: float) -> void:
 				if not worker.try_start_meal():
 					worker.try_off_duty()
 				continue
+			if routine != null and not routine.is_off_duty(worker):
+				worker.extra_trip_done = false
 			if worker.workplace != null:
 				worker.retry_walk_to_work(_service)
+				if worker.is_at_work():
+					_try_mend(worker)   # a builder with no site
 			elif worker.state == Worker.State.IDLE and worker.try_start_meal():
 				continue   # hungry and food exists: eat before taking a job
 			elif worker.environment_multiplier > 0.0 and worker.is_elder():
 				_send_elder_to_help(worker)
 			elif worker.environment_multiplier > 0.0:
-				worker.try_help(board, _service, workplaces.clearing)
+				if not worker.try_help(board, _service, workplaces.clearing):
+					_try_mend(worker)
+
+
+## Sends a free mender to a fire-damaged building, one to each.
+func _try_mend(worker: Worker) -> void:
+	var at_own_work := worker.is_at_work() and worker.current_skill() != null \
+			and worker.current_skill().affects(Stats.REPAIR)
+	if not (worker.can_help() or at_own_work) or worker.carried_amount > 0 or worker.is_child() \
+			or worker.is_elder() or not worker.has_ability(Stats.REPAIR) or fire.def() == null \
+			or worker.environment_multiplier <= 0.0 or (routine != null and routine.is_off_duty(worker)):
+		return
+	for building in _state.buildings:
+		if building.needs_repair() and not workers.any(func(other: Worker) -> bool:
+				return other.task is MendTask and (other.task as MendTask).target == building) \
+				and worker.begin(MendTask.new(building, fire.def(), _service)):
+			return
+
+
+## The last haul of the day (the second trip perk). True if the settler set off.
+func _take_extra_trip(worker: Worker) -> bool:
+	var job := board.claim_nearest(worker, worker.tile, _service, worker.carry_capacity(), false, true)
+	return job != null and worker.begin(HaulTask.new(job, board, _service))
 
 
 ## An idle elder walks over to the nearest working settler, unless one is already close.
@@ -538,6 +564,7 @@ func _register_worker(worker: Worker, keep_id: int = 0) -> Worker:
 func _apply_hunger_def(worker: Worker, fresh: bool) -> void:
 	worker.hunger_def = hunger_def
 	worker.meal_planner = _make_meal.bind(worker)
+	worker.extra_trip_planner = _take_extra_trip.bind(worker)
 	if fresh and hunger_def != null:
 		worker.hunger = hunger_def.max_hunger
 

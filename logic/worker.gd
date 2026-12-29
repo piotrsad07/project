@@ -192,6 +192,12 @@ var year_days: int = 0
 var age: int = 20
 ## Personality traits shown in the settler panel (labels only for now).
 var traits: Array[TraitDef] = []
+## Game days until a newcomer's traits show (0 = shown). They work all the same while hidden.
+var days_until_known: int = 0
+## Takes one more haul after work; true if there was one (WorkerSystem sets it).
+var extra_trip_planner: Callable = Callable()
+## This evening's extra haul was already asked for.
+var extra_trip_done := false
 ## What the worker ate last (null = nothing yet). EatTask sets it.
 var last_meal: ResourceDef
 ## Game hours since the last meal (-1 = never ate). HungerSystem counts it up.
@@ -335,6 +341,11 @@ func day_work_multiplier() -> float:
 func try_off_duty() -> bool:
 	if routine == null or not routine.is_off_duty(self) or carried_amount > 0:
 		return false
+	if not extra_trip_done and not routine.rest_day and routine.phase(self) == DailyRoutine.Phase.EVENING \
+			and not is_child() and not is_elder() and has_ability(Stats.EXTRA_TRIP) and extra_trip_planner.is_valid():
+		extra_trip_done = true
+		if extra_trip_planner.call():
+			return true
 	return begin(routine.off_duty_task(self))
 
 
@@ -403,6 +414,16 @@ func stat(stat_id: StringName, for_skill: SkillDef = null) -> float:
 			if change.stat == stat_id and (change.skill == &"" or (for_skill != null and change.skill == for_skill.id)):
 				total += change.amount
 	return maxf(total, 0.1)
+
+
+## True if a level reached in any skill gives this ability (Stats.REPAIR, Stats.EXTRA_TRIP).
+func has_ability(stat_id: StringName) -> bool:
+	if type == null or type.skills == null:
+		return false
+	for skill: SkillDef in type.skills.affecting(stat_id):
+		if skill.bonus_for(stat_id, skills.level(skill)) > 0.0:
+			return true
+	return false
 
 
 ## Sets the walking speed from the unit's move_speed and the stats (call after levels or traits change).

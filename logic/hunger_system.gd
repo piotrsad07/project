@@ -21,7 +21,6 @@ func tick(workers: Array[Worker], game_delta: float) -> void:
 		return
 	var loss: float = def.loss_per_game_hour * multiplier * game_delta / seconds_per_game_hour
 	var hours: float = game_delta / seconds_per_game_hour
-	var fading: Dictionary = {}   # a unit's skill list -> the skills in it that fade
 	for worker: Worker in workers:
 		if worker.hours_since_meal >= 0.0:
 			worker.hours_since_meal += hours
@@ -30,12 +29,6 @@ func tick(workers: Array[Worker], game_delta: float) -> void:
 		var drain := worker.routine.def.sleep_hunger_multiplier if asleep else 1.0
 		if worker.environment_multiplier > 0.0:   # a day of rest or a flood: no hungrier
 			worker.hunger = maxf(0.0, worker.hunger - loss * drain * appetite(worker))
-		var catalog := worker.type.skills
-		if catalog != null:
-			if not fading.has(catalog):
-				fading[catalog] = catalog.skills.filter(
-						func(skill: SkillDef) -> bool: return skill.fade_per_hour > 0.0)
-			worker.skills.fade(fading[catalog], 0.0 if asleep else hours)   # no fading asleep
 		if int(worker.hunger) != before:
 			worker.state_changed.emit()
 

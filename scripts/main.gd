@@ -458,6 +458,9 @@ func _add_tools() -> void:
 	group_controls = _tools.group_controls
 	group_controls.add_panel($UI, _building_panel)
 	_settler_panel.setup(game_state, worker_system)
+	var debug_stats := DebugStatsOverlay.new()
+	$UI.add_child(debug_stats)
+	debug_stats.setup(game_state, _settler_panel)
 	_settler_panel.notice.connect(_message_label.show_message)
 	_settler_panel.set_social(social)
 	_settler_panel.set_stories(stories)

@@ -75,6 +75,7 @@ static func _write_worker(worker: Worker, state: GameState) -> Dictionary:
 		"gender": "female" if worker.is_female() else "male",
 		"age": worker.age,
 		"year_days": worker.year_days,
+		"days_until_known": worker.days_until_known,
 		"traits": _trait_ids(worker),
 		"last_meal": String(worker.last_meal.id) if worker.last_meal != null else "",
 		"hours_since_meal": worker.hours_since_meal,
@@ -262,6 +263,7 @@ static func _restore_profile(entry: Dictionary, worker: Worker, ctx: SaveContext
 	worker.gender = Worker.Gender.FEMALE if String(entry["gender"]) == "female" else Worker.Gender.MALE
 	worker.age = int(entry.get("age", worker.age))
 	worker.year_days = int(entry.get("year_days", 0))
+	worker.days_until_known = maxi(int(entry.get("days_until_known", 0)), 0)
 	worker.traits.clear()
 	var catalog := worker.type.traits
 	for id in entry.get("traits", []):

@@ -23,10 +23,13 @@ func show_stranger(stranger: Stranger, can_welcome: bool, rule: int = 0, road_wo
 	var gender := "A woman" if person.is_female() else "A man"
 	_add_text("%s of %d, looking for a home. Moves on in %s." % [gender, person.age, days], &"ParchmentLabel")
 	_add_text("Traits", &"ParchmentMutedLabel")
-	for item in person.traits:
-		_add_text("%s: %s" % [item.display_name, item.description], &"ParchmentLabel")
-	if person.traits.is_empty():
-		_add_text("None", &"ParchmentLabel")
+	if person.days_until_known > 0:
+		_add_text(WorkerText.TRAITS_UNKNOWN, &"ParchmentLabel")
+	else:
+		for item in person.traits:
+			_add_text("%s: %s" % [item.display_name, item.description], &"ParchmentLabel")
+		if person.traits.is_empty():
+			_add_text("None", &"ParchmentLabel")
 	_add_text("Passions", &"ParchmentMutedLabel")
 	var skills := passion_skills(person)
 	for skill in skills:

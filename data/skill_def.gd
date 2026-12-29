@@ -24,8 +24,6 @@ enum Training { PROFESSION_WORK, ANY_WORK, WALKING, CARRYING, RIDING }
 @export var also_trained_by: Array[ProfessionDef] = []
 ## Seconds of training needed for each level (before passion and trait multipliers).
 @export_range(0.1, 3600.0) var xp_per_level: float = 20.0
-## Experience lost per game hour while the skill is not trained (0 = never fades).
-@export_range(0.0, 100.0) var fade_per_hour: float = 0.5
 ## What each level improves.
 @export var bonuses: Array[SkillBonus] = []
 ## One-off rewards at set levels.

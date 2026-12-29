@@ -320,6 +320,8 @@ func _subtitle_text() -> String:
 	var text := _building.type.display_name
 	if _building.status != "":
 		text += ", " + _building.status
+	if _building.needs_repair():
+		text += ", Damaged"
 	if _building.type.work_radius > 0:
 		text += ", work area %d tiles" % _building.type.work_radius
 	if _building.type.field_help_radius > 0:

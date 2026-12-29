@@ -1,5 +1,5 @@
 extends SceneTree
-## Passions, skill curves, perks, general skills, trait stat changes, blocked jobs and fading.
+## Passions, skill curves, perks, general skills, trait stat changes, blocked jobs and that skills never fade.
 ## Run from the project folder:
 ##   Godot_v4.8-stable_win64_console.exe --headless --path . -s res://tests/test_skill_stats.gd
 
@@ -23,8 +23,7 @@ func _initialize() -> void:
 	_test_walking_trains_agility()
 	_test_traits()
 	_test_blocked_job()
-	_test_fading()
-	_test_hunger_drain_and_fade_in_system()
+	_test_hunger_drain_and_kept_skills()
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
 	quit(1 if _failures > 0 else 0)
 
@@ -202,26 +201,7 @@ func _test_blocked_job() -> void:
 	_check(system.best_free_worker(cutter) == null and system.nearest_free_worker(cutter) == null, "auto-assign skips the worker")
 
 
-func _test_fading() -> void:
-	var woodcutting := _skills.find(&"woodcutting")
-	var farming := _skills.find(&"farming")
-	var skills := WorkerSkills.new()
-	skills.xp[woodcutting.id] = 100.0
-	skills.xp[farming.id] = 100.0
-	skills.add_xp(woodcutting, 1.0)   # trained this hour
-	skills.fade(_skills.skills, 10.0)
-	_check(is_equal_approx(skills.xp_of(woodcutting), 101.0), "a skill trained this hour does not fade")
-	_check(is_equal_approx(skills.xp_of(farming), 100.0 - woodcutting.fade_per_hour * 10.0), "an untrained skill fades by fade_per_hour")
-	skills.fade(_skills.skills, 10.0)
-	_check(skills.xp_of(woodcutting) < 101.0, "next hour, without training, it fades too")
-	skills.fade(_skills.skills, 100000.0)
-	_check(skills.xp_of(farming) == 0.0, "fading stops at 0")
-	skills.xp[farming.id] = 50.0
-	skills.fade(_skills.skills, 0.0)
-	_check(is_equal_approx(skills.xp_of(farming), 50.0), "no time, no fading")
-
-
-func _test_hunger_drain_and_fade_in_system() -> void:
+func _test_hunger_drain_and_kept_skills() -> void:
 	var hunger_def: HungerDef = load("res://data/hunger.tres")
 	var worker := _worker()
 	var farming := _skills.find(&"farming")
@@ -230,7 +210,7 @@ func _test_hunger_drain_and_fade_in_system() -> void:
 	var list: Array[Worker] = [worker]
 	system.tick(list, 10.0)   # one game hour
 	_check(is_equal_approx(worker.hunger, hunger_def.max_hunger - hunger_def.loss_per_game_hour), "plain worker: normal hunger loss")
-	_check(is_equal_approx(worker.skills.xp_of(farming), 100.0 - farming.fade_per_hour), "the hunger tick fades unused skills")
+	_check(is_equal_approx(worker.skills.xp_of(farming), 100.0), "an unused skill stays where it is")
 	var glutton := _worker()
 	glutton.traits.append(_traits.find(&"glutton"))
 	var glutton_list: Array[Worker] = [glutton]

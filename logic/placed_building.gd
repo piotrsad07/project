@@ -149,6 +149,11 @@ func is_burning() -> bool:
 	return flames > 0.0
 
 
+## True once a fire is out and its damage is not mended yet.
+func needs_repair() -> bool:
+	return fire_damage > 0.0 and not is_burning() and not is_under_construction()
+
+
 ## Every grid tile this building covers.
 func cells() -> Array[Vector2i]:
 	return Footprint.cells(type.footprint, grid_position, rotation_degrees)

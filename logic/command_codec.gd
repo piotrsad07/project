@@ -57,6 +57,7 @@ const ARGS: Dictionary[String, Array] = {
 	"set_production_limit_command": ["resource", "limit"],
 	"set_site_builders_command": ["cell", "builders"],
 	"set_reserve_command": ["resource", "amount"],
+	"set_skill_level_command": ["worker", "skill", "level"],
 	"set_standing_order_command": ["resource", "order", "target"],
 	"set_storehouse_goods_command": ["cell", "resources", "accept"],
 	"set_auto_welcome_command": ["welcome"],

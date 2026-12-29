@@ -40,7 +40,7 @@ const SHAPE: Dictionary = {
 		"y": "num", "home": "num", "home_chosen": "bool", "pinned": "bool",
 		"workplace": "num", "joined": "num", "mount": "num", "carried_resource": "str",
 		"carried_amount": "num", "hunger": "num", "ill_days": "num", "untreated_days": "num",
-		"tool_left": "num", "clothes_left": "num", "gender": "str", "age": "num", "year_days": "num", "traits": ["str"],
+		"tool_left": "num", "clothes_left": "num", "gender": "str", "age": "num", "year_days": "num", "traits": ["str"], "days_until_known": "num",
 		"ambition": "str", "ambition_skill": "str", "ambition_done": "bool", "rival": "num", "rival_since": "num",
 		"last_meal": "str", "hours_since_meal": "num", "recent_meals": ["str"],
 		"moments": [{"text": "str", "points": "num", "until_hours": "num"}],
@@ -55,7 +55,7 @@ const SHAPE: Dictionary = {
 	},
 	"stranger": {
 		"unit": "str", "name": "str", "home": "num", "gender": "str", "age": "num",
-		"year_days": "num", "traits": ["str"], "days_left": "num", "hours_since_meal": "num",
+		"year_days": "num", "traits": ["str"], "days_until_known": "num", "days_left": "num", "hours_since_meal": "num",
 		"last_meal": "str",
 	},
 	"effects": [{"id": "str", "stat": "str", "amount": "any_num", "until_hours": "any_num"}],

@@ -17,3 +17,7 @@ const RIDE_SPEED := &"ride_speed"
 const HUNGER_DRAIN := &"hunger_drain"
 ## How fast the skill being trained gains experience.
 const XP_RATE := &"xp_rate"
+## Abilities, not multipliers (see Worker.has_ability): repairs fire damage when free.
+const REPAIR := &"repair"
+## One more haul after work, before going home.
+const EXTRA_TRIP := &"extra_trip"

@@ -7,6 +7,8 @@ extends Resource
 @export_range(0.0, 1.0) var newcomer_chance_per_day: float = 0.3
 ## Game days a stranger waits for an answer before moving on.
 @export_range(1, 30) var stranger_wait_days: int = 2
+## Days a newcomer lives in the village before their traits show (0 = shown at once).
+@export_range(0, 100) var days_to_know: int = 3
 ## Chance per day that a couple (a man and a woman in the same house) with a free child bed has a baby.
 @export_range(0.0, 1.0) var birth_chance_per_day: float = 0.15
 ## Meals in the stockpile needed for each settler (counting the new one) before anyone arrives or is born.

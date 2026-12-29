@@ -21,10 +21,18 @@ id = &"sure_hands"
 description = "Sure hands: 10% faster work"
 stat = &"work_speed"
 
+[sub_resource type="Resource" id="Resource_mender"]
+script = ExtResource("2_lah6n")
+id = &"mender"
+level = 50
+description = "Mender: repairs fire damage when free"
+stat = &"repair"
+amount = 1.0
+
 [resource]
 script = ExtResource("4_raj2q")
 id = &"building"
 display_name = "Building"
 profession = ExtResource("3_mr5o3")
 bonuses = Array[ExtResource("1_8frk2")]([SubResource("Resource_vdxs3")])
-perks = Array[ExtResource("2_lah6n")]([SubResource("Resource_qlnel")])
+perks = Array[ExtResource("2_lah6n")]([SubResource("Resource_qlnel"), SubResource("Resource_mender")])

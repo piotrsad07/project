@@ -3,6 +3,10 @@ extends RefCounted
 ## The words the screen shows about a settler.
 
 
+## Shown instead of a newcomer's traits.
+const TRAITS_UNKNOWN := "Not known yet"
+
+
 ## Text for the debug label above the worker.
 static func state_text(worker: Worker) -> String:
 	if worker.hunger_status != "" and (worker.task == null or worker.state == Worker.State.AT_WORKPLACE):

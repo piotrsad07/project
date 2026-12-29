@@ -83,7 +83,6 @@ func ignite(building: PlacedBuilding, spread: bool = false) -> bool:
 	if def() == null or not can_catch_fire(building):
 		return false
 	building.flames = def().start_flames
-	building.fire_damage = 0.0
 	if not spread:
 		_state.last_fire_day = _state.clock.day()
 	fire_started.emit(building, spread)
@@ -210,7 +209,6 @@ func douse(building: PlacedBuilding) -> void:
 	building.flames -= def().bucket_power
 	if building.flames <= 0.0:
 		building.flames = 0.0
-		building.fire_damage = 0.0
 		fire_put_out.emit(building)
 
 

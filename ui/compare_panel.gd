@@ -39,6 +39,8 @@ func texts() -> Array[String]:
 
 func _traits(worker: Worker) -> String:
 	var names: PackedStringArray = []
+	if worker.days_until_known > 0:
+		return WorkerText.TRAITS_UNKNOWN
 	for item in worker.traits:
 		names.append(item.display_name)
 	return ", ".join(names) if not names.is_empty() else "None"

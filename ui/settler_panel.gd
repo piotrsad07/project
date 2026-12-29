@@ -84,6 +84,8 @@ var _horse_choice: OptionButton
 ## The stable behind each horse drop-down item (null = on foot).
 var _horse_targets: Array[PlacedBuilding] = []
 var _skills_box: VBoxContainer
+## Work speed, carry and walking speed, above the skills.
+var _numbers_line: Label
 var _skills_scroll: ScrollContainer
 var _home_picker: HomePicker
 var _story_box: VBoxContainer
@@ -238,6 +240,8 @@ func refresh() -> void:
 	_workplace_label.text = "Workplace: %s" % _values["works_at"].text
 	_refresh_social()
 	_refresh_stories()
+	if (_worker.days_until_known > 0) != trait_texts().has(WorkerText.TRAITS_UNKNOWN):
+		_build_chips()
 	_made_line.text = "Made: %s" % ProducedGoods.text(_worker.made)
 	_refresh_skill_rows()
 	if _system != null:
@@ -640,6 +644,9 @@ func _make_skills() -> Control:
 	_skills_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_skills_box.add_theme_constant_override("separation", 6)
 	_skills_box.minimum_size_changed.connect(_fit_skills, CONNECT_DEFERRED)
+	_numbers_line = _label("", "CardNameLabel")
+	_numbers_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_skills_box.add_child(_numbers_line)
 	_skills_scroll.add_child(_skills_box)
 	return _skills_scroll
 
@@ -706,6 +713,12 @@ func _build_chips() -> void:
 	for chip in _chips.get_children():
 		_chips.remove_child(chip)
 		chip.queue_free()
+	if _worker.days_until_known > 0:
+		var unknown := _label(WorkerText.TRAITS_UNKNOWN, "TraitChipLabel")
+		unknown.tooltip_text = "Traits show after %d more days here" % _worker.days_until_known
+		unknown.mouse_filter = Control.MOUSE_FILTER_PASS
+		_chips.add_child(unknown)
+		return
 	for item in _worker.traits:
 		var chip := _label(item.display_name, "TraitChipLabel")
 		chip.tooltip_text = item.description
@@ -716,8 +729,9 @@ func _build_chips() -> void:
 ## One row per skill of the settler's unit: name, level, and a bar to the next level.
 func _build_skills() -> void:
 	for row in _skills_box.get_children():
-		_skills_box.remove_child(row)
-		row.queue_free()
+		if row != _numbers_line:
+			_skills_box.remove_child(row)
+			row.queue_free()
 	if _worker.type.skills == null:
 		_skills_box.add_child(_label("No skills", "MutedLabel"))
 		return
@@ -735,6 +749,10 @@ func _build_skills() -> void:
 		line.add_child(level)
 		row.add_child(line)
 		row.add_child(_bar("SkillBar"))
+		var gains := _label("", "MutedLabel")
+		gains.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		gains.custom_minimum_size = Vector2(380, 0)
+		row.add_child(gains)
 		row.set_meta("skill", skill)
 		row.set_meta("note", note)
 		row.set_meta("level", level)
@@ -743,6 +761,8 @@ func _build_skills() -> void:
 
 func _refresh_skill_rows() -> void:
 	var current := _worker.current_skill()
+	_numbers_line.text = "Work speed %d%%, carries %d, walking %d%%" % [roundi(_worker.stat(Stats.WORK_SPEED) * 100.0),
+			_worker.carry_capacity(), roundi(_worker.stat(Stats.MOVE_SPEED) * 100.0)]
 	for row in _skills_box.get_children():
 		if not row.has_meta("skill"):
 			continue
@@ -750,6 +770,9 @@ func _refresh_skill_rows() -> void:
 		(row.get_meta("note") as Label).text = "  (current job)" if skill == current else ""
 		(row.get_meta("level") as Label).text = "Level %d" % _worker.skills.level(skill)
 		(row.get_child(1) as ProgressBar).value = _worker.skills.level_progress(skill)
+		var gains := row.get_child(2) as Label
+		gains.text = SkillGainsText.describe(skill, _worker.skills.level(skill), _worker.skills.cap(skill))
+		gains.visible = not gains.text.is_empty()
 
 
 ## Fills the drop-down: "No workplace", then every finished workplace with a free slot (and the

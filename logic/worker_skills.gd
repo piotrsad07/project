@@ -16,8 +16,6 @@ var xp: Dictionary[StringName, float] = {}
 var passions: Dictionary[StringName, PassionDef] = {}
 ## What every skill without a passion has (the "none" passion; null = FALLBACK_CAP, 1x).
 var base_passion: PassionDef
-## Skills trained since the last fade() call (they do not fade this hour).
-var _trained: Dictionary[StringName, bool] = {}
 
 
 ## The passion for this skill (the base passion if none was rolled).
@@ -42,7 +40,6 @@ func cap(skill: SkillDef) -> int:
 func add_xp(skill: SkillDef, seconds: float, rate: float = 1.0) -> void:
 	if skill == null or seconds <= 0.0 or rate <= 0.0:
 		return
-	_trained[skill.id] = true
 	var before := level(skill)
 	if before >= cap(skill):
 		return
@@ -71,16 +68,6 @@ func level_progress(skill: SkillDef) -> float:
 	if level(skill) >= cap(skill):
 		return 1.0
 	return fmod(xp_of(skill), skill.xp_per_level) / skill.xp_per_level
-
-
-## Skills that were not trained since the last call lose `skill.fade_per_hour` experience per
-## game hour, down to 0 (levels can drop). Call it with the game hours that passed.
-func fade(skills: Array[SkillDef], hours: float) -> void:
-	if hours > 0.0:
-		for skill in skills:
-			if skill.fade_per_hour > 0.0 and not _trained.has(skill.id) and xp.has(skill.id):
-				xp[skill.id] = maxf(xp[skill.id] - skill.fade_per_hour * hours, 0.0)
-	_trained.clear()
 
 
 ## For saving: {skill id: experience}.
