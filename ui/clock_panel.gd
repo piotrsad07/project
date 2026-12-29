@@ -170,7 +170,7 @@ func _on_clock_changed(_value: Variant) -> void:
 
 func _refresh_buttons() -> void:
 	_pause_button.set_pressed_no_signal(_state.clock.paused)
-	_forward_button.visible = _state.clock.paused
+	_forward_button.disabled = not _state.clock.paused or is_locked()
 	for step in _speed_buttons:
 		_speed_buttons[step].set_pressed_no_signal(step == _state.clock.speed)
 
@@ -181,6 +181,7 @@ func set_locked(locked: bool) -> void:
 	_pause_button.disabled = locked
 	for step in _speed_buttons:
 		_speed_buttons[step].disabled = locked
+	_refresh_buttons()
 
 
 func is_locked() -> bool:

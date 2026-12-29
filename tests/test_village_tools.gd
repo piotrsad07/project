@@ -68,7 +68,10 @@ func _test_half_speed(main: Node) -> void:
 func _test_forward_hour(main: Node) -> void:
 	var state: GameState = main.game_state
 	_check(not state.execute(ForwardHourCommand.new()), "+1h does nothing while the game runs")
+	var button: Button = main.find_child("ForwardButton", true, false)
+	_check(button.visible and button.disabled, "+1h is shown grayed out while the game runs")
 	state.clock.set_paused(true)
+	_check(button.visible and not button.disabled, "+1h can be clicked while paused")
 	state.clock.total_hours = 9.0
 	_check(state.execute(ForwardHourCommand.new()), "+1h works while paused")
 	var frames := 0
