@@ -372,6 +372,7 @@ func _build_main_box(parent: Control) -> void:
 	_summary_box.toggled.connect(func(on: bool) -> void: load_summary_toggled.emit(on))
 	_main_box.add_child(_summary_box)
 	_main_box.add_child(FrameRateSwitch.new())
+	_main_box.add_child(UiSizeSlider.new())
 	_add_button(_main_box, "Help", show_help)
 	_add_button(_main_box, "Save and quit to desktop", func() -> void: quit_requested.emit())
 	_seed_label = Label.new()

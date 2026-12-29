@@ -8,6 +8,8 @@ const Crowd := preload("res://tests/crowded_village.gd")
 ## The smallest layout the game ever has: the window scales the picture, so a 1280 x 720 window
 ## (or any 16:9 one) lays the panels out exactly like this.
 const LAYOUT := Vector2i(1440, 810)
+## The UI size these panels are checked at: full size, the hardest one to fit.
+const FULL_SIZE := 1.0
 const SLACK := 1.0
 
 var _failures: int = 0
@@ -20,6 +22,7 @@ func _initialize() -> void:
 	WorkerProfiles.neutral_stats = true
 	_main = (load("res://scenes/Main.tscn") as PackedScene).instantiate()
 	root.add_child(_main)
+	root.content_scale_factor = FULL_SIZE
 	current_scene = _main
 	await _frames(3)
 	Crowd.fill(_main)

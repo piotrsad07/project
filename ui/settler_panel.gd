@@ -41,7 +41,7 @@ const NO_STORY_TEXT := "Nothing has been written about them yet."
 const STORY_HEIGHT := 260.0
 ## Gap between the panel and the bottom of the window.
 const BOTTOM_MARGIN := 18.0
-## The skill list never gets shorter than this, however small the window.
+## The skill list is never shrunk into less than this, however small the window.
 const MIN_SKILLS_HEIGHT := 140.0
 
 var _state: GameState
@@ -86,7 +86,9 @@ var _horse_targets: Array[PlacedBuilding] = []
 var _skills_box: VBoxContainer
 ## Work speed, carry and walking speed, above the skills.
 var _numbers_line: Label
-var _skills_scroll: ScrollContainer
+## Holds _skills_box, which is drawn smaller when it is taller than the room.
+var _skills_area: Control
+var _skills_scale := 1.0
 var _home_picker: HomePicker
 var _story_box: VBoxContainer
 var _made_line: Label
@@ -175,6 +177,7 @@ func show_worker(worker: Worker) -> void:
 	_build_story()
 	_refresh_jobs()
 	refresh()
+	_refit_skills()
 
 
 func _fill_compare() -> void:
@@ -381,8 +384,8 @@ func gender_marker() -> GenderMarker:
 
 
 func _ready() -> void:
-	get_viewport().size_changed.connect(_fit_skills)
-	visibility_changed.connect(_fit_skills, CONNECT_DEFERRED)
+	get_viewport().size_changed.connect(_refit_skills)
+	visibility_changed.connect(_refit_skills, CONNECT_DEFERRED)
 
 
 func _process(delta: float) -> void:
@@ -638,27 +641,39 @@ func _make_jobs() -> Control:
 
 
 func _make_skills() -> Control:
-	_skills_scroll = ScrollContainer.new()
-	_skills_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_skills_area = Control.new()
+	_skills_area.mouse_filter = Control.MOUSE_FILTER_PASS
+	_skills_area.resized.connect(_fit_skills, CONNECT_DEFERRED)
 	_skills_box = VBoxContainer.new()
-	_skills_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_skills_box.add_theme_constant_override("separation", 6)
 	_skills_box.minimum_size_changed.connect(_fit_skills, CONNECT_DEFERRED)
 	_numbers_line = _label("", "CardNameLabel")
 	_numbers_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_skills_box.add_child(_numbers_line)
-	_skills_scroll.add_child(_skills_box)
-	return _skills_scroll
+	_skills_area.add_child(_skills_box)
+	return _skills_area
 
 
-## As tall as the skills need, but never past the bottom of the window (the wheel scrolls the rest).
+## Starts again from full-size text (another settler, tab or window size).
+func _refit_skills() -> void:
+	_skills_scale = 1.0
+	_fit_skills.call_deferred()
+
+
+## Every skill shows without scrolling: the list is drawn just small enough to end inside the
+## window. The scale only goes down until _refit_skills, so wrapping text can't flip it back and forth.
 func _fit_skills() -> void:
-	if not is_inside_tree() or not is_visible_in_tree() or not _skills_scroll.visible:
+	if not is_inside_tree() or not is_visible_in_tree() or not _skills_area.visible:
 		return
-	var rest := get_combined_minimum_size().y - _skills_scroll.custom_minimum_size.y
+	var rest := get_combined_minimum_size().y - _skills_area.custom_minimum_size.y
 	var room := get_viewport_rect().size.y - BOTTOM_MARGIN - global_position.y - rest
 	var needed := _skills_box.get_combined_minimum_size().y
-	_skills_scroll.custom_minimum_size.y = minf(needed, maxf(room, MIN_SKILLS_HEIGHT))
+	if needed <= 0.0 or _skills_area.size.x <= 0.0:
+		return
+	_skills_scale = minf(_skills_scale, maxf(room, MIN_SKILLS_HEIGHT) / needed)
+	_skills_box.scale = Vector2(_skills_scale, _skills_scale)
+	_skills_box.size = Vector2(_skills_area.size.x / _skills_scale, needed)
+	_skills_area.custom_minimum_size.y = needed * _skills_scale
 	_shrink()
 
 
@@ -857,7 +872,7 @@ func _on_tab_changed(tab: int) -> void:
 	for i in _pages.size():
 		_pages[i].visible = i == tab
 	_shrink()
-	_fit_skills.call_deferred()
+	_refit_skills()
 
 
 func _label(text: String, style: StringName) -> Label:

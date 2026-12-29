@@ -14,7 +14,7 @@ func _initialize() -> void:
 	current_scene = main
 	await _frames(5)
 	await _test_build_cards(main)
-	await _test_skills_scroll(main)
+	await _test_skills_shown(main)
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
 	quit(1 if _failures > 0 else 0)
 
@@ -43,7 +43,7 @@ func _test_build_cards(main: Node) -> void:
 	panel.visible = false
 
 
-func _test_skills_scroll(main: Node) -> void:
+func _test_skills_shown(main: Node) -> void:
 	var panel: SettlerPanel = main.get_node("UI").find_children("*", "SettlerPanel", true, false)[0]
 	panel.show_worker(main.worker_system.workers[0])
 	# Low enough that the skills can't all fit, whatever size the window is.
@@ -53,10 +53,13 @@ func _test_skills_scroll(main: Node) -> void:
 	await _frames(5)
 	var bottom := panel.get_global_rect().end.y
 	_check(bottom <= panel.get_viewport_rect().size.y, "the Skills tab ends inside the window (%.0f)" % bottom)
-	var scroll := panel.find_children("*", "ScrollContainer", true, false).filter(func(s: Node) -> bool: return (s as Control).is_visible_in_tree())
-	_check(scroll.size() == 1, "the Skills tab has a scroll area")
-	var bar := (scroll[0] as ScrollContainer).get_v_scroll_bar()
-	_check(bar.max_value > bar.page, "the skills that don't fit can be scrolled to")
+	_check_skills_all_shown(panel, "low in the window")
+	panel.offset_top = 200.0   # its real place
+	panel.offset_bottom = panel.offset_top
+	panel.select_tab(SettlerPanel.Tab.OVERVIEW)
+	panel.select_tab(SettlerPanel.Tab.SKILLS)
+	await _frames(5)
+	_check_skills_all_shown(panel, "in its place")
 	panel.select_tab(SettlerPanel.Tab.JOBS)
 	await _frames(3)
 	var jobs_end := panel.get_global_rect().end.y
@@ -65,3 +68,15 @@ func _test_skills_scroll(main: Node) -> void:
 	panel.select_tab(SettlerPanel.Tab.JOBS)
 	await _frames(3)
 	_check(is_equal_approx(panel.get_global_rect().end.y, jobs_end), "the panel shrinks again after the Skills tab")
+
+
+## Every skill row is drawn inside the window, with nothing to scroll.
+func _check_skills_all_shown(panel: SettlerPanel, where: String) -> void:
+	var scrolls := panel.find_children("*", "ScrollContainer", true, false).filter(func(s: Node) -> bool: return (s as Control).is_visible_in_tree())
+	_check(scrolls.is_empty(), "%s: the Skills tab has nothing to scroll" % where)
+	var box := panel._skills_box
+	var end := box.get_child(box.get_child_count() - 1) as Control
+	var bottom := (end.get_global_transform() * end.size).y
+	_check(bottom <= panel.get_viewport_rect().size.y and bottom <= panel.get_global_rect().end.y + 1.0,
+			"%s: the last skill shows (%.0f)" % [where, bottom])
+
