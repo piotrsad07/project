@@ -92,12 +92,14 @@ func _test_newcomers() -> void:
 	_welcome(world)
 	_check(world.system.workers_of(house).size() == 2, "welcomed strangers fill both adult beds (2)")
 	world.population.on_new_day()
-	_check(world.state.stranger == null and world.system.workers.size() == 2, "a full house gets no more strangers")
+	_check(world.state.stranger != null and world.system.workers.size() == 2
+			and not WelcomeStrangerCommand.new(world.system).is_valid(world.state),
+			"a full house still gets a stranger, but no bed to welcome them to")
 	var hungry := _world(1.0, 0.0)
 	hungry.state.add_building(_house, Vector2i(8, 4))
 	hungry.meals = 0.0
 	hungry.population.on_new_day()
-	_check(hungry.state.stranger == null, "no food, no stranger")
+	_check(hungry.state.stranger != null, "strangers come even when food is low")
 
 
 func _welcome(world: World) -> void:

@@ -75,7 +75,7 @@ func _test_generation() -> void:
 	state.generate_underground()
 	_check(state.underground.amounts.size() == cells.size() and state.underground.amount_at(cells[0]) == 200, "the game state holds them with 200 each")
 	_check(state.underground.visible_cells().is_empty(), "hidden deposits are not visible")
-	_check(MapGenerator.GENERATOR_VERSION == 6, "the generator version is 6")
+	_check(MapGenerator.GENERATOR_VERSION == 7, "the generator version is 7")
 
 
 func _test_placement_needs_revealed_deposit() -> void:

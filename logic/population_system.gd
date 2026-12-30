@@ -1,7 +1,7 @@
 class_name PopulationSystem
 extends RefCounted
 ## Once per game day: everyone gets older (children grow up and move into an adult bed), a
-## stranger may come to the door of a house with a free adult bed, and a couple may have a child if their
+## stranger may come to the door of a house (one with a free adult bed first), and a couple may have a child if their
 ## house has a free child bed. Both need enough food. Numbers: PopulationDef. No nodes.
 
 signal newcomer_arrived(worker: Worker)
@@ -97,9 +97,13 @@ func _wait_another_day() -> void:
 
 
 func _maybe_stranger() -> void:
-	if rng.randf() >= _state.road_word.arrival_chance(def.newcomer_chance_per_day) or not _enough_food():
+	if rng.randf() >= _state.road_word.arrival_chance(def.newcomer_chance_per_day):
 		return
+	# Strangers come with or without a bed and food; with no bed they wait at any house.
 	var house := _system.house_for_newcomer(null)
+	for other in _state.buildings:
+		if house == null and other.type.is_house() and not other.is_under_construction():
+			house = other
 	if house == null:
 		return
 	# Prefer a house with one lone adult and give it a partner of the other gender.

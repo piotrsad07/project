@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="AmbitionDef" format=3]
+
+[ext_resource type="Script" path="res://data/ambition_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"save_up"
+display_name = "Saving up for a place of their own"
+goal = 4
+done_text = "{name} has saved enough to set up on their own."
+days_needed = 16
+leave_text = "had saved enough"

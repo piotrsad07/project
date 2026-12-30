@@ -7,8 +7,9 @@ extends RefCounted
 ## planted (walkable); it grows into a TREE. BERRY_BUSH and BERRY_BUSH_EMPTY are solid bushes
 ## foragers pick (full, then empty until it regrows). FIELD is a farm field tile (walkable,
 ## a little slower; its crop lives in FieldService). VOID is ground outside the owned world cells
-## (solid, nothing can be built there). MOUNTAIN is a solid ridge; RUIN can be searched once. New kinds go at the end.
-enum Tile { GRASS, TREE, STONE, WATER, STUMP, SAPLING, BERRY_BUSH, BERRY_BUSH_EMPTY, FIELD, VOID, CLAY, SAND, MOUNTAIN, RUIN }
+## (solid, nothing can be built there). MOUNTAIN is a solid ridge; RUIN can be searched once.
+## FORD is a shallow river crossing (walkable, slow). New kinds go at the end.
+enum Tile { GRASS, TREE, STONE, WATER, STUMP, SAPLING, BERRY_BUSH, BERRY_BUSH_EMPTY, FIELD, VOID, CLAY, SAND, MOUNTAIN, RUIN, FORD }
 
 ## The map is a rectangle of tiles. `origin` is the tile coordinate of its top-left corner: 0, 0
 ## for a plain map, and it moves to negative numbers when the map grows west or north (see

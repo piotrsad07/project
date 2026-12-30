@@ -3,7 +3,7 @@ extends Resource
 ## One life ambition: the single long dream a settler has (see AmbitionSystem).
 ## To add one: create a file in data/ambitions/ and list it in data/ambitions.tres.
 
-enum Goal { HOME_BY_WATER, MASTER_CRAFT, FAMILY, CLOSE_FRIENDS }
+enum Goal { HOME_BY_WATER, MASTER_CRAFT, FAMILY, CLOSE_FRIENDS, SAVE_UP, MARRY_AWAY, GO_HOME }
 
 @export var id: StringName = &""
 ## Shown on the settler panel. "{skill}" is replaced for a craft.
@@ -18,3 +18,7 @@ enum Goal { HOME_BY_WATER, MASTER_CRAFT, FAMILY, CLOSE_FRIENDS }
 ## CLOSE_FRIENDS: how many, and the closeness that makes a friend a close one.
 @export_range(1, 10) var friends_needed: int = 2
 @export_range(1.0, 100.0) var friend_score: float = 20.0
+## SAVE_UP, MARRY_AWAY, GO_HOME: happy, fed days before the dream is ready.
+@export_range(1, 200) var days_needed: int = 12
+## Why they leave once it comes true ("" = the dream keeps them here).
+@export var leave_text: String = ""

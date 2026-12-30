@@ -11,6 +11,8 @@ const TRUNK_COLOR := Color(0.45, 0.3, 0.18)
 const LEAVES_COLOR := Color(0.16, 0.4, 0.17)
 const STONE_COLOR := Color(0.55, 0.55, 0.55)
 const WATER_COLOR := Color(0.22, 0.45, 0.7)
+## A shallow crossing: paler water.
+const FORD_COLOR := Color(0.5, 0.68, 0.72)
 const ICE_COLOR := Color(0.75, 0.86, 0.92)
 const MOUNTAIN_COLOR := Color(0.42, 0.38, 0.36)
 ## Mountain heights in metres: blocks inside a clump stand taller than the ones on its edge.
@@ -175,6 +177,7 @@ func _draw_region(area: Rect2i, suffix: String) -> void:
 	var trees: Array[Transform3D] = []
 	var stones: Array[Transform3D] = []
 	var water: Array[Transform3D] = []
+	var fords: Array[Transform3D] = []
 	var mountains: Array[Transform3D] = []
 	var bushes: Array[Vector2i] = []
 	var tree_cells: Array[Vector2i] = []
@@ -198,6 +201,8 @@ func _draw_region(area: Rect2i, suffix: String) -> void:
 					stones.append(Transform3D(Basis(), center))
 				MapData.Tile.WATER:
 					water.append(Transform3D(Basis(), center))
+				MapData.Tile.FORD:
+					fords.append(Transform3D(Basis(), center))
 
 	var t := settings.tile_size
 	if _grass_mesh == null:
@@ -216,6 +221,7 @@ func _draw_region(area: Rect2i, suffix: String) -> void:
 	if _water_mesh == null:
 		_water_mesh = _box(Vector3(t, 0.04, t), ICE_COLOR if _frozen else WATER_COLOR)
 	_add_shapes("Water" + suffix, _water_mesh, water, Vector3(0, 0.0, 0))
+	_add_shapes("Fords" + suffix, _box(Vector3(t, 0.06, t), FORD_COLOR), fords, Vector3.ZERO)
 	_add_shapes("Mountains" + suffix, _box(Vector3(t, 1.0, t), MOUNTAIN_COLOR), mountains, Vector3.ZERO)
 	for cell in bushes:
 		refresh_tile(cell)

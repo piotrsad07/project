@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="RegionDef" format=3]
+
+[ext_resource type="Script" path="res://data/region_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+village_names = PackedStringArray("Ashford", "Brackenby", "Coldwell", "Drayholm", "Elmstead", "Fernmoor", "Garth", "Highmere", "Kestrel Cross", "Lowick")
+family_names = PackedStringArray("Hollin", "Mabbot", "Orrel", "Thackray", "Verrin", "Wolsey")
+goods = Array[StringName]([&"wood", &"stone", &"coal", &"bread", &"herbs", &"wool", &"cloth", &"tools"])
+trader_names = PackedStringArray("Old Bram", "Widow Senna", "Joss the Carter", "Red Ilse", "Pim Harrow")

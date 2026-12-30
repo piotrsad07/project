@@ -13,7 +13,8 @@ extends RefCounted
 ## 4: deep deposits (coal) under the map (saves made before it are refused).
 ## 5: mountain clumps, and ridge passes are always cleared.
 ## 6: tiles sealed inside mountains are filled, and a boxed-in start is opened.
-const GENERATOR_VERSION: int = 6
+## 7: winding rivers that differ from cell to cell, west-east rivers, and fords.
+const GENERATOR_VERSION: int = 7
 
 ## Tiles cleared on each side of the ridge's middle line inside a pass.
 const PASS_REACH: int = 4
@@ -389,18 +390,91 @@ static func _flood_land(map: MapData, from: Array[Vector2i], passes: Callable) -
 	return seen
 
 
-## A river two tiles wide from north to south.
+## Rivers two tiles wide, with a ford every so often: the home river east of the start, one far to
+## each side, and side streams that run into the home river. Away from the start row they wander,
+## so nothing lines up with the world cells. World positions only, so they continue across cells.
 static func _place_river(map: MapData, ctx: Ctx, origin: Vector2i) -> void:
 	var settings := ctx.settings
 	if settings.river_count <= 0:
 		return
-	var wobble := _make_noise(settings.map_seed + 8, 0.03)
-	var middle := int(settings.width / 2.0) + settings.river_offset
-	for y in map.height:
-		var left := middle + roundi(wobble.get_noise_1d(origin.y + y) * 5.0)
-		for wx in range(left, left + 2):
-			if map.in_bounds(wx - origin.x, y):
-				map.set_tile(wx - origin.x, y, MapData.Tile.WATER)
+	var bends := _make_noise(settings.map_seed + 8, 0.03)
+	var wander := _make_noise(settings.map_seed + 10, 0.006)
+	for line: int in [0, -1, 1]:
+		var last := _river_x(settings, bends, wander, line, origin.y - 1)
+		for wy in range(origin.y, origin.y + map.height):
+			var x := _river_x(settings, bends, wander, line, wy)
+			# Fill the step from the row above, so a slanting river has no gaps.
+			for wx in range(mini(last, x), maxi(last, x) + 2):
+				_river_tile(map, settings, origin, Vector2i(wx, wy), wy)
+			last = x
+	for stream in settings.tributary_count:
+		_place_tributary(map, ctx, origin, bends, wander, stream)
+
+
+## The west bank of a north to south river in one row. Line 0 is the home river, which keeps
+## close to its place in the start row; -1 and 1 run far to the west and east.
+static func _river_x(settings: MapSettings, bends: FastNoiseLite, wander: FastNoiseLite,
+		line: int, wy: int) -> int:
+	var x := int(settings.width / 2.0) + settings.river_offset + line * settings.river_spacing
+	var free := 1.0
+	if line == 0:
+		free = clampf((absf(wy - settings.height / 2.0) - settings.height / 2.0) / settings.height, 0.0, 1.0)
+	return x + roundi(bends.get_noise_2d(line * 1000.0, wy) * settings.river_meander
+			+ wander.get_noise_2d(line * 1000.0, wy) * settings.river_wander * free)
+
+
+## A side stream: it leaves the home river north or south of the start and runs off at a slant,
+## away from the start row. The first two go north, the next two south, and so on.
+static func _place_tributary(map: MapData, ctx: Ctx, origin: Vector2i, bends: FastNoiseLite,
+		wander: FastNoiseLite, stream: int) -> void:
+	var settings := ctx.settings
+	@warning_ignore("integer_division")
+	var away := -1 if (stream / 2) % 2 == 0 else 1
+	var side := -1 if stream % 2 == 0 else 1
+	@warning_ignore("integer_division")
+	var rows := 1 + stream / 4 + stream % 2
+	var join_y := int(settings.height / 2.0) + away * roundi((rows + _roll(ctx, 2000, stream, 0) * 0.5) * settings.height)
+	var join_x := _river_x(settings, bends, wander, 0, join_y)
+	var slant := 0.3 + _roll(ctx, 2001, stream, 0) * 0.6
+	var start := bends.get_noise_2d(stream * 500.0 + 3000.0, 0.0)
+	var last := join_y
+	for along in settings.width * 4:
+		var bend := (bends.get_noise_2d(stream * 500.0 + 3000.0, along) - start) * settings.river_meander * 2.0
+		var y := join_y + roundi(away * slant * along + bend)
+		for wy in range(mini(last, y), maxi(last, y) + 2):
+			_river_tile(map, settings, origin, Vector2i(join_x + side * along, wy), along)
+		last = y
+
+
+## One river tile at a world position; `along` is how far down the river it is (places fords).
+static func _river_tile(map: MapData, settings: MapSettings, origin: Vector2i, spot: Vector2i, along: int) -> void:
+	var local := spot - origin
+	if not map.in_bounds(local.x, local.y):
+		return
+	# A ford never turns part of a lake into a causeway.
+	var ford := posmod(along, settings.ford_every) < settings.ford_width
+	if ford and map.get_tile(local.x, local.y) == MapData.Tile.WATER:
+		return
+	map.set_tile(local.x, local.y, MapData.Tile.FORD if ford else MapData.Tile.WATER)
+
+
+## The land as the world map draws it: forest, stone, lakes, mountains and rivers of one world
+## cell, without the small things generate() also places. Top-left is 0, 0.
+static func preview(settings: MapSettings) -> MapData:
+	var ctx := Ctx.new()
+	ctx.settings = settings
+	ctx.forest = _make_noise(settings.map_seed, settings.forest_frequency)
+	ctx.stone = _make_noise(settings.map_seed + 1, settings.stone_frequency)
+	var map := MapData.new(settings.width, settings.height)
+	var origin := world_origin(settings)
+	for y in settings.height:
+		for x in settings.width:
+			map.set_tile(x, y, _base_tile(ctx, origin.x + x, origin.y + y))
+	_place_lakes(map, ctx, origin)
+	_place_massifs(map, ctx, origin)
+	_place_ridge(map, ctx, origin)
+	_place_river(map, ctx, origin)
+	return map
 
 
 static func _place_ruins(map: MapData, ctx: Ctx, origin: Vector2i) -> void:

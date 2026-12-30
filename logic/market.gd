@@ -36,7 +36,8 @@ func locked_reason(state: GameState) -> String:
 
 ## True while the merchant stands in the village.
 func is_open(state: GameState) -> bool:
-	if not locked_reason(state).is_empty() or state.clock.day() % def.every_days != 0:
+	if not locked_reason(state).is_empty() or state.clock.day() % def.every_days != 0 \
+			or state.region.skipped_day == state.clock.day():
 		return false
 	return state.clock.hour() >= def.arrive_hour and state.clock.hour() < def.leave_hour
 

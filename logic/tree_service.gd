@@ -22,7 +22,7 @@ func holds(cell: Vector2i) -> bool:
 
 
 func is_node(cell: Vector2i) -> bool:
-	if tree_at(cell) == null or _state.grove.has(cell):
+	if tree_at(cell) == null or _state.grove.has(cell) or _state.region.claims(cell):
 		return false   # woodcutters never take the sacred grove
 	return not (taken_elsewhere.is_valid() and taken_elsewhere.call(cell))
 

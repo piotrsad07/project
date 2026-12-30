@@ -29,6 +29,8 @@ func _initialize() -> void:
 	var wear: PathWearSystem = main.path_wear
 	var view: PathWearView = main.get_node("PathWearView")
 	var def := wear.definition()
+	for road_cell in state.road_cells().duplicate():
+		state.remove_road(road_cell)   # the paths to the neighbours would not wear
 	var spot := TestHelpers.find_grass_area(state.map, 12, 4)
 
 	# Tints appear and disappear with the stage.

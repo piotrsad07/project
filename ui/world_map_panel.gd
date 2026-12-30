@@ -1,25 +1,40 @@
 class_name WorldMapPanel
 extends ParchmentScroll
-## The world map scroll: the world as a grid of cells, like RimWorld's world map. The cells the
-## settlement owns are marked, and every cell next to them has a Merge button that shows what the
-## merge needs (settlers and food). Merging goes through MergeCellCommand; the map grows at once.
+## The world map: the drawn land (WorldMapView) over the whole screen under the banners, and a
+## box bottom left about the clicked cell, with Merge for land next to yours (MergeCellCommand).
+## Built on ParchmentScroll for the opening, closing and pausing; its paper is not shown.
 ## Open and close it with the world map key (M).
 
 ## A cell was merged (the message to show the player).
 signal merged(message: String)
 
-const CELL_SIZE := Vector2(150.0, 96.0)
-const GRID_GAP := 6
+const BOX_WIDTH := 420.0
+const MARGIN := 16.0
 
 var _state: GameState
 ## Callable returning how many settlers the settlement has.
 var _population: Callable
-var _merge_buttons: Dictionary[Vector2i, Button] = {}
-var _owned_cells: Dictionary[Vector2i, Control] = {}
+var _view := WorldMapView.new()
+var _title := Label.new()
+var _details := Label.new()
+var _merge := Button.new()
 
 
 func _ready() -> void:
+	unroll_seconds = 0.0
 	super()
+	anchor_left = 0.0
+	anchor_right = 1.0
+	offset_left = 0.0
+	offset_right = 0.0
+	for part: Control in [%Sheet, %PinnedRod, %RollShadow]:
+		part.modulate.a = 0.0
+		part.process_mode = Node.PROCESS_MODE_DISABLED
+	%Sheet.visible = false
+	add_child(_view)
+	_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_view.cell_clicked.connect(select_cell)
+	_add_box()
 	opened.connect(refresh)
 
 
@@ -27,36 +42,40 @@ func _ready() -> void:
 func setup(state: GameState, population: Callable) -> void:
 	_state = state
 	_population = population
+	_view.setup(state)
 	state.world_cell_merged.connect(_on_world_changed.unbind(1))
 	state.stockpile.changed.connect(_on_world_changed)
+	state.region.changed.connect(_on_world_changed)
 	refresh()
 
 
-## Builds the grid again from the game state.
 func refresh() -> void:
 	if _state == null:
 		return
-	for child in content().get_children():
-		content().remove_child(child)
-		child.queue_free()
-	_merge_buttons.clear()
-	_owned_cells.clear()
-	content().add_child(_make_summary())
-	content().add_child(_make_grid())
+	_view.queue_redraw()
+	_fill_box()
 
 
-## The Merge button of a cell that can be merged (null for any other cell).
+func select_cell(cell: Vector2i) -> void:
+	_view.selected = cell
+	refresh()
+
+
+## The Merge button, if `cell` is the selected one and can be merged (else null).
 func merge_button(cell: Vector2i) -> Button:
-	return _merge_buttons.get(cell)
+	return _merge if _view.selected == cell and _merge.visible else null
 
 
 ## True if the cell is drawn as part of the settlement.
 func shows_owned(cell: Vector2i) -> bool:
-	return _owned_cells.has(cell)
+	return _state.world.owns(cell) and _view.covers(cell)
 
 
-## Why this cell can't be merged now ("" if it can): not enough settlers or not enough food.
-func blocked_reason(_cell: Vector2i) -> String:
+## Why this cell can't be merged now ("" if it can).
+func blocked_reason(cell: Vector2i) -> String:
+	var village := _state.region.place_in_cell(cell)
+	if village != null:
+		return "%s lies here" % village.name
 	var rules := _state.rules
 	var needed := rules.merge_population_needed(_state.world.merges_done())
 	if _settlers() < needed:
@@ -75,78 +94,75 @@ func _on_world_changed() -> void:
 		refresh()
 
 
-func _make_summary() -> Label:
-	var rules := _state.rules
-	var label := Label.new()
-	label.theme_type_variation = &"ParchmentMutedLabel"
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.text = "Cells owned: %d. The next merge needs %d settlers and %s. You have %d settlers." % [
-		_state.world.count(), rules.merge_population_needed(_state.world.merges_done()),
-		StockpileService.describe(rules.merge_cost()), _settlers()]
-	return label
+func _add_box() -> void:
+	var box := PanelContainer.new()
+	box.theme_type_variation = &"ParchmentPanel"
+	box.custom_minimum_size.x = BOX_WIDTH
+	add_child(box)
+	box.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, int(MARGIN))
+	box.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	var rows := VBoxContainer.new()
+	box.add_child(rows)
+	_title.theme_type_variation = &"ParchmentHeadingLabel"
+	_details.theme_type_variation = &"ParchmentMutedLabel"
+	for label: Label in [_title, _details]:
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.custom_minimum_size.x = BOX_WIDTH - MARGIN * 2.0
+		rows.add_child(label)
+	_merge.theme_type_variation = &"ParchmentButton"
+	_merge.pressed.connect(_on_merge_pressed)
+	rows.add_child(_merge)
+	var close_button := Button.new()
+	close_button.theme_type_variation = &"ParchmentButton"
+	close_button.text = "Close map"
+	close_button.pressed.connect(close)
+	rows.add_child(close_button)
 
 
-## The cells around the settlement: the owned bounds plus one ring, so every merge candidate shows.
-func _make_grid() -> Control:
-	var area := _state.world.cell_bounds().grow(1)
-	var grid := GridContainer.new()
-	grid.columns = area.size.x
-	grid.add_theme_constant_override("h_separation", GRID_GAP)
-	grid.add_theme_constant_override("v_separation", GRID_GAP)
-	for y in range(area.position.y, area.end.y):
-		for x in range(area.position.x, area.end.x):
-			grid.add_child(_make_cell(Vector2i(x, y)))
-	var centred := CenterContainer.new()
-	centred.add_child(grid)
-	return centred
-
-
-func _make_cell(cell: Vector2i) -> Control:
+func _fill_box() -> void:
+	_merge.visible = false
+	if _view.selected == null:
+		_title.text = "World map"
+		_details.text = "Click the land to look at it. Drag to move, wheel to zoom."
+		return
+	var cell: Vector2i = _view.selected
+	var village := _state.region.place_in_cell(cell)
+	var hamlets := _state.region.living().filter(func(item: RegionPlace) -> bool: return item.hamlet and item.cell == cell)
 	if _state.world.owns(cell):
-		return _make_owned_cell(cell)
+		_title.text = "Home" if cell == WorldMap.START_CELL else "Your land"
+		_details.text = "\n".join(hamlets.map(_describe))
+		return
+	if village != null:
+		_title.text = village.name
+		_details.text = _describe(village)
+		return
+	_title.text = "Open land"
+	_details.text = "%d days away" % maxi(absi(cell.x), absi(cell.y))
 	if _state.world.can_merge(cell):
-		return _make_merge_cell(cell)
-	var empty := Control.new()
-	empty.custom_minimum_size = CELL_SIZE
-	return empty
+		var reason := blocked_reason(cell)
+		_merge.visible = true
+		_merge.text = "Merge"
+		_merge.disabled = not reason.is_empty()
+		_merge.tooltip_text = reason
+		_details.text += "\n" + (reason if not reason.is_empty()
+				else "Costs %s" % StockpileService.describe(_state.rules.merge_cost()))
 
 
-func _make_owned_cell(cell: Vector2i) -> Control:
-	var panel := PanelContainer.new()
-	panel.theme_type_variation = &"ParchmentPanel"
-	panel.custom_minimum_size = CELL_SIZE
-	var label := Label.new()
-	label.theme_type_variation = &"ParchmentHeadingLabel"
-	label.text = "Home" if cell == WorldMap.START_CELL else "Settled"
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	panel.add_child(label)
-	_owned_cells[cell] = panel
-	return panel
+func _describe(item: RegionPlace) -> String:
+	if not item.alive():
+		return "Nobody lives here any more."
+	var lines: PackedStringArray = []
+	if item.hamlet:
+		lines.append("%s: %d people" % [item.name, item.people])
+	else:
+		lines.append("%d people, %d days away, led by the %ss" % [item.people, item.days_away(), item.surname])
+		lines.append("%s" % ("Struggling" if item.fortune < 0.35 else "Doing well" if item.fortune > 0.65 else "Getting by"))
+		lines.append("Wants %s. Sells %s." % [", ".join(item.wants), ", ".join(item.sells)])
+	if item.short_of != &"":
+		lines.append("Running short of %s" % item.short_of)
+	return "\n".join(lines)
 
 
-func _make_merge_cell(cell: Vector2i) -> Control:
-	var box := VBoxContainer.new()
-	box.custom_minimum_size = CELL_SIZE
-	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	var reason := blocked_reason(cell)
-	var button := Button.new()
-	button.theme_type_variation = &"ParchmentButton"
-	button.text = "Merge"
-	button.disabled = not reason.is_empty()
-	button.tooltip_text = reason
-	button.pressed.connect(_on_merge_pressed.bind(cell))
-	box.add_child(button)
-	var note := Label.new()
-	note.theme_type_variation = &"ParchmentMutedLabel"
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	note.text = reason if not reason.is_empty() else "Costs %s" % StockpileService.describe(_state.rules.merge_cost())
-	box.add_child(note)
-	_merge_buttons[cell] = button
-	return box
-
-
-func _on_merge_pressed(cell: Vector2i) -> void:
-	if _state.execute(MergeCellCommand.new(cell, _settlers())):
+func _on_merge_pressed() -> void:
+	if _view.selected != null and _state.execute(MergeCellCommand.new(_view.selected, _settlers())):
 		merged.emit("The land grows: a new cell was merged")

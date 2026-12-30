@@ -102,4 +102,5 @@ func _is_water(tile: Vector2i) -> bool:
 		cell_settings.world_cell = cell
 		_water[cell] = MapGenerator.water_map(cell_settings)
 	var local := tile - cell * size
-	return _water[cell].get_tile(local.x, local.y) == MapData.Tile.WATER
+	var tile_kind := _water[cell].get_tile(local.x, local.y)
+	return tile_kind == MapData.Tile.WATER or tile_kind == MapData.Tile.FORD

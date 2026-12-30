@@ -6,7 +6,10 @@
 [ext_resource type="Resource" path="res://data/ambitions/master_craft.tres" id="a2"]
 [ext_resource type="Resource" path="res://data/ambitions/own_family.tres" id="a3"]
 [ext_resource type="Resource" path="res://data/ambitions/close_friends.tres" id="a4"]
+[ext_resource type="Resource" path="res://data/ambitions/save_up.tres" id="a5"]
+[ext_resource type="Resource" path="res://data/ambitions/marry_away.tres" id="a6"]
+[ext_resource type="Resource" path="res://data/ambitions/go_home.tres" id="a7"]
 
 [resource]
 script = ExtResource("1_cat")
-ambitions = Array[ExtResource("2_def")]([ExtResource("a1"), ExtResource("a2"), ExtResource("a3"), ExtResource("a4")])
+ambitions = Array[ExtResource("2_def")]([ExtResource("a1"), ExtResource("a2"), ExtResource("a3"), ExtResource("a4"), ExtResource("a5"), ExtResource("a6"), ExtResource("a7")])

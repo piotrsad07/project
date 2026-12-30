@@ -137,6 +137,8 @@ var chronicle: Chronicle
 var free_time: FreeTimeState
 ## Map pieces, the old road and painted doors.
 var visitors := VisitorState.new()
+## The world around the village (see RegionSystem).
+var region := RegionState.new()
 ## The news shown to the player (see MessageLog).
 var messages: MessageLog
 ## "Pause when this is reached" (see PauseGoal).
@@ -304,7 +306,7 @@ func is_tile_buildable(cell: Vector2i) -> bool:
 		return false
 	if map.get_tile(cell.x, cell.y) != MapData.Tile.GRASS:
 		return false
-	return not _occupied.has(cell) and not _roads.has(cell)
+	return not _occupied.has(cell) and not _roads.has(cell) and not region.claims(cell)
 
 
 func is_on_map(cell: Vector2i) -> bool:
@@ -720,6 +722,8 @@ func merge_cell(cell: Vector2i) -> void:
 	if map_settings != null:
 		MapGenerator.add_cell(map, map_settings, cell)
 		_add_cell_deposits(cell)
+		var cell_size := Vector2i(map_settings.width, map_settings.height)
+		RegionPaths.lay(self, Rect2i(cell * cell_size, cell_size))
 	world.merge(cell)
 	world_cell_merged.emit(cell)
 

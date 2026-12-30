@@ -22,4 +22,5 @@ extends Resource
 	&"food_low": "Low food",
 	&"goal": "Goals reached",
 	&"people": "Settlers' lives",
+	&"region": "The world around",
 }

@@ -11,6 +11,7 @@ const GROUND := {
 	MapData.Tile.FIELD: Color(0.75, 0.65, 0.3), MapData.Tile.VOID: Color(0.1, 0.1, 0.1),
 	MapData.Tile.CLAY: Color(0.72, 0.45, 0.3), MapData.Tile.SAND: Color(0.88, 0.8, 0.5),
 	MapData.Tile.MOUNTAIN: Color(0.42, 0.38, 0.36), MapData.Tile.RUIN: Color(0.68, 0.66, 0.58),
+	MapData.Tile.FORD: Color(0.45, 0.65, 0.75),
 }
 
 

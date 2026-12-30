@@ -44,6 +44,12 @@ func ensure(worker: Worker) -> void:
 			AmbitionDef.Goal.MASTER_CRAFT:
 				if crafts.any(func(skill: SkillDef) -> bool: return worker.skills.level(skill) < item.craft_level):
 					options.append(item)
+			AmbitionDef.Goal.MARRY_AWAY:
+				if _system.family.partner(worker.settler_id) == 0 and worker.age < 30 and not _state.region.places.is_empty():
+					options.append(item)
+			AmbitionDef.Goal.GO_HOME:
+				if _state.region.origin.has(worker.settler_id):
+					options.append(item)
 			_:
 				if not _is_true(item, worker):
 					options.append(item)
@@ -124,6 +130,8 @@ func _is_true(item: AmbitionDef, worker: Worker) -> bool:
 				if bond != null and bond.score >= item.friend_score:
 					close += 1
 			return close >= item.friends_needed
+		AmbitionDef.Goal.SAVE_UP, AmbitionDef.Goal.MARRY_AWAY, AmbitionDef.Goal.GO_HOME:
+			return _state.region.good_days.get(worker.settler_id, 0) >= item.days_needed
 	return false
 
 

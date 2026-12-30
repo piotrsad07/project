@@ -58,10 +58,22 @@ extends Resource
 @export_range(0.0, 1.0) var bush_fill_chance: float = 0.6
 
 @export_group("Rivers and mountains")
-## 1 = a river runs north to south east of the start, 0 = none. Only bridges cross it.
+## 1 = a river runs north to south east of the start, 0 = none. Crossed at fords and bridges.
 @export_range(0, 1) var river_count: int = 0
 ## How far east of the middle of the start cell the river runs, in tiles.
 @export_range(0, 200) var river_offset: int = 15
+## How far (in tiles) a river swings to each side.
+@export_range(0.0, 20.0) var river_meander: float = 5.0
+## How far (in tiles) a river wanders off its line away from the start.
+@export_range(0.0, 200.0) var river_wander: float = 70.0
+## Tiles between the home river and the rivers far to its west and east.
+@export_range(40, 400) var river_spacing: int = 150
+## Side streams that run into the home river.
+@export_range(0, 12) var tributary_count: int = 4
+## A shallow crossing starts every this many tiles along a river.
+@export_range(4, 256) var ford_every: int = 24
+## How long each crossing is, in tiles.
+@export_range(1, 16) var ford_width: int = 2
 ## 1 = a mountain ridge with a few passes runs west to east north of the start, 0 = none.
 @export_range(0, 1) var ridge_count: int = 0
 ## How far north of the middle of the start cell the ridge runs, in tiles.

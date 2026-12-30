@@ -87,6 +87,13 @@ const SHAPE: Dictionary = {
 		"pieces": "num", "offer_day": "num", "cache": CELL, "road_open": "bool", "players_day": "num",
 		"painted": [CELL],
 	},
+	"region": {
+		"places": [{"id": "num", "name": "str", "people": "num", "fortune": "num", "cell": CELL, "spot": CELL}],
+		"traders": [{"name": "str", "stops": ["num"], "stop": "num", "wants": ["str"], "delayed_until": "num"}],
+		"people": [{"name": "str", "place": "num", "day": "num", "heard": "bool"}],
+		"news": [{"day": "num", "kind": "str", "place": "num", "text": "str"}],
+		"skipped_day": "num",
+	},
 	"fire": {"last_day": "num"},
 	"chronicle": {
 		"entries": [{"day": "num", "kind": "str", "text": "str", "people": ["num"]}],

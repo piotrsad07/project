@@ -184,7 +184,8 @@ static func _lay_old_road(state: GameState, middle: Vector2i) -> void:
 	var area := state.map.rect()
 	for x in range(area.position.x, middle.x - numbers.road_end_gap):
 		var cell := Vector2i(x, middle.y + numbers.road_row_offset)
-		if state.is_tile_buildable(cell):
+		var alone: Array[Vector2i] = [cell]
+		if state.is_tile_buildable(cell) and not state.grove.would_disturb(alone):
 			state.add_road(numbers.broken_road, cell)
 
 

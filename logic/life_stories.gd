@@ -10,6 +10,7 @@ var master: MasterSystem
 var speaker: SpeakerSystem
 var quarrels: QuarrelSystem
 var visitors: VisitorSystem
+var region: RegionSystem
 var _system: WorkerSystem
 
 
@@ -17,6 +18,9 @@ var _system: WorkerSystem
 func _init(state: GameState, system: WorkerSystem, social: SocialSystem, unit: UnitDef) -> void:
 	_system = system
 	system.ties.connect_social(social)
+	# First: a welcomed stranger's old village is known before their dream is picked.
+	region = RegionSystem.new(state, system)
+	region.found()
 	ambitions = AmbitionSystem.new(state, system, social)
 	rivalry = RivalrySystem.new(state, system, social)
 	journey = JourneySystem.new(state, system, unit)
@@ -35,8 +39,9 @@ func on_new_day() -> void:
 	speaker.on_new_day()
 	quarrels.on_new_day()
 	visitors.on_new_day()
+	region.on_new_day()
 
 
 ## The dice, for ActionRecorder.seed_dice.
 func dice() -> Array:
-	return [rivalry, journey, master, quarrels, _system.ties.godparents, visitors]
+	return [rivalry, journey, master, quarrels, _system.ties.godparents, visitors, region]

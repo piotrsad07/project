@@ -15,7 +15,7 @@ func _init(target: Vector2i, settlers: int) -> void:
 
 
 func is_valid(state: GameState) -> bool:
-	return state.world.can_merge(cell) \
+	return state.world.can_merge(cell) and state.region.place_in_cell(cell) == null \
 		and population >= state.rules.merge_population_needed(state.world.merges_done()) \
 		and state.stockpile.can_afford(state.rules.merge_cost())
 

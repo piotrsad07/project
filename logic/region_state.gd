@@ -1,0 +1,89 @@
+class_name RegionState
+extends RefCounted
+## The shared record of the world around the village, saved with the game: places, traders,
+## people who went elsewhere and news. Rules: RegionSystem. No nodes.
+
+## Something the world map or a view shows changed.
+signal changed
+
+var places: Array[RegionPlace] = []
+## {"name": String, "stops": [place ids], "stop": int, "wants": [good ids], "delayed_until": int}
+var traders: Array[Dictionary] = []
+## People who went elsewhere: {"name", "place": id, "kind": "turned_away"/"left", "day": int, "heard": bool}
+var people: Array[Dictionary] = []
+## {"day": int, "kind": String, "place": id, "text": String}
+var news: Array[Dictionary] = []
+## settler_id -> miserable days in a row, good days so far, and the village they came from.
+var miserable: Dictionary[int, int] = {}
+var good_days: Dictionary[int, int] = {}
+var origin: Dictionary[int, int] = {}
+## The day whose market trader passed by (0 = none).
+var skipped_day: int = 0
+## The rival hamlet's claimed forest (radius 0 = none).
+var claim_centre: Vector2i
+var claim_radius: int = 0
+
+
+func place(id: int) -> RegionPlace:
+	for item in places:
+		if item.id == id:
+			return item
+	return null
+
+
+func living() -> Array[RegionPlace]:
+	return places.filter(func(item: RegionPlace) -> bool: return item.alive())
+
+
+## The village (not the hamlet) lying in this world cell, or null.
+func place_in_cell(cell: Vector2i) -> RegionPlace:
+	for item in places:
+		if item.cell == cell and not item.hamlet:
+			return item
+	return null
+
+
+## True if the rival hamlet holds this tile.
+func claims(cell: Vector2i) -> bool:
+	return claim_radius > 0 and Vector2(cell - claim_centre).length() <= claim_radius
+
+
+func to_dictionary() -> Dictionary:
+	return {
+		"places": places.map(func(item: RegionPlace) -> Dictionary: return item.to_dictionary()),
+		"traders": traders.duplicate(true), "people": people.duplicate(true), "news": news.duplicate(true),
+		"miserable": _keyed(miserable), "good_days": _keyed(good_days), "origin": _keyed(origin),
+		"skipped_day": skipped_day, "claim": [claim_centre.x, claim_centre.y, claim_radius],
+	}
+
+
+func read(data: Dictionary) -> void:
+	places.clear()
+	for entry: Variant in data.get("places", []):
+		if entry is Dictionary:
+			places.append(RegionPlace.from_dictionary(entry))
+	traders.assign(data.get("traders", []))
+	people.assign(data.get("people", []))
+	news.assign(data.get("news", []))
+	_read_ints(data.get("miserable", {}), miserable)
+	_read_ints(data.get("good_days", {}), good_days)
+	_read_ints(data.get("origin", {}), origin)
+	skipped_day = int(data.get("skipped_day", 0))
+	var claim: Array = data.get("claim", [])
+	claim_centre = Vector2i(int(claim[0]), int(claim[1])) if claim.size() == 3 else Vector2i.ZERO
+	claim_radius = int(claim[2]) if claim.size() == 3 else 0
+	changed.emit()
+
+
+static func _keyed(numbers: Dictionary[int, int]) -> Dictionary:
+	var result := {}
+	for key in numbers:
+		result[str(key)] = numbers[key]
+	return result
+
+
+static func _read_ints(data: Variant, into: Dictionary[int, int]) -> void:
+	into.clear()
+	if data is Dictionary:
+		for key: Variant in data:
+			into[int(str(key))] = int(data[key])

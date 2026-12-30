@@ -345,6 +345,7 @@ func _ready() -> void:
 	_add_tools()
 	_add_stranger_view()
 	_add_master_view()
+	_add_region_view()
 	_add_worker_names()
 	hud.add_building_panel()
 	_add_building_menu()
@@ -505,6 +506,15 @@ func _add_stranger_view() -> void:
 	stranger_view.clicked.connect(popups.show_stranger)
 
 
+## Travellers and the rival hamlet on the map.
+func _add_region_view() -> void:
+	var view := RegionView.new()
+	view.name = "RegionView"
+	add_child(view)
+	view.setup(stories.region, game_state, _map_view, _camera_rig, pathfinding, _is_mouse_tool_active)
+	view.clicked.connect(_message_label.show_message)
+
+
 ## A world cell was merged: the camera may now go as far as the bigger map.
 func _on_world_cell_merged(_cell: Vector2i) -> void:
 	_camera_rig.set_map_bounds(_map_view.get_world_bounds())
@@ -531,6 +541,7 @@ func _create_new_game() -> void:
 	worker_system.wear = path_wear
 	hunger_system = HungerSystem.new(hunger_def, game_clock_def.seconds_per_game_hour)
 	social = SocialSystem.new(social_def, game_state, worker_system)
+	game_state.map_settings = _map_view.settings   # the neighbours are placed from it
 	stories = LifeStories.new(game_state, worker_system, social, start_settings.starting_worker_unit)
 	warmth_system = WarmthSystem.new(warmth_def, game_state, worker_system, resource_catalog)
 
@@ -562,7 +573,9 @@ func _on_hour_changed(hour: int) -> void:
 	if market != null and market.def != null and hour == market.def.arrive_hour and market.is_open(game_state):
 		var orders := MarketOrders.run(market, game_state)
 		game_state.messages.add(&"merchant",
-				"A merchant has come to trade. %sOpen Trade before %d:00." % [orders, market.def.leave_hour])
+				"%s has come to trade. %sOpen Trade before %d:00." % [
+						stories.region.trader_for(game_state.clock.day()).get("name", "A merchant"),
+						orders, market.def.leave_hour])
 
 
 ## Shows a new line of the message log at the bottom of the screen. News about someone or
@@ -632,6 +645,7 @@ func show_guide(page: StringName) -> void:
 ## Puts the chosen start on the fresh map and writes the chronicle's first line.
 func _place_start() -> void:
 	StartSetup.place(game_state, worker_system, pathfinding, start_settings)
+	RegionPaths.lay(game_state, game_state.map.rect())
 	warmth_system.apply()
 	chronicle_recorder.record_founding(worker_system.workers, start_settings.founding_text)
 

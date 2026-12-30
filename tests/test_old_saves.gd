@@ -1,6 +1,7 @@
 extends SceneTree
 ## Saves kept from released versions (tests/saves/) must still load, with everyone and everything
-## in them, and go on playing. Add a new one with make_village.gd (out=res://tests/saves/...)
+## in them, and go on playing. A save from before the last map generator change must instead be
+## refused with a clear message. Add a new one with make_village.gd (out=res://tests/saves/...)
 ## whenever a version is given to friends; never remake an old one.
 ## Run: bash .claude/scripts/godot_locked.sh --headless -s res://tests/test_old_saves.gd
 
@@ -43,6 +44,10 @@ func _try_save(path: String) -> void:
 	var reader: Node = scene.instantiate()
 	var session := SaveLoadService.load_game(reader.saves.make_save_context(), path)
 	reader.free()
+	if int(data.get("generator_version", 0)) < MapGenerator.GENERATOR_VERSION:
+		_check(session == null and "map generator" in SaveLoadService.last_error,
+				"%s: refused, it has an older map %s" % [file_name, SaveLoadService.last_error])
+		return
 	_check(session != null, "%s loads %s" % [file_name, SaveLoadService.last_error])
 	if session == null:
 		return
