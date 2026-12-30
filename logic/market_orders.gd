@@ -69,29 +69,29 @@ static func _most_sellable(market: Market, state: GameState, give: Dictionary[Re
 	var offer := give.duplicate()
 	while amount > 0:
 		offer[resource] = amount
-		if market.sale_value(offer) <= market.visitor_silver(state) and market.give_problem(state, offer).is_empty():
+		if market.sale_value(state, offer) <= market.visitor_silver(state) and market.give_problem(state, offer).is_empty():
 			break
 		amount -= 1
 	while amount > 0:
 		offer[resource] = amount - 1
-		if market.sale_value(offer) < _value_with(market, give, resource, amount):
+		if market.sale_value(state, offer) < _value_with(market, state, give, resource, amount):
 			break
 		amount -= 1
 	return amount
 
 
-static func _value_with(market: Market, goods: Dictionary[ResourceDef, int], resource: ResourceDef, amount: int) -> int:
+static func _value_with(market: Market, state: GameState, goods: Dictionary[ResourceDef, int], resource: ResourceDef, amount: int) -> int:
 	var all := goods.duplicate()
 	all[resource] = amount
-	return market.sale_value(all)
+	return market.sale_value(state, all)
 
 
 ## Says what stopped the next unit that would have earned more silver (if any unit would).
 static func _note_unsold(market: Market, state: GameState, give: Dictionary[ResourceDef, int],
 		resource: ResourceDef, amount: int, spare: int, short: PackedStringArray) -> void:
-	var earned := _value_with(market, give, resource, amount)
+	var earned := _value_with(market, state, give, resource, amount)
 	var next := amount + 1
-	while next <= spare and _value_with(market, give, resource, next) == earned:
+	while next <= spare and _value_with(market, state, give, resource, next) == earned:
 		next += 1
 	# Less than one silver's worth left over is nothing to report.
 	if next > spare:
@@ -117,7 +117,7 @@ static func _purchases(market: Market, state: GameState, short: PackedStringArra
 		var offer := take.duplicate()
 		while amount > 0:
 			offer[resource] = amount
-			if market.purchase_value(offer) > state.treasury.silver:
+			if market.purchase_value(state, offer) > state.treasury.silver:
 				reason = "not enough silver"
 			elif not state.stockpile.can_store(offer):
 				reason = "no room in the storehouses"

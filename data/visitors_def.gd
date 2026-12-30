@@ -24,8 +24,6 @@ extends Resource
 ## Extra points when the village has a bard's stage.
 @export_range(0, 50) var players_stage_points: int = 4
 @export_range(1.0, 480.0) var players_hours: float = 72.0
-## One of these is told when they arrive.
-@export var news: PackedStringArray = []
 
 @export_group("Map pieces")
 ## Chance on a market day that the merchant has a piece.

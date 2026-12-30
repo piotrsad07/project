@@ -7,6 +7,7 @@ signal clicked(text: String)
 
 const TRAVELLER_COLOR := Color(0.55, 0.55, 0.62)
 const POST_COLOR := Color(0.7, 0.25, 0.2)
+const MESSENGER_COLOR := Color(0.85, 0.7, 0.2)
 ## Walking speed of a traveller, in tiles a second at normal speed.
 const WALK_SPEED := 1.6
 ## Where the hamlet's houses stand, from the middle of its claim.
@@ -72,13 +73,20 @@ func _step(walker: Dictionary, distance: float) -> void:
 
 
 func _on_traveller(person: String, from_place: String, to_place: String) -> void:
-	var path := _crossing()
+	_walk(_crossing(), TRAVELLER_COLOR, "%s, on the way from %s to %s" % [person, from_place, to_place])
+
+
+## The lord's messenger walks in from the edge of the map to the village and leaves the news.
+func show_messenger(text: String) -> void:
+	_walk(_way_in(), MESSENGER_COLOR, text)
+
+
+func _walk(path: Array[Vector2i], colour: Color, text: String) -> void:
 	if path.is_empty():
 		return
-	var model := UnitModel.create(TRAVELLER_COLOR, _map_view.settings.tile_size)
+	var model := UnitModel.create(colour, _map_view.settings.tile_size)
 	add_child(model)
-	var walker := {"model": model, "path": path, "at": Worker.tile_centre(path[0]),
-			"text": "%s, on the way from %s to %s" % [person, from_place, to_place]}
+	var walker := {"model": model, "path": path, "at": Worker.tile_centre(path[0]), "text": text}
 	_walkers.append(walker)
 	_step(walker, 0.001)
 
@@ -97,6 +105,18 @@ func _crossing() -> Array[Vector2i]:
 		if not path.is_empty():
 			return path
 	return []
+
+
+## From the map edge to a door of the first building; across the map if there is none.
+func _way_in() -> Array[Vector2i]:
+	var area := _state.map.rect()
+	for building in _state.buildings:
+		for cell in building.cells():
+			for side: Vector2i in [Vector2i.DOWN, Vector2i.UP, Vector2i.LEFT, Vector2i.RIGHT]:
+				var path := _pathfinding.find_path(Vector2i(area.position.x, cell.y), cell + side)
+				if not path.is_empty():
+					return path
+	return _crossing()
 
 
 func _refresh_hamlet() -> void:

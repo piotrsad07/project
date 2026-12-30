@@ -8,6 +8,8 @@ const DYED_MOMENT := "Dyed clothes"
 
 ## The dice. Set rng.seed in tests.
 var rng := RandomNumberGenerator.new()
+## Set by LifeStories: guests and players bring rumours.
+var events: WorldEvents
 var _state: GameState
 var _system: WorkerSystem
 
@@ -93,6 +95,8 @@ func _inn_guests() -> void:
 		return
 	_state.treasury.add(served * def().guest_silver)
 	_state.messages.add(&"people", "Travellers at the inn: %d, who paid %d silver" % [served, served * def().guest_silver])
+	if events != null:
+		events.rumour("A guest at the inn")
 
 
 func _players() -> void:
@@ -118,16 +122,9 @@ func perform() -> void:
 	_system.happiness.refresh()
 	var line := "Travelling players performed in the village"
 	_state.chronicle.add(&"players", line)
-	_state.messages.add(&"people", "%s. Their news: %s" % [line, _news()])
-
-
-func _news() -> String:
-	var lines: Array = Array(def().news)
-	var market := _state.rules.market
-	if market != null:
-		var day := (int(_state.clock.day() / float(market.every_days)) + 1) * market.every_days
-		lines.append("a merchant will be on the road on day %d" % day)
-	return lines[rng.randi_range(0, lines.size() - 1)] if not lines.is_empty() else "all is quiet"
+	_state.messages.add(&"people", line)
+	if events != null:
+		events.rumour("One of the players")
 
 
 func _offer_piece() -> void:

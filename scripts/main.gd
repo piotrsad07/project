@@ -519,6 +519,7 @@ func _add_region_view() -> void:
 	add_child(view)
 	view.setup(stories.region, game_state, _map_view, _camera_rig, pathfinding, _is_mouse_tool_active)
 	view.clicked.connect(_message_label.show_message)
+	stories.world.messenger_came.connect(view.show_messenger)
 
 
 ## A world cell was merged: the camera may now go as far as the bigger map.

@@ -142,8 +142,9 @@ func _add_good(resource: ResourceDef, open_now: bool) -> void:
 	var name_label := _label(name_text, &"ParchmentLabel")
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	heading.add_child(name_label)
-	var price := "Silver for one: sell %.2f, buy %.2f" % [resource.silver_value * _market.def.sell_share,
-			resource.silver_value * _market.def.buy_share]
+	var value := resource.silver_value * Market.price_factor(_state, resource)
+	var price := "Silver for one: sell %.2f, buy %.2f" % [value * _market.def.sell_share * (1.0 - _state.region.toll),
+			value * _market.def.buy_share * (1.0 + _state.region.toll)]
 	name_label.tooltip_text = price
 	name_label.mouse_filter = Control.MOUSE_FILTER_PASS
 	var controls := _row()
@@ -238,7 +239,7 @@ func _add_map_piece() -> void:
 ## The trade put together so far, above the goods so it never scrolls out of sight at first.
 func _add_deal() -> void:
 	content().add_child(HSeparator.new())
-	var silver := _market.balance(_given(), _taken())
+	var silver := _market.balance(_state, _given(), _taken())
 	var summary := "You receive %d silver." % silver if silver >= 0 else "You pay %d silver." % -silver
 	_line(summary, &"ParchmentHeadingLabel")
 	var problem := _market.trade_problem(_state, _given(), _taken())

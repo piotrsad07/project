@@ -93,6 +93,11 @@ const SHAPE: Dictionary = {
 		"people": [{"name": "str", "place": "num", "day": "num", "heard": "bool"}],
 		"news": [{"day": "num", "kind": "str", "place": "num", "text": "str"}],
 		"skipped_day": "num",
+		# "war" is checked by its own keys; {} (peace) has none of them.
+		"war": {"sides": ["num"], "start": "num", "until": "num", "judged": "bool"},
+		"war_ended": "num", "lord": "str", "lord_since": "num", "law_day": "num", "toll": "num", "tax": "num",
+		"notices": [{"day": "num", "text": "str"}], "annals": [{"year": "num", "lines": ["str"]}],
+		"year": "num", "year_start": "num",
 	},
 	"fire": {"last_day": "num"},
 	"chronicle": {

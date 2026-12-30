@@ -22,6 +22,22 @@ var skipped_day: int = 0
 ## The rival hamlet's claimed forest (radius 0 = none).
 var claim_centre: Vector2i
 var claim_radius: int = 0
+## The war going on elsewhere ({} = peace): {"sides": [place ids], "start": day, "until": day,
+## "judged": the lord has made up their mind}, and the day the last one ended. See WorldEvents.
+var war: Dictionary = {}
+var war_ended: int = 0
+## The lord ("" = not named yet), since when, the day of the last law and the laws in force.
+var lord: String = ""
+var lord_since: int = 0
+var law_day: int = 0
+var toll: float = 0.0
+var tax: int = 0
+## Messengers on their way: {"day": arrival, "text": String}, oldest first.
+var notices: Array[Dictionary] = []
+## The chronicle of elsewhere: {"year": int, "lines": [String]}; `year` and the day it began.
+var annals: Array[Dictionary] = []
+var year: int = 0
+var year_start: int = 0
 
 
 func place(id: int) -> RegionPlace:
@@ -54,6 +70,9 @@ func to_dictionary() -> Dictionary:
 		"traders": traders.duplicate(true), "people": people.duplicate(true), "news": news.duplicate(true),
 		"miserable": _keyed(miserable), "good_days": _keyed(good_days), "origin": _keyed(origin),
 		"skipped_day": skipped_day, "claim": [claim_centre.x, claim_centre.y, claim_radius],
+		"war": war.duplicate(true), "war_ended": war_ended, "lord": lord, "lord_since": lord_since,
+		"law_day": law_day, "toll": toll, "tax": tax, "notices": notices.duplicate(true),
+		"annals": annals.duplicate(true), "year": year, "year_start": year_start,
 	}
 
 
@@ -65,6 +84,17 @@ func read(data: Dictionary) -> void:
 	traders.assign(data.get("traders", []))
 	people.assign(data.get("people", []))
 	news.assign(data.get("news", []))
+	war = data.get("war", {}).duplicate(true)
+	war_ended = int(data.get("war_ended", 0))
+	lord = str(data.get("lord", ""))
+	lord_since = int(data.get("lord_since", 0))
+	law_day = int(data.get("law_day", 0))
+	toll = float(data.get("toll", 0.0))
+	tax = int(data.get("tax", 0))
+	notices.assign(data.get("notices", []))
+	annals.assign(data.get("annals", []))
+	year = int(data.get("year", 0))
+	year_start = int(data.get("year_start", 0))
 	_read_ints(data.get("miserable", {}), miserable)
 	_read_ints(data.get("good_days", {}), good_days)
 	_read_ints(data.get("origin", {}), origin)

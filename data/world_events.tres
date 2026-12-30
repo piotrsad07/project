@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="WorldEventsDef" format=3]
+
+[ext_resource type="Script" path="res://data/world_events_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+war_goods = Array[StringName]([&"tools", &"coal"])
+lord_names = PackedStringArray("Lord Aldric", "Lady Morwen", "Lord Corvin", "Lady Isolde", "Lord Baldwin", "Lady Ysolt", "Lord Emeric", "Lady Rowena")
+tolls = PackedFloat32Array(0, 0.05, 0.1, 0.15)
+taxes = PackedInt32Array(0, 10, 20, 30)

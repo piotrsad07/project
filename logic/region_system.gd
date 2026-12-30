@@ -80,12 +80,14 @@ static func temptation(people: int, fortune: float) -> float:
 	return people * (0.5 + fortune)
 
 
-func add_news(kind: String, place_id: int, text: String) -> void:
+## `told` false: it happened, but the village only hears of it through rumours (WorldEvents).
+func add_news(kind: String, place_id: int, text: String, told: bool = true) -> void:
 	var region := _state.region
 	region.news.append({"day": _state.clock.day(), "kind": kind, "place": place_id, "text": text})
 	while region.news.size() > def.news_kept:
 		region.news.pop_front()
-	_state.messages.add(&"region", text)
+	if told:
+		_state.messages.add(&"region", text)
 	region.changed.emit()
 
 

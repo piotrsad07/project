@@ -1,8 +1,8 @@
 class_name ChroniclePanel
 extends ParchmentScroll
-## The Chronicle scroll (C key), with five tabs: the village's history by day, the letters
+## The Chronicle scroll (C key), with six tabs: the village's history by day, the letters
 ## answered and the news messages, each newest first, then the tapestry and the yearly
-## timelapse. Only reads. A line about a settler who is
+## timelapse, and what was written of the world elsewhere. Only reads. A line about a settler who is
 ## still here (or, in the messages, a building) can be clicked to jump there.
 
 ## A clickable line was clicked (the first settler in it who is still in the village).
@@ -12,9 +12,9 @@ signal cell_clicked(cell: Vector2i)
 ## "Save life story" under a death line.
 signal story_requested(settler_id: int)
 
-enum Tab { CHRONICLE, LETTERS, MESSAGES, TAPESTRY, YEARS }
+enum Tab { CHRONICLE, LETTERS, MESSAGES, TAPESTRY, YEARS, ELSEWHERE }
 
-const TAB_NAMES: Array[String] = ["Chronicle", "Letters", "Messages", "Tapestry", "Years"]
+const TAB_NAMES: Array[String] = ["Chronicle", "Letters", "Messages", "Tapestry", "Years", "Elsewhere"]
 const ALL := &"all"
 const FILTERS: Dictionary[StringName, String] = {
 	ALL: "All", &"family": "Family", &"work": "Work", &"hardship": "Hardship", &"village": "Village"}
@@ -22,6 +22,7 @@ const EMPTY_TEXT := "Nothing has happened yet."
 const EMPTY_FILTER_TEXT := "Nothing of this kind yet."
 const NO_LETTERS_TEXT := "No answered letters yet. Letters answered before this update were not kept."
 const NO_MESSAGES_TEXT := "No news yet."
+const NO_ELSEWHERE_TEXT := "No chronicle of other places has reached you yet."
 const STORY_LINK_TEXT := "Save life story"
 
 ## The most lines shown at once (all are kept and saved).
@@ -109,6 +110,20 @@ func refresh() -> void:
 			TapestryPage.fill(content(), _state)
 		Tab.YEARS:
 			TimelapsePage.fill(content(), _state)
+		Tab.ELSEWHERE:
+			_show_elsewhere()
+
+
+func _show_elsewhere() -> void:
+	var pages := WorldEvents.arrived_annals(_state) if _state != null else []
+	if pages.is_empty():
+		_add_label(NO_ELSEWHERE_TEXT, &"ParchmentMutedLabel")
+	for page: Dictionary in pages:
+		_add_label("Year %d" % int(page["year"]), &"ParchmentHeadingLabel")
+		if (page["lines"] as Array).is_empty():
+			_add_label("Nothing worth writing down.", &"ParchmentMutedLabel")
+		for line: String in page["lines"]:
+			_add_label(line, &"ParchmentLabel")
 
 
 ## The shown texts, headings included. Used by tests.

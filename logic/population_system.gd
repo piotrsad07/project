@@ -97,7 +97,11 @@ func _wait_another_day() -> void:
 
 
 func _maybe_stranger() -> void:
-	if _state.nature.travellers_closed or rng.randf() >= _state.road_word.arrival_chance(def.newcomer_chance_per_day):
+	var chance := _state.road_word.arrival_chance(def.newcomer_chance_per_day)
+	var roll := rng.randf()
+	var events: WorldEventsDef = load("res://data/world_events.tres")
+	var war := not _state.region.war.is_empty()
+	if _state.nature.travellers_closed or roll >= chance * (events.refugee_factor if war else 1.0):
 		return
 	# Strangers come with or without a bed and food; with no bed they wait at any house.
 	var house := _system.house_for_newcomer(null)
@@ -118,6 +122,10 @@ func _maybe_stranger() -> void:
 	_follow_word(person)
 	person.days_until_known = def.days_to_know
 	_state.stranger = Stranger.new(person, def.stranger_wait_days)
+	# The extra arrivals of a war are refugees.
+	if roll >= chance:
+		var from := _state.region.place(int(_state.region.war["sides"][0]))
+		_state.messages.add(&"people", "%s has fled the fighting near %s" % [person.display_name, from.name])
 	_state.stranger_changed.emit()
 	stranger_arrived.emit(person)
 	welcome_if_promising()

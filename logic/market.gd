@@ -87,23 +87,33 @@ static func spare_value(state: GameState, goods: ResourceCatalog) -> int:
 	var sum := 0.0
 	for resource in goods.resources:
 		if can_trade(resource):
-			sum += resource.silver_value * spare_above_keep(state, resource)
-	return int(floor(sum * state.rules.market.sell_share + 0.0001))
+			sum += resource.silver_value * price_factor(state, resource) * spare_above_keep(state, resource)
+	return int(floor(sum * state.rules.market.sell_share * (1.0 - state.region.toll) + 0.0001))
+
+
+## The one price rule: what happens in the world multiplies a good's normal price (war now;
+## reputation and a town's shortage go here too), within the limits of WorldEventsDef.
+static func price_factor(state: GameState, resource: ResourceDef) -> float:
+	var events: WorldEventsDef = load("res://data/world_events.tres")
+	var factor := 1.0
+	if not state.region.war.is_empty() and events.war_goods.has(resource.id):
+		factor *= events.war_price
+	return clampf(factor, events.price_min, events.price_max)
 
 
 ## Silver the merchant pays for these goods, rounded down.
-func sale_value(goods: Dictionary[ResourceDef, int]) -> int:
-	return int(floor(_value(goods) * def.sell_share + 0.0001))
+func sale_value(state: GameState, goods: Dictionary[ResourceDef, int]) -> int:
+	return int(floor(_value(state, goods) * def.sell_share * (1.0 - state.region.toll) + 0.0001))
 
 
 ## Silver the merchant asks for these goods, rounded up.
-func purchase_value(goods: Dictionary[ResourceDef, int]) -> int:
-	return int(ceil(_value(goods) * def.buy_share - 0.0001))
+func purchase_value(state: GameState, goods: Dictionary[ResourceDef, int]) -> int:
+	return int(ceil(_value(state, goods) * def.buy_share * (1.0 + state.region.toll) - 0.0001))
 
 
 ## Silver the village gets (below 0: pays) for giving `give` and taking `take`.
-func balance(give: Dictionary[ResourceDef, int], take: Dictionary[ResourceDef, int]) -> int:
-	return sale_value(give) - purchase_value(take)
+func balance(state: GameState, give: Dictionary[ResourceDef, int], take: Dictionary[ResourceDef, int]) -> int:
+	return sale_value(state, give) - purchase_value(state, take)
 
 
 ## Why this trade isn't possible, or "" if it is.
@@ -117,7 +127,7 @@ func trade_problem(state: GameState, give: Dictionary[ResourceDef, int], take: D
 		goods_problem = _take_problem(state, give, take)
 	if not goods_problem.is_empty():
 		return goods_problem
-	var silver := balance(give, take)
+	var silver := balance(state, give, take)
 	if silver > visitor_silver(state):
 		return "The merchant has only %d silver" % visitor_silver(state)
 	if silver < 0 and not state.treasury.can_pay(-silver):
@@ -127,7 +137,7 @@ func trade_problem(state: GameState, give: Dictionary[ResourceDef, int], take: D
 
 ## Carries out a trade without checking. Use execute(TradeCommand).
 func trade(state: GameState, give: Dictionary[ResourceDef, int], take: Dictionary[ResourceDef, int]) -> void:
-	var silver := balance(give, take)
+	var silver := balance(state, give, take)
 	var purse := visitor_silver(state) - silver
 	var left := visitor_goods(state)
 	for resource in take:
@@ -144,10 +154,10 @@ func trade(state: GameState, give: Dictionary[ResourceDef, int], take: Dictionar
 	state.market.changed.emit()
 
 
-func _value(goods: Dictionary[ResourceDef, int]) -> float:
+func _value(state: GameState, goods: Dictionary[ResourceDef, int]) -> float:
 	var total := 0.0
 	for resource in goods:
-		total += resource.silver_value * goods[resource]
+		total += resource.silver_value * price_factor(state, resource) * goods[resource]
 	return total
 
 
