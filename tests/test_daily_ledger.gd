@@ -92,6 +92,7 @@ func _test_panel() -> void:
 	root.add_child(panel)
 	await process_frame
 	panel.setup(state.stockpile, _catalog, pins, state)
+	panel.open()
 	_check(panel.day_text(_berries) == "", "nothing counted shows nothing")
 	state.ledger.record(DailyLedger.MADE, _berries, 12)
 	state.ledger.record(DailyLedger.USED, _berries, 8)

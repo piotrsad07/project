@@ -28,6 +28,7 @@ func _initialize() -> void:
 	root.add_child(stack)
 	await process_frame
 	panel.setup(stock, catalog, pins)
+	panel.open()
 	stack.setup(stock, pins)
 
 	_check_panel(panel, catalog, wood, stone, berries, food, wheat)

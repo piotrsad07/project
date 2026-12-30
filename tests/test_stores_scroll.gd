@@ -112,6 +112,7 @@ func _test_scroll() -> void:
 	await process_frame
 	var view := StoresView.new(SETTINGS)
 	panel.setup(state.stockpile, _catalog, ResourcePins.new(_catalog, SETTINGS), state, view)
+	panel.open()
 	_check(panel.listed() == _catalog.resources, "the usual order first")
 	_check(panel.fullness_text(_wheat) == "90%", "the row shows the fullness")
 	_check(panel.silver_text().begins_with("Spare goods are worth up to "), "the silver line")

@@ -71,20 +71,21 @@ func setup(stockpile: StockpileService, catalog: ResourceCatalog, pins: Resource
 		view.load_or_default()
 	view.changed.connect(_arrange)
 	opened.connect(_arrange)
+	opened.connect(refresh)
 	if state != null:
 		state.reserves.changed.connect(refresh)
 		state.market.changed.connect(refresh)
 		state.ledger.changed.connect(refresh)
 		state.food_order.changed.connect(_fill_order)
 		state.clock.day_changed.connect(func(_day: int) -> void: refresh())
-		opened.connect(refresh)
 	_build()
-	refresh()
 	_arrange()
 
 
+## Does nothing while the scroll is rolled up (rewriting it costs about 10 ms and goods change
+## all the time); opening it catches up.
 func refresh() -> void:
-	if _stockpile == null or _catalog == null:
+	if not is_open() or _stockpile == null or _catalog == null:
 		return
 	for res in _totals:
 		_totals[res].text = total_text(res)
