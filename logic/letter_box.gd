@@ -6,6 +6,8 @@ extends RefCounted
 ## The dice. Set rng.seed in tests.
 var rng := RandomNumberGenerator.new()
 var catalog: LetterCatalog
+## Returns the letter a neighbour's open request makes, or null (see NeighbourAid).
+var request_letter := Callable()
 ## The id of the unanswered letter, or empty.
 var waiting_id: StringName = &""
 ## The game day the next letter is due (0 = not set yet: the catalog's first day).
@@ -24,6 +26,8 @@ func _init() -> void:
 func waiting() -> LetterDef:
 	if catalog == null or waiting_id == &"":
 		return null
+	if waiting_id == NeighbourAid.LETTER:
+		return _request()
 	return catalog.find(waiting_id)
 
 
@@ -31,9 +35,12 @@ func waiting() -> LetterDef:
 func update(clock: GameClock) -> bool:
 	if catalog == null or waiting() != null:
 		return false
-	if clock.day() < _due_day():
-		return false
 	if clock.hour() < catalog.earliest_hour or clock.hour() >= catalog.latest_hour:
+		return false
+	if _request() != null:
+		waiting_id = NeighbourAid.LETTER
+		return true
+	if clock.day() < _due_day():
 		return false
 	var letter := _pick()
 	if letter == null:
@@ -61,13 +68,20 @@ func trim_answered() -> void:
 
 ## Puts the waiting letter away and sets the day of the next one.
 func close_waiting(today: int) -> void:
+	var asked := waiting_id == NeighbourAid.LETTER
 	waiting_id = &""
+	if asked:
+		return   # a neighbour's request doesn't move the next ordinary letter
 	var gap := rng.randi_range(catalog.min_days_between, maxi(catalog.min_days_between, catalog.max_days_between))
 	next_day = today + gap
 
 
 func _due_day() -> int:
 	return next_day if next_day > 0 else catalog.first_day
+
+
+func _request() -> LetterDef:
+	return request_letter.call() if request_letter.is_valid() else null
 
 
 ## A random letter not seen yet. When all were seen, starts over (never the same one twice in a row).

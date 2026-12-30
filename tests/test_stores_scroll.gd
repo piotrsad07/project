@@ -50,6 +50,7 @@ func _test_fullness_and_selling() -> void:
 	_check(Market.spare_above_keep(state, _wood) == 126 - state.market.keep_of(_wood), "spare is above the market's keep")
 	state.execute(SetReserveCommand.new(_wood, 120))
 	_check(Market.spare_above_keep(state, _wood) == 6, "the reserve is not for sale")
+	state.market.trade_days = 99   # a known village: full prices
 	_check(Market.spare_value(state, _catalog) == int(floor(6 * _wood.silver_value * state.rules.market.sell_share + 0.0001)), "silver value of spare goods")
 	_check(state.stockpile.can_afford({_wood: 126} as Dictionary[ResourceDef, int]), "building may use the reserve")
 

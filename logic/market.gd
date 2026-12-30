@@ -87,28 +87,91 @@ static func spare_value(state: GameState, goods: ResourceCatalog) -> int:
 	var sum := 0.0
 	for resource in goods.resources:
 		if can_trade(resource):
-			sum += resource.silver_value * price_factor(state, resource) * spare_above_keep(state, resource)
-	return int(floor(sum * state.rules.market.sell_share * (1.0 - state.region.toll) + 0.0001))
+			sum += resource.silver_value * sale_factor(state, resource) * spare_above_keep(state, resource)
+	return int(floor(sum * sell_share(state.rules.market, state) + 0.0001))
+
+
+## True once the traders know the village's name.
+static func known(numbers: MarketDef, state: GameState) -> bool:
+	return state.market.trade_days >= numbers.known_after_trades or not state.legacy.known_for.is_empty()
+
+
+## The share of a good's worth the merchant pays: name, today's haggling and the lord's toll.
+static func sell_share(numbers: MarketDef, state: GameState) -> float:
+	var base := numbers.sell_share if known(numbers, state) else numbers.stranger_sell_share
+	return base * (1.0 + haggle_of(state)) * (1.0 - state.region.toll)
+
+
+## The share of a good's worth the merchant asks.
+static func buy_share(numbers: MarketDef, state: GameState) -> float:
+	var base := numbers.buy_share if known(numbers, state) else numbers.stranger_buy_share
+	return base * (1.0 - haggle_of(state)) * (1.0 + state.region.toll)
+
+
+static func haggle_of(state: GameState) -> float:
+	return state.market.haggle if state.market.haggle_day == state.clock.day() else 0.0
+
+
+## price_factor, less if a neighbour has started making the good too (selling only).
+static func sale_factor(state: GameState, resource: ResourceDef) -> float:
+	var region := state.region
+	var rival := region.place(region.built.get(String(resource.id), 0))
+	var cut: float = (load("res://data/region.tres") as RegionDef).rival_price if rival != null and rival.alive() else 1.0
+	return price_factor(state, resource) * cut
+
+
+## Why the merchant can't be haggled with now, or "".
+func haggle_problem(state: GameState) -> String:
+	if not is_open(state):
+		return "The merchant isn't here"
+	if state.market.haggle_day == state.clock.day() and state.market.haggle_failures >= def.haggle_fails:
+		return "The merchant won't haggle any more today"
+	return ""
+
+
+## One try at a better price. Use execute(HaggleCommand). The same map, day and try always
+## end the same way, so loading a save doesn't change the answer.
+func haggle(state: GameState) -> void:
+	var memory := state.market
+	if memory.haggle_day != state.clock.day():
+		memory.haggle_day = state.clock.day()
+		memory.haggle = 0.0
+		memory.haggle_tries = 0
+		memory.haggle_failures = 0
+	memory.haggle_tries += 1
+	var dice := RandomNumberGenerator.new()
+	var map_seed := state.map_settings.map_seed if state.map_settings != null else 0
+	dice.seed = hash("haggle:%d:%d:%d" % [map_seed, memory.haggle_day, memory.haggle_tries])
+	var won := dice.randf() < def.haggle_chance
+	var step := dice.randf_range(def.haggle_step_min, def.haggle_step_max)
+	if won:
+		memory.haggle = minf(memory.haggle + step, def.haggle_best)
+	else:
+		memory.haggle -= step
+		memory.haggle_failures += 1
+	memory.changed.emit()
 
 
 ## The one price rule: what happens in the world multiplies a good's normal price (war now;
-## reputation and a town's shortage go here too), within the limits of WorldEventsDef.
+## a town's shortage), within the limits of WorldEventsDef.
 static func price_factor(state: GameState, resource: ResourceDef) -> float:
 	var events: WorldEventsDef = load("res://data/world_events.tres")
 	var factor := 1.0
 	if not state.region.war.is_empty() and events.war_goods.has(resource.id):
 		factor *= events.war_price
+	if state.region.places.any(func(item: RegionPlace) -> bool: return item.alive() and item.short_of == resource.id):
+		factor *= (load("res://data/region.tres") as RegionDef).shortage_price
 	return clampf(factor, events.price_min, events.price_max)
 
 
 ## Silver the merchant pays for these goods, rounded down.
 func sale_value(state: GameState, goods: Dictionary[ResourceDef, int]) -> int:
-	return int(floor(_value(state, goods) * def.sell_share * (1.0 - state.region.toll) + 0.0001))
+	return int(floor(_value(state, goods, true) * sell_share(def, state) + 0.0001))
 
 
 ## Silver the merchant asks for these goods, rounded up.
 func purchase_value(state: GameState, goods: Dictionary[ResourceDef, int]) -> int:
-	return int(ceil(_value(state, goods) * def.buy_share * (1.0 + state.region.toll) - 0.0001))
+	return int(ceil(_value(state, goods, false) * buy_share(def, state) - 0.0001))
 
 
 ## Silver the village gets (below 0: pays) for giving `give` and taking `take`.
@@ -142,6 +205,8 @@ func trade(state: GameState, give: Dictionary[ResourceDef, int], take: Dictionar
 	var left := visitor_goods(state)
 	for resource in take:
 		left[resource] -= take[resource]
+	if state.market.visit_day != state.clock.day():
+		state.market.trade_days += 1
 	state.market.visit_day = state.clock.day()
 	state.market.purse = purse
 	state.market.stock = left
@@ -154,10 +219,11 @@ func trade(state: GameState, give: Dictionary[ResourceDef, int], take: Dictionar
 	state.market.changed.emit()
 
 
-func _value(state: GameState, goods: Dictionary[ResourceDef, int]) -> float:
+func _value(state: GameState, goods: Dictionary[ResourceDef, int], selling: bool) -> float:
 	var total := 0.0
 	for resource in goods:
-		total += resource.silver_value * price_factor(state, resource) * goods[resource]
+		var factor := sale_factor(state, resource) if selling else price_factor(state, resource)
+		total += resource.silver_value * factor * goods[resource]
 	return total
 
 

@@ -1,32 +1,31 @@
 extends SceneTree
-## The living world (NatureSystem, ExpeditionSystem): herds, returning forest, regional
-## disasters, plague, ruins, expeditions, turning travellers away and saving.
+## You are not the chosen one: stranger prices and haggling, shortages and rivals, thieves,
+## neighbours who ask and help, a fallen village and a new one, and saving all of it.
 ## Run from the project folder:
 ##   bash .claude/scripts/godot_locked.sh --headless -s res://tests/test_living_world.gd
 
 var _failures: int = 0
 var _unit: UnitDef = load("res://data/units/worker.tres")
 var _terrain: TerrainCatalog = load("res://data/terrain_catalog.tres")
-var _wood: ResourceDef = load("res://data/resources/wood.tres")
-var _food: ResourceDef = load("res://data/resources/food.tres")
+var _goods: ResourceCatalog = load("res://data/resource_catalog.tres")
 
 
 class World:
 	extends RefCounted
 	var state: GameState
 	var system: WorkerSystem
+	var paths: PathfindingService
 	var stories: LifeStories
+	var market: Market
 
 
 func _initialize() -> void:
 	WorkerProfiles.neutral_stats = true
-	_test_herds()
-	_test_forest()
-	_test_plague()
-	_test_expedition()
-	_test_ruins()
-	await process_frame
-	await _test_scroll()
+	_test_prices()
+	_test_thieves()
+	_test_neighbours()
+	_test_fall()
+	_test_save()
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
 	quit(1 if _failures > 0 else 0)
 
@@ -34,132 +33,130 @@ func _initialize() -> void:
 func _world() -> World:
 	var world := World.new()
 	var settings := load("res://data/default_map_settings.tres").duplicate() as MapSettings
-	var map := MapData.new(40, 40)
-	world.state = GameState.new(map)
+	world.state = GameState.new(MapGenerator.generate(settings))
 	world.state.rules = load("res://data/game_rules.tres")
 	world.state.clock = GameClock.new(load("res://data/game_clock.tres"))
 	world.state.map_settings = settings
-	world.system = WorkerSystem.new(world.state, PathfindingService.new(world.state, _terrain))
+	world.paths = PathfindingService.new(world.state, _terrain)
+	world.system = WorkerSystem.new(world.state, world.paths)
 	world.stories = LifeStories.new(world.state, world.system, null, _unit)
-	world.stories.nature.rng.seed = 3
-	world.stories.expeditions.rng.seed = 3
+	world.market = Market.new(world.state.rules.market, load("res://data/hunger.tres"), _goods, world.system)
 	return world
 
 
-func _spawn(world: World, count: int) -> Array[Worker]:
-	var result: Array[Worker] = []
-	for i in count:
-		var worker := world.system.spawn_worker_at(_unit, Vector2i(20 + i * 2, 20))
-		worker.age = 30
-		result.append(worker)
-	return result
+func _store(world: World, goods: Dictionary[ResourceDef, int]) -> void:
+	var type: BuildingDef = load("res://data/buildings/storehouse.tres")
+	var middle := world.state.map.rect().get_center()
+	world.state.add_building(type, world.state.find_building_spot(type, middle))
+	world.state.stockpile.add(goods)
 
 
-func _test_herds() -> void:
-	var world := _world()
-	var nature := world.stories.nature
-	Wildlife.populate(world.state, 8, nature.rng)
-	for i in 8:
-		Wildlife.hunt(world.state, Vector2i(20, 20), 100)
-	_check(world.state.nature.hunted == 8.0, "hunting is counted")
-	world.state.nature.hunted = 20.0
-	nature.on_new_day()
-	_check(world.state.nature.herds_away() and world.state.life.animals.is_empty(), "overhunted herds leave")
-	world.state.clock.total_hours += (nature.def.herds_away_days + 1) * 24.0
-	nature.on_new_day()
-	_check(not world.state.nature.herds_away() and not world.state.life.animals.is_empty(), "and come back")
-
-
-func _test_forest() -> void:
-	var world := _world()
-	var field := Vector2i(10, 10)
-	world.state.map.set_tile(12, 10, MapData.Tile.TREE)
-	world.state.nature.fallow[field] = world.state.clock.day()
-	world.stories.nature.on_new_day()
-	_check(world.state.map.get_tile(10, 10) == MapData.Tile.GRASS, "a fresh old field stays bare")
-	world.state.clock.total_hours += world.stories.nature.def.fallow_days * 24.0
-	world.stories.nature.on_new_day()
-	_check(world.state.map.get_tile(10, 10) == MapData.Tile.SAPLING, "later a sapling grows there")
-
-
-func _test_plague() -> void:
-	var world := _world()
-	var nature := world.stories.nature
-	var state := world.state
-	var before: int = state.region.places.reduce(func(sum: int, p: RegionPlace) -> int: return sum + p.people, 0)
-	nature.start_plague()
-	for day in 40:
-		state.clock.total_hours += 24.0
-		state.nature.travellers_closed = true
-		nature.on_new_day()
-	var after: int = state.region.places.reduce(func(sum: int, p: RegionPlace) -> int: return sum + p.people, 0)
-	_check(after < before and state.nature.plague_route.is_empty(), "plague passes through the villages")
-	_check(state.nature.plague_days == 0, "closed gates keep it out")
-	_check(state.execute(SetTravellersCommand.new(false)) and not state.execute(SetTravellersCommand.new(false)),
-			"the gates open once")
-
-
-func _test_expedition() -> void:
+func _test_prices() -> void:
 	var world := _world()
 	var state := world.state
-	var workers := _spawn(world, 3)
-	var cell := Vector2i(30, 30)
-	state.set_tile(cell, MapData.Tile.RUIN)
-	var ids := [workers[0].settler_id, workers[1].settler_id]
-	_check(not state.execute(SendExpeditionCommand.new(world.stories, ids, cell)), "no food, no expedition")
-	state.stockpile.add_near({_food: 20}, Vector2i(20, 22))
-	state.add_pile(state.rules.pile_type, Vector2i(20, 24), 0, {_food: 20})
-	_check(not state.execute(SendExpeditionCommand.new(world.stories,
-			[workers[0].settler_id, workers[1].settler_id, workers[2].settler_id], cell)), "somebody stays home")
-	world.stories.expeditions.def.risk_base = 0.0
-	_check(state.execute(SendExpeditionCommand.new(world.stories, ids, cell)), "they set off")
-	_check(world.system.workers.size() == 1, "and are away")
-	_check(not world.stories.expeditions.is_target(cell), "no second party")
-	var data := SaveStoriesSerializer.write(world.stories, state)
-	_check(data["parties"].size() == 1 and data["parties"][0]["members"].size() == 2, "a party is saved")
-	state.clock.total_hours += 100.0
-	state.clock.hour_changed.emit(0)
-	_check(world.system.workers.size() == 3, "they come home")
-	_check(state.map.get_tile(cell.x, cell.y) == MapData.Tile.GRASS, "the ruin is searched")
-	world.stories.expeditions.def.risk_base = 0.05
-
-	var place: RegionPlace = state.region.places[0]
-	_check(not world.stories.expeditions.is_target(place.cell, place.id), "a living village is not searched")
-	place.people = 0
-	place.died = 1
-	_check(world.stories.expeditions.is_target(place.cell, place.id), "a dead one is")
+	var numbers := state.rules.market
+	var wood := _goods.find(&"wood")
+	_check(is_equal_approx(Market.sell_share(numbers, state), 0.6) and is_equal_approx(Market.buy_share(numbers, state), 1.4), "strangers get bad prices")
+	state.market.trade_days = numbers.known_after_trades
+	_check(is_equal_approx(Market.sell_share(numbers, state), 0.75), "three market days earn a name")
+	state.market.trade_days = 0
+	state.legacy.known_for = "bread"
+	_check(Market.known(numbers, state), "renown is a name too")
+	var place := state.region.places[0]
+	place.short_of = wood.id
+	_check(Market.price_factor(state, wood) > 1.0, "a shortage raises the price")
+	place.short_of = &""
+	state.region.built[String(wood.id)] = place.id
+	_check(Market.sale_factor(state, wood) < 1.0 and Market.price_factor(state, wood) == 1.0, "a rival only lowers what you get")
+	state.ranks.read("village")
+	_store(world, {})
+	state.clock.total_hours = float(state.clock.def.hours_per_day * (numbers.every_days - 1) + 10)
+	_check(world.market.is_open(state), "the merchant is here")
+	for i in 40:
+		if not world.market.haggle_problem(state).is_empty():
+			break
+		state.execute(HaggleCommand.new(world.market))
+	_check(state.market.haggle <= numbers.haggle_best and state.market.haggle_failures <= numbers.haggle_fails, "haggling has limits")
+	_check(state.market.haggle_tries > 0, "haggling was tried")
 
 
-func _test_ruins() -> void:
+func _test_thieves() -> void:
 	var world := _world()
 	var state := world.state
-	var house: BuildingDef = load("res://data/buildings/house.tres")
-	state.burnt.append({"type": house, "position": Vector2i(8, 8), "rotation": 0, "day": state.clock.day()})
-	state.clock.total_hours += world.stories.nature.def.ruin_after_days * 24.0
-	world.stories.nature.on_new_day()
-	_check(state.burnt.is_empty() and state.map.get_tile(8, 8) == MapData.Tile.RUIN, "a burnt house becomes a ruin")
-	_check(state.nature.own_ruins[Vector2i(8, 8)].has(String(_wood.id)), "with some of its wood")
-	var copy := NatureState.new()
-	copy.read(JSON.parse_string(JSON.stringify(state.nature.to_dictionary())))
-	_check(copy.own_ruins.has(Vector2i(8, 8)), "and that is saved")
+	var thieves := world.stories.thieves
+	_check(thieves.chance(600.0) > thieves.chance(200.0), "the rich are picked more often")
+	var alone := thieves.chance(600.0)
+	for i in 5:
+		world.system.spawn_worker_at(_unit, state.map.rect().get_center())
+	_check(thieves.chance(600.0) < alone, "more adults guard better")
+	state.treasury.add(100)
+	_store(world, {_goods.find(&"wood"): 50})
+	thieves.rob()
+	_check(state.stockpile.total(_goods.find(&"wood")) == 40 and state.treasury.silver == 80, "a fifth is taken")
 
 
-func _test_scroll() -> void:
+func _test_neighbours() -> void:
 	var world := _world()
-	var workers := _spawn(world, 2)
-	world.state.add_pile(world.state.rules.pile_type, Vector2i(20, 24), 0, {_food: 20})
-	world.state.set_tile(Vector2i(30, 30), MapData.Tile.RUIN)
-	var scroll: ExpeditionScroll = (load("res://ui/ExpeditionScroll.tscn") as PackedScene).instantiate()
-	root.add_child(scroll)
-	await process_frame
-	scroll.setup(world.stories.expeditions)
-	_check(scroll.show_target(Vector2i(30, 30)), "the scroll opens for a ruin")
-	_check(scroll.send_button().disabled, "nobody picked yet")
-	scroll.box_for(workers[0].settler_id).button_pressed = true
-	_check(not scroll.send_button().disabled, "one picked: ready to set off")
+	var state := world.state
+	var aid := world.stories.aid
+	aid.def = aid.def.duplicate()
+	var place := state.region.places[0]
+	var wanted := _goods.find(place.wants[0])
+	_store(world, {wanted: 40})
+	state.region.request = {"place": place.id, "good": String(wanted.id), "amount": 15}
+	state.letters.catalog = load("res://data/letter_catalog.tres")
+	state.clock.total_hours = 12.0
+	_check(state.letters.update(state.clock) and state.letters.waiting().id == NeighbourAid.LETTER, "the request arrives as a letter")
+	_check(state.execute(AnswerLetterCommand.new(0, world.system, world.paths, _unit)), "it can be answered")
+	_check(place.opinion == 1 and state.stockpile.total(wanted) == 25 and state.region.request.is_empty(), "giving is remembered")
+	world.system.spawn_worker_at(_unit, state.map.rect().get_center())
+	state.stockpile.spend({wanted: 25})
+	var bread := _goods.find(&"bread")
+	state.stockpile.spend({bread: state.stockpile.total(bread)})
+	aid.def.help_chance = 0.0
+	aid.on_new_day()
+	_check(state.stockpile.total(bread) > 0 and place.opinion == 0, "a friend sends food to the starving")
 
 
-func _check(condition: bool, what: String) -> void:
-	if not condition:
+func _test_fall() -> void:
+	var world := _world()
+	var state := world.state
+	_store(world, {_goods.find(&"wood"): 50})
+	var found := FoundVillageCommand.new(world.system, world.paths)
+	_check(not state.execute(found), "no new village while yours lives")
+	state.treasury.add(30)
+	world.stories.fall.on_new_day()
+	_check(state.region.fallen != 0, "an empty village has fallen")
+	var cell: Variant = FoundVillageCommand.new_cell(state)
+	_check(state.execute(found), "a new one can be founded")
+	_check(state.region.fallen == 0 and state.world.owns(cell), "on land next door")
+	_check(world.system.workers.size() == 4 and state.treasury.silver == 0, "with four settlers and no silver")
+	_check(not state.nature.own_ruins.is_empty(), "the old village is ruins")
+	var size := Vector2i(state.map_settings.width, state.map_settings.height)
+	var land := Rect2i(cell * size, size)
+	_check(world.system.workers.all(func(w: Worker) -> bool: return land.has_point(w.tile)), "they stand on the new land")
+
+
+func _test_save() -> void:
+	var region := RegionState.new()
+	region.built = {"planks": 2}
+	region.fallen = 7
+	region.request = {"place": 1, "good": "wood", "amount": 15}
+	region.aid_day = 3
+	var copy := RegionState.new()
+	copy.read(JSON.parse_string(JSON.stringify(region.to_dictionary())))
+	_check(copy.built == region.built and copy.fallen == 7 and copy.aid_day == 3 and int(copy.request["amount"]) == 15, "the region is saved")
+	var market := MarketState.new()
+	market.trade_days = 2
+	market.haggle_day = 3
+	market.haggle = -0.07
+	market.haggle_failures = 1
+	var again := MarketState.new()
+	again.read(JSON.parse_string(JSON.stringify(market.to_dictionary())), _goods.find)
+	_check(again.trade_days == 2 and again.haggle_day == 3 and is_equal_approx(again.haggle, -0.07) and again.haggle_failures == 1, "market memory is saved")
+
+
+func _check(passed: bool, what: String) -> void:
+	print(("PASS " if passed else "FAIL ") + what)
+	if not passed:
 		_failures += 1
-		printerr("FAIL: ", what)

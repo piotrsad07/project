@@ -267,6 +267,7 @@ func _ready() -> void:
 	_world_map_panel.expedition_wanted.connect(func(cell: Vector2i, place: int) -> void:
 		_world_map_panel.close()
 		popups.show_expedition(cell, place))
+	_world_map_panel.found_wanted.connect(_on_found_village)
 	var life_view := LifeView.new()
 	add_child(life_view)
 	life_view.setup(game_state, _map_view)
@@ -1017,6 +1018,13 @@ func focus_camera_on_building(building: PlacedBuilding) -> void:
 
 
 ## Glides the camera to the middle of one tile.
+func _on_found_village() -> void:
+	var cell: Variant = FoundVillageCommand.new_cell(game_state)
+	if cell != null and game_state.execute(FoundVillageCommand.new(worker_system, pathfinding)):
+		_world_map_panel.close()
+		focus_camera_on_cell(FoundVillageCommand.middle_of(game_state, cell))
+
+
 func focus_camera_on_cell(cell: Vector2i) -> void:
 	_jumps.to_cell(cell)
 

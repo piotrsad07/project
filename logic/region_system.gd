@@ -44,7 +44,7 @@ func found() -> void:
 	for i in def.trader_count:
 		var stops: Array = region.places.map(func(item: RegionPlace) -> int: return item.id)
 		var wants: Array = []
-		var pool := Array(def.goods)
+		var pool := def.goods.duplicate()
 		for n in mini(3, pool.size()):
 			wants.append(String(_take(pool, dice)))
 		if trader_names.is_empty():
@@ -128,7 +128,7 @@ func _new_place(title: String, family: String, cell: Vector2i, dice: RandomNumbe
 	item.spot = Vector2i(dice.randi_range(int(size.x / 4.0), int(size.x * 3 / 4.0)),
 			dice.randi_range(int(size.y / 4.0), int(size.y * 3 / 4.0)))
 	item.fortune = dice.randf_range(0.3, 0.7)
-	var pool := Array(def.goods)
+	var pool := def.goods.duplicate()
 	for n in mini(2, pool.size()):
 		item.wants.append(_take(pool, dice))
 	for n in mini(2, pool.size()):
@@ -258,9 +258,10 @@ func _season_step() -> void:
 		elif item.short_of == &"" and not item.wants.is_empty() and rng.randf() < def.shortage_chance:
 			item.short_of = item.wants[rng.randi_range(0, item.wants.size() - 1)]
 			item.short_until = day + def.shortage_steps * def.step_days
-			add_news("shortage", item.id, "%s is running short of %s" % [item.name, String(item.short_of)])
+			add_news("shortage", item.id, "%s is running short of %s, so traders pay and charge more for it" % [item.name, String(item.short_of)])
 	_maybe_raid()
 	_maybe_hamlet()
+	_maybe_rival()
 	_state.region.changed.emit()
 
 
@@ -272,6 +273,21 @@ func _die(item: RegionPlace) -> void:
 		add_news("died", item.id, "The %ss have gone. Their forest is free again" % item.surname)
 	else:
 		add_news("died", item.id, "%s has died out" % item.name)
+
+
+## A neighbour starts making something before your village is known for it.
+func _maybe_rival() -> void:
+	var region := _state.region
+	var places := region.living().filter(func(item: RegionPlace) -> bool: return not item.hamlet)
+	var free: Array = def.rival_goods.keys().filter(func(good: StringName) -> bool:
+		var holder := region.place(region.built.get(String(good), 0))
+		return (holder == null or not holder.alive()) and _state.legacy.known_for != def.rival_renown.get(good, String(good)))
+	if places.is_empty() or free.is_empty() or rng.randf() >= def.rival_chance:
+		return
+	var good: StringName = free[rng.randi_range(0, free.size() - 1)]
+	var item: RegionPlace = places[rng.randi_range(0, places.size() - 1)]
+	region.built[String(good)] = item.id
+	add_news("rival", item.id, "%s has built a %s. Traders will pay you less for %s" % [item.name, def.rival_goods[good], String(good)])
 
 
 ## Bandits pick a neighbour, the tempting ones more often. Your village is left to part 4.

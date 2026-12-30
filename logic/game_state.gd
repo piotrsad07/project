@@ -724,10 +724,12 @@ func merge_cell(cell: Vector2i) -> void:
 	if map_settings != null:
 		MapGenerator.add_cell(map, map_settings, cell)
 		_add_cell_deposits(cell)
-		var cell_size := Vector2i(map_settings.width, map_settings.height)
-		RegionPaths.lay(self, Rect2i(cell * cell_size, cell_size))
 	world.merge(cell)
 	world_cell_merged.emit(cell)
+	if map_settings != null:
+		# After the signal: the walking grid must cover the new cell before tracks are laid on it.
+		var cell_size := Vector2i(map_settings.width, map_settings.height)
+		RegionPaths.lay(self, Rect2i(cell * cell_size, cell_size))
 
 
 ## Sets the building's work area, without checks. Use execute(SetWorkAreaCommand) instead.

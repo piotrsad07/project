@@ -5,6 +5,7 @@
 [ext_resource type="Resource" path="res://data/professions/healer.tres" id="3_healer"]
 
 [resource]
+min_adults = 0
 script = ExtResource("1_def")
 remedy = ExtResource("2_herbs")
 healer_profession = ExtResource("3_healer")

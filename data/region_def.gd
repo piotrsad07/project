@@ -20,6 +20,38 @@ extends Resource
 @export_range(1, 12) var shortage_steps: int = 2
 @export_range(1, 500) var news_kept: int = 100
 
+## Traders pay and charge this much more for a good a village has run short of.
+@export_range(1.0, 3.0) var shortage_price: float = 1.6
+@export_group("Neighbours who get there first")
+## Chance per season that a neighbour starts making one of `rival_goods` (good id -> building).
+@export_range(0.0, 1.0) var rival_chance: float = 0.15
+@export var rival_goods: Dictionary[StringName, String] = {&"flour": "mill", &"planks": "sawmill", &"cloth": "loom"}
+## The renown (see LegacyDef) that keeps a good safe, where it isn't named like the good.
+@export var rival_renown: Dictionary[StringName, String] = {&"flour": "bread"}
+## Traders then pay only this share for that good.
+@export_range(0.1, 1.0) var rival_price: float = 0.6
+@export_group("Neighbours who ask and help")
+## Chance per season that a neighbour writes asking for goods.
+@export_range(0.0, 1.0) var help_chance: float = 0.35
+@export_range(1, 200) var help_amount: int = 15
+## Food a friendly neighbour sends a starving or burnt-out village, and planks after a fire.
+@export_range(0, 200) var aid_bread: int = 20
+@export_range(0, 200) var aid_planks: int = 20
+## Days before help can come again.
+@export_range(1, 60) var aid_wait_days: int = 6
+@export_group("Thieves")
+@export_range(1, 500) var theft_from_day: int = 12
+## Chance per night for a fairly rich village with nobody to guard it (0 = no thieves).
+@export_range(0.0, 1.0) var theft_chance: float = 0.08
+## Silver worth of goods and coin: below the first nobody bothers, the second counts as rich.
+@export_range(0, 100000) var theft_min_wealth: int = 150
+@export_range(1, 100000) var theft_rich_wealth: int = 600
+## Each adult makes a theft this much less likely, down to this share; so does a watchtower.
+@export_range(0.0, 1.0) var theft_guard_per_adult: float = 0.04
+@export_range(0.0, 1.0) var theft_min_guard: float = 0.3
+@export_range(0.0, 1.0) var theft_watchtower: float = 0.4
+## The share of a pile of goods (and of the silver) that goes.
+@export_range(0.0, 1.0) var theft_share: float = 0.2
 @export_group("Traders and travellers")
 @export var trader_names: PackedStringArray
 @export_range(1, 6) var trader_count: int = 3

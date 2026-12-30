@@ -42,7 +42,7 @@ static func place(state: GameState, system: WorkerSystem, pathfinding: Pathfindi
 	_place_ruins(state, pathfinding, start, middle, pile.entrance_cell(), doors)
 	_place_grove(state, pathfinding, middle, pile.entrance_cell(), doors)
 	_lay_old_road(state, middle)
-	_spawn_workers(system, pathfinding, start, pile.entrance_cell())
+	spawn_workers(system, pathfinding, start, pile.entrance_cell())
 	system.settle_homeless()
 
 
@@ -191,7 +191,7 @@ static func _lay_old_road(state: GameState, middle: Vector2i) -> void:
 
 ## Adults with no home, men and women alternating so every house can fill with a couple,
 ## spread out near the pile's entrance so they don't stand on top of each other.
-static func _spawn_workers(system: WorkerSystem, pathfinding: PathfindingService,
+static func spawn_workers(system: WorkerSystem, pathfinding: PathfindingService,
 		start: StartSettings, door: Vector2i) -> void:
 	if start.starting_worker_unit == null:
 		return

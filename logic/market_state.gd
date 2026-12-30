@@ -14,6 +14,13 @@ var keep: Dictionary[ResourceDef, int] = {}
 var for_trade: Dictionary[ResourceDef, bool] = {}
 ## The day `purse` and `stock` belong to (0 = nobody has traded yet).
 var visit_day: int = 0
+## Market days the village has traded on (its name with the traders).
+var trade_days: int = 0
+## Haggling on `haggle_day`: how much better (below 0: worse) the prices are, tries and failures.
+var haggle_day: int = 0
+var haggle: float = 0.0
+var haggle_tries: int = 0
+var haggle_failures: int = 0
 ## Silver the merchant still has.
 var purse: int = 0
 ## Good -> amount the merchant still has to sell.
@@ -103,7 +110,8 @@ func set_report(day: int, sold: Dictionary[ResourceDef, int], bought: Dictionary
 func to_dictionary() -> Dictionary:
 	var sells := sell_orders.keys().map(func(resource: ResourceDef) -> String: return String(resource.id))
 	var trade := for_trade.keys().map(func(resource: ResourceDef) -> String: return String(resource.id))
-	return {"for_trade": trade, "keep": _written(keep), "visit_day": visit_day, "purse": purse, "stock": _written(stock),
+	return {"trade_days": trade_days, "haggling": [haggle_day, haggle, haggle_tries, haggle_failures],
+			"for_trade": trade, "keep": _written(keep), "visit_day": visit_day, "purse": purse, "stock": _written(stock),
 			"orders": {"sell": sells, "buy": _written(buy_orders)},
 			"last_give": _written(last_give), "last_take": _written(last_take),
 			"report": {"day": report_day, "sold": _written(report_sold), "bought": _written(report_bought),
@@ -112,6 +120,12 @@ func to_dictionary() -> Dictionary:
 
 func read(data: Variant, find: Callable) -> void:
 	var saved: Dictionary = data if data is Dictionary else {}
+	trade_days = maxi(int(saved.get("trade_days", 0)), 0)
+	var haggling: Array = saved.get("haggling", [0, 0.0, 0, 0])
+	haggle_day = int(haggling[0])
+	haggle = float(haggling[1])
+	haggle_tries = int(haggling[2])
+	haggle_failures = int(haggling[3])
 	visit_day = int(saved.get("visit_day", 0))
 	purse = maxi(int(saved.get("purse", 0)), 0)
 	keep = _parsed(saved.get("keep", {}), find)

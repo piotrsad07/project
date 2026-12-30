@@ -97,6 +97,8 @@ func _wait_another_day() -> void:
 
 
 func _maybe_stranger() -> void:
+	if _state.region.fallen != 0:
+		return   # nobody walks into a fallen village
 	var chance := _state.road_word.arrival_chance(def.newcomer_chance_per_day)
 	var roll := rng.randf()
 	var events: WorldEventsDef = load("res://data/world_events.tres")

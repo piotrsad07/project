@@ -14,6 +14,9 @@ var region: RegionSystem
 var nature: NatureSystem
 var expeditions: ExpeditionSystem
 var world: WorldEvents
+var thieves: Thieves
+var aid: NeighbourAid
+var fall: VillageFall
 var _system: WorkerSystem
 
 
@@ -35,6 +38,9 @@ func _init(state: GameState, system: WorkerSystem, social: SocialSystem, unit: U
 	expeditions = ExpeditionSystem.new(state, system)
 	world = WorldEvents.new(state, system, region)
 	visitors.events = world
+	thieves = Thieves.new(state, system)
+	aid = NeighbourAid.new(state, system)
+	fall = VillageFall.new(state, system, self)
 
 
 ## Call when a new game day starts, after the other daily systems.
@@ -49,8 +55,11 @@ func on_new_day() -> void:
 	region.on_new_day()
 	nature.on_new_day()
 	world.on_new_day()
+	aid.on_new_day()
+	thieves.on_new_day()
+	fall.on_new_day()
 
 
 ## The dice, for ActionRecorder.seed_dice.
 func dice() -> Array:
-	return [rivalry, journey, master, quarrels, _system.ties.godparents, visitors, region, nature, expeditions, world]
+	return [rivalry, journey, master, quarrels, _system.ties.godparents, visitors, region, nature, expeditions, world, thieves, aid]

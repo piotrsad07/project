@@ -219,6 +219,8 @@ func add_letter_scroll() -> void:
 
 ## Delivers a letter when one is due and unrolls it once no other scroll or menu is open.
 func show_due_letter() -> void:
+	if _main.game_state.region.fallen != 0:
+		return
 	_main.game_state.letters.update(_main.game_state.clock)
 	var letter := _main.game_state.letters.waiting()
 	if letter == null or _main._scrolls.is_open() or _main.is_menu_open():

@@ -27,6 +27,7 @@ func _initialize() -> void:
 	await process_frame
 	_main.set_process(false)
 	_state = _main.game_state
+	_state.market.trade_days = 99   # a known village: full prices
 	_market = _main.market
 	_test_locked_until_village()
 	_add_storehouse()

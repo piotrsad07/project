@@ -13,6 +13,18 @@ extends Resource
 @export_range(0.0, 1.0) var sell_share: float = 0.75
 ## ...and charges this share of it.
 @export_range(1.0, 5.0) var buy_share: float = 1.25
+## Before the village has a name the merchant pays and charges these shares instead...
+@export_range(0.0, 1.0) var stranger_sell_share: float = 0.6
+@export_range(1.0, 5.0) var stranger_buy_share: float = 1.4
+## ...until it has traded on this many market days, or is known for something it makes.
+@export_range(0, 100) var known_after_trades: int = 3
+## Chance that haggling works; a try moves the price by between these two shares.
+@export_range(0.0, 1.0) var haggle_chance: float = 0.5
+@export_range(0.0, 0.5) var haggle_step_min: float = 0.05
+@export_range(0.0, 0.5) var haggle_step_max: float = 0.1
+## The merchant stops after this many failures in a day; prices can't get better than this.
+@export_range(1, 20) var haggle_fails: int = 2
+@export_range(0.0, 0.5) var haggle_best: float = 0.25
 ## The silver the merchant brings on each visit.
 @export_range(0, 10000) var visitor_silver: int = 60
 ## The goods the merchant brings to sell on each visit.

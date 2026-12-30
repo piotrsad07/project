@@ -187,7 +187,6 @@ func _recompute() -> void:
 	for line in found:
 		line.hidden = _state.dismissed_needs.has(line.key)
 	_lines = _shown_lines().slice(0, _def.max_lines)
-	_add_goal()
 	_emit_if_visible_changed()
 	rechecked.emit()
 
@@ -208,12 +207,6 @@ func _shown_lines() -> Array[Line]:
 
 
 ## The next thing to work towards, when the note has room for it.
-func _add_goal() -> void:
-	var goal := _state.ranks.goal_text(_system)
-	if goal != "" and _lines.size() < _def.max_lines and not _state.dismissed_needs.has("goal"):
-		_lines.append(_make_line(Severity.GREEN, goal, "goal"))
-
-
 func _collect_red(found: Array[Line]) -> void:
 	var settlers := _system.workers.size()
 	var hungry := _system.workers.filter(func(worker: Worker) -> bool: return worker.hunger_status != "").size()

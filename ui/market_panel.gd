@@ -142,9 +142,9 @@ func _add_good(resource: ResourceDef, open_now: bool) -> void:
 	var name_label := _label(name_text, &"ParchmentLabel")
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	heading.add_child(name_label)
-	var value := resource.silver_value * Market.price_factor(_state, resource)
-	var price := "Silver for one: sell %.2f, buy %.2f" % [value * _market.def.sell_share * (1.0 - _state.region.toll),
-			value * _market.def.buy_share * (1.0 + _state.region.toll)]
+	var price := "Silver for one: sell %.2f, buy %.2f" % [
+			resource.silver_value * Market.sale_factor(_state, resource) * Market.sell_share(_market.def, _state),
+			resource.silver_value * Market.price_factor(_state, resource) * Market.buy_share(_market.def, _state)]
 	name_label.tooltip_text = price
 	name_label.mouse_filter = Control.MOUSE_FILTER_PASS
 	var controls := _row()
@@ -251,8 +251,27 @@ func _add_deal() -> void:
 	_trade_button.disabled = not problem.is_empty()
 	_trade_button.pressed.connect(trade)
 	content().add_child(_trade_button)
+	_add_haggle()
 	if not _state.market.last_give.is_empty() or not _state.market.last_take.is_empty():
 		content().add_child(_button("Repeat last trade", repeat_last_trade))
+
+
+func _add_haggle() -> void:
+	if not Market.known(_market.def, _state):
+		_line("The traders don't know your village yet, so their prices are poor.", &"ParchmentMutedLabel")
+	var moved := roundi(Market.haggle_of(_state) * 100.0)
+	if moved != 0:
+		_line("Haggling: prices are %d%% %s for you today." % [absi(moved), "better" if moved > 0 else "worse"])
+	var button := _button("Haggle", haggle)
+	button.tooltip_text = _market.haggle_problem(_state)
+	button.disabled = not button.tooltip_text.is_empty()
+	content().add_child(button)
+
+
+## One try at better prices.
+func haggle() -> void:
+	_state.execute(HaggleCommand.new(_market))
+	refresh()
 
 
 func _given() -> Dictionary[ResourceDef, int]:

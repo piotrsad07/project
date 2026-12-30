@@ -10,6 +10,9 @@ signal merged(message: String)
 ## Send a party to the dead village in this cell.
 signal expedition_wanted(cell: Vector2i, place: int)
 
+## Found a new village (the old one stands empty).
+signal found_wanted
+
 const BOX_WIDTH := 420.0
 const MARGIN := 16.0
 
@@ -22,6 +25,7 @@ var _details := Label.new()
 var _merge := Button.new()
 var _explore := Button.new()
 var _travellers := Button.new()
+var _found := Button.new()
 
 
 func _ready() -> void:
@@ -125,6 +129,10 @@ func _add_box() -> void:
 		_state.execute(SetTravellersCommand.new(not _state.nature.travellers_closed))
 		refresh())
 	rows.add_child(_travellers)
+	_found.theme_type_variation = &"ParchmentButton"
+	_found.text = "Found a new village"
+	_found.pressed.connect(func() -> void: found_wanted.emit())
+	rows.add_child(_found)
 	var close_button := Button.new()
 	close_button.theme_type_variation = &"ParchmentButton"
 	close_button.text = "Close map"
@@ -134,6 +142,7 @@ func _add_box() -> void:
 
 func _fill_box() -> void:
 	_merge.visible = false
+	_found.visible = _state.region.fallen != 0
 	_travellers.text = "Let travellers in" if _state.nature.travellers_closed else "Turn travellers away"
 	var dead: RegionPlace = _state.region.place_in_cell(_view.selected) if _view.selected != null else null
 	_explore.visible = dead != null and not dead.alive() and not _state.nature.searched_places.has(dead.id)

@@ -19,6 +19,14 @@ var good_days: Dictionary[int, int] = {}
 var origin: Dictionary[int, int] = {}
 ## The day whose market trader passed by (0 = none).
 var skipped_day: int = 0
+## Good id -> the place that started making it too (see RegionSystem).
+var built: Dictionary = {}
+## The day the village's last settler was gone (0 = somebody lives here). See VillageFall.
+var fallen: int = 0
+## A neighbour's open request ({} = none): {"place": id, "good": id, "amount": int}.
+var request: Dictionary = {}
+## The day a neighbour last sent help.
+var aid_day: int = 0
 ## The rival hamlet's claimed forest (radius 0 = none).
 var claim_centre: Vector2i
 var claim_radius: int = 0
@@ -73,6 +81,7 @@ func to_dictionary() -> Dictionary:
 		"war": war.duplicate(true), "war_ended": war_ended, "lord": lord, "lord_since": lord_since,
 		"law_day": law_day, "toll": toll, "tax": tax, "notices": notices.duplicate(true),
 		"annals": annals.duplicate(true), "year": year, "year_start": year_start,
+		"built": built.duplicate(), "fallen": fallen, "request": request.duplicate(), "aid_day": aid_day,
 	}
 
 
@@ -95,6 +104,12 @@ func read(data: Dictionary) -> void:
 	annals.assign(data.get("annals", []))
 	year = int(data.get("year", 0))
 	year_start = int(data.get("year_start", 0))
+	built.clear()
+	for good: String in data.get("built", {}):
+		built[good] = int(data["built"][good])
+	fallen = int(data.get("fallen", 0))
+	request = data.get("request", {}).duplicate()
+	aid_day = int(data.get("aid_day", 0))
 	_read_ints(data.get("miserable", {}), miserable)
 	_read_ints(data.get("good_days", {}), good_days)
 	_read_ints(data.get("origin", {}), origin)
