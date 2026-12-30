@@ -84,17 +84,24 @@ func _stage_rare_activities() -> void:
 	state.ranks.current_id = &"town"
 	for research in state.research.catalog.researches:
 		state.research.done.append(research.id)
-	for id: String in ["tavern", "lumber_camp", "healers_hut", "workshop", "orchard"]:
+	for id: String in ["tavern", "lumber_camp", "healers_hut", "workshop", "orchard", "school"]:
 		var type: BuildingDef = _village._type(id)
 		var spot: Variant = state.find_building_spot(type, middle, 40)
 		if spot == null:
 			_check(false, "found room for a %s" % id)
 			continue
 		var building := state.add_building(type, spot as Vector2i)
+		if type.lesson_skills != null:
+			state.execute(SetLessonCommand.new(building, load("res://data/skills/farming.tres")))
 		for worker in system.workers:
 			if state.workplace_of(worker) == null and not worker.is_child() \
 					and state.execute(AssignWorkerCommand.new(worker, building)):
 				break
+	# A pupil for the school, and builders skilled enough to mend (they get no workplace).
+	system.spawn_worker_at(unit, open.keys()[30]).age = 8
+	var building_skill: SkillDef = load("res://data/skills/building.tres")
+	for i in 3:
+		system.spawn_worker_at(unit, open.keys()[31 + i]).skills.add_xp(building_skill, 1.0e9)
 	# Two old people, so one of the young has someone to help.
 	for worker in system.workers.slice(0, 2):
 		worker.age = 60
@@ -106,6 +113,9 @@ func _stage_rare_activities() -> void:
 ## Troubles that come and go, started again each day until seen.
 func _stir() -> void:
 	var state := _village.state
+	if not _done.has("MendTask"):
+		for building in state.buildings:
+			building.fire_damage = 0.5
 	if not _done.has("SiteBuildTask") and not _site_added:
 		_site_added = true
 		_add_supplied_site()

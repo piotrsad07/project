@@ -166,7 +166,9 @@ func _answer_letter() -> void:
 	if letter == null:
 		return
 	# The last answer is usually the free one; try from the first and take what is allowed.
-	for i in letter.choices.size():
+	# Neighbours asking for goods get nothing while the village still needs them to build.
+	var first := letter.choices.size() - 1 if letter.id == NeighbourAid.LETTER and _next < _plan.size() else 0
+	for i in range(first, letter.choices.size()):
 		if state.execute(main.popups.answer_command(i)):
 			_add("letters", 1)
 			return
