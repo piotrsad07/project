@@ -8,8 +8,9 @@ description: Run many headless tests at once (the changed files' tests, the full
 ## Which set
 | When | Command (from the project folder) |
 |---|---|
-| After any change, and in a bug check | `SUITE=changed bash .claude/scripts/run_all_tests.sh` |
-| Full set: only at a round's merge | `bash .claude/scripts/run_all_tests.sh` |
+| After any change outside a stage, and in a bug check | `SUITE=changed bash .claude/scripts/run_all_tests.sh` |
+| A stage part | its new tests and the key ones (skill `build-stage-part`) |
+| Full set: at a round's merge | GitHub runs it on the push to `main`, not my PC |
 | I ask for everything, or a night run failed | `SUITE=all bash .claude/scripts/run_all_tests.sh` |
 
 The full set leaves out the slow tests; they run every night on GitHub.

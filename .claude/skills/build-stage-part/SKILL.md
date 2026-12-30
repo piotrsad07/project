@@ -21,7 +21,7 @@ In a project thread, keep `hearthbot` calls few: post the plan, questions that b
 - Don't edit What is new, Help or the roadmap: the round wrap-up does that once.
 
 ## 3. Check and hand over
-- `BASE=HEAD SUITE=changed` once before committing, so only this part's changes pick the tests (skill `run-all-tests`). After a fix, rerun only the tests that failed. Never the full set here.
+- Once before committing, run only this part's new tests and the key ones: `bash .claude/scripts/run_all_tests.sh .claude/test_summary.txt '^(test_definitions|test_game_state|test_save_load|test_new_game|test_scrolls_in_main|test_ui_fits|<new tests>)$'`. After a fix, rerun only the tests that failed. Never the full set here.
 - Commit by file name, then `git push origin main`. No force-push.
 - Save one short project memory note marked "read before merging": part, what it adds, likely clashes, anything left open.
 - Report in plain language: what it does, the test result, the commit, and what to try. The thread that builds the last part then does the wrap-up (skill `merge-stage`).

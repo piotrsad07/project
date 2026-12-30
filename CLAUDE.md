@@ -28,8 +28,9 @@ Top-down 3D settlement builder with squad battles and a 4-player PvP "Blitz" mod
 - Two window tests (`test_debug_resources_input`, `test_debug_path_input`) run without `--headless`. Judge every test by its exit code (some print their own PASS line). A `SCRIPT ERROR` in the output is also a failure, even with exit code 0; `run_all_tests.sh` marks it as code 99.
 - Workers roll random traits and passions that change speed, carry and experience, so tests that check exact numbers start with `WorkerProfiles.neutral_stats = true` (or clear `worker.traits` and `worker.skills.passions`).
 - Which tests to run (`bash .claude/scripts/run_all_tests.sh`, settings in its header):
-  - After any change: only the tests it affects (`SUITE=changed`, run before pushing).
-  - Only at the end of a round: the full set, everything except the slow night tests (the default, `SUITE=fast`).
+  - A stage part: only its own new tests and these key ones: `test_definitions`, `test_game_state`, `test_save_load`, `test_new_game`, `test_scrolls_in_main`, `test_ui_fits` (name filter, not `SUITE=changed`).
+  - Any other change: only the tests it affects (`SUITE=changed`, run before pushing).
+  - Only at the end of a round: the full set, run by GitHub when `main` is pushed, not on my PC.
   - The slow tests run every night on GitHub when main changed. A failed night opens a GitHub issue; fix that first.
 - Headless runs don't print GDScript warnings. Those only show in the editor, so ask me to check the warning list there.
 
@@ -52,7 +53,7 @@ Only one thread in the project writes code at a time; a job that needs to write 
 1. **Plan:** each part gets its own thread. The threads plan side by side and change no code.
 2. **Approve:** I get all the plans in one post. Nothing is built before I say yes. That yes covers everything up to the push to `main`.
 3. **Build:** the same threads build their own parts, one at a time, straight on `main` in the main game folder; the next starts when the one before is finished. Each part commits and pushes when its tests pass (skill `build-stage-part`).
-4. **Finish:** when all parts are built, run the full test set once, then do the round wrap-up and push (skill `merge-stage`).
+4. **Finish:** when all parts are built, do the round wrap-up and push, and check the full test run on GitHub (skill `merge-stage`).
 
 ### Any other job
 - One fresh thread makes a plan, waits for my yes, then builds it on `main`, tests, commits and pushes (skill `finish-step`).
@@ -64,7 +65,7 @@ Only one thread in the project writes code at a time; a job that needs to write 
 - All work is done on my PC. Each thread does its own coding and testing.
 - Reading: read and search yourself, only the lines you need. No subagents.
 - To change behaviour, first check whether it is just a value in a /data file. If so, change only that and tell me which Inspector field it is; if code is needed, make it a def field, not a hard-coded number.
-- While building, run only the affected tests and report the result.
+- While building, run only the tests named under Testing and report the result.
 
 ## Git and branches
 - Claude commits and pushes finished work itself, without asking: one commit per finished step, short English message, only when its tests pass.
