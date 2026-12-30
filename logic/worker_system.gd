@@ -743,7 +743,13 @@ func _on_building_removed(building: PlacedBuilding) -> void:
 	for worker in workers_of(building):
 		worker.home = null
 		worker.home_chosen = false
-	_revalidate_all()
+	if building.type.is_pile and not building.type.solid:
+		for worker in workers:
+			if worker.destination_building() == building:
+				worker.revalidate(board, _service)
+		_hauls.cancel_jobs_with_unreachable_targets()
+	else:
+		_revalidate_all()
 
 
 ## A building arrived at its new spot: hauls to and from it are dropped (they are planned

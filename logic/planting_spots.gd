@@ -28,10 +28,10 @@ func _init(game_state: GameState, pathfinding: PathfindingService) -> void:
 ## many tiles passes `entrances` and `stood_on` (see entrance_tiles and unit_tiles), so the
 ## buildings and workers are gone through once and not for every tile.
 func is_plantable(cell: Vector2i, entrances: Dictionary = {}, stood_on: Dictionary = {}) -> bool:
-	if not can_still_plant(cell):
-		return false
 	if entrances.is_empty():
 		entrances = entrance_tiles()
+	if not can_still_plant(cell, entrances):
+		return false
 	if entrances.has(cell) or _is_next_to_entrance(cell, entrances):
 		return false
 	if not is_equal_approx(_service.wear_speed(cell), 1.0):
@@ -44,11 +44,11 @@ func is_plantable(cell: Vector2i, entrances: Dictionary = {}, stood_on: Dictiona
 
 ## True if the tile is still open grass or a bare stump (no building, log pile or road).
 ## Checked again when planting ends; a worker standing there is fine then.
-func can_still_plant(cell: Vector2i) -> bool:
+func can_still_plant(cell: Vector2i, entrances: Dictionary = {}) -> bool:
 	if not _state.is_on_map(cell):
 		return false
 	if _state.building_at(cell) != null or _state.road_at(cell) != null or _state.clearing.has(cell) \
-			or _state.is_entrance_tile(cell):
+			or (entrances.has(cell) if not entrances.is_empty() else _state.is_entrance_tile(cell)):
 		return false
 	var tile := _state.map.get_tile(cell.x, cell.y)
 	return tile == MapData.Tile.GRASS or tile == MapData.Tile.STUMP

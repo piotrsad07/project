@@ -24,6 +24,7 @@ func _initialize() -> void:
 	_test_tree_on_the_pile_door()
 	_test_others_leave_the_log_pile_alone()
 	_test_demolish_frees_the_log_pile()
+	_test_removed_log_pile_keeps_other_routes()
 	_test_no_trees_gives_idle()
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
 	quit(1 if _failures > 0 else 0)
@@ -231,6 +232,26 @@ func _test_demolish_frees_the_log_pile() -> void:
 	_check(pile.owner_worker == null and pile.storage.get_amount(_wood) == _tree_def.wood_amount, "demolishing the woodcutter puts the logs back and frees the pile")
 	world.system.plan_jobs()
 	_check(not _jobs_from(world, pile).is_empty(), "haulers can take it to the storehouse")
+
+
+func _test_removed_log_pile_keeps_other_routes() -> void:
+	var world := _make_world([Vector2i(2, 9)])
+	var walker := _woodcutter_inside(world)
+	world.system.tick(0.5)
+	_check(walker.state == Worker.State.TO_TREE, "(setup) a settler is walking")
+	var goods: Dictionary[ResourceDef, int] = {_wood: 1}
+	var pile := world.state.add_pile(_tree_def.pile_type, Vector2i(14, 8), 0, goods, null)
+	var plans := [0]
+	walker.route_changed.connect(func() -> void: plans[0] += 1)
+	world.state.remove_building(pile)
+	_check(plans[0] == 0, "a log pile elsewhere disappearing doesn't make it plan its route again")
+	var hauler := world.system.spawn_worker_at(_unit, Vector2i(10, 10))
+	pile = world.state.add_pile(_tree_def.pile_type, Vector2i(14, 8), 0, goods, null)
+	world.system.plan_jobs()
+	TestHelpers.tick_until(world.system, hauler, Worker.State.TO_PICKUP)
+	_check(hauler.destination_building() == pile, "(setup) a hauler heads for the pile")
+	world.state.remove_building(pile)
+	_check(hauler.destination_building() != pile, "the pile gone, the hauler drops the job")
 
 
 func _test_no_trees_gives_idle() -> void:
