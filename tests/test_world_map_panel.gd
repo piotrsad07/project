@@ -28,6 +28,8 @@ func _test_panel_alone() -> void:
 	panel.setup(state, func() -> int: return _settlers)
 	panel.open()
 	_check(panel.shows_owned(Vector2i.ZERO), "the start cell is shown as owned")
+	var drawn := panel._view.land_image()
+	_check(drawn.get_width() == settings.width * 7 and drawn.get_used_rect().has_area(), "the whole drawn land is inked")
 	panel.select_cell(Vector2i(1, 1))
 	_check(panel.merge_button(Vector2i(1, 1)) == null, "a diagonal cell has no Merge button")
 	panel.select_cell(Vector2i(1, 0))

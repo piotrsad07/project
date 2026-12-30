@@ -1,7 +1,7 @@
 class_name WorldMapPanel
 extends ParchmentScroll
-## The world map: the drawn land (WorldMapView) over the whole screen under the banners, and a
-## box bottom left about the clicked cell, with Merge for land next to yours (MergeCellCommand).
+## The world map: a wide parchment (WorldMapView) between two upright wooden rollers, under the
+## banners, and a box bottom left about the clicked cell, with Merge for land next to yours (MergeCellCommand).
 ## Built on ParchmentScroll for the opening, closing and pausing; its paper is not shown.
 ## Open and close it with the world map key (M).
 
@@ -15,6 +15,12 @@ signal found_wanted
 
 const BOX_WIDTH := 420.0
 const MARGIN := 16.0
+## The rollers: their thickness, their room from the sides and how far the paper stops short
+## of their ends.
+const ROLLER := 60.0
+const ROLLER_INSET := 24.0
+const PAPER_INSET := 20.0
+const ROLLER_ART := preload("res://assets/ui/scroll_top.png")
 
 var _state: GameState
 ## Callable returning how many settlers the settlement has.
@@ -41,7 +47,14 @@ func _ready() -> void:
 	%Sheet.visible = false
 	add_child(_view)
 	_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# The paper runs on under the middle of each roller.
+	var side := ROLLER_INSET + ROLLER / 2.0
+	_view.offset_left = side
+	_view.offset_right = -side
+	_view.offset_top = PAPER_INSET
+	_view.offset_bottom = -PAPER_INSET
 	_view.cell_clicked.connect(select_cell)
+	_add_rollers()
 	_add_box()
 	opened.connect(refresh)
 
@@ -102,12 +115,40 @@ func _on_world_changed() -> void:
 		refresh()
 
 
+## The scroll's wooden roller, stood upright at each side. The art itself is turned (not the
+## node), so the node's rectangle is where it shows.
+func _add_rollers() -> void:
+	var image := ROLLER_ART.get_image()
+	image.rotate_90(CLOCKWISE)
+	image.generate_mipmaps()
+	var art := ImageTexture.create_from_image(image)
+	art.set_size_override(Vector2i(image.get_size()) / ParchmentScroll.ART_DENSITY)
+	for i in 2:
+		var roller := NinePatchRect.new()
+		roller.texture = art
+		roller.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		roller.patch_margin_top = 56
+		roller.patch_margin_bottom = 56
+		add_child(roller)
+		roller.anchor_left = float(i)
+		roller.anchor_right = float(i)
+		roller.anchor_bottom = 1.0
+		var left := ROLLER_INSET if i == 0 else -ROLLER_INSET - ROLLER
+		roller.offset_left = left
+		roller.offset_right = left + ROLLER
+
+
 func _add_box() -> void:
 	var box := PanelContainer.new()
 	box.theme_type_variation = &"ParchmentPanel"
 	box.custom_minimum_size.x = BOX_WIDTH
 	add_child(box)
 	box.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, int(MARGIN))
+	var clear := ROLLER_INSET + ROLLER
+	box.offset_left += clear
+	box.offset_right += clear
+	box.offset_bottom -= PAPER_INSET
+	box.offset_top -= PAPER_INSET
 	box.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	var rows := VBoxContainer.new()
 	box.add_child(rows)
