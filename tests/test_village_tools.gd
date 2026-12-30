@@ -129,6 +129,7 @@ func _test_scrolls(main: Node) -> void:
 	_check(chronicle.scroll_offset() == 200.0, "the first tab is where it was left (%f)" % chronicle.scroll_offset())
 	chronicle.close()
 	chronicle.open()
+	chronicle.finish_animation()
 	await _frames(3)
 	_check(chronicle.scroll_offset() == 200.0, "a scroll reopens where it was left (%f)" % chronicle.scroll_offset())
 	chronicle.close()

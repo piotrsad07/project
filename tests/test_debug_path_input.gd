@@ -14,6 +14,7 @@ func _initialize() -> void:
 	var main: Node = (load("res://scenes/Main.tscn") as PackedScene).instantiate()
 	root.add_child(main)
 	await process_frame
+	root.content_scale_factor = 1.0   # the clicks are aimed at 100% UI size
 	await process_frame
 	var tool: DebugPathTool = main.get_node("DebugPathTool")
 	var camera: Camera3D = main.get_node("CameraRig/Camera3D")
