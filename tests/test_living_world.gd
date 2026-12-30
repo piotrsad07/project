@@ -129,7 +129,7 @@ func _test_fall() -> void:
 	_check(state.region.fallen != 0, "an empty village has fallen")
 	var cell: Variant = FoundVillageCommand.new_cell(state)
 	_check(state.execute(found), "a new one can be founded")
-	_check(state.region.fallen == 0 and state.world.owns(cell), "on land next door")
+	_check(state.region.fallen == 0 and state.world.owns(cell) and state.region.home == cell, "on land next door")
 	_check(world.system.workers.size() == 4 and state.treasury.silver == 0, "with four settlers and no silver")
 	_check(not state.nature.own_ruins.is_empty(), "the old village is ruins")
 	var size := Vector2i(state.map_settings.width, state.map_settings.height)
@@ -143,9 +143,10 @@ func _test_save() -> void:
 	region.fallen = 7
 	region.request = {"place": 1, "good": "wood", "amount": 15}
 	region.aid_day = 3
+	region.home = Vector2i(1, 0)
 	var copy := RegionState.new()
 	copy.read(JSON.parse_string(JSON.stringify(region.to_dictionary())))
-	_check(copy.built == region.built and copy.fallen == 7 and copy.aid_day == 3 and int(copy.request["amount"]) == 15, "the region is saved")
+	_check(copy.built == region.built and copy.fallen == 7 and copy.aid_day == 3 and copy.home == region.home and int(copy.request["amount"]) == 15, "the region is saved")
 	var market := MarketState.new()
 	market.trade_days = 2
 	market.haggle_day = 3

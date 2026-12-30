@@ -39,6 +39,7 @@ func apply(state: GameState) -> void:
 	_leave_ruins(state)
 	state.merge_cell(cell)
 	_forget(state)
+	state.region.home = cell
 	var start: StartSettings = load(START)
 	var spot: Variant = state.find_building_spot(start.starting_pile, middle_of(state, cell), 40)
 	if spot == null:

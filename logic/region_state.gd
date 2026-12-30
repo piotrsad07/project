@@ -23,6 +23,8 @@ var skipped_day: int = 0
 var built: Dictionary = {}
 ## The day the village's last settler was gone (0 = somebody lives here). See VillageFall.
 var fallen: int = 0
+## The world cell your village lives in (it moves when a new one is founded).
+var home: Vector2i = WorldMap.START_CELL
 ## A neighbour's open request ({} = none): {"place": id, "good": id, "amount": int}.
 var request: Dictionary = {}
 ## The day a neighbour last sent help.
@@ -81,7 +83,7 @@ func to_dictionary() -> Dictionary:
 		"war": war.duplicate(true), "war_ended": war_ended, "lord": lord, "lord_since": lord_since,
 		"law_day": law_day, "toll": toll, "tax": tax, "notices": notices.duplicate(true),
 		"annals": annals.duplicate(true), "year": year, "year_start": year_start,
-		"built": built.duplicate(), "fallen": fallen, "request": request.duplicate(), "aid_day": aid_day,
+		"built": built.duplicate(), "fallen": fallen, "home": [home.x, home.y], "request": request.duplicate(), "aid_day": aid_day,
 	}
 
 
@@ -108,6 +110,8 @@ func read(data: Dictionary) -> void:
 	for good: String in data.get("built", {}):
 		built[good] = int(data["built"][good])
 	fallen = int(data.get("fallen", 0))
+	var cell: Array = data.get("home", [])
+	home = Vector2i(int(cell[0]), int(cell[1])) if cell.size() == 2 else WorldMap.START_CELL
 	request = data.get("request", {}).duplicate()
 	aid_day = int(data.get("aid_day", 0))
 	_read_ints(data.get("miserable", {}), miserable)

@@ -31,6 +31,36 @@ hint = "Houses burn firewood in winter. Build a woodcutter and give it a settler
 building_ids = Array[StringName]([&"woodcutter", &"lumber_camp"])
 needs_worker = true
 
+[sub_resource type="Resource" id="news_old"]
+script = ExtResource("3_section")
+heading = "Before you start"
+lines = PackedStringArray("Villages saved before version 0.14 no longer load. Start a new one.")
+
+[sub_resource type="Resource" id="news_region"]
+script = ExtResource("3_section")
+heading = "A world that goes on"
+lines = PackedStringArray("Neighbour villages grow and shrink on the drawn world map (M). Traders visit them in turn.", "Unhappy settlers may leave, travellers pass through, and another family may claim the forest.", "Rivers wind across the land, with fords to cross them.")
+
+[sub_resource type="Resource" id="news_nature"]
+script = ExtResource("3_section")
+heading = "Land and ruins"
+lines = PackedStringArray("Hunt too much and the herds move away. Forest returns to old fields.", "Floods and droughts hit the whole region. Turn travellers away on the world map when plague is near.", "Send an expedition to a ruin or a dead village to learn its story and bring goods home.")
+
+[sub_resource type="Resource" id="news_elsewhere"]
+script = ExtResource("3_section")
+heading = "News from elsewhere"
+lines = PackedStringArray("Rumours reach you, and about one in four is wrong.", "Wars far away make tools and coal dearer and send refugees.", "A new lord sends a messenger with the road toll. The Chronicle has an Elsewhere page.")
+
+[sub_resource type="Resource" id="news_chosen"]
+script = ExtResource("3_section")
+heading = "You are not the chosen one"
+lines = PackedStringArray("Traders pay strangers badly until you have traded on 3 market days or are known for a good.", "Haggle on market days. Towns short of a good pay and charge more for it.", "A neighbour may start making flour, planks or cloth first, and you get less for it.", "Thieves come at night. A watchtower and more grown-ups help.", "Answer a neighbour's plea and they may send food when you are in trouble.", "Founders grow old from 50. A village can die, and you can found a new one nearby from the world map.")
+
+[sub_resource type="Resource" id="news_quality"]
+script = ExtResource("3_section")
+heading = "Quality and looks"
+lines = PackedStringArray("Tools and warm clothes come in quality tiers. The Market scroll sets each for use or for trade.", "New painted scrolls and top bar, and a UI size slider.", "Hover over a skill for details. Fewer stutters.")
+
 [sub_resource type="Resource" id="news_school"]
 script = ExtResource("3_section")
 heading = "Schools and fine goods"
@@ -256,10 +286,15 @@ script = ExtResource("4_tip")
 action = &"dismiss_need"
 text = "Right-click a village need to hide it for a day. A fire stays."
 
+[sub_resource type="Resource" id="tip_world"]
+script = ExtResource("4_tip")
+action = &"toggle_world_map"
+text = "M opens the world map: neighbours, expeditions and new land."
+
 [resource]
 script = ExtResource("1_def")
 steps = Array[ExtResource("2_step")]([SubResource("step_storehouse"), SubResource("step_house"), SubResource("step_food"), SubResource("step_wood")])
-news_version = "0.13"
-news = Array[ExtResource("3_section")]([SubResource("news_school"), SubResource("news_settlers"), SubResource("news_tools"), SubResource("news_overviews"), SubResource("news_controls"), SubResource("news_fixes"), SubResource("news_comforts"), SubResource("news_history"), SubResource("news_kitchen"), SubResource("news_water"), SubResource("news_visitors"), SubResource("news_stores"), SubResource("news_land"), SubResource("news_wilds"), SubResource("news_village"), SubResource("news_time"), SubResource("news_people"), SubResource("news_build"), SubResource("news_trade"), SubResource("news_around"), SubResource("news_0"), SubResource("news_1"), SubResource("news_2")])
+news_version = "0.14"
+news = Array[ExtResource("3_section")]([SubResource("news_old"), SubResource("news_region"), SubResource("news_nature"), SubResource("news_elsewhere"), SubResource("news_chosen"), SubResource("news_quality"), SubResource("news_school"), SubResource("news_settlers"), SubResource("news_tools"), SubResource("news_overviews"), SubResource("news_controls"), SubResource("news_fixes"), SubResource("news_comforts"), SubResource("news_history"), SubResource("news_kitchen"), SubResource("news_water"), SubResource("news_visitors"), SubResource("news_stores"), SubResource("news_land"), SubResource("news_wilds"), SubResource("news_village"), SubResource("news_time"), SubResource("news_people"), SubResource("news_build"), SubResource("news_trade"), SubResource("news_around"), SubResource("news_0"), SubResource("news_1"), SubResource("news_2")])
 credits = Array[ExtResource("3_section")]([SubResource("credit_0"), SubResource("credit_1"), SubResource("credit_2")])
-tips = Array[ExtResource("4_tip")]([SubResource("tip_0"), SubResource("tip_1"), SubResource("tip_2"), SubResource("tip_undo"), SubResource("tip_idle"), SubResource("tip_cam0"), SubResource("tip_cam1"), SubResource("tip_walk_map"), SubResource("tip_road_offer"), SubResource("tip_soil"), SubResource("tip_demolish"), SubResource("tip_resource"), SubResource("tip_chronicle"), SubResource("tip_back"), SubResource("tip_names"), SubResource("tip_menu"), SubResource("tip_forward"), SubResource("tip_dismiss"), SubResource("tip_buildings")])
+tips = Array[ExtResource("4_tip")]([SubResource("tip_0"), SubResource("tip_1"), SubResource("tip_2"), SubResource("tip_undo"), SubResource("tip_idle"), SubResource("tip_cam0"), SubResource("tip_cam1"), SubResource("tip_walk_map"), SubResource("tip_road_offer"), SubResource("tip_soil"), SubResource("tip_demolish"), SubResource("tip_resource"), SubResource("tip_chronicle"), SubResource("tip_back"), SubResource("tip_names"), SubResource("tip_menu"), SubResource("tip_forward"), SubResource("tip_dismiss"), SubResource("tip_buildings"), SubResource("tip_world")])

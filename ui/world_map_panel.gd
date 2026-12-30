@@ -154,7 +154,7 @@ func _fill_box() -> void:
 	var village := _state.region.place_in_cell(cell)
 	var hamlets := _state.region.living().filter(func(item: RegionPlace) -> bool: return item.hamlet and item.cell == cell)
 	if _state.world.owns(cell):
-		_title.text = "Home" if cell == WorldMap.START_CELL else "Your land"
+		_title.text = "Home" if cell == _state.region.home else "Your land"
 		_details.text = "\n".join(hamlets.map(_describe))
 		return
 	if village != null:

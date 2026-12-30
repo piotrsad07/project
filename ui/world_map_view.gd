@@ -113,7 +113,7 @@ func _draw_paths(cell_size: Vector2) -> void:
 
 ## Little houses and names, the same size at every zoom.
 func _draw_places(cell_size: Vector2) -> void:
-	_draw_village(pan + cell_size / 2.0 * zoom, "Your village", OWNED_COLOR)
+	_draw_village(pan + (Vector2(_state.region.home) + Vector2(0.5, 0.5)) * cell_size * zoom, "Your village", OWNED_COLOR)
 	for place in _state.region.places:
 		var at := pan + (Vector2(place.cell) * cell_size + Vector2(place.spot)) * zoom
 		if not place.alive():
