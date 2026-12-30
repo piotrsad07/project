@@ -273,7 +273,8 @@ func _destroy(fire: FireDef, building: PlacedBuilding) -> void:
 		_state.add_pile(pile_type, DemolishBuildingCommand.pile_tile(building),
 				DemolishBuildingCommand.pile_rotation(building, pile_type), saved)
 	_state.burnt.append({"type": BuildingTiers.lower(building.type),
-			"position": building.grid_position, "rotation": building.rotation_degrees})
+			"position": building.grid_position, "rotation": building.rotation_degrees,
+			"day": _state.clock.day()})
 	building_burned.emit(building)
 
 

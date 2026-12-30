@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="NatureDef" format=3]
+
+[ext_resource type="Script" path="res://data/nature_def.gd" id="1_def"]
+[ext_resource type="Script" path="res://data/ruin_fate_def.gd" id="2_fate"]
+[ext_resource type="Resource" path="res://data/trees/forest_tree.tres" id="3_tree"]
+[ext_resource type="Resource" path="res://data/resources/wood.tres" id="4_wood"]
+[ext_resource type="Resource" path="res://data/resources/food.tres" id="5_food"]
+[ext_resource type="Resource" path="res://data/resources/plank.tres" id="6_plank"]
+[ext_resource type="Resource" path="res://data/resources/tools.tres" id="7_tools"]
+[ext_resource type="Resource" path="res://data/resources/herbs.tres" id="8_herbs"]
+[ext_resource type="Resource" path="res://data/resources/cloth.tres" id="9_cloth"]
+[ext_resource type="Resource" path="res://data/resources/stone.tres" id="10_stone"]
+
+[sub_resource type="Resource" id="hunger"]
+script = ExtResource("2_fate")
+story = "Empty sacks and a scratched tally of days: they starved before the harvest came."
+loot = {ExtResource("4_wood"): 30, ExtResource("10_stone"): 15, ExtResource("7_tools"): 2}
+
+[sub_resource type="Resource" id="fire"]
+script = ExtResource("2_fate")
+story = "Black beams and melted nails: a fire took it all in one night."
+loot = {ExtResource("10_stone"): 30, ExtResource("7_tools"): 3}
+
+[sub_resource type="Resource" id="winter"]
+script = ExtResource("2_fate")
+story = "Every chair burnt for warmth: the winter outlasted their firewood."
+loot = {ExtResource("5_food"): 25, ExtResource("9_cloth"): 6, ExtResource("7_tools"): 1}
+
+[sub_resource type="Resource" id="plague"]
+script = ExtResource("2_fate")
+story = "Marks on the doors and graves in a row: a sickness came up the road."
+loot = {ExtResource("6_plank"): 12, ExtResource("8_herbs"): 6, ExtResource("5_food"): 10}
+
+[resource]
+script = ExtResource("1_def")
+forest_tree = ExtResource("3_tree")
+fates = Array[ExtResource("2_fate")]([SubResource("hunger"), SubResource("fire"), SubResource("winter"), SubResource("plague")])

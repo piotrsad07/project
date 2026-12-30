@@ -11,6 +11,8 @@ var speaker: SpeakerSystem
 var quarrels: QuarrelSystem
 var visitors: VisitorSystem
 var region: RegionSystem
+var nature: NatureSystem
+var expeditions: ExpeditionSystem
 var _system: WorkerSystem
 
 
@@ -28,6 +30,8 @@ func _init(state: GameState, system: WorkerSystem, social: SocialSystem, unit: U
 	speaker = SpeakerSystem.new(state, system, social)
 	quarrels = QuarrelSystem.new(state, system, social)
 	visitors = VisitorSystem.new(state, system)
+	nature = NatureSystem.new(state, system, region)
+	expeditions = ExpeditionSystem.new(state, system)
 
 
 ## Call when a new game day starts, after the other daily systems.
@@ -40,8 +44,9 @@ func on_new_day() -> void:
 	quarrels.on_new_day()
 	visitors.on_new_day()
 	region.on_new_day()
+	nature.on_new_day()
 
 
 ## The dice, for ActionRecorder.seed_dice.
 func dice() -> Array:
-	return [rivalry, journey, master, quarrels, _system.ties.godparents, visitors, region]
+	return [rivalry, journey, master, quarrels, _system.ties.godparents, visitors, region, nature, expeditions]

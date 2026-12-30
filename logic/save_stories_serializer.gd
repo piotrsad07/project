@@ -20,6 +20,8 @@ static func write(stories: LifeStories, state: GameState) -> Dictionary:
 			"last_year": master.last_year,
 		},
 	}
+	result["parties"] = stories.expeditions.parties.map(func(party: Dictionary) -> Dictionary:
+		return _write_party(party, state))
 	if journey.away != null:
 		result["away"] = SaveWorkerSerializer._write_worker(journey.away, state)
 		result["left_day"] = journey.left_day
@@ -39,7 +41,37 @@ static func apply(data: Dictionary, stories: LifeStories, _state: GameState,
 		journey.left_day = int(data.get("left_day", 0))
 		journey.return_day = int(data.get("return_day", 0))
 	_read_master(data.get("master", {}), stories.master, buildings, unit)
+	_read_parties(data.get("parties", []), stories.expeditions, buildings, system, ctx, unit)
 	stories.rivalry.refresh()
+
+
+static func _write_party(party: Dictionary, state: GameState) -> Dictionary:
+	var index := func(building: PlacedBuilding) -> int:
+		return state.buildings.find(building) if building != null else -1
+	return {
+		"members": party["members"].map(func(w: Worker) -> Dictionary: return SaveWorkerSerializer._write_worker(w, state)),
+		"cell": [party["cell"].x, party["cell"].y], "place": party["place"], "back": party["back"],
+		"homes": party["homes"].map(index), "jobs": party["jobs"].map(index),
+	}
+
+
+static func _read_parties(entries: Array, expeditions: ExpeditionSystem, buildings: Array[PlacedBuilding],
+		system: WorkerSystem, ctx: SaveContext, unit: UnitDef) -> void:
+	for entry: Dictionary in entries:
+		var members: Array[Worker] = []
+		var homes: Array = []
+		var jobs: Array = []
+		var saved: Array = entry.get("members", [])
+		for i in saved.size():
+			if ctx.find_unit(StringName(str(saved[i].get("unit", "")))) == null:
+				continue
+			members.append(_read_away(saved[i], unit, system, ctx))
+			homes.append(SaveWorkerSerializer._building_at(buildings, int(entry["homes"][i])))
+			jobs.append(SaveWorkerSerializer._building_at(buildings, int(entry["jobs"][i])))
+		if not members.is_empty():
+			expeditions.parties.append({"members": members, "homes": homes, "jobs": jobs,
+					"cell": Vector2i(int(entry["cell"][0]), int(entry["cell"][1])),
+					"place": int(entry.get("place", 0)), "back": float(entry.get("back", 0.0))})
 
 
 static func _read_away(entry: Dictionary, unit: UnitDef, system: WorkerSystem, ctx: SaveContext) -> Worker:

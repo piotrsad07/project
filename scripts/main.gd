@@ -85,6 +85,7 @@ var social: SocialSystem
 var stories: LifeStories
 ## Their questions on parchment (made in code).
 var question_scroll: QuestionScroll
+var expedition_scroll: ExpeditionScroll
 @export var social_def: SocialDef = load("res://data/social.tres")
 var warmth_system: WarmthSystem
 ## Click-to-select for placed buildings (shows a woodcutter's work radius).
@@ -262,6 +263,10 @@ func _ready() -> void:
 	add_child(map_actions)
 	map_actions.setup(game_state, _map_view, _camera_rig)
 	map_actions.message.connect(_message_label.show_message)
+	map_actions.ruin_clicked.connect(func(cell: Vector2i) -> void: popups.show_expedition(cell, 0))
+	_world_map_panel.expedition_wanted.connect(func(cell: Vector2i, place: int) -> void:
+		_world_map_panel.close()
+		popups.show_expedition(cell, place))
 	var life_view := LifeView.new()
 	add_child(life_view)
 	life_view.setup(game_state, _map_view)
@@ -321,6 +326,7 @@ func _ready() -> void:
 	popups.add_compare_panel()
 	popups.add_stranger_scroll()
 	popups.add_question_scroll()
+	popups.add_expedition_scroll()
 	popups.add_summary_scroll()
 	hud.add_market()
 	popups.add_season_report()
@@ -331,7 +337,7 @@ func _ready() -> void:
 	hud.add_time_controls()
 	var all_scrolls: Array = [time_scroll, _jobs_panel, _resources_panel, _research_panel, _world_map_panel, letter_scroll,
 			_chronicle_panel, _village_panel, settler_list, building_list, stranger_scroll, market_panel,
-			summary_scroll, season_report, question_scroll,
+			summary_scroll, season_report, question_scroll, expedition_scroll,
 			compare_panel]
 	all_scrolls.append_array(help.scrolls())
 	_scrolls.setup(all_scrolls, letter_scroll)

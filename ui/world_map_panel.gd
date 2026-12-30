@@ -7,6 +7,8 @@ extends ParchmentScroll
 
 ## A cell was merged (the message to show the player).
 signal merged(message: String)
+## Send a party to the dead village in this cell.
+signal expedition_wanted(cell: Vector2i, place: int)
 
 const BOX_WIDTH := 420.0
 const MARGIN := 16.0
@@ -18,6 +20,8 @@ var _view := WorldMapView.new()
 var _title := Label.new()
 var _details := Label.new()
 var _merge := Button.new()
+var _explore := Button.new()
+var _travellers := Button.new()
 
 
 func _ready() -> void:
@@ -112,6 +116,15 @@ func _add_box() -> void:
 	_merge.theme_type_variation = &"ParchmentButton"
 	_merge.pressed.connect(_on_merge_pressed)
 	rows.add_child(_merge)
+	_explore.theme_type_variation = &"ParchmentButton"
+	_explore.text = "Send an expedition"
+	_explore.pressed.connect(_on_explore_pressed)
+	rows.add_child(_explore)
+	_travellers.theme_type_variation = &"ParchmentButton"
+	_travellers.pressed.connect(func() -> void:
+		_state.execute(SetTravellersCommand.new(not _state.nature.travellers_closed))
+		refresh())
+	rows.add_child(_travellers)
 	var close_button := Button.new()
 	close_button.theme_type_variation = &"ParchmentButton"
 	close_button.text = "Close map"
@@ -121,6 +134,9 @@ func _add_box() -> void:
 
 func _fill_box() -> void:
 	_merge.visible = false
+	_travellers.text = "Let travellers in" if _state.nature.travellers_closed else "Turn travellers away"
+	var dead: RegionPlace = _state.region.place_in_cell(_view.selected) if _view.selected != null else null
+	_explore.visible = dead != null and not dead.alive() and not _state.nature.searched_places.has(dead.id)
 	if _view.selected == null:
 		_title.text = "World map"
 		_details.text = "Click the land to look at it. Drag to move, wheel to zoom."
@@ -161,6 +177,11 @@ func _describe(item: RegionPlace) -> String:
 	if item.short_of != &"":
 		lines.append("Running short of %s" % item.short_of)
 	return "\n".join(lines)
+
+
+func _on_explore_pressed() -> void:
+	var village := _state.region.place_in_cell(_view.selected)
+	expedition_wanted.emit(_view.selected, village.id)
 
 
 func _on_merge_pressed() -> void:

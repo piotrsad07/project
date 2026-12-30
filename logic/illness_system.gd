@@ -65,6 +65,8 @@ func remedy_stock() -> int:
 ## Chance that this healthy settler falls ill today.
 func risk_for(worker: Worker) -> float:
 	var risk := def.daily_chance
+	if _state.nature.plague_days > 0:
+		risk *= _plague().plague_illness_multiplier
 	var life: LifeDef = _state.rules.life if _state.rules != null else null
 	if life != null and _state.life.bathed_since(worker.settler_id, _state.clock.day() - life.bath_every_days):
 		risk *= life.bath_ill_multiplier
@@ -151,12 +153,19 @@ func _repay_debts(patient: Worker) -> void:
 			return
 
 
+static func _plague() -> NatureDef:
+	return load("res://data/nature.tres")
+
+
 ## Only a gravely ill adult can die, and never in a village down to its last few adults.
 func _dies(worker: Worker) -> bool:
 	if not worker.is_gravely_ill() or worker.is_child():
 		return false
 	var adults := _system.workers.filter(func(other: Worker) -> bool: return not other.is_child()).size()
-	return adults > def.min_adults and rng.randf() < def.grave_death_chance
+	var chance := def.grave_death_chance
+	if _state.nature.plague_days > 0:
+		chance *= _plague().plague_death_multiplier
+	return adults > def.min_adults and rng.randf() < chance
 
 
 func _bury(worker: Worker) -> void:

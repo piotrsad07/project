@@ -50,7 +50,7 @@ static func on_new_day(state: GameState, life: LifeDef, rng: RandomNumberGenerat
 			lines.append(wolves)
 	if season.freezes_water:
 		lines.append_array(_thin_ice(state, life, rng))
-	if season.id == def.arrival_season:
+	if season.id == def.arrival_season and not state.nature.herds_away():
 		var wanted := mini(state.life.animals.size() + def.arrivals_per_day, life.animals_at_start)
 		Wildlife.populate(state, wanted, rng)
 	return lines

@@ -264,6 +264,7 @@ func add_cells(building: PlacedBuilding, cells: Array[Vector2i]) -> void:
 		return
 	for cell in cells:
 		_owners[cell] = building
+		state.nature.fallow.erase(cell)
 		_set_unplowed(cell)
 		if state.map.get_tile(cell.x, cell.y) == MapData.Tile.STUMP:
 			_stumps[cell] = true
@@ -289,6 +290,8 @@ func remove_cells(cells: Array[Vector2i]) -> void:
 		if state != null:
 			state.set_tile(cell, MapData.Tile.STUMP if _stumps.has(cell) else MapData.Tile.GRASS)
 		_stumps.erase(cell)
+		if state != null and state.clock != null:
+			state.nature.fallow[cell] = state.clock.day()
 		crop_changed.emit(cell)
 	for farm in touched:
 		field_changed.emit(farm)
@@ -372,6 +375,18 @@ func _spread_manure(cell: Vector2i) -> void:
 	if not state.stockpile.spend(cost):
 		return
 	_recover(cell, soil.manure_recovery)
+
+
+## A flood takes what is sown within `reach` of water (fruit trees stand it). Returns how many tiles.
+func flood(reach: int) -> int:
+	var state := _state()
+	var lost := 0
+	for cell: Vector2i in _crops.keys():
+		if not _crops[cell].is_tree() and WeatherService.is_near_water(state.map, cell, reach):
+			_set_unplowed(cell)
+			crop_changed.emit(cell)
+			lost += 1
+	return lost
 
 
 # --- blight ----------------------------------------------------------------

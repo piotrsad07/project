@@ -32,9 +32,10 @@ func def() -> VisitorsDef:
 func on_new_day() -> void:
 	if def() == null:
 		return
-	_inn_guests()
-	_players()
-	_offer_piece()
+	if not _state.nature.travellers_closed:
+		_inn_guests()
+		_players()
+		_offer_piece()
 	_dye()
 
 

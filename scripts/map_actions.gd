@@ -4,6 +4,7 @@ extends Node
 
 ## Sent with a line for the message label.
 signal message(text: String)
+signal ruin_clicked(cell: Vector2i)
 
 var _state: GameState
 var _map_view: MapView
@@ -52,8 +53,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		_open_name_box(_map_view.world_to_grid(hit as Vector3))
 		get_viewport().set_input_as_handled()
 		return
-	if _state.execute(SearchRuinCommand.new(_map_view.world_to_grid(hit as Vector3))):
-		message.emit("Searched the ruin and stored what was in it")
+	var cell := _map_view.world_to_grid(hit as Vector3)
+	if _state.is_on_map(cell) and _state.map.get_tile(cell.x, cell.y) == MapData.Tile.RUIN:
+		ruin_clicked.emit(cell)
 		get_viewport().set_input_as_handled()
 
 

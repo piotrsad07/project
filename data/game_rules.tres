@@ -38,10 +38,6 @@ grove = ExtResource("10_grove")
 tools = ExtResource("7_tools")
 clothing = ExtResource("9_clothing")
 candles = ExtResource("10_candles")
-ruin_loot = {
-ExtResource("5_wood"): 30,
-ExtResource("3_food"): 20
-}
 weather = ExtResource("4_weather")
 mushrooms = ExtResource("b_mush")
 tavern_drink = ExtResource("r_ale")

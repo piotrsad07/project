@@ -25,8 +25,10 @@ func _init() -> void:
 	_check(paths.is_walkable(Vector2i(3, 3)), "the bridge can be walked")
 
 	state.map.set_tile(5, 5, MapData.Tile.RUIN)
-	_check(state.execute(SearchRuinCommand.new(Vector2i(5, 5))), "the ruin is searched")
-	_check(not state.execute(SearchRuinCommand.new(Vector2i(5, 5))), "only once")
+	var expeditions := ExpeditionSystem.new(state, WorkerSystem.new(state, paths))
+	expeditions.search({"cell": Vector2i(5, 5), "place": 0, "members": [] as Array[Worker]})
+	_check(state.map.get_tile(5, 5) == MapData.Tile.GRASS, "the ruin is searched")
+	_check(not expeditions.is_target(Vector2i(5, 5)), "only once")
 
 	_check(WeatherService.is_near_water(state.map, Vector2i(5, 3), 2), "near water")
 	_check(not WeatherService.is_near_water(state.map, Vector2i(6, 3), 2), "far from water")

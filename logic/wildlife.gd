@@ -32,7 +32,7 @@ static func breed(state: GameState, def: LifeDef, rng: RandomNumberGenerator) ->
 	var season := state.clock.season()
 	if def.wilds != null and season != null and def.wilds.barren_seasons.has(season.id):
 		return
-	if animals.size() >= 2 and animals.size() < def.animal_cap and rng.randf() < def.animal_breed_chance:
+	if not state.nature.herds_away() and animals.size() >= 2 and animals.size() < def.animal_cap and rng.randf() < def.animal_breed_chance:
 		animals.append(animals[rng.randi() % animals.size()])
 
 
@@ -41,6 +41,7 @@ static func hunt_in(state: GameState, building: PlacedBuilding) -> bool:
 	for i in state.life.animals.size():
 		if building.is_in_work_area(state.life.animals[i]):
 			state.life.animals.remove_at(i)
+			state.nature.hunted += 1.0
 			return true
 	return false
 
@@ -50,6 +51,7 @@ static func hunt(state: GameState, from: Vector2i, radius: int) -> bool:
 	for i in state.life.animals.size():
 		if Vector2(state.life.animals[i] - from).length() <= radius:
 			state.life.animals.remove_at(i)
+			state.nature.hunted += 1.0
 			return true
 	return false
 

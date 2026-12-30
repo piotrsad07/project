@@ -152,7 +152,9 @@ func _market_day() -> void:
 	if not stops.is_empty():
 		trader["stop"] = (int(trader["stop"]) + 1) % stops.size()
 	var reason := ""
-	if int(trader["delayed_until"]) > day:
+	if _state.nature.travellers_closed:
+		reason = "you turn travellers away"
+	elif int(trader["delayed_until"]) > day:
 		reason = "the roads are not safe"
 	elif _state.treasury.silver < def.trader_min_silver and not _has_wanted(trader):
 		reason = "there is nothing here they want"

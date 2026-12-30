@@ -97,7 +97,7 @@ func _wait_another_day() -> void:
 
 
 func _maybe_stranger() -> void:
-	if rng.randf() >= _state.road_word.arrival_chance(def.newcomer_chance_per_day):
+	if _state.nature.travellers_closed or rng.randf() >= _state.road_word.arrival_chance(def.newcomer_chance_per_day):
 		return
 	# Strangers come with or without a bed and food; with no bed they wait at any house.
 	var house := _system.house_for_newcomer(null)

@@ -129,7 +129,7 @@ var quarrel := QuarrelState.new()
 var stranger: Stranger
 ## The day the last fire broke out (see FireSystem).
 var last_fire_day: int = 0
-## What burnt down and can be rebuilt: {"type": BuildingDef (one tier lower), "position", "rotation"}.
+## What burnt down and can be rebuilt: {"type": BuildingDef (one tier lower), "position", "rotation", "day"}.
 var burnt: Array[Dictionary] = []
 ## The village's history (see Chronicle).
 var chronicle: Chronicle
@@ -139,6 +139,8 @@ var free_time: FreeTimeState
 var visitors := VisitorState.new()
 ## The world around the village (see RegionSystem).
 var region := RegionState.new()
+## What the living world remembers: herds, old fields, plague, ruins.
+var nature := NatureState.new()
 ## The news shown to the player (see MessageLog).
 var messages: MessageLog
 ## "Pause when this is reached" (see PauseGoal).

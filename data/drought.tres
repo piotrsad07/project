@@ -4,3 +4,4 @@
 
 [resource]
 script = ExtResource("1_drought")
+thirsty_growth = 0.15

@@ -110,6 +110,7 @@ static func to_dictionary(session: GameSession, _ctx: SaveContext, display_name:
 		"free_time": session.state.free_time.to_dictionary(),
 		"visitors": session.state.visitors.to_dictionary(),
 		"region": session.state.region.to_dictionary(),
+		"nature": session.state.nature.to_dictionary(),
 		"messages": SaveMessageSerializer.write(session.state.messages),
 		"pause_goal": session.state.pause_goal.to_dictionary(),
 		"village_orders": session.state.village_orders.to_dictionary(),
@@ -208,6 +209,7 @@ static func from_dictionary(data: Dictionary, ctx: SaveContext) -> GameSession:
 	state.ties.read(data.get("ties", {}))   # older saves have none
 	state.visitors.read(data.get("visitors", {}))   # older saves have none
 	state.region.read(data.get("region", {}))
+	state.nature.read(data.get("nature", {}))   # older saves have none
 	# Delivery orders aren't saved. Last, so a ground pile can't land on a field or sapling.
 	for worker in system.workers:
 		if worker.carried_amount > 0:
@@ -287,14 +289,17 @@ static func read_version(data: Dictionary) -> int:
 
 static func _write_burnt(state: GameState) -> Array:
 	return state.burnt.map(func(entry: Dictionary) -> Array:
-		return [String(entry["type"].id), entry["position"].x, entry["position"].y, entry["rotation"]])
+		return [String(entry["type"].id), entry["position"].x, entry["position"].y, entry["rotation"],
+				entry.get("day", 0)])
 
 
 ## Call after the buildings are back: placing one forgets what burnt under it.
 static func _read_burnt(raw: Array, state: GameState, ctx: SaveContext) -> void:
 	state.burnt.clear()
 	for entry: Array in raw:
-		var type := ctx.find_building(StringName(str(entry[0]))) if entry.size() == 4 else null
+		var type := ctx.find_building(StringName(str(entry[0]))) if entry.size() >= 4 else null
 		if type != null:
 			state.burnt.append({"type": type, "position": Vector2i(int(entry[1]), int(entry[2])),
 					"rotation": int(entry[3])})
+			if entry.size() > 4 and int(entry[4]) > 0:
+				state.burnt.back()["day"] = int(entry[4])

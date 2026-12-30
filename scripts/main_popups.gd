@@ -45,6 +45,21 @@ func add_stranger_scroll() -> void:
 
 
 ## The questions of fortune seekers and the wandering master, under the pause menu too.
+func add_expedition_scroll() -> void:
+	_main.expedition_scroll = (load("res://ui/ExpeditionScroll.tscn") as PackedScene).instantiate() as ExpeditionScroll
+	_main.get_node("UI").add_child(_main.expedition_scroll)
+	_main.get_node("UI").move_child(_main.expedition_scroll, _main._pause_menu.get_index())
+	_main.expedition_scroll.setup(_main.stories.expeditions)
+	_main.expedition_scroll.send_pressed.connect(func(ids: Array, cell: Vector2i, place: int) -> void:
+		if _main.game_state.execute(SendExpeditionCommand.new(_main.stories, ids, cell, place)):
+			_main.expedition_scroll.close())
+
+
+func show_expedition(cell: Vector2i, place: int) -> void:
+	if _main._scrolls.can_replace():
+		_main.expedition_scroll.show_target(cell, place)
+
+
 func add_question_scroll() -> void:
 	_main.question_scroll = (load("res://ui/QuestionScroll.tscn") as PackedScene).instantiate() as QuestionScroll
 	_main.get_node("UI").add_child(_main.question_scroll)

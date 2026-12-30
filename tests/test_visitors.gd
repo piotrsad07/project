@@ -85,7 +85,7 @@ func _test_map_pieces() -> void:
 	var cache := state.visitors.cache
 	_check(cache != VisitorState.NO_CACHE and state.map.get_tile(cache.x, cache.y) == MapData.Tile.RUIN, "a ruin appears")
 	var silver := state.treasury.silver
-	_check(state.execute(SearchRuinCommand.new(cache)), "search it")
+	ExpeditionSystem.new(state, world.system).search({"cell": cache, "place": 0, "members": [] as Array[Worker]})
 	_check(state.treasury.silver == silver + _numbers.cache_silver, "silver in the cache")
 	_check(state.visitors.cache == VisitorState.NO_CACHE, "used up")
 

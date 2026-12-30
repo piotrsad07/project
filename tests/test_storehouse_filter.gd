@@ -172,8 +172,9 @@ func _test_ruin_loot_falls_on_a_pile() -> void:
 	world.state.execute(SetStorehouseGoodsCommand.new(world.a.grid_position, goods, false))
 	var cell := Vector2i(20, 10)
 	world.state.set_tile(cell, MapData.Tile.RUIN)
-	var loot: Dictionary[ResourceDef, int] = world.state.rules.ruin_loot
-	_check(world.state.execute(SearchRuinCommand.new(cell)), "the ruin is searched")
+	var expeditions := ExpeditionSystem.new(world.state, world.system)
+	var loot: Dictionary[ResourceDef, int] = expeditions.fate(cell).loot
+	expeditions.search({"cell": cell, "place": 0, "members": [] as Array[Worker]})
 	var piles := world.state.stockpile.piles()
 	_check(piles.size() == 1 and loot.keys().all(func(resource: ResourceDef) -> bool:
 			return piles[0].storage.get_amount(resource) == loot[resource]), "all the loot lies in a pile")

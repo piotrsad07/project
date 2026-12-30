@@ -48,9 +48,6 @@ extends Resource
 @export var visitors: VisitorsDef
 ## Place names, renown, contests, the writer and the timelapse (none = none of it).
 @export var legacy: LegacyDef
-## What searching a ruin gives.
-@export var ruin_loot: Dictionary[ResourceDef, int] = {}
-
 ## Tools that wear out (empty = nobody needs tools).
 @export var tools: ToolDef
 ## Warm clothes (empty = nobody wears any).
