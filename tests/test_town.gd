@@ -30,6 +30,9 @@ func _initialize() -> void:
 
 	if village.is_town():
 		_grant_hall(village)
+		# No more raids: they would carry off the materials just granted.
+		village.system.raids.def = village.system.raids.def.duplicate()
+		village.system.raids.def.chance = 0.0
 		for season in MAX_SEASONS_AFTER:
 			village.play(season_hours)
 			if ["great_hall", "statue", "bard_stage"].all(func(id: String) -> bool: return _finished(village, id)):

@@ -253,7 +253,7 @@ func all_clear() -> void:
 func keep(worker: Worker) -> bool:
 	if not alarm or worker.has_post() or worker.task is FightTask:
 		return false
-	if _can_bear_arms(worker) and not mustered.has(worker.settler_id):
+	if _can_bear_arms(worker) and not mustered.has(worker.settler_id) and not _system.combat.has_fled(worker):
 		muster([worker])
 		if worker.has_post():
 			return true

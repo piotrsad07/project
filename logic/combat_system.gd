@@ -124,6 +124,11 @@ func tick(delta: float) -> void:
 	for fighter in battle.fighters:
 		if fighter.worker != null and fighter.engaged and not fighter.dead:
 			fighter.worker.tile = fighter.tile
+		# Someone who has run away is out of the fight and back to their life.
+		if fighter.worker != null and fighter.fled and fighter.worker.task is FightTask \
+				and _system.workers.has(fighter.worker):
+			fighter.worker.release_post()
+			fighter.worker.finish_task()
 	if not battle.is_raid() and battle.defenders().is_empty():
 		battle.enemies_flee()   # nobody to stop them: they leave
 		for enemy in battle.enemies():
@@ -131,6 +136,11 @@ func tick(delta: float) -> void:
 				enemy.fled = true
 	if battle.enemies().is_empty() or battle.guard_abandoned():
 		_finish()
+
+
+## Ran from the fight that is still going on.
+func has_fled(worker: Worker) -> bool:
+	return battle != null and battle.fighters.any(func(f: Combatant) -> bool: return f.worker == worker and f.fled)
 
 
 ## Orders for a settler who is fighting: walk to their new post first.

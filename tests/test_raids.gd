@@ -22,6 +22,7 @@ func _initialize() -> void:
 	_test_loot()
 	_test_breach_and_copy()
 	_test_bell()
+	_test_runaway()
 	await _test_main()
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
 	quit(1 if _failures > 0 else 0)
@@ -143,6 +144,25 @@ func _test_bell() -> void:
 	_check(world.combat.enemies().size() == 3, "all three")
 	world.combat.clear_enemies()
 	_check(world.raids.raid == null and not world.raids.alarm, "the raid ends and the bell stops")
+
+
+## Someone who runs from a raid stops fighting and hides, though the raid goes on.
+func _test_runaway() -> void:
+	var world := _world(4)
+	world.state.add_building(_bell, Vector2i(15, 12))
+	var coward: Worker = world.system.workers[0]
+	coward.weapon = _sword
+	world.combat.start_raid([_raider] as Array[EnemyDef], Vector2i(2, 2), Vector2i(25, 25))
+	world.raids.ring()
+	world.combat.order_attack([coward] as Array[Worker], world.combat.enemies()[0].id)
+	_run(world, func() -> bool: return coward.task is FightTask, 5.0)
+	for fighter in world.combat.battle.fighters:
+		if fighter.worker == coward:
+			fighter.morale = 0
+			fighter.refuge = Worker.NO_POST
+	_run(world, func() -> bool: return false, 1.0)
+	_check(world.combat.is_fighting() and not coward.task is FightTask, "a runaway stops fighting")
+	_check(coward.task is ShelterTask and not coward.has_post(), "and takes shelter")
 
 
 func _test_main() -> void:

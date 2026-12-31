@@ -73,6 +73,13 @@ static func held(state: GameState, system: WorkerSystem, meals: bool = true) -> 
 		if worker.carried_amount > 0:
 			var id := worker.carried_resource.id
 			result[id] = result.get(id, 0) + worker.carried_amount
+		# Weapons and shields in hand: a settler who dies gives them back to the stores.
+		for gear: ResourceDef in [worker.weapon, worker.shield]:
+			if gear != null:
+				result[gear.id] = result.get(gear.id, 0) + 1
+		if worker.ammo_count > 0 and worker.ammo_good() != null:
+			var ammo := worker.ammo_good().id
+			result[ammo] = result.get(ammo, 0) + worker.ammo_count
 		var meal := worker.task as EatTask
 		if meals and meal != null and meal._taken:
 			var food: StringName = meal._choice["resource"].id

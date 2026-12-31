@@ -27,6 +27,7 @@ func _initialize() -> void:
 	_village = Village.new()
 	await _village.start(self, SEED, true, true)
 	_village.after_step = _save_new_activities
+	_allow_loot()
 	_stage_rare_activities()
 	_play_days(EARLY_DAYS)
 	while _village.state.clock.day() < MAX_DAYS and not _missing().is_empty():
@@ -117,6 +118,8 @@ func _stir() -> void:
 	if _missing() == ["MarchTask"]:
 		var one: Array[Worker] = [_village.system.workers[-1]]
 		state.execute(MarchCommand.new(_village.system, one, state.map.rect().get_center()))
+	if not (_done.has("FightTask") and _done.has("ShelterTask")):
+		_stage_raid()
 	if not _done.has("MendTask"):
 		for building in state.buildings:
 			building.fire_damage = 0.5
@@ -135,6 +138,36 @@ func _stir() -> void:
 		for building in state.buildings:
 			if state.execute(StartFireCommand.new(_village.system.fire, building)):
 				break
+
+
+## A bell, two swords and raiders on their way: the armed muster and fight, the rest hide.
+func _stage_raid() -> void:
+	var state := _village.state
+	var raids := _village.system.raids
+	if raids.raid != null or _village.system.combat.is_fighting():
+		return
+	if raids.bell() == null:
+		var bell: BuildingDef = _village._type("warning_bell")
+		var spot: Variant = state.find_building_spot(bell, _village._pile_door(), 40)
+		if spot == null:
+			_check(false, "found room for a warning bell")
+			return
+		state.add_building(bell, spot as Vector2i)
+		var armed := 0
+		for worker in _village.system.workers:
+			if armed < 2 and not worker.is_child() and not worker.is_elder():
+				worker.weapon = load("res://data/resources/sword.tres")
+				armed += 1
+		_village.goods.allow({&"sword": armed})
+	raids.start_raid("the hills", 2)
+
+
+## What raiders carry off is a reason for goods to vanish.
+func _allow_loot() -> void:
+	_village.system.raids.raid_ended.connect(func(_raid: Raid, report: Dictionary) -> void:
+		var taken: Dictionary = report.get("taken", {}).duplicate()
+		taken.erase(&"silver")
+		_village.goods.allow(taken, -1))
 
 
 ## A house site with everything already brought, for the builders from the workshop.
@@ -160,6 +193,7 @@ func _check_load(key: String) -> void:
 	_village.stuck_reports.clear()
 	_village.goods_reports.clear()
 	await _village.load_text(save["text"])
+	_allow_loot()
 	var loaded := _village.snapshot(false)
 	var same: bool = loaded == save["kept"]
 	_village.play(HOURS_AFTER_LOAD)
