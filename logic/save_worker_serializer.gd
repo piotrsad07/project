@@ -93,6 +93,7 @@ static func _write_worker(worker: Worker, state: GameState) -> Dictionary:
 		"weapon": String(worker.weapon.id) if worker.weapon != null else "",
 		"shield": String(worker.shield.id) if worker.shield != null else "",
 		"ammo": worker.ammo_count,
+		"banner": worker.carries_banner,
 		"priorities": worker.priorities.to_dictionary(),
 		"ambition": String(worker.ambition),
 		"ambition_skill": String(worker.ambition_skill),
@@ -198,6 +199,7 @@ static func _restore_worker(entry: Dictionary, system: WorkerSystem, state: Game
 	for scar in entry.get("scars", []):   # older saves: none
 		worker.scars.append(StringName(str(scar)))
 	worker.charge = bool(entry.get("charge", false))
+	worker.carries_banner = bool(entry.get("banner", false))
 	worker.formation = StringName(str(entry.get("formation", "")))
 	var saved_skills: Variant = entry.get("skills", {})   # older saves have none: a fresh worker
 	if saved_skills is Dictionary:

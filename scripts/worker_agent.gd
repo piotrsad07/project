@@ -53,6 +53,8 @@ var _show_name := false
 var _carried_log: MeshInstance3D
 ## Shown while the settler is hurt, under the mouse or selected.
 var _health_bar: HealthBar
+## The village banner, for the settler who carries it.
+var _banner: Node3D
 var _combat: CombatDef
 
 
@@ -69,6 +71,7 @@ func setup(worker_logic: Worker, system: WorkerSystem, service: PathfindingServi
 	_health_bar = HealthBar.create()
 	add_child(_health_bar)
 	_health_bar.position = _bar_position()
+	_add_banner()
 	_sync_position()
 	worker.state_changed.connect(_update_label)
 	worker.arrived.connect(func() -> void: finished.emit())
@@ -208,9 +211,30 @@ func _add_icons() -> void:
 		_icons[need] = icon
 
 
+## A pole with a cloth, standing just behind the shoulder.
+func _add_banner() -> void:
+	_banner = Node3D.new()
+	_banner.name = "Banner"
+	_banner.visible = false
+	var height := _bar_position().y * 1.5
+	for part: Array in [[Vector3(0.04, height, 0.04), Vector3(0.2, height / 2.0, -0.1), Color(0.35, 0.24, 0.14)],
+			[Vector3(0.32, 0.24, 0.03), Vector3(0.38, height - 0.14, -0.1), Color(0.65, 0.13, 0.11)]]:
+		var mesh := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size = part[0]
+		var material := StandardMaterial3D.new()
+		material.albedo_color = part[2]
+		box.material = material
+		mesh.mesh = box
+		mesh.position = part[1]
+		_banner.add_child(mesh)
+	add_child(_banner)
+
+
 ## Shows or hides the name and the need icons, side by side above the head.
 func _refresh_overhead() -> void:
 	_label.visible = _focused or _show_name
+	_banner.visible = worker.carries_banner
 	_health_bar.visible = _focused or worker.health < _combat.max_health
 	if _health_bar.visible:
 		_health_bar.show_share(float(worker.health) / _combat.max_health, worker.health < _combat.injured_below)

@@ -86,6 +86,8 @@ var stories: LifeStories
 ## Their questions on parchment (made in code).
 var question_scroll: QuestionScroll
 var expedition_scroll: ExpeditionScroll
+## Opens when raiders arrive (made in code).
+var forecast_scroll: ForecastScroll
 @export var social_def: SocialDef = load("res://data/social.tres")
 var warmth_system: WarmthSystem
 ## Click-to-select for placed buildings (shows a woodcutter's work radius).
@@ -327,6 +329,7 @@ func _ready() -> void:
 	popups.add_compare_panel()
 	popups.add_stranger_scroll()
 	popups.add_question_scroll()
+	popups.add_forecast_scroll()
 	popups.add_expedition_scroll()
 	popups.add_summary_scroll()
 	hud.add_market()
@@ -339,6 +342,7 @@ func _ready() -> void:
 	var all_scrolls: Array = [time_scroll, _jobs_panel, _resources_panel, _research_panel, _world_map_panel, letter_scroll,
 			_chronicle_panel, _village_panel, settler_list, building_list, stranger_scroll, market_panel,
 			summary_scroll, season_report, question_scroll, expedition_scroll,
+			forecast_scroll,
 			compare_panel]
 	all_scrolls.append_array(help.scrolls())
 	_scrolls.setup(all_scrolls, letter_scroll)
@@ -854,6 +858,7 @@ func _process(delta: float) -> void:
 		saves.autosave()
 	popups.show_due_summary()
 	popups.show_due_letter()
+	popups.show_due_forecast()
 	popups.show_due_question()
 
 

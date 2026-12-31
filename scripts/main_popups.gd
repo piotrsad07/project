@@ -11,8 +11,38 @@ var _quarrel_ids := Vector2i.ZERO
 var _main: Main
 
 
+## The raid whose forecast has already been shown.
+var _forecast_raid: Raid
+
+
 func _init(owner: Main) -> void:
 	_main = owner
+
+
+func add_forecast_scroll() -> void:
+	_main.forecast_scroll = (load("res://ui/ForecastScroll.tscn") as PackedScene).instantiate() as ForecastScroll
+	_main.get_node("UI").add_child(_main.forecast_scroll)
+	_main.get_node("UI").move_child(_main.forecast_scroll, _main._pause_menu.get_index())
+	_main.forecast_scroll.simulate_pressed.connect(func() -> void:
+		_main.forecast_scroll.close()
+		_main.game_state.execute(SimulateBattleCommand.new(_main.worker_system)))
+	_main.forecast_scroll.retreat_pressed.connect(func() -> void:
+		_main.forecast_scroll.close()
+		_main.game_state.execute(RetreatCommand.new(_main.worker_system)))
+
+
+## A raid under way unrolls its forecast once, as soon as nothing that must be answered is open.
+func show_due_forecast() -> void:
+	var raid := _main.worker_system.raids.raid
+	var combat := _main.worker_system.combat
+	if raid == null or raid.stage != Raid.Stage.ATTACKING or not combat.is_fighting():
+		if _main.forecast_scroll.is_open():
+			_main.forecast_scroll.close()
+		return
+	if raid == _forecast_raid or _main.is_menu_open() or not _main._scrolls.can_replace():
+		return
+	_forecast_raid = raid
+	_main.forecast_scroll.show_forecast(BattleForecast.of(combat.snapshot()), raid.origin)
 
 
 ## The stranger's parchment sits under the pause menu, like the letter.

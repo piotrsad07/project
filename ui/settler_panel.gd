@@ -136,7 +136,7 @@ func setup(state: GameState, system: WorkerSystem) -> void:
 	_state = state
 	_system = system
 	_home_picker.setup(state, system)
-	_gear_page.setup(state)
+	_gear_page.setup(state, system)
 	state.chronicle.entry_added.connect(func(_e: ChronicleEntry) -> void: _build_story())
 	state.worker_assignment_changed.connect(func(_w: Worker, _b: PlacedBuilding) -> void: _refresh_jobs())
 	state.building_placed.connect(func(_b: PlacedBuilding) -> void: _refresh_jobs())

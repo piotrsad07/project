@@ -236,7 +236,34 @@ func apply_result(result: Battle) -> void:
 				_write(fighter)
 	for cell in result.broken:
 		_on_broke(cell)
+	for fighter in result.fighters:
+		if fighter.is_enemy() and fighter.dead:
+			enemy_beaten.emit(fighter)
 	battle.fighters = result.fighters
+	_finish()
+
+
+## The fight brought up to date, ready to be copied (null = no fight).
+func snapshot() -> Battle:
+	if battle != null:
+		_sync()
+		if battle.is_raid():
+			_find_barriers()
+	return battle
+
+
+## Settles the whole fight at once, by the same rules, with the game's dice.
+func simulate_now() -> void:
+	var result := BattleForecast.ready_copy(snapshot(), rng)
+	result.simulate()
+	apply_result(result)
+
+
+## Gives up a raid: nobody fights, and every raider leaves with a load.
+func retreat() -> void:
+	for enemy in enemies():
+		enemy.loaded = true
+		enemy.fled = true
 	_finish()
 
 
@@ -249,6 +276,8 @@ func _open() -> void:
 	battle.engaged.connect(_on_engaged)
 	battle.hurt.connect(_on_hurt)
 	battle.beaten.connect(_on_beaten)
+	battle.panicked.connect(func(fighter: Combatant) -> void:
+		_state.messages.add(&"people", "%s loses heart and runs" % fighter.worker.display_name, fighter.worker))
 	_sync()
 	battle_started.emit()
 

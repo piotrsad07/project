@@ -293,4 +293,4 @@ func is_standing(building: PlacedBuilding) -> bool:
 
 
 func _can_bear_arms(worker: Worker) -> bool:
-	return worker.weapon != null and worker.can_march() and not worker.is_gravely_ill()
+	return (worker.weapon != null or worker.carries_banner) and worker.can_march() and not worker.is_gravely_ill()

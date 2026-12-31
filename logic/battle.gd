@@ -9,6 +9,8 @@ signal engaged(fighter: Combatant)
 signal hurt(fighter: Combatant)
 ## Killed, or knocked out. The one place a fighter is beaten.
 signal beaten(fighter: Combatant)
+## A settler's nerve broke and they are running.
+signal panicked(fighter: Combatant)
 ## Raiders hacked through the wall or gate on this tile.
 signal broke(cell: Vector2i)
 
@@ -72,6 +74,7 @@ func is_raid() -> bool:
 func step(delta: float) -> void:
 	seconds += delta
 	_check_rout()
+	_check_nerve()
 	for fighter in fighters:
 		if fighter.is_active():
 			_act(fighter, delta)
@@ -242,7 +245,34 @@ func _beat(fighter: Combatant) -> void:
 		if not fighter.is_enemy():
 			adults -= 1
 	fighter.walker.stop()
+	if not fighter.is_enemy():
+		_shake(fighter)
 	beaten.emit(fighter)
+
+
+## A settler fell: the others lose heart, far more if it was the banner.
+func _shake(fallen: Combatant) -> void:
+	for other in fighters:
+		if not other.is_enemy() and other.is_active() and other.engaged:
+			other.morale -= def.morale_ally_lost + (def.banner_fall if fallen.banner else 0)
+
+
+func banner_stands() -> bool:
+	return fighters.any(func(f: Combatant) -> bool: return f.banner and f.engaged and f.is_active())
+
+
+## Settlers with no nerve left run home (the banner bearer never does).
+func _check_nerve() -> void:
+	var lift := def.banner_morale if banner_stands() else 0
+	for fighter in fighters:
+		if fighter.is_enemy() or fighter.banner or fighter.fleeing or not fighter.engaged \
+				or not fighter.is_active() or fighter.morale + lift > 0:
+			continue
+		if fighter.refuge == Worker.NO_POST:
+			fighter.fled = true
+		else:
+			flee(fighter, fighter.refuge)
+		panicked.emit(fighter)
 
 
 func _paths(fighter: Combatant) -> PathfindingService:

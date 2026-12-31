@@ -24,6 +24,10 @@ var hunting: int = 0
 var damage_factor: float = 1.0
 var aim_factor: float = 1.0
 var formation: FormationDef
+## Settlers only: nerve left (see Battle), the banner bearer, and where they run to.
+var morale: int = 0
+var banner: bool = false
+var refuge: Vector2i = Worker.NO_POST
 
 ## Orders. `charge`: go after the nearest enemy instead of holding.
 var charge: bool = false
@@ -68,6 +72,7 @@ static func for_worker(source: Worker, def: CombatDef) -> Combatant:
 	fighter.worker = source
 	fighter.id = source.settler_id
 	fighter.walker = source.walker
+	fighter.morale = def.morale_start
 	fighter.read(source, def)
 	return fighter
 
@@ -116,6 +121,8 @@ func read(source: Worker, def: CombatDef) -> void:
 	formation = def.formation(source.formation)
 	charge = source.charge
 	post = source.post
+	banner = source.carries_banner
+	refuge = source.home.entrance_cell() if source.home != null else Worker.NO_POST
 
 
 ## Still standing on the field.

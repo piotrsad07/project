@@ -32,6 +32,21 @@ extends Resource
 ## A simulated fight that runs this long (game seconds) ends with the enemies leaving.
 @export var max_fight_seconds: float = 600.0
 
+@export_group("Morale and the banner")
+## A settler's nerve at the start of a fight. At 0 they run home.
+@export var morale_start: int = 60
+## Lost for each comrade who falls.
+@export var morale_ally_lost: int = 20
+## Added to everyone while the banner stands.
+@export var banner_morale: int = 30
+## Lost by everyone when the banner bearer falls, on top of losing the banner's lift.
+@export var banner_fall: int = 30
+## Practice fights behind a battle forecast. A big fight stops early, once it has run the
+## minimum and used up the time.
+@export var forecast_runs: int = 50
+@export var forecast_min_runs: int = 10
+@export var forecast_budget_ms: int = 2500
+
 @export_group("Raids")
 ## Raiders on a raid only turn on settlers this close; the rest of the time they go for the goods.
 @export var raid_notice_tiles: int = 4

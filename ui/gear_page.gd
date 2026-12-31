@@ -9,6 +9,8 @@ var _choices: Dictionary[StringName, OptionButton] = {}
 ## The good behind each drop-down item (null = none).
 var _goods: Dictionary[StringName, Array] = {}
 var _quiver := Label.new()
+var _banner := CheckBox.new()
+var _system: WorkerSystem
 
 
 func _init() -> void:
@@ -28,10 +30,23 @@ func _init() -> void:
 	_quiver.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_quiver.custom_minimum_size = Vector2(380, 0)
 	add_child(_quiver)
+	_banner.name = "BannerBox"
+	_banner.text = "Carries the village banner"
+	_banner.tooltip_text = "Lifts everyone's nerve while they stand. No shield or two-handed weapon."
+	_banner.focus_mode = Control.FOCUS_NONE
+	_banner.toggled.connect(carry_banner)
+	add_child(_banner)
 
 
-func setup(state: GameState) -> void:
+func setup(state: GameState, system: WorkerSystem) -> void:
 	_state = state
+	_system = system
+
+
+## Ticks or unticks the banner box, like the mouse would.
+func carry_banner(on: bool) -> void:
+	_state.execute(SetBannerCommand.new(_system, _worker, on))
+	refresh()
 
 
 func show_worker(worker: Worker) -> void:
@@ -44,6 +59,8 @@ func refresh() -> void:
 	for slot in _choices:
 		if not _choices[slot].get_popup().visible:
 			_fill(slot)
+	_banner.set_pressed_no_signal(_worker.carries_banner)
+	_banner.disabled = _worker.is_child()
 	var ammo := _worker.ammo_good()
 	_quiver.text = "%s: %d / %d" % [ammo.display_name, _worker.ammo_count, _worker.weapon.quiver_size] \
 			if ammo != null else "Quiver: not needed"

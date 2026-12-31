@@ -25,6 +25,8 @@ static func can_set(state: GameState, worker: Worker, slot: StringName, good: Re
 		return held != null
 	if good.gear_slot != slot or QualityGoods.base_of(held) == good:
 		return false
+	if worker.carries_banner and (slot == SHIELD or good.two_handed):
+		return false
 	if slot == SHIELD and (worker.weapon == null or worker.weapon.two_handed):
 		return false
 	return best_in_store(state, good) != null
@@ -46,6 +48,22 @@ static func set_gear(state: GameState, worker: Worker, slot: StringName, good: R
 		if taken == null or taken.two_handed:
 			_give_back(state, worker, worker.shield, 1)
 			worker.shield = null
+	worker.state_changed.emit()
+
+
+## Gives one grown settler the village banner (or takes it back). It fills the shield hand,
+## so a shield or a two-handed weapon goes back to the stores.
+static func set_banner(state: GameState, workers: Array[Worker], worker: Worker, on: bool) -> void:
+	if on:
+		for other in workers:
+			if other.carries_banner:
+				other.carries_banner = false
+				other.state_changed.emit()
+		if worker.weapon != null and worker.weapon.two_handed:
+			set_gear(state, worker, WEAPON, null)
+		_give_back(state, worker, worker.shield, 1)
+		worker.shield = null
+	worker.carries_banner = on
 	worker.state_changed.emit()
 
 
