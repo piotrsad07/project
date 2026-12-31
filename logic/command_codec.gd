@@ -25,6 +25,8 @@ const ARGS: Dictionary[String, Array] = {
 	"haggle_command": ["_market"],
 	"judge_quarrel_command": ["_stories", "winner_id"],
 	"hold_feast_command": ["_feast"],
+	"march_command": ["_system", "workers", "target"],
+	"release_post_command": ["workers"],
 	"mark_clearing_command": ["rect"],
 	"merge_cell_command": ["cell", "population"],
 	"move_building_command": ["cell", "grid_position", "rotation_degrees"],

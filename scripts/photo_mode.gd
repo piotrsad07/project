@@ -12,8 +12,7 @@ const OVERLAY_LAYER := 1 << 1
 const ALLOWED: Array[StringName] = [&"camera_drag", &"camera_zoom_in", &"camera_zoom_out",
 		&"camera_turn_left", &"camera_turn_right", &"camera_pan_up", &"camera_pan_down",
 		&"camera_pan_left", &"camera_pan_right", &"game_pause", &"game_speed_up",
-		&"game_speed_down", &"game_speed_1", &"game_speed_2", &"game_speed_3",
-		&"game_speed_4", &"game_speed_5"]
+		&"game_speed_down"]
 
 var _host: Node
 var _camera: Camera3D

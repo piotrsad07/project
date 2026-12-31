@@ -16,9 +16,9 @@ extends RefCounted
 ## TO_WORKPLACE -> AT_WORKPLACE. ChopTreeTask: TO_TREE -> CHOPPING. FetchLogsTask: TO_LOGS -> AT_LOGS.
 ## PlantTreeTask: TO_SPOT -> PLANTING. PickBerriesTask: TO_BUSH -> PICKING.
 ## ClearTileTask: TO_CLEAR -> CLEARING. ElderHelpTask: TO_HELP -> HELPING. GatherHerbsTask: TO_HERBS -> GATHERING_HERBS. HomeTask: TO_HOME -> AT_HOME. TavernTask: TO_TAVERN -> AT_TAVERN. SchoolTask: TO_SCHOOL -> AT_SCHOOL.
-## PastimeTask and GatheringTask: TO_PASTIME -> PASTIME.
+## PastimeTask and GatheringTask: TO_PASTIME -> PASTIME. MarchTask: TO_POST -> POSTED.
 enum Gender { MALE, FEMALE }
-enum State { IDLE, TO_PICKUP, TO_TARGET, WORKING, TO_WORKPLACE, AT_WORKPLACE, TO_TREE, CHOPPING, TO_LOGS, AT_LOGS, TO_SPOT, PLANTING, TO_BUSH, PICKING, TO_EAT, EATING, TO_FIELD, PLOWING, SOWING, HARVESTING, TO_ROCK, MINING, TO_HOME, AT_HOME, TO_TAVERN, AT_TAVERN, TO_WATER, FILLING_BUCKET, TO_FIRE, DOUSING, TO_HERBS, GATHERING_HERBS, TO_CLEAR, CLEARING, TO_HELP, HELPING, TO_PASTIME, PASTIME, TO_SCHOOL, AT_SCHOOL }
+enum State { IDLE, TO_PICKUP, TO_TARGET, WORKING, TO_WORKPLACE, AT_WORKPLACE, TO_TREE, CHOPPING, TO_LOGS, AT_LOGS, TO_SPOT, PLANTING, TO_BUSH, PICKING, TO_EAT, EATING, TO_FIELD, PLOWING, SOWING, HARVESTING, TO_ROCK, MINING, TO_HOME, AT_HOME, TO_TAVERN, AT_TAVERN, TO_WATER, FILLING_BUCKET, TO_FIRE, DOUSING, TO_HERBS, GATHERING_HERBS, TO_CLEAR, CLEARING, TO_HELP, HELPING, TO_PASTIME, PASTIME, TO_SCHOOL, AT_SCHOOL, TO_POST, POSTED }
 
 ## Sent when there is a new route to walk (after claiming, after pickup, or after re-planning).
 signal route_changed
@@ -85,6 +85,14 @@ var pinned: bool = false
 ## The building this worker is assigned to (null = hauler/builder). GameState decides it;
 ## the WorkerSystem passes it on through go_to_work() and leave_work().
 var workplace: PlacedBuilding
+## `post` when the settler has not been ordered anywhere.
+const NO_POST := Vector2i(-1, -1)
+
+## The tile the settler was ordered to (see MarchTask). While set, only marching and eating
+## start; everything else waits until the post is released.
+var post: Vector2i = NO_POST
+## Which way they look there.
+var post_facing: Vector2i = Vector2i(0, 1)
 ## The tile the worker is standing on now.
 var tile: Vector2i:
 	set(value):
@@ -345,7 +353,7 @@ func day_work_multiplier() -> float:
 ## Stops work for the evening or night, if it is that time and the hands are empty (call only
 ## between tasks). True if the worker is now off duty.
 func try_off_duty() -> bool:
-	if routine == null or not routine.is_off_duty(self) or carried_amount > 0:
+	if has_post() or routine == null or not routine.is_off_duty(self) or carried_amount > 0:
 		return false
 	if not extra_trip_done and not routine.rest_day and routine.phase(self) == DailyRoutine.Phase.EVENING \
 			and not is_child() and not is_elder() and has_ability(Stats.EXTRA_TRIP) and extra_trip_planner.is_valid():
@@ -584,6 +592,8 @@ func building_site() -> PlacedBuilding:
 
 ## Starts a task, dropping the current one first. False if it couldn't start.
 func begin(new_task: WorkerTask) -> bool:
+	if has_post() and not (new_task is MarchTask or new_task is EatTask):
+		return false
 	_cancel_task()
 	task = new_task
 	new_task.worker = self
@@ -602,6 +612,8 @@ func finish_task(next: WorkerTask = null) -> void:
 	task = null
 	if next == null and (try_start_meal() or try_off_duty()):
 		return
+	if next == null and has_post():
+		next = MarchTask.new(service)
 	if next == null and workplace != null:
 		next = GoToWorkTask.new(service)
 	if next != null:
@@ -661,7 +673,7 @@ func has_own_work() -> bool:
 ## True if the settler can take on helping work right now: a grown-up with no work of their own
 ## who is idle (or only waiting at a workplace that has nothing for them).
 func can_help() -> bool:
-	if is_child() or is_elder() or has_own_work():
+	if has_post() or is_child() or is_elder() or has_own_work():
 		return false
 	return state == State.IDLE or task is GoToWorkTask
 
@@ -727,6 +739,29 @@ func release_job(_board: JobBoard = null) -> void:
 	if job == null:
 		return
 	drop_task()
+
+
+## Children and elders are never ordered to march.
+func can_march() -> bool:
+	return not is_child() and not is_elder()
+
+
+func has_post() -> bool:
+	return post != NO_POST
+
+
+## Lets go of the job, haul and task in hand (the workplace stays theirs). Used before a march.
+func stand_down() -> void:
+	release_job()
+	_drop_woodcutting()
+	_cancel_task()
+	_go_idle()
+
+
+func release_post() -> void:
+	post = NO_POST
+	_cancel_task()
+	_go_idle()
 
 
 ## The building the worker is walking to right now (null when idle).

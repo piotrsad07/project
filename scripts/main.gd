@@ -473,6 +473,7 @@ func _add_tools() -> void:
 	_settler_panel.set_social(social)
 	_settler_panel.set_stories(stories)
 	_settler_panel.close_requested.connect(worker_selector.deselect)
+	_settler_panel.release_pressed.connect(func(worker: Worker) -> void: group_controls.release([worker] as Array[Worker]))
 	_settler_panel.settler_clicked.connect(jump_to_worker)
 	_settler_panel.building_clicked.connect(open_building)
 	_settler_panel.story_requested.connect(saves.save_life_story)
@@ -739,8 +740,6 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("game_speed_down"):
 		game_state.execute(SetGameSpeedCommand.new(game_state.clock.neighbour_step(-1)))
 		get_viewport().set_input_as_handled()
-	elif _press_speed_key(event):
-		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("quick_save"):
 		saves.quick_save()
 		get_viewport().set_input_as_handled()
@@ -778,17 +777,6 @@ func _on_log_cell_clicked(cell: Vector2i) -> void:
 		return
 	_scrolls.close()
 	focus_camera_on_cell(cell)
-
-
-## Keys 1 to 5 (`game_speed_1` ... `game_speed_5`) jump straight to that speed step.
-## Returns true if one of them was pressed.
-func _press_speed_key(event: InputEvent) -> bool:
-	for step in game_state.clock.def.speed_steps:
-		var action := StringName("game_speed_%d" % step)
-		if InputMap.has_action(action) and event.is_action_pressed(action):
-			game_state.execute(SetGameSpeedCommand.new(step))
-			return true
-	return false
 
 
 ## While a scroll is open only Esc (closes it) and the banner keys (J, I, ...) do anything.

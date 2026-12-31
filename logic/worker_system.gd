@@ -248,6 +248,9 @@ func tick(delta: float) -> void:
 		ClothingSystem.dress(workers, _state.stockpile, _state.market)
 		happiness.refresh()
 		for worker in workers:
+			if worker.has_post():
+				_keep_post(worker)
+				continue
 			if worker.is_building() and worker.try_start_meal():
 				continue   # building takes long: a hungry builder leaves the site to eat
 			if routine != null and routine.is_off_duty(worker) and worker.can_stop_work():
@@ -269,6 +272,43 @@ func tick(delta: float) -> void:
 			elif worker.environment_multiplier > 0.0:
 				if not worker.try_help(board, _service, workplaces.clearing):
 					_try_mend(worker)
+
+
+## A posted settler only leaves to eat, then walks back.
+func _keep_post(worker: Worker) -> void:
+	if worker.task is EatTask or worker.try_start_meal():
+		return
+	if worker.task == null:
+		worker.begin(MarchTask.new(_service))
+
+
+## Orders these settlers to line up at `target` (see MarchFormation). Returns how many set off.
+func march(marching: Array[Worker], target: Vector2i) -> int:
+	var near: Variant = _service.nearest_walkable(target)
+	if near == null:
+		return 0
+	var spot: Vector2i = near
+	var going: Array[Worker] = marching.filter(func(worker: Worker) -> bool:
+		return worker.can_march() and _service.connected(worker.tile, spot))
+	if going.is_empty():
+		return 0
+	var centre := Vector2.ZERO
+	for worker in going:
+		centre += worker.walker.position / going.size()
+	var taken: Dictionary[Vector2i, bool] = {}
+	for worker in workers:
+		if worker.has_post() and not worker in going:
+			taken[worker.post] = true
+	var facing := MarchFormation.heading(centre, spot)
+	var width := _state.rules.march_rank_width if _state.rules != null else 10
+	var places := MarchFormation.places(going, spot, facing, width, _service, taken)
+	for worker in places:
+		worker.stand_down()
+		_empty_hands(worker)
+		worker.post = places[worker]
+		worker.post_facing = facing
+		worker.begin(MarchTask.new(_service))
+	return places.size()
 
 
 ## Sends a free mender to a fire-damaged building, one to each.
@@ -664,14 +704,19 @@ func _on_construction_finished(building: PlacedBuilding, _site: ConstructionSite
 ## Demolishing a building unassigns its workers before `building_removed` (see GameState).
 func _on_worker_assignment_changed(worker: Worker, building: PlacedBuilding) -> void:
 	# A farmer or miner has no log pile: save what is in their hands before the job changes.
-	if worker.job == null and worker.log_pile == null and worker.carried_amount > 0:
-		if worker.workplace != null:
-			worker.workplace.storage.cancel_reserved_space(worker.carried_resource, worker.carried_amount)
-		stash_carried(worker)
+	_empty_hands(worker)
 	if building != null:
 		worker.go_to_work(building, board, _service)
 	else:
 		worker.leave_work()
+
+
+## Puts goods held without a haul job or log pile into storage.
+func _empty_hands(worker: Worker) -> void:
+	if worker.job == null and worker.log_pile == null and worker.carried_amount > 0:
+		if worker.workplace != null:
+			worker.workplace.storage.cancel_reserved_space(worker.carried_resource, worker.carried_amount)
+		stash_carried(worker)
 
 
 func _on_road_placed(_cell: Vector2i, _road: RoadDef) -> void:

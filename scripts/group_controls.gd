@@ -21,6 +21,7 @@ var _routes := RouteView.new()
 var _panel := GroupPanel.new()
 var _rings: Array[HoverHighlight] = []
 var _picking := false
+var _busy_check: Callable
 
 
 ## `busy_check` is true while any mouse tool (including picking a workplace) is running.
@@ -32,6 +33,7 @@ func setup(state: GameState, system: WorkerSystem, map_view: MapView, camera_rig
 	_camera_rig = camera_rig
 	_worker_selector = worker_selector
 	_building_selector = building_selector
+	_busy_check = busy_check
 	_routes.name = "RouteView"
 	add_child(_routes)
 	_routes.setup(map_view)
@@ -57,6 +59,7 @@ func add_panel(ui: Node, below: Node) -> void:
 	_panel.settler_clicked.connect(func(worker: Worker) -> void: _worker_selector.select(worker))
 	_panel.work_pressed.connect(toggle_picking)
 	_panel.close_requested.connect(clear)
+	_panel.release_pressed.connect(func() -> void: release(group.members()))
 
 
 func panel() -> GroupPanel:
@@ -85,6 +88,53 @@ func select_workers(workers: Array[Worker]) -> void:
 		group.set_members(workers)
 
 
+## The group, or else the one selected settler.
+func chosen() -> Array[Worker]:
+	var result := group.members()
+	if result.is_empty() and _worker_selector.selected() != null:
+		result.append(_worker_selector.selected())
+	return result
+
+
+## Orders the chosen settlers to walk to this tile.
+func march_to(cell: Vector2i) -> void:
+	var command := MarchCommand.new(_system, chosen(), cell)
+	if not _state.execute(command) or command.sent == 0:
+		message.emit("Nobody can march there")
+		return
+	var staying := command.workers.size() - command.sent
+	if staying > 0:
+		message.emit("%d stay behind (children, elders or no way there)" % staying)
+	_refresh()
+
+
+## Sends posted settlers back to their normal life.
+func release(workers: Array[Worker]) -> void:
+	if _state.execute(ReleasePostCommand.new(workers)):
+		_refresh()
+
+
+func save_squad(slot: int) -> void:
+	var members := chosen()
+	if members.is_empty():
+		message.emit("Select settlers first, then Ctrl+%d saves them" % slot)
+		return
+	_state.squads.store(slot, members.map(func(worker: Worker) -> int: return worker.settler_id))
+	message.emit("Group %d saved (%d)" % [slot, members.size()])
+
+
+func select_squad(slot: int) -> void:
+	var members: Array[Worker] = []
+	for id: int in _state.squads.ids(slot):
+		var worker := _system.worker_by_id(id)
+		if worker != null:
+			members.append(worker)
+	if members.is_empty():
+		message.emit("No group %d yet (Ctrl+%d saves one)" % [slot, slot])
+		return
+	select_workers(members)
+
+
 ## True while waiting for a click on a workplace.
 func is_picking() -> bool:
 	return _picking
@@ -108,6 +158,7 @@ func put_to_work_at(cell: Vector2i) -> bool:
 	if building == null or building.type.is_pile:
 		return false
 	var members := group.members()
+	release(members)
 	var added := GroupWork.put_to_work(_state, members, building)
 	message.emit(GroupWork.summary(_state, members, building, added))
 	_set_picking(false)
@@ -115,7 +166,14 @@ func put_to_work_at(cell: Vector2i) -> bool:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("select_cancel") and not group.is_empty():
+	if _squad_key(event):
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("move_order") and not _busy_check.call() and not chosen().is_empty():
+		var spot: Variant = _camera_rig.ground_point_at(get_viewport().get_mouse_position())
+		if spot != null:
+			march_to(_map_view.world_to_grid(spot as Vector3))
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("select_cancel") and not group.is_empty():
 		if _picking:
 			_set_picking(false)
 		else:
@@ -126,6 +184,24 @@ func _unhandled_input(event: InputEvent) -> void:
 		if hit == null or not put_to_work_at(_map_view.world_to_grid(hit as Vector3)):
 			message.emit("That is not a workplace")
 		get_viewport().set_input_as_handled()
+
+
+func _squad_key(event: InputEvent) -> bool:
+	if not _camera_rig.is_processing():
+		return false   # a menu or scroll is open
+	for slot in range(1, Squads.COUNT + 1):
+		if event.is_action_pressed("group_save_%d" % slot, false, true):
+			save_squad(slot)
+			return true
+		if event.is_action_pressed("group_%d" % slot, false, true):
+			select_squad(slot)
+			return true
+	return false
+
+
+func _refresh() -> void:
+	_fill_panel()
+	_show_routes()
 
 
 func _set_picking(on: bool) -> void:

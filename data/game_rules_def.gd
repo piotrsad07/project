@@ -109,6 +109,8 @@ func merge_cost() -> Dictionary[ResourceDef, int]:
 @export_group("Offered road")
 ## The road offered from a new building's door to the nearest road (empty = never offered).
 @export var offered_road: RoadDef
+## Settlers in one row when a group marches somewhere.
+@export var march_rank_width: int = 10
 ## The longest road (tiles) that is offered.
 @export_range(1, 60) var offered_road_max_tiles: int = 15
 ## Real seconds the offer stays on screen.

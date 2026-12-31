@@ -57,6 +57,11 @@ func find_path(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
 
 
 ## True if something can walk on this tile.
+## True if both tiles are walkable and there is a way between them.
+func connected(from: Vector2i, to: Vector2i) -> bool:
+	return is_walkable(from) and is_walkable(to) and _regions.connected(from, to)
+
+
 func is_walkable(cell: Vector2i) -> bool:
 	return _grid.is_in_boundsv(cell) and not _grid.is_point_solid(cell)
 

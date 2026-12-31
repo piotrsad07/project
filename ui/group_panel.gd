@@ -7,6 +7,8 @@ extends PanelContainer
 signal settler_clicked(worker: Worker)
 ## "Put to work at..." was pressed (or its Cancel).
 signal work_pressed
+## "Release" was pressed.
+signal release_pressed
 signal close_requested
 
 const WORK_TEXT := "Put to work at..."
@@ -19,6 +21,7 @@ var _title := Label.new()
 var _scroll := ScrollContainer.new()
 var _list := VBoxContainer.new()
 var _work := Button.new()
+var _release := Button.new()
 
 
 func _init() -> void:
@@ -37,6 +40,12 @@ func _init() -> void:
 	_work.focus_mode = Control.FOCUS_NONE
 	_work.pressed.connect(func() -> void: work_pressed.emit())
 	column.add_child(_work)
+	_release.name = "Release"
+	_release.text = "Release"
+	_release.tooltip_text = "Leave the post and go back to normal life"
+	_release.focus_mode = Control.FOCUS_NONE
+	_release.pressed.connect(func() -> void: release_pressed.emit())
+	column.add_child(_release)
 
 
 ## Same spot as the settler and building panels.
@@ -53,6 +62,7 @@ func _ready() -> void:
 ## Lists these settlers (an empty list hides the panel).
 func show_members(state: GameState, members: Array[Worker]) -> void:
 	visible = not members.is_empty()
+	_release.visible = members.any(func(worker: Worker) -> bool: return worker.has_post())
 	for row in _list.get_children():
 		_list.remove_child(row)
 		row.queue_free()
@@ -88,7 +98,7 @@ func _fit_height() -> void:
 	if not is_inside_tree() or _list.get_child_count() == 0:
 		return
 	var rows := _list.get_combined_minimum_size().y
-	var room := get_viewport_rect().size.y - offset_top - SCREEN_MARGIN - 130.0
+	var room := get_viewport_rect().size.y - offset_top - SCREEN_MARGIN - 180.0
 	_scroll.custom_minimum_size.y = minf(rows, maxf(room, MIN_LIST_HEIGHT))
 	reset_size.call_deferred()
 

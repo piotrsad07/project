@@ -9,6 +9,7 @@ extends RefCounted
 ## them guesses the gender from the name and rolls a fresh age and traits.
 ## "priorities" ({"build", "haul", "clear"}: int) is optional (missing = the defaults).
 ## "recent_meals" ([resource id]) and "moments" ([{"text", "points", "until_hours"}]) are optional.
+## "post" ([x, y, facing x, facing y], only for settlers ordered somewhere) is optional.
 ## "ill_days" and "untreated_days" are optional (missing = healthy).
 ## Clock entry: {"total_hours": float, "speed": float, "paused": bool, "season_offset": int (days;
 ## missing = 0, a game that began in spring)}.
@@ -43,7 +44,7 @@ static func _write_worker(worker: Worker, state: GameState) -> Dictionary:
 	var carried_id := ""
 	if worker.carried_resource != null and worker.carried_amount > 0:
 		carried_id = String(worker.carried_resource.id)
-	return {
+	var entry := {
 		"id": worker.settler_id,
 		"mother": worker.mother_id,
 		"father": worker.father_id,
@@ -91,6 +92,9 @@ static func _write_worker(worker: Worker, state: GameState) -> Dictionary:
 		"rival": worker.rival_id,
 		"rival_since": worker.rival_since,
 	}
+	if worker.has_post():
+		entry["post"] = [worker.post.x, worker.post.y, worker.post_facing.x, worker.post_facing.y]
+	return entry
 
 
 static func _index_of(state: GameState, building: PlacedBuilding) -> int:
@@ -202,6 +206,11 @@ static func _restore_worker(entry: Dictionary, system: WorkerSystem, state: Game
 	var workplace := _building_at(buildings, int(entry.get("workplace", -1)))
 	if workplace != null and not worker.is_child():
 		state.assign_worker(worker, workplace)
+	var post: Array = entry.get("post", [])   # older saves have none
+	if post.size() == 4 and not worker.is_child():
+		var area_end := state.map.rect().end - Vector2i.ONE
+		worker.post = Vector2i(int(post[0]), int(post[1])).clamp(state.map.rect().position, area_end)
+		worker.post_facing = Vector2i(int(post[2]), int(post[3]))
 	var stable := _building_at(buildings, int(entry.get("mount", -1)))
 	if stable != null and stable.herd != null and stable.herd.has_free_mount():
 		stable.herd.add_rider(worker, stable)

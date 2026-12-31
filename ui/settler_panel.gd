@@ -14,6 +14,8 @@ extends PanelContainer
 ## and at once when the settler's state changes. Styles come from the theme by name.
 
 ## The close button was pressed.
+## "Release from post" was pressed.
+signal release_pressed(worker: Worker)
 signal close_requested
 ## Something the player should read (a move left a child behind).
 ## "Save as text file" on the Story tab.
@@ -98,6 +100,7 @@ var _compare: OptionButton
 ## The settler behind each "Compare with..." item (the first item is the title).
 var _compare_targets: Array[Worker] = []
 var _rename_row: RenameRow
+var _release := Button.new()
 
 
 func _init() -> void:
@@ -119,6 +122,11 @@ func _init() -> void:
 	_pages = [_make_overview(), _make_jobs(), _make_skills(), _make_story(), _make_family()]
 	for page in _pages:
 		column.add_child(page)
+	_release.name = "Release"
+	_release.text = "Release from post"
+	_release.focus_mode = Control.FOCUS_NONE
+	_release.pressed.connect(func() -> void: release_pressed.emit(_worker))
+	column.add_child(_release)
 	_on_tab_changed(Tab.OVERVIEW)
 
 
@@ -218,6 +226,7 @@ func refresh() -> void:
 	if _worker == null:
 		return
 	_since_refresh = 0.0
+	_release.visible = _worker.has_post()
 	_portrait.female = _worker.is_female()
 	_portrait.look_seed = _worker.look_name
 	_name_label.text = _worker.display_name

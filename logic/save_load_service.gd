@@ -118,6 +118,7 @@ static func to_dictionary(session: GameSession, _ctx: SaveContext, display_name:
 		"rank": session.state.ranks.write(),
 		"grove": session.state.grove.to_dictionary(),
 		"camera_spots": session.state.camera_spots.to_dictionary(),
+		"squads": session.state.squads.to_dictionary(),
 		"life": session.state.life.to_dictionary(),
 		"legacy": session.state.legacy.to_dictionary(),
 		"departed": session.worker_system.family.departed_to_array(),
@@ -165,6 +166,7 @@ static func from_dictionary(data: Dictionary, ctx: SaveContext) -> GameSession:
 	SaveWorldSerializer.apply_world(data["world"], state, session.settings)
 	state.grove.read(data.get("grove", {}))
 	state.camera_spots.read(data.get("camera_spots", {}))
+	state.squads.read(data.get("squads", {}))   # older saves have none
 	var buildings: Array[PlacedBuilding] = SaveBuildingSerializer.apply(data["buildings"], state, ctx)
 	_read_burnt(data.get("fire", {}).get("burnt", []), state, ctx)
 	_read_limits(data.get("production_limits", {}), state.orders, ctx)
