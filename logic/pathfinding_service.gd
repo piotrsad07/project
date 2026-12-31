@@ -17,10 +17,15 @@ var _wear_speed: Dictionary[Vector2i, float] = {}
 ## Ground heights, so slopes slow walkers (null = flat ground).
 var _heights: TerrainHeight
 var _slope_slowdown: float = 0.0
+## True for raiders' routes: gates are shut to them.
+var _shut_gates: bool
 
 
-func _init(state: GameState, catalog: TerrainCatalog) -> void:
+func _init(state: GameState, catalog: TerrainCatalog, shut_gates: bool = false) -> void:
 	_state = state
+	_shut_gates = shut_gates
+	if shut_gates:
+		state.construction_finished.connect(_on_construction_finished)
 	_terrain = catalog
 	_grid.region = state.map.rect()
 	_grid.cell_size = Vector2.ONE
@@ -204,6 +209,19 @@ func _on_building_placed(building: PlacedBuilding) -> void:
 		_refresh_tile(cell)
 
 
+func _on_construction_finished(building: PlacedBuilding, _site: ConstructionSite) -> void:
+	_on_building_placed(building)
+
+
+## Opens one tile (a wall broken in a simulated fight); refresh_cell() puts it back.
+func open_cell(cell: Vector2i) -> void:
+	_set_solid(cell, false)
+
+
+func refresh_cell(cell: Vector2i) -> void:
+	_refresh_tile(cell)
+
+
 func _on_building_removed(building: PlacedBuilding) -> void:
 	for cell in building.cells():
 		_refresh_tile(cell)
@@ -225,7 +243,8 @@ func _on_road_removed(cell: Vector2i, _road: RoadDef) -> void:
 ## Works out the weight and solidity of one tile from the current game state.
 func _refresh_tile(cell: Vector2i) -> void:
 	var building := _state.building_at(cell)
-	if building != null and building.type.solid and not building.is_planned():
+	if building != null and not building.is_planned() and (building.type.solid
+			or _shut_gates and building.type.is_gate and not building.is_under_construction()):
 		_set_solid(cell, true)
 		return
 	var road := _state.road_at(cell)

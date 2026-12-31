@@ -47,7 +47,11 @@ const SHAPE: Dictionary = {
 		"post": ["num"],
 	}],
 	"squads": {"*": ["num"]},
-	"enemies": [{"kind": "str", "x": "num", "y": "num", "health": "num", "ammo": "num", "fleeing": "bool"}],
+	"enemies": [{"kind": "str", "x": "num", "y": "num", "health": "num", "ammo": "num", "fleeing": "bool", "loaded": "bool"}],
+	"raids": {
+		"alarm": "bool", "mustered": ["num"], "last_day": "num",
+		"raid": {"stage": "num", "origin": "str", "leader": "str", "hours": "num", "x": "num", "y": "num", "kinds": ["str"]},
+	},
 	"fields": [["num", "num", "num", "num", "str", "num"]],
 	"orchards": [TRIPLE],
 	"soil": [["num", "num", "str", "num"]],

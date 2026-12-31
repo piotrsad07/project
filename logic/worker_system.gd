@@ -63,6 +63,8 @@ var routine: DailyRoutine
 var production: ProductionSystem
 ## Fights, health and bleeding.
 var combat: CombatSystem
+## Raids and the warning bell.
+var raids: RaidSystem
 ## Construction sites.
 var sites: SiteWork
 
@@ -85,6 +87,7 @@ func _init(state: GameState, service: PathfindingService) -> void:
 	_service = service
 	production = ProductionSystem.new(state, self)
 	combat = CombatSystem.new(state, self, service)
+	raids = RaidSystem.new(state, self, service)
 	sites = SiteWork.new(state, service, self)
 	_hauls = HaulPlanner.new(state, service, self)
 	_housing = Housing.new(state, service, self)
@@ -261,6 +264,8 @@ func tick(delta: float) -> void:
 				continue
 			if worker.has_post():
 				_keep_post(worker)
+				continue
+			if raids.keep(worker):
 				continue
 			if worker.is_building() and worker.try_start_meal():
 				continue   # building takes long: a hungry builder leaves the site to eat

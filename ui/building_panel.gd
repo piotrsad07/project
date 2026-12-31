@@ -164,6 +164,7 @@ func refresh() -> void:
 	actions.update_upgrade_button()
 	actions.update_start_button()
 	actions.update_hunt_button()
+	actions.update_bell_button()
 	actions.update_move_button()
 	var workers := _state.assigned_workers(_building)
 	var residents := _residents()
@@ -246,7 +247,7 @@ func action_buttons(row_names: Array[String]) -> Array[Button]:
 
 ## A button of the panel by its node name: Close, AutoAssign, WorkArea, AddField, RemoveField,
 ## Upgrade, BuildFirst, Pause, PauseWork, PlacesDown, PlacesUp, CopySettings, BuildersDown,
-## BuildersUp, LimitDown_<good id>, LimitUp_<good id>, Crop, Start,
+## BuildersUp, LimitDown_<good id>, LimitUp_<good id>, Crop, Start, Bell,
 ## Move, CancelMove, Demolish, TickAll, UntickAll, Accept_<resource id> (null if there is none).
 ## Used by tests.
 func button(button_name: String) -> Button:

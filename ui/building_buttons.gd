@@ -33,6 +33,9 @@ func build_buttons() -> void:
 		_add_button("AddField", "Add field (F)", _panel.add_field_requested.emit)
 		_add_button("RemoveField", "Remove field (Shift+F)", _panel.remove_field_requested.emit)
 	_add_hunt_button()
+	if type.rings_alarm:
+		_add_button("Bell", "", _ring)
+		update_bell_button()
 	_add_crop_button()
 	_add_lesson_button()
 	_add_upgrade_button()
@@ -105,6 +108,17 @@ func _add_hunt_button() -> void:
 	var item := _add_button("AutumnHunt", "Call the autumn hunt", _call_hunt)
 	update_hunt_button()
 	item.tooltip_text = "Once a year: much meat at once, but less game is left to hunt."
+
+
+func update_bell_button() -> void:
+	var item := _panel.button("Bell")
+	if item != null:
+		item.text = "All clear" if _panel._system.raids.alarm else "Ring the bell"
+
+
+func _ring() -> void:
+	if _panel._state.execute(RingBellCommand.new(_panel._system)):
+		update_bell_button()
 
 
 func update_hunt_button() -> void:

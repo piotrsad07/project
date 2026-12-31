@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="RaidDef" format=3]
+
+[ext_resource type="Script" path="res://data/raid_def.gd" id="1"]
+[ext_resource type="Script" path="res://data/enemy_def.gd" id="2"]
+[ext_resource type="Resource" path="res://data/enemies/raider.tres" id="3"]
+[ext_resource type="Resource" path="res://data/enemies/raider_archer.tres" id="4"]
+
+[resource]
+script = ExtResource("1")
+kinds = Array[ExtResource("2")]([ExtResource("3"), ExtResource("3"), ExtResource("4")])

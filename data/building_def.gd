@@ -4,7 +4,7 @@ extends Resource
 ## Costs, produced and stored amounts are lists of "resource -> amount".
 
 ## Which placeholder model BuildingModel draws.
-enum ModelShape { BOX, LOGS, WELL, LAMP }
+enum ModelShape { BOX, LOGS, WELL, LAMP, PALISADE, GATE }
 
 ## Short unique name used in code and saves, e.g. "house".
 @export var id: StringName = &""
@@ -67,6 +67,16 @@ enum ModelShape { BOX, LOGS, WELL, LAMP }
 @export var is_lamp: bool = false
 ## One settler stands the night watch here.
 @export var keeps_watch: bool = false
+
+@export_group("Defence")
+## Placed by dragging a line, one piece per tile; no door once built (the palisade).
+@export var drag_line: bool = false
+## Settlers walk through, raiders can't (give it `solid` false).
+@export var is_gate: bool = false
+## Raiders with no way in can hack it down; this much damage does it (0 = they can't).
+@export_range(0, 10000) var wall_health: int = 0
+## The warning bell: rings when raiders are sighted.
+@export var rings_alarm: bool = false
 
 @export_group("Fire")
 ## Wooden enough to catch fire (stone and brick don't).

@@ -9,6 +9,8 @@ signal engaged(fighter: Combatant)
 signal hurt(fighter: Combatant)
 ## Killed, or knocked out. The one place a fighter is beaten.
 signal beaten(fighter: Combatant)
+## Raiders hacked through the wall or gate on this tile.
+signal broke(cell: Vector2i)
 
 ## Step used by simulate().
 const SIMULATION_STEP := 0.1
@@ -21,6 +23,15 @@ var fighters: Array[Combatant] = []
 ## Adults alive in the village: at def.spared_adults nobody else can be killed.
 var adults: int = 0
 var seconds: float = 0.0
+## Enemies' routes (shut gates); the settlers' routes unless set.
+var enemy_service: PathfindingService
+## Where raiders load up; NO_POST = not a raid.
+var loot_tile := Worker.NO_POST
+## Walls and gates raiders can hack down: tile -> health left.
+var barriers: Dictionary[Vector2i, int] = {}
+## The tiles they broke through.
+var broken: Array[Vector2i] = []
+var _routed := false
 
 
 func _init(combat_def: CombatDef, map_data: MapData, path_service: PathfindingService,
@@ -28,6 +39,7 @@ func _init(combat_def: CombatDef, map_data: MapData, path_service: PathfindingSe
 	def = combat_def
 	map = map_data
 	service = path_service
+	enemy_service = path_service
 	rng = dice
 
 
@@ -50,11 +62,16 @@ func by_id(enemy_id: int) -> Combatant:
 
 ## Over once one side has nobody left.
 func is_over() -> bool:
-	return enemies().is_empty() or defenders().is_empty()
+	return enemies().is_empty() or not is_raid() and defenders().is_empty()
+
+
+func is_raid() -> bool:
+	return loot_tile != Worker.NO_POST
 
 
 func step(delta: float) -> void:
 	seconds += delta
+	_check_rout()
 	for fighter in fighters:
 		if fighter.is_active():
 			_act(fighter, delta)
@@ -66,35 +83,41 @@ func flee(fighter: Combatant, to: Vector2i) -> void:
 	fighter.flee_to = to
 
 
+## A loaded save: this one was running away.
+func flee_again(fighter: Combatant) -> void:
+	_run_off(fighter)
+
+
 ## Every enemy still standing makes for the nearest edge of the map.
 func enemies_flee() -> void:
 	for fighter in enemies():
-		var area := map.rect()
-		var at := fighter.tile
-		var edges: Array[Vector2i] = [Vector2i(area.position.x, at.y), Vector2i(area.end.x - 1, at.y),
-				Vector2i(at.x, area.position.y), Vector2i(at.x, area.end.y - 1)]
-		edges.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
-			return at.distance_squared_to(a) < at.distance_squared_to(b))
-		flee(fighter, edges[0])
+		_run_off(fighter)
 
 
 ## The same fight with its own fighters and dice, safe to run to the end.
 func copy(dice: RandomNumberGenerator) -> Battle:
 	var other := Battle.new(def, map, service, dice)
 	other.adults = adults
+	other.enemy_service = enemy_service
+	other.loot_tile = loot_tile
+	other.barriers = barriers.duplicate()
+	other._routed = _routed
 	for fighter in fighters:
-		other.fighters.append(fighter.copy(service))
+		other.fighters.append(fighter.copy(_paths(fighter)))   # raiders walk broken walls
 	return other
 
 
 ## Runs to the end in fixed steps (only ever on a copy).
 func simulate() -> void:
+	var limit := def.max_raid_seconds if is_raid() else def.max_fight_seconds
 	while not is_over():
-		if seconds > def.max_fight_seconds:
+		if seconds > limit:
 			for fighter in enemies():
 				fighter.fled = true
-			return
+			break
 		step(SIMULATION_STEP)
+	for cell in broken:
+		enemy_service.refresh_cell(cell)   # only the real fight tears walls down
 
 
 func _act(fighter: Combatant, delta: float) -> void:
@@ -120,6 +143,8 @@ func _act(fighter: Combatant, delta: float) -> void:
 			_attack(fighter, target)
 	elif target != null and _goes_after(fighter, target):
 		_walk(fighter, target.tile, delta)
+	elif fighter.is_enemy() and is_raid():
+		_raid(fighter, delta)
 	elif not fighter.is_enemy() and fighter.post != Worker.NO_POST:
 		_walk(fighter, fighter.post, delta)
 
@@ -146,8 +171,11 @@ func _target(fighter: Combatant) -> Combatant:
 	for other in fighters:
 		if other.is_enemy() == fighter.is_enemy() or not other.is_active() or other.hidden:
 			continue
+		if fighter.is_enemy() and is_raid() and other != fighter.provoker \
+				and _distance(fighter, other) > maxi(def.raid_notice_tiles, CombatRules.reach(fighter)):
+			continue
 		if (best == null or _distance(fighter, other) < _distance(fighter, best)) \
-				and (_distance(fighter, other) <= CombatRules.reach(fighter) or service.connected(fighter.tile, other.tile)):
+				and (_distance(fighter, other) <= CombatRules.reach(fighter) or _paths(fighter).connected(fighter.tile, other.tile)):
 			best = other
 	return best
 
@@ -167,11 +195,11 @@ func _walk(fighter: Combatant, to: Vector2i, delta: float) -> bool:
 	if fighter.goal != to or not fighter.walker.is_moving():
 		if fighter.tile == to:
 			return false
-		var path := service.find_path(fighter.tile, to)
+		var path := _paths(fighter).find_path(fighter.tile, to)
 		if path.is_empty():
 			return false
 		var waypoints: Array[Vector2] = []
-		for cell in PathSmoother.smooth(path, service):
+		for cell in PathSmoother.smooth(path, _paths(fighter)):
 			waypoints.append(Worker.tile_centre(cell))
 		fighter.walker.follow(waypoints)
 		fighter.goal = to
@@ -215,6 +243,85 @@ func _beat(fighter: Combatant) -> void:
 			adults -= 1
 	fighter.walker.stop()
 	beaten.emit(fighter)
+
+
+func _paths(fighter: Combatant) -> PathfindingService:
+	return enemy_service if fighter.is_enemy() else service
+
+
+## Half of the raid beaten: the others run.
+func _check_rout() -> void:
+	if not is_raid() or _routed:
+		return
+	var all := fighters.filter(func(f: Combatant) -> bool: return f.is_enemy())
+	var lost := all.filter(func(f: Combatant) -> bool: return f.dead).size()
+	if lost > 0 and lost >= all.size() * def.raid_flee_losses:
+		_routed = true
+		enemies_flee()
+
+
+## A raider with nobody to fight: get to the goods, load up and run; hack a way in if shut out.
+func _raid(fighter: Combatant, delta: float) -> void:
+	if fighter.tile == loot_tile:
+		fighter.walker.stop()
+		fighter.looting += delta
+		if fighter.looting >= def.loot_seconds:
+			fighter.loaded = true
+			_run_off(fighter)
+	elif enemy_service.connected(fighter.tile, loot_tile):
+		_walk(fighter, loot_tile, delta)
+	else:
+		_breach(fighter, delta)
+
+
+func _breach(fighter: Combatant, delta: float) -> void:
+	var best := Worker.NO_POST
+	var stand := Worker.NO_POST
+	var best_score := INF
+	for cell: Vector2i in barriers:
+		for side in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+			var at: Vector2i = cell + side
+			if not enemy_service.connected(fighter.tile, at):
+				continue
+			# Nearest first; between two as near, the weaker one (a gate).
+			var score: float = Vector2(at - fighter.tile).length() + barriers[cell] / 100.0
+			if score < best_score:
+				best_score = score
+				best = cell
+				stand = at
+	if best == Worker.NO_POST:
+		_run_off(fighter)
+		return
+	if fighter.tile != stand:
+		_walk(fighter, stand, delta)
+		return
+	fighter.walker.stop()
+	fighter.goal = Worker.NO_POST
+	fighter.walker.face(Vector2(best - stand))
+	if fighter.cooldown > 0.0:
+		return
+	fighter.cooldown = CombatRules.seconds_between(def, fighter)
+	barriers[best] -= def.wall_damage
+	if barriers[best] <= 0:
+		barriers.erase(best)
+		broken.append(best)
+		enemy_service.open_cell(best)
+		broke.emit(best)
+
+
+## One raider makes for the nearest edge of the map.
+func _run_off(fighter: Combatant) -> void:
+	var area := map.rect()
+	var at := fighter.tile
+	var edges: Array[Vector2i] = [Vector2i(area.position.x, at.y), Vector2i(area.end.x - 1, at.y),
+			Vector2i(at.x, area.position.y), Vector2i(at.x, area.end.y - 1)]
+	edges.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+		return at.distance_squared_to(a) < at.distance_squared_to(b))
+	for edge in edges:
+		if enemy_service.connected(at, edge):
+			flee(fighter, edge)
+			return
+	flee(fighter, edges[0])
 
 
 static func _distance(a: Combatant, b: Combatant) -> int:

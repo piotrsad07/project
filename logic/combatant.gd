@@ -38,6 +38,9 @@ var engaged: bool = false
 ## Inside a building: cannot be seen or reached.
 var hidden: bool = false
 var fleeing: bool = false
+## A raider carrying goods off, and how long they have been loading.
+var loaded: bool = false
+var looting: float = 0.0
 var flee_to := Vector2i.ZERO
 ## Out of the fight: dead, knocked out, or gone.
 var dead: bool = false

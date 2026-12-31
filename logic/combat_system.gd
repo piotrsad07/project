@@ -28,6 +28,7 @@ var _service: PathfindingService
 var _next_enemy_id := 1
 var _dead: Array[String] = []
 var _arrows_used := 0
+var _enemy_service: PathfindingService
 
 
 func _init(state: GameState, system: WorkerSystem, service: PathfindingService) -> void:
@@ -54,6 +55,26 @@ func enemy_at(cell: Vector2i) -> Combatant:
 		if maxi(away.x, away.y) <= 1:
 			return enemy
 	return null
+
+
+## Raiders' routes: the same ground with the gates shut. Made when first needed.
+func enemy_service() -> PathfindingService:
+	if _enemy_service == null:
+		_enemy_service = PathfindingService.new(_state, _service.terrain_catalog(), true)
+	return _enemy_service
+
+
+## Puts a raid on the map: these enemies come for the goods at `loot`.
+func start_raid(kinds: Array[EnemyDef], at: Vector2i, loot: Vector2i) -> void:
+	start_battle(kinds, at)
+	set_raid(loot)
+
+
+## Makes the fight a raid on `loot` (also after a load).
+func set_raid(loot: Vector2i) -> void:
+	if battle != null:
+		battle.loot_tile = loot
+		_find_barriers()
 
 
 ## Puts enemies on the map around this tile (the fight starts, or they join it).
@@ -88,16 +109,18 @@ func tick(delta: float) -> void:
 	if battle == null:
 		return
 	_sync()
+	if battle.is_raid():
+		_find_barriers()
 	battle.step(delta)
 	if battle == null:
 		return
 	for fighter in battle.fighters:
 		if fighter.worker != null and fighter.engaged and not fighter.dead:
 			fighter.worker.tile = fighter.tile
-	if battle.defenders().is_empty():
+	if not battle.is_raid() and battle.defenders().is_empty():
 		battle.enemies_flee()   # nobody to stop them: they leave
 		for enemy in battle.enemies():
-			if _service.find_path(enemy.tile, enemy.flee_to).is_empty():
+			if enemy_service().find_path(enemy.tile, enemy.flee_to).is_empty():
 				enemy.fled = true
 	if battle.enemies().is_empty():
 		_finish()
@@ -211,12 +234,16 @@ func apply_result(result: Battle) -> void:
 				kill(fighter.worker)
 			else:
 				_write(fighter)
+	for cell in result.broken:
+		_on_broke(cell)
 	battle.fighters = result.fighters
 	_finish()
 
 
 func _open() -> void:
 	battle = Battle.new(def, _state.map, _service, rng)
+	battle.enemy_service = enemy_service()
+	battle.broke.connect(_on_broke)
 	_dead = []
 	_arrows_used = 0
 	battle.engaged.connect(_on_engaged)
@@ -224,6 +251,24 @@ func _open() -> void:
 	battle.beaten.connect(_on_beaten)
 	_sync()
 	battle_started.emit()
+
+
+## Keeps the battle's walls and gates in step with the village's, damage kept.
+func _find_barriers() -> void:
+	var found: Dictionary[Vector2i, int] = {}
+	for building in _state.buildings:
+		if building.type.wall_health > 0 and not building.is_planned() \
+				and (building.type.solid or not building.is_under_construction()):
+			var cell := building.grid_position
+			found[cell] = battle.barriers.get(cell, building.type.wall_health)
+	battle.barriers = found
+
+
+func _on_broke(cell: Vector2i) -> void:
+	var building := _state.building_at(cell)
+	if building != null and building.type.wall_health > 0:
+		_state.messages.add(&"region", "Raiders broke through a %s" % building.type.display_name.to_lower())
+		_state.remove_building(building)
 
 
 ## Brings the fighters up to date with the village: who can fight, and how they are.
@@ -310,11 +355,13 @@ func _finish() -> void:
 	var ended := battle
 	battle = null
 	var report := {"dead": _dead.duplicate(), "injured": [], "enemies_killed": 0, "enemies_fled": 0,
-			"arrows_used": _arrows_used}
+			"arrows_used": _arrows_used, "loaded": 0}
 	for fighter in ended.fighters:
 		fighter.provoker = null   # two pointing at each other would never be freed
 		if fighter.is_enemy():
 			report["enemies_killed" if fighter.dead else "enemies_fled"] += 1
+			if fighter.loaded and not fighter.dead:
+				report["loaded"] += 1
 			continue
 		var worker := fighter.worker
 		if not fighter.engaged or not _system.workers.has(worker):

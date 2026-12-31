@@ -32,6 +32,18 @@ extends Resource
 ## A simulated fight that runs this long (game seconds) ends with the enemies leaving.
 @export var max_fight_seconds: float = 600.0
 
+@export_group("Raids")
+## Raiders on a raid only turn on settlers this close; the rest of the time they go for the goods.
+@export var raid_notice_tiles: int = 4
+## Seconds a raider spends loading at the storehouse door.
+@export var loot_seconds: float = 4.0
+## Taken off a wall or gate by one raider's blow.
+@export var wall_damage: int = 10
+## With this share of them beaten, the rest of a raid flees.
+@export_range(0.1, 1.0) var raid_flee_losses: float = 0.5
+## A simulated raid stops here (the walk in from the map edge is long).
+@export var max_raid_seconds: float = 1200.0
+
 @export_group("Per skill level")
 @export var melee_hit_per_level: float = 0.002
 @export var melee_damage_per_level: float = 0.003

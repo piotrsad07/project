@@ -44,6 +44,9 @@ var _rotation: int = 0
 var _last_rotation: Dictionary[StringName, int] = {}
 var _preview: BuildingModel
 var _preview_material: StandardMaterial3D
+## Where a wall drag began (NO_POST = not dragging), and the ghosts of its other pieces.
+var _line_from := Worker.NO_POST
+var _ghosts: Array[BuildingModel] = []
 ## Remembers if we already told the player they can't afford it, to avoid repeating.
 var _warned_cost: bool = false
 var _warned_deposit: bool = false
@@ -196,7 +199,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("build_cancel"):
 		cancel()
 	elif event.is_action_pressed("build_place"):
-		_try_place()
+		if _type.drag_line and _moving == null:
+			_update_preview()
+			_line_from = _grid_position
+		else:
+			_try_place()
+	elif event.is_action_released("build_place") and _line_from != Worker.NO_POST:
+		place_line(_line_from, _grid_position)
 	elif event.is_action_pressed("build_cancel_click"):
 		cancel()
 	else:
@@ -208,6 +217,40 @@ func _unhandled_input(event: InputEvent) -> void:
 func _try_place() -> void:
 	_update_preview()
 	place_at(_grid_position)
+
+
+## Builds the dragged wall from one tile to another (a plain click is one piece).
+func place_line(from: Vector2i, to: Vector2i) -> void:
+	_line_from = Worker.NO_POST
+	_show_ghosts([])
+	var command := PlaceWallLineCommand.new(_type, RoadLine.cells(from, to, _x_first(from, to)), planning)
+	if _state.execute(command):
+		if Input.is_action_pressed("build_repeat"):
+			_update_preview()
+		else:
+			cancel()
+	elif not planning and not _state.can_afford(_type):
+		placement_problem.emit(_missing_text())
+	else:
+		placement_problem.emit("Not enough for the whole line, or no room")
+
+
+## The longer side of the drag is laid first.
+static func _x_first(from: Vector2i, to: Vector2i) -> bool:
+	return absi(to.x - from.x) >= absi(to.y - from.y)
+
+
+func _show_ghosts(cells: Array) -> void:
+	while _ghosts.size() > cells.size():
+		_ghosts.pop_back().queue_free()
+	while _ghosts.size() < cells.size():
+		var ghost := BuildingModel.create(_type, _map_view.settings.tile_size, _preview_material)
+		add_child(ghost)
+		_ghosts.append(ghost)
+	for i in cells.size():
+		var upright: bool = cells.size() > 1 and cells[i].x == cells[i - 1 if i > 0 else 1].x
+		_ghosts[i].position = _map_view.footprint_center(cells[i], Vector2i.ONE)
+		_ghosts[i].set_rotation_degrees_cw(90 if upright else 0)
 
 
 ## Places the chosen building with its corner on this tile (a click does this for the tile
@@ -288,7 +331,9 @@ func preview_at(grid_position: Vector2i) -> void:
 	_preview_material.albedo_color = good if valid else BLOCKED_COLOR
 	var pattern := PreviewStyle.Pattern.DOTS if planned else PreviewStyle.Pattern.PLAIN
 	PreviewStyle.set_pattern(_preview_material, pattern if valid else PreviewStyle.Pattern.STRIPES)
-	_preview.visible = true
+	_preview.visible = _line_from == Worker.NO_POST
+	if _line_from != Worker.NO_POST:
+		_show_ghosts(RoadLine.cells(_line_from, _grid_position, _x_first(_line_from, _grid_position)))
 	_radius.show_area(_type, _grid_position, _rotation)
 
 
@@ -354,6 +399,8 @@ func _missing_text() -> String:
 
 
 func _remove_preview() -> void:
+	_line_from = Worker.NO_POST
+	_show_ghosts([])
 	if _radius != null:
 		_radius.hide_area()
 	if _marker != null:

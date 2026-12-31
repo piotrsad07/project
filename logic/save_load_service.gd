@@ -120,6 +120,7 @@ static func to_dictionary(session: GameSession, _ctx: SaveContext, display_name:
 		"camera_spots": session.state.camera_spots.to_dictionary(),
 		"squads": session.state.squads.to_dictionary(),
 		"enemies": _write_enemies(session.worker_system.combat),
+		"raids": session.worker_system.raids.to_dictionary(),
 		"life": session.state.life.to_dictionary(),
 		"legacy": session.state.legacy.to_dictionary(),
 		"departed": session.worker_system.family.departed_to_array(),
@@ -214,6 +215,7 @@ static func from_dictionary(data: Dictionary, ctx: SaveContext) -> GameSession:
 	state.region.read(data.get("region", {}))
 	state.nature.read(data.get("nature", {}))   # older saves have none
 	_read_enemies(data.get("enemies", []), system.combat)   # older saves have none
+	system.raids.restore(data.get("raids", {}))
 	# Delivery orders aren't saved. Last, so a ground pile can't land on a field or sapling.
 	for worker in system.workers:
 		if worker.carried_amount > 0:
@@ -239,7 +241,7 @@ static func from_dictionary(data: Dictionary, ctx: SaveContext) -> GameSession:
 static func _write_enemies(combat: CombatSystem) -> Array:
 	return combat.enemies().map(func(enemy: Combatant) -> Dictionary:
 		return {"kind": String(enemy.enemy.id), "x": enemy.tile.x, "y": enemy.tile.y,
-				"health": enemy.health, "ammo": enemy.ammo, "fleeing": enemy.fleeing})
+				"health": enemy.health, "ammo": enemy.ammo, "fleeing": enemy.fleeing, "loaded": enemy.loaded})
 
 
 static func _read_enemies(raw: Array, combat: CombatSystem) -> void:
@@ -250,8 +252,9 @@ static func _read_enemies(raw: Array, combat: CombatSystem) -> void:
 		var enemy := combat.add_enemy(kind, Vector2i(int(entry.get("x", 0)), int(entry.get("y", 0))))
 		enemy.health = clampi(int(entry.get("health", kind.health)), 1, kind.health)
 		enemy.ammo = maxi(int(entry.get("ammo", kind.ammo)), 0)
+		enemy.loaded = bool(entry.get("loaded", false))
 		if bool(entry.get("fleeing", false)):
-			combat.battle.enemies_flee()
+			combat.battle.flee_again(enemy)
 
 
 ## Limits as {resource_id: amount}.

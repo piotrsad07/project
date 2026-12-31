@@ -48,6 +48,8 @@ func marker_of(building: PlacedBuilding) -> MeshInstance3D:
 
 
 func _on_building_placed(building: PlacedBuilding) -> void:
+	if building.type.drag_line:
+		return
 	if building.upgrade_of != null:
 		return   # same door as the building being upgraded
 	var marker := MeshInstance3D.new()

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3]
+
+[ext_resource type="Script" path="res://data/resource_def.gd" id="1_res"]
+[ext_resource type="Script" path="res://data/building_def.gd" id="4_def"]
+[ext_resource type="Resource" path="res://data/build_categories/defence.tres" id="cat"]
+[ext_resource type="Resource" path="res://data/resources/wood.tres" id="r_wood"]
+
+[resource]
+script = ExtResource("4_def")
+id = &"gate"
+display_name = "Gate"
+cost = Dictionary[ExtResource("1_res"), int]({
+ExtResource("r_wood"): 12
+})
+build_category = ExtResource("cat")
+height = 2.2
+color = Color(0.5, 0.36, 0.2, 1)
+model_shape = 5
+solid = false
+build_time_seconds = 8.0
+is_gate = true
+wall_health = 100
+description = "Your people walk through; raiders can't, until they break it."

@@ -24,6 +24,14 @@ static func create(type: BuildingDef, tile_size: float, body_material: StandardM
 		model.add_child(_box(Vector3(0.14, size.y, 0.14), Vector3(0, size.y / 2.0, 0), material))
 		model.add_child(_box(Vector3(0.3, 0.22, 0.3), Vector3(0, size.y + 0.1, 0), material))
 		return model
+	if type.model_shape == BuildingDef.ModelShape.PALISADE:
+		_add_palisade(model, size, tile_size, material)
+		return model
+	if type.model_shape == BuildingDef.ModelShape.GATE:
+		for side: float in [-1.0, 1.0]:
+			model.add_child(_box(Vector3(0.3, size.y, 0.45), Vector3(side * (tile_size / 2.0 - 0.15), size.y / 2.0, 0), material))
+		model.add_child(_box(Vector3(tile_size, 0.3, 0.35), Vector3(0, size.y - 0.15, 0), material))
+		return model
 	model.add_child(_box(size, Vector3(0, size.y / 2.0, 0), material))
 	var front_color := FRONT_COLOR
 	if body_material != null:
@@ -64,6 +72,14 @@ static func _door(type: BuildingDef, body_size: Vector3, tile_size: float, mater
 	else:
 		place.x = direction.x * (body_size.x / 2.0 + 0.05)
 	return _box(strip, place, material)
+
+
+## A row of stakes running west to east across the whole tile.
+static func _add_palisade(model: BuildingModel, size: Vector3, tile_size: float, material: StandardMaterial3D) -> void:
+	for i in 4:
+		var x := (i + 0.5) * tile_size / 4.0 - tile_size / 2.0
+		model.add_child(_box(Vector3(tile_size / 4.0 - 0.02, size.y - 0.15 * (i % 2), 0.3),
+				Vector3(x, (size.y - 0.15 * (i % 2)) / 2.0, 0), material))
 
 
 ## A log pile: two logs lying side by side and one on top, along the X axis.

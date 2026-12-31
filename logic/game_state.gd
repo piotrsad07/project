@@ -248,6 +248,8 @@ func doors_cut_off(type: BuildingDef, grid_position: Vector2i, rotation_degrees:
 	var cells := Footprint.cells(type.footprint, grid_position, rotation_degrees)
 	var nothing: Array[Vector2i] = []
 	for building in buildings:
+		if _is_built_wall(building):
+			continue
 		if not building.type.solid or building.upgrade_of != null:
 			continue
 		var entrance := building.entrance_cell()
@@ -667,10 +669,15 @@ func remove_building(building: PlacedBuilding) -> void:
 		_drop_move_site(building)
 
 
+## A finished wall needs no door: nobody goes in.
+func _is_built_wall(building: PlacedBuilding) -> bool:
+	return building.type.drag_line and not building.is_under_construction()
+
+
 ## True if this tile is the entrance (the tile outside the door) of some building.
 func is_entrance_tile(cell: Vector2i) -> bool:
 	for building in buildings:
-		if building.entrance_cell() == cell:
+		if building.entrance_cell() == cell and not _is_built_wall(building):
 			return true
 	return false
 

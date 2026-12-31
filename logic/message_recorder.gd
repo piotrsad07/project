@@ -40,7 +40,8 @@ func _init(state: GameState, system: WorkerSystem, population: PopulationSystem,
 	state.grove.matured.connect(func() -> void:
 		_log.add(&"village", "The sacred grove has stood a year. The sick mend faster"))
 	state.construction_finished.connect(func(building: PlacedBuilding, _site: ConstructionSite) -> void:
-		_log.add(&"built", "%s is finished" % building.display_name, null, building))
+		if not building.type.drag_line:   # a wall is dozens of pieces
+			_log.add(&"built", "%s is finished" % building.display_name, null, building))
 	state.research.completed.connect(func(research: ResearchDef) -> void:
 		_log.add(&"research", "Research done: %s" % research.display_name))
 	state.ranks.promoted.connect(func(rank: RankDef) -> void:
