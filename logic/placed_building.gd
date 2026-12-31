@@ -136,6 +136,23 @@ func is_warehouse() -> bool:
 	return type.is_warehouse and construction == null
 
 
+## The other good the player told a workshop to make (null = its own, see BuildingDef.other_recipes).
+var making: ResourceDef
+
+
+## What it makes now: the player's choice, or the building's own output.
+func output() -> ResourceDef:
+	return making if making != null else type.output
+
+
+## The recipe that goes with output().
+func recipe() -> ProductionDef:
+	for other in type.other_recipes:
+		if other.output == making:
+			return other
+	return type.production
+
+
 ## True if this good, lying here, counts as the village's stock: anything in a storehouse or a
 ## loose pile, and what a finished workplace has made itself (never its ingredients).
 func offers(resource: ResourceDef) -> bool:
@@ -143,7 +160,7 @@ func offers(resource: ResourceDef) -> bool:
 		return false
 	if type.is_pile or type.is_warehouse:
 		return true
-	return type.output != null and (QualityGoods.base_of(resource) == type.output or resource in type.extra_outputs
+	return type.output != null and (QualityGoods.base_of(resource) in type.outputs() or resource in type.extra_outputs
 			or resource in type.side_goods)
 
 

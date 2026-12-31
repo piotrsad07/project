@@ -52,7 +52,10 @@ static func goods_made(building: PlacedBuilding) -> Array[ResourceDef]:
 		return []
 	if building.type.work != null:
 		return building.type.work.goods(building)
-	return outputs_of(building.type)
+	var made := outputs_of(building.type)
+	if building.making != null:
+		made[0] = building.making
+	return made
 
 
 ## A building type's `output` and `extra_outputs`.

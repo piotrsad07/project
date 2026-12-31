@@ -176,6 +176,12 @@ var grave_after_days: int = 2
 ## Work and walking speed while ill (1.0 = healthy).
 var sick_work_multiplier: float = 1.0
 var sick_walk_multiplier: float = 1.0
+## 100 = unhurt (see CombatSystem, which also sets the injury factors).
+var health: int = 100
+## Game hours this settler has been bleeding, -1 = not bleeding.
+var bleed_hours: int = -1
+var injury_work_multiplier: float = 1.0
+var injury_walk_multiplier: float = 1.0
 ## Work speed from night, weather and floods (WorkerSystem sets it). 0 = resting.
 var environment_multiplier: float = 1.0
 ## The settler id of the godparent (0 = none).
@@ -284,6 +290,7 @@ func work_speed_multiplier() -> float:
 	speed *= day_work_multiplier()
 	speed *= cold_work_multiplier
 	speed *= sick_work_multiplier
+	speed *= injury_work_multiplier
 	var current := profession()
 	if current != null:
 		speed *= current.work_speed
@@ -442,7 +449,7 @@ func has_ability(stat_id: StringName) -> bool:
 
 ## Sets the walking speed from the unit's move_speed and the stats (call after levels or traits change).
 func refresh_move_speed() -> void:
-	walker.speed = type.move_speed * stat(Stats.MOVE_SPEED) * village_factor(Stats.MOVE_SPEED) * cold_walk_multiplier * sick_walk_multiplier * ride_factor()
+	walker.speed = type.move_speed * stat(Stats.MOVE_SPEED) * village_factor(Stats.MOVE_SPEED) * cold_walk_multiplier * sick_walk_multiplier * injury_walk_multiplier * ride_factor()
 
 
 ## True on a horse that was fed.
@@ -482,6 +489,20 @@ func set_sick_factors(work_factor: float, walk_factor: float) -> void:
 		return
 	sick_work_multiplier = work_factor
 	sick_walk_multiplier = walk_factor
+	refresh_move_speed()
+	state_changed.emit()
+
+
+func is_bleeding() -> bool:
+	return bleed_hours >= 0
+
+
+## The speeds that go with the settler's wounds (CombatSystem works them out).
+func set_injury_factors(work_factor: float, walk_factor: float) -> void:
+	if work_factor == injury_work_multiplier and walk_factor == injury_walk_multiplier:
+		return
+	injury_work_multiplier = work_factor
+	injury_walk_multiplier = walk_factor
 	refresh_move_speed()
 	state_changed.emit()
 

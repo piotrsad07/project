@@ -32,11 +32,16 @@ static func clothes_text(worker: Worker) -> String:
 	return "Warm, %d %s left" % [worker.clothes_left, "day" if worker.clothes_left == 1 else "days"]
 
 
-## "Ill", "Gravely ill" or "".
+## What is wrong with them, e.g. "Ill, injured, bleeding", or "".
 static func health_text(worker: Worker) -> String:
-	if not worker.is_ill():
-		return ""
-	return "Gravely ill" if worker.is_gravely_ill() else "Ill"
+	var parts: PackedStringArray = []
+	if worker.is_ill():
+		parts.append("Gravely ill" if worker.is_gravely_ill() else "Ill")
+	if worker.injury_work_multiplier < 1.0:
+		parts.append("Injured")
+	if worker.is_bleeding():
+		parts.append("Bleeding")
+	return ", ".join(parts)
 
 
 ## The message shown when this worker reaches a new level, e.g. "Aldric is now Woodcutting 3".

@@ -232,8 +232,11 @@ func refresh() -> void:
 	_name_label.text = _worker.display_name
 	_gender.female = _worker.is_female()
 	_subtitle.text = WorkerText.job_and_age_text(_worker)
-	if _worker.is_ill():
-		_subtitle.text += ", " + WorkerText.health_text(_worker).to_lower()
+	var wrong := WorkerText.health_text(_worker)
+	if wrong != "":
+		_subtitle.text += ", " + wrong.to_lower()
+	if _system != null:
+		_subtitle.text += "\nHealth %d / %d" % [_worker.health, _system.combat.def.max_health]
 	_values["lives_in"].text = home_text(_worker)
 	if not _home_picker.get_popup().visible:
 		_home_picker.fill()

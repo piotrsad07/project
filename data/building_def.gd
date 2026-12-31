@@ -109,6 +109,9 @@ enum ModelShape { BOX, LOGS, WELL, LAMP }
 ## Makes `output` on a timer (leave empty if it doesn't, e.g. the woodcutter, whose workers
 ## chop trees instead).
 @export var production: ProductionDef
+## Other things it can be told to make instead of `output`, one at a time (the Blacksmith's
+## weapons). Each names its own `output`.
+@export var other_recipes: Array[ProductionDef] = []
 ## A deep deposit the building must stand on (mine shaft): it can only be placed on a revealed
 ## one and makes its goods from it until it is used up. Empty = no deposit needed.
 @export var requires_deposit: DepositDef
@@ -231,4 +234,18 @@ func can_hold_output() -> bool:
 
 ## What it gives out besides `output`: `extra_outputs` and the output's better qualities.
 func other_outputs() -> Array[ResourceDef]:
-	return extra_outputs + QualityGoods.variants(output)
+	var result: Array[ResourceDef] = extra_outputs + QualityGoods.variants(output)
+	for other in other_recipes:
+		result.append(other.output)
+		result.append_array(QualityGoods.variants(other.output))
+	return result
+
+
+## The plain goods it can make as its main output (the Blacksmith: tools and every weapon).
+func outputs() -> Array[ResourceDef]:
+	var result: Array[ResourceDef] = []
+	if output != null:
+		result.append(output)
+	for other in other_recipes:
+		result.append(other.output)
+	return result

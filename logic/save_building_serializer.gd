@@ -90,6 +90,8 @@ static func _write_one(building: PlacedBuilding, state: GameState,
 	if building.construction != null and building.upgrade_of == null and building.move_of == null \
 			and building.construction.cost() != building.type.cost:
 		entry["cost"] = write_goods(building.construction.cost())
+	if building.making != null:
+		entry["making"] = String(building.making.id)
 	if building.closed_places > 0:
 		entry["closed_places"] = building.closed_places
 	if building.construction != null and building.construction.builder_choice > 0:
@@ -199,6 +201,9 @@ static func _apply_one(entry: Dictionary, state: GameState, ctx: SaveContext,
 	building.is_cold = bool(entry.get("cold", false))
 	building.candle_days = maxi(int(entry.get("candle_days", 0)), 0)
 	building.work_paused = bool(entry.get("work_paused", false))
+	for good in building.type.outputs():
+		if String(good.id) == str(entry.get("making", "")) and good != building.type.output:
+			building.making = good
 	building.set_status(str(entry.get("status", "")))
 	building.set_stop_reason(str(entry.get("stop_reason", "")))
 	building.closed_places = clampi(int(entry.get("closed_places", 0)), 0, building.type.worker_slots)

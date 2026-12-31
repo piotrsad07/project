@@ -51,7 +51,7 @@ func tick(delta: float) -> void:
 		if def.has_bard and not building.is_under_construction() and not building.work_paused:
 			for worker in _system.workers_inside(building):
 				worker.work_progress(delta)   # playing trains Music
-		var production := def.production
+		var production := building.recipe()
 		if building.is_under_construction() or def.output == null or production == null or production.interval_seconds <= 0.0:
 			continue
 		if _state.orders.is_stopped(building):
@@ -71,7 +71,7 @@ func tick(delta: float) -> void:
 				continue   # missing inputs or output full: the timer waits
 		if not has_recipe and (def.hunts or def.requires_deposit != null):
 			# Nothing is killed or dug while there is no room for it.
-			if building.storage.free_space(def.output) == 0:
+			if building.storage.free_space(building.output()) == 0:
 				building.set_status("Output full")
 				continue
 			if building.status == "Output full":
@@ -105,10 +105,10 @@ func tick(delta: float) -> void:
 				if not Wildlife.hunt_in(_state, building):
 					break
 				amount += _system.life.def().dog_hunt_bonus if _state.life.dogs > 0 else 0
-			if def.requires_deposit != null and building.storage.free_space(def.output) > 0:
-				amount = _state.underground.draw(building.cells(), def.requires_deposit, mini(amount, building.storage.free_space(def.output)))
+			if def.requires_deposit != null and building.storage.free_space(building.output()) > 0:
+				amount = _state.underground.draw(building.cells(), def.requires_deposit, mini(amount, building.storage.free_space(building.output())))
 				building.set_status("" if amount > 0 else "Deposit empty")
-			var made := def.output
+			var made := building.output()
 			var dish := Dishes.pick(_state, building, amount)
 			if dish != null:
 				_state.ledger.record(DailyLedger.USED, dish.ingredient,
@@ -124,7 +124,7 @@ func tick(delta: float) -> void:
 			for extra in production.extra_amounts:
 				_store_made(building, maker, extra, production.extra_amounts[extra])
 		# If the store is full or the inputs ran out, don't save up time for a burst later.
-		if building.storage.free_space(def.output) == 0 or (has_recipe and recipe_status(building) != ""):
+		if building.storage.free_space(building.output()) == 0 or (has_recipe and recipe_status(building) != ""):
 			timer = minf(timer, production.interval_seconds)
 		_timers[building] = timer
 
@@ -132,7 +132,7 @@ func tick(delta: float) -> void:
 ## "Needs wood" becomes "Wood held in reserve" when the reserve is why nothing (the good or a
 ## stand-in) is being brought. A delivery already on the way keeps the plain text.
 func _shown_status(building: PlacedBuilding, blocked: String) -> String:
-	for resource in building.type.production.inputs:
+	for resource in building.recipe().inputs:
 		if blocked != "Needs " + resource.display_name.to_lower():
 			continue
 		var accepted: Array = [resource] + resource.substitutes
@@ -177,11 +177,11 @@ func study(delta: float) -> void:
 ## Why a building with a recipe can't work right now: "Needs wood" (the first missing input),
 ## "Output full", or "" when it can.
 static func recipe_status(building: PlacedBuilding) -> String:
-	var production := building.type.production
+	var production := building.recipe()
 	for resource in production.inputs:
 		if _inputs_inside(building, resource) < production.inputs[resource]:
 			return "Needs " + resource.display_name.to_lower()
-	for good in [building.type.output] + QualityGoods.variants(building.type.output):
+	for good in [building.output()] + QualityGoods.variants(building.output()):
 		if building.storage.free_space(good) < production.amount:
 			return "Output full"
 	return ""
@@ -191,7 +191,7 @@ static func recipe_status(building: PlacedBuilding) -> String:
 func _use_inputs(building: PlacedBuilding) -> bool:
 	if recipe_status(building) != "":
 		return false
-	var inputs := building.type.production.inputs
+	var inputs := building.recipe().inputs
 	for resource in inputs:
 		var left := inputs[resource]
 		for accepted in [resource] + resource.substitutes:   # the real input first, then stand-ins

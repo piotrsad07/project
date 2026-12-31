@@ -22,6 +22,10 @@ var _map_view: MapView
 func setup(system: WorkerSystem, service: PathfindingService, map_view: MapView) -> void:
 	_service = service
 	_map_view = map_view
+	var raider := RaiderView.new()
+	raider.name = "Raider"
+	add_child(raider)
+	raider.setup(system.combat, map_view)
 	var add_agent := func(worker: Worker) -> void:
 		var agent := WorkerAgent.new()
 		agent.name = "Worker%d" % (agents.size() + 1)

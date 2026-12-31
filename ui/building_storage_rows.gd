@@ -46,7 +46,7 @@ func limit_line(resource: ResourceDef) -> String:
 
 ## A storehouse gets a tick box per good: ticked = it accepts that good.
 func add_storage() -> void:
-	for resource in QualityGoods.with_variants(_panel._building.type.storage.keys()):
+	for resource in _shown_goods():
 		add_amount(_storage_line(resource), _panel._building.storage.get_amount(resource), _panel._building.storage.capacity_of(resource),
 				resource if _panel._building.is_warehouse() else null)
 
@@ -96,9 +96,24 @@ func add_amount(line: String, amount: int, maximum: int, tickable: ResourceDef =
 ## "14 / 20 wood" for every resource this building can hold.
 func storage_lines() -> PackedStringArray:
 	var lines: PackedStringArray = []
-	for resource in QualityGoods.with_variants(_panel._building.type.storage.keys()):
+	for resource in _shown_goods():
 		lines.append(_storage_line(resource))
 	return lines
+
+
+## The goods to list. A workshop with a choice of things to make would have dozens of empty
+## rows, so it lists what is inside, what its recipe uses and what it is making.
+func _shown_goods() -> Array[ResourceDef]:
+	var building := _panel._building
+	var goods := QualityGoods.with_variants(building.type.storage.keys())
+	if building.type.other_recipes.is_empty():
+		return goods
+	var used: Array[ResourceDef] = []
+	for input: ResourceDef in building.recipe().inputs:
+		used.append(input)
+		used.append_array(input.substitutes)
+	return goods.filter(func(good: ResourceDef) -> bool:
+		return building.storage.get_amount(good) > 0 or good in used or good == building.output())
 
 
 func _storage_line(resource: ResourceDef) -> String:

@@ -61,6 +61,8 @@ var routine: DailyRoutine
 
 ## Makes goods in buildings and runs research study.
 var production: ProductionSystem
+## Health, bleeding and the dummy raider.
+var combat: CombatSystem
 ## Construction sites.
 var sites: SiteWork
 
@@ -82,6 +84,7 @@ func _init(state: GameState, service: PathfindingService) -> void:
 	_state = state
 	_service = service
 	production = ProductionSystem.new(state, self)
+	combat = CombatSystem.new(state, self)
 	sites = SiteWork.new(state, service, self)
 	_hauls = HaulPlanner.new(state, service, self)
 	_housing = Housing.new(state, service, self)
@@ -214,6 +217,10 @@ func worker_by_id(settler_id: int) -> Worker:
 	return null
 
 
+func is_walkable(cell: Vector2i) -> bool:
+	return _service.is_walkable(cell)
+
+
 ## Moves time forward: production and building work, then posting jobs, then idle workers claiming.
 func tick(delta: float) -> void:
 	_state.effects.expire(_state.clock.total_hours)
@@ -225,6 +232,7 @@ func tick(delta: float) -> void:
 	if routine != null:
 		routine.tick()
 	production.tick(delta)
+	combat.tick(delta)
 	production.study(delta)
 	Schooling.tick(_state, self, delta)
 	herds.tick(delta)

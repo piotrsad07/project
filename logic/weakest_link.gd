@@ -92,7 +92,7 @@ func _wanted_by(building: PlacedBuilding) -> Array[ResourceDef]:
 				and building.storage.available_to_take(herd.type.feed) < herd.type.feed_per_day:
 			wanted.append(herd.type.feed)
 		return wanted
-	var production := building.type.production
+	var production := building.recipe()
 	if production == null or _state.assigned_workers(building).is_empty():
 		return wanted
 	for good in production.inputs:
@@ -150,7 +150,7 @@ func _trace(good: ResourceDef, asker: PlacedBuilding, seen: Array) -> Finding:
 ## True if `asker` is a workshop and all of the stored `resource` is inside the reserve.
 ## Sites and pens may use it anyway.
 func _is_held_back(asker: PlacedBuilding, resource: ResourceDef) -> bool:
-	var production := asker.type.production
+	var production := asker.recipe()
 	if asker.is_under_construction() or asker.herd != null or production == null:
 		return false
 	return _state.reserves.of(resource) > 0 and _state.reserves.spare(_state.stockpile, resource) <= 0
@@ -222,7 +222,7 @@ func _not_made(good: ResourceDef, asker: PlacedBuilding) -> Finding:
 ## True if the type makes the good or something that stands in for it.
 func _type_makes(type: BuildingDef, good: ResourceDef) -> bool:
 	for resource: ResourceDef in [good] + good.substitutes:
-		if type.output == resource or resource in type.extra_outputs \
+		if resource in type.outputs() or resource in type.extra_outputs \
 				or (type.herd != null and type.herd.product == resource):
 			return true
 	return false
@@ -305,7 +305,7 @@ func _slow_cause(maker: PlacedBuilding) -> Finding:
 func _is_full(maker: PlacedBuilding) -> bool:
 	if maker.status == "Output full":
 		return true
-	var output := maker.type.output
+	var output := maker.output()
 	return output != null and maker.storage.can_hold(output) and maker.storage.free_space(output) <= 0
 
 

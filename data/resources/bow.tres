@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ResourceDef" format=3]
+
+[ext_resource type="Script" path="res://data/resource_def.gd" id="1_res"]
+[ext_resource type="Texture2D" path="res://ui/icons/resources/bow.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_res")
+id = &"bow"
+display_name = "Bow"
+color = Color(0.55, 0.6, 0.68, 1)
+icon = ExtResource("2_icon")
+pinned_by_default = false
+silver_value = 8.0
+keep_default = 4
+trade_lot = 1
+reserve_step = 1
+has_quality = true

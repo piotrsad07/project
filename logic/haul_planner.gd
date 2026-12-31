@@ -117,7 +117,7 @@ func _plan_site(site: PlacedBuilding) -> void:
 ## A staffed building with recipe inputs (sawmill) asks for them like a site asks for materials.
 ## Nobody assigned = nothing is brought, so an empty workshop hoards no goods.
 func _request_inputs(building: PlacedBuilding) -> void:
-	var production := building.type.production
+	var production := building.recipe()
 	if production == null or _state.assigned_workers(building).is_empty() \
 			or _state.orders.is_stopped(building):
 		return
@@ -189,7 +189,7 @@ func _trim_to_spare() -> void:
 func _keeps_back(target: PlacedBuilding, resource: ResourceDef) -> bool:
 	if _state.reserves.of(resource) <= 0 or target.is_under_construction():
 		return false
-	var production := target.type.production
+	var production := target.recipe()
 	return production != null and not production.inputs.is_empty() and target.herd == null
 
 

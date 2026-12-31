@@ -378,7 +378,7 @@ func _ready() -> void:
 	var dice_seed := pending_dice_seed if pending_dice_seed >= 0 else randi()
 	ActionRecorder.seed_dice(dice_seed, [population, illness, social, worker_system.life, worker_system.fire,
 			worker_system.herds, game_state.letters, worker_system.routine, worker_system.names,
-			worker_system.family, worker_system.legacy] + stories.dice() + [worker_system.production])
+			worker_system.family, worker_system.legacy] + stories.dice() + [worker_system.production, worker_system.combat])
 	pending_dice_seed = -1
 	if loaded != null:
 		_message_label.show_message("Loaded")
@@ -678,7 +678,8 @@ func _guard_key(event: InputEvent) -> void:
 			or event.is_action_pressed("name_place") or event.is_action_pressed("plan_mode", false, true)
 			or DebugKeys.pressed(event, &"debug_path") or DebugKeys.pressed(event, &"debug_wear")
 			or DebugKeys.pressed(event, &"debug_entrances") or DebugKeys.pressed(event, &"debug_stats")
-			or DebugKeys.pressed(event, &"debug_skill_down") or DebugKeys.pressed(event, &"debug_skill_up")):
+			or DebugKeys.pressed(event, &"debug_skill_down") or DebugKeys.pressed(event, &"debug_skill_up")
+			or DebugKeys.pressed(event, &"debug_raider")):
 		get_viewport().set_input_as_handled()
 
 
@@ -755,6 +756,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif DebugKeys.pressed(event, &"debug_start_fire"):
 		_start_debug_fire()
 		get_viewport().set_input_as_handled()
+	elif DebugKeys.pressed(event, &"debug_raider"):
+		_toggle_dummy_raider()
+		get_viewport().set_input_as_handled()
 	elif DebugKeys.pressed(event, &"debug_add_resources"):
 		var command := AddResourcesCommand.new(_each_resource(DEBUG_RESOURCE_AMOUNT))
 		if game_state.execute(command):
@@ -769,6 +773,14 @@ func _start_debug_fire() -> void:
 	var targets := game_state.buildings.filter(worker_system.fire.can_catch_fire)
 	if targets.is_empty() or not game_state.execute(StartFireCommand.new(worker_system.fire, targets.pick_random())):
 		_message_label.show_message("Debug: nothing that can burn")
+
+
+## Debug: puts the dummy raider under the mouse, or takes him away.
+func _toggle_dummy_raider() -> void:
+	var at: Variant = _camera_rig.ground_point_at(get_viewport().get_mouse_position())
+	var cell: Vector2i = _map_view.world_to_grid(at) if at != null else Vector2i(-1, -1)
+	if not game_state.execute(ToggleDummyRaiderCommand.new(worker_system, cell)):
+		_message_label.show_message("Debug: point at open ground")
 
 
 ## A message about a building: rolls up the scroll and goes there.

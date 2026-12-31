@@ -2,12 +2,14 @@ class_name OverheadNeeds
 extends RefCounted
 ## Which "needs" icons a settler shows over their head (no nodes).
 
-enum Need { HUNGRY, COLD, SLEEPY }
+enum Need { HUNGRY, COLD, SLEEPY, BLEEDING }
 
 
 ## The needs of this settler right now, in the order the icons are drawn.
 static func of(worker: Worker) -> Array[Need]:
 	var result: Array[Need] = []
+	if worker.is_bleeding():
+		result.append(Need.BLEEDING)
 	if is_hungry(worker):
 		result.append(Need.HUNGRY)
 	if worker.is_cold:

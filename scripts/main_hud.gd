@@ -152,6 +152,8 @@ func setup_hud() -> void:
 	_main.game_state.clock.day_changed.connect(func(_day: int) -> void: _main.population.on_new_day())
 	_main.illness = IllnessSystem.new(_main.illness_def, _main.game_state, _main.worker_system)
 	_main.game_state.clock.day_changed.connect(func(_day: int) -> void: _main.illness.on_new_day())
+	_main.worker_system.combat.healers = _main.illness
+	_main.worker_system.combat.apply()   # loaded settlers may be hurt
 	_main.village_needs.set_illness(_main.illness)
 	_main.village_needs.set_stories(_main.stories)
 	# After the population, so newcomers and newly grown adults are counted the same day.

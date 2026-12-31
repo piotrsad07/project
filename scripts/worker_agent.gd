@@ -10,11 +10,13 @@ extends Node3D
 signal finished
 
 const LABEL_HEIGHT_FACTOR := 1.3
+const BAR_HEIGHT_FACTOR := 1.05
 const LOG_COLOR := Color(0.45, 0.28, 0.14)
 const NEED_ICONS: Dictionary[OverheadNeeds.Need, Texture2D] = {
 	OverheadNeeds.Need.HUNGRY: preload("res://ui/icons/need_hungry.svg"),
 	OverheadNeeds.Need.COLD: preload("res://ui/icons/need_cold.svg"),
 	OverheadNeeds.Need.SLEEPY: preload("res://ui/icons/need_sleepy.svg"),
+	OverheadNeeds.Need.BLEEDING: preload("res://ui/icons/need_bleeding.svg"),
 }
 const ICON_PIXEL_SIZE := 0.007
 ## Space between two icons, in icon pixels.
@@ -49,10 +51,14 @@ var _focused := false
 var _show_name := false
 ## The log on the shoulder, shown while a woodcutter carries logs home.
 var _carried_log: MeshInstance3D
+## Shown while the settler is hurt, under the mouse or selected.
+var _health_bar: HealthBar
+var _combat: CombatDef
 
 
-func setup(worker_logic: Worker, _system: WorkerSystem, service: PathfindingService, map_view: MapView) -> void:
+func setup(worker_logic: Worker, system: WorkerSystem, service: PathfindingService, map_view: MapView) -> void:
 	worker = worker_logic
+	_combat = system.combat.def
 	_service = service
 	_map_view = map_view
 	turn_speed = worker.type.turn_speed
@@ -60,6 +66,9 @@ func setup(worker_logic: Worker, _system: WorkerSystem, service: PathfindingServ
 	_add_carried_log()
 	_add_label()
 	_add_icons()
+	_health_bar = HealthBar.create()
+	add_child(_health_bar)
+	_health_bar.position = _bar_position()
 	_sync_position()
 	worker.state_changed.connect(_update_label)
 	worker.arrived.connect(func() -> void: finished.emit())
@@ -121,12 +130,17 @@ func set_body_offset(offset: Vector3) -> void:
 	body_offset = Vector3(offset.x, 0.0, offset.z)
 	model.position = body_offset
 	_label.position = _overhead_position()
+	_health_bar.position = _bar_position()
 	for icon: Sprite3D in _icons.values():
 		icon.position = _overhead_position()
 
 
 func _overhead_position() -> Vector3:
 	return Vector3(body_offset.x, _map_view.settings.tile_size * LABEL_HEIGHT_FACTOR, body_offset.z)
+
+
+func _bar_position() -> Vector3:
+	return Vector3(body_offset.x, _map_view.settings.tile_size * BAR_HEIGHT_FACTOR, body_offset.z)
 
 
 ## Where the worker is drawn: its real position plus the soft-body offset.
@@ -197,6 +211,9 @@ func _add_icons() -> void:
 ## Shows or hides the name and the need icons, side by side above the head.
 func _refresh_overhead() -> void:
 	_label.visible = _focused or _show_name
+	_health_bar.visible = _focused or worker.health < _combat.max_health
+	if _health_bar.visible:
+		_health_bar.show_share(float(worker.health) / _combat.max_health, worker.health < _combat.injured_below)
 	var needs := OverheadNeeds.of(worker)
 	var lift := ICON_LIFT
 	if _label.visible:

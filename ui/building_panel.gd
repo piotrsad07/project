@@ -356,7 +356,7 @@ func _shown_site() -> PlacedBuilding:
 func _signature_of(workers: Array[Worker], residents: Array[Worker]) -> String:
 	var parts: PackedStringArray = [str(_state.free_slots(_building)), _left_text,
 			str(_building.worker_places()), str(_copy_targets_exist()),
-			str(_can_copy())]
+			str(_can_copy()), str(_building.making.id) if _building.making != null else ""]
 	if _why != null:
 		parts.append(_why.text())
 	for entry in _past_entries():
@@ -381,6 +381,44 @@ func _signature_of(workers: Array[Worker], residents: Array[Worker]) -> String:
 	for resource in WorkOrders.goods_made(_building):
 		parts.append(storage_rows.limit_line(resource))
 	return "\n".join(parts)
+
+
+## "Make": one icon for each thing the workshop can turn out, the chosen one pressed in,
+## with its name and cost written under them.
+func _add_make_choice() -> void:
+	_add_heading("Make")
+	var grid := GridContainer.new()
+	grid.name = "MakeChoice"
+	grid.columns = 5
+	var cell := _building.grid_position
+	for good in _building.type.outputs():
+		var item := Button.new()
+		item.name = "Make_%s" % good.id
+		item.icon = good.icon
+		item.expand_icon = true
+		item.custom_minimum_size = Vector2(46, 46)
+		item.toggle_mode = true
+		item.button_pressed = good == _building.output()
+		item.focus_mode = Control.FOCUS_NONE
+		item.tooltip_text = _recipe_text(good)
+		item.pressed.connect(func() -> void:
+			item.button_pressed = true
+			_state.execute(SetMakingCommand.new(cell, good)))
+		grid.add_child(item)
+	_body.add_child(grid)
+	var chosen := _label(_recipe_text(_building.output()), "MutedLabel")
+	chosen.name = "MakeCost"
+	chosen.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_body.add_child(chosen)
+
+
+## "Spear: 2 wood, 1 stone".
+func _recipe_text(good: ResourceDef) -> String:
+	var recipe := _building.type.production
+	for other in _building.type.other_recipes:
+		if other.output == good:
+			recipe = other
+	return "%s: %s" % [good.display_name, StockpileService.describe(recipe.inputs)]
 
 
 ## "No flour: Mill has no workers"; a link to that building when it is another one.
@@ -426,6 +464,8 @@ func _rebuild_body(workers: Array[Worker], residents: Array[Worker]) -> void:
 		if _state.free_slots(_building) > 0:
 			_add_auto_assign()
 		_add_places()
+		if not type.other_recipes.is_empty():
+			_add_make_choice()
 		storage_rows.add_limits()
 	if type.is_house():
 		_add_heading("Residents %d of %d" % [residents.size(), type.beds()])

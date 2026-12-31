@@ -321,9 +321,9 @@ func _collect_unused(found: Array[Line]) -> void:
 		for building in _state.buildings:
 			if _state.assigned_workers(building).is_empty():
 				continue
-			if building.type.output == resource and not building.work_paused:
+			if building.output() == resource and not building.work_paused:
 				maker = building
-			if building.type.production != null and building.type.production.inputs.has(resource):
+			if building.recipe() != null and building.recipe().inputs.has(resource):
 				used = true
 		if maker != null and not used:
 			found.append(_make_line(Severity.AMBER, _def.unused_goods_text[resource], "unused:%s" % resource.id, maker))
@@ -356,7 +356,7 @@ func _refused_everywhere(resource: ResourceDef) -> bool:
 func _waits_in(building: PlacedBuilding, resource: ResourceDef) -> bool:
 	if building.is_under_construction() or building.is_warehouse() or building.is_owned_pile():
 		return false
-	var hauled := building.type.is_pile or building.type.output == QualityGoods.base_of(resource) or building.type.extra_outputs.has(resource) \
+	var hauled := building.type.is_pile or QualityGoods.base_of(resource) in building.type.outputs() or building.type.extra_outputs.has(resource) \
 			or building.type.side_goods.has(resource)
 	return hauled and building.storage.get_amount(resource) > 0
 

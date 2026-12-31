@@ -5,6 +5,8 @@ extends RefCounted
 ## in the same order. A new command needs a new line here (test_action_replay checks that).
 
 const ARGS: Dictionary[String, Array] = {
+	"toggle_dummy_raider_command": ["_system", "cell"],
+	"set_making_command": ["cell", "good"],
 	"accept_master_command": ["_stories"],
 	"ask_to_stay_command": ["_stories"],
 	"bless_journey_command": ["_stories"],

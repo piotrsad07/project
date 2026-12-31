@@ -48,6 +48,15 @@
 [ext_resource type="Resource" path="res://data/resources/mushroom_pie.tres" id="r_mushroom_pie"]
 [ext_resource type="Resource" path="res://data/resources/honey_cake.tres" id="r_honey_cake"]
 [ext_resource type="Resource" path="res://data/resources/dye.tres" id="r_dye"]
+[ext_resource type="Resource" path="res://data/resources/spear.tres" id="w_spear"]
+[ext_resource type="Resource" path="res://data/resources/dagger.tres" id="w_dagger"]
+[ext_resource type="Resource" path="res://data/resources/sword.tres" id="w_sword"]
+[ext_resource type="Resource" path="res://data/resources/greatsword.tres" id="w_greatsword"]
+[ext_resource type="Resource" path="res://data/resources/battle_axe.tres" id="w_battle_axe"]
+[ext_resource type="Resource" path="res://data/resources/mace.tres" id="w_mace"]
+[ext_resource type="Resource" path="res://data/resources/bow.tres" id="w_bow"]
+[ext_resource type="Resource" path="res://data/resources/crossbow.tres" id="w_crossbow"]
+[ext_resource type="Resource" path="res://data/resources/shield.tres" id="w_shield"]
 
 [resource]
 script = ExtResource("4_6vmkg")
@@ -84,6 +93,15 @@ ExtResource("35_cut_stone"): 100,
 ExtResource("36_charcoal"): 100,
 ExtResource("r_fish"): 100,
 ExtResource("r_tools"): 10,
+ExtResource("w_spear"): 10,
+ExtResource("w_dagger"): 10,
+ExtResource("w_sword"): 10,
+ExtResource("w_greatsword"): 10,
+ExtResource("w_battle_axe"): 10,
+ExtResource("w_mace"): 10,
+ExtResource("w_bow"): 10,
+ExtResource("w_crossbow"): 10,
+ExtResource("w_shield"): 10,
 ExtResource("r_meat"): 100,
 ExtResource("r_eggs"): 100,
 ExtResource("r_milk"): 100,

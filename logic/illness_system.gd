@@ -94,7 +94,7 @@ func _progress_illnesses() -> void:
 	patients.sort_custom(func(a: Worker, b: Worker) -> bool: return a.untreated_days > b.untreated_days)
 	var places := healer_count() * def.patients_per_healer
 	for worker in patients:
-		var cared := places > 0 and _use_remedy()
+		var cared := places > 0 and use_remedy()
 		if cared:
 			if worker.is_gravely_ill():
 				_owe_life(worker)
@@ -190,7 +190,7 @@ func _refresh(worker: Worker) -> void:
 
 
 ## Takes one patient's remedy, from a healer's hut first, then the stores. All or nothing.
-func _use_remedy() -> bool:
+func use_remedy() -> bool:
 	if def.remedy == null or remedy_stock() < def.remedy_per_patient:
 		return false
 	var left := def.remedy_per_patient
