@@ -12,6 +12,7 @@ var _unit: UnitDef = load("res://data/units/worker.tres")
 
 func _initialize() -> void:
 	WorkerProfiles.neutral_stats = true
+	_test_raider_key_is_free()
 	_test_injury_and_healing()
 	_test_bleeding()
 	_test_raider()
@@ -36,6 +37,13 @@ func _world(people: int, goods: Dictionary[ResourceDef, int] = {}) -> World:
 		world.system.spawn_worker_at(_unit, Vector2i(10 + i, 10))
 		world.system.workers[i].age = 25
 	return world
+
+
+func _test_raider_key_is_free() -> void:
+	var key: InputEvent = InputMap.action_get_events(&"debug_raider")[0]
+	for action in InputMap.get_actions():
+		if action != &"debug_raider" and not String(action).begins_with("ui_"):
+			_check(not InputMap.action_has_event(action, key), "the raider key is not also " + action)
 
 
 func _test_injury_and_healing() -> void:

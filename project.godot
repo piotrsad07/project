@@ -884,9 +884,9 @@ debug_raider={
 "meta_pressed": false,
 "pressed": false,
 "keycode": 0,
-"physical_keycode": 86,
+"physical_keycode": 39,
 "key_label": 0,
-"unicode": 0,
+"unicode": 39,
 "location": 0,
 "echo": false,
 "script": null
