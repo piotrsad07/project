@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="EnemyDef" format=3]
+
+[ext_resource type="Script" path="res://data/enemy_def.gd" id="1"]
+[ext_resource type="Resource" path="res://data/resources/spear.tres" id="2"]
+[ext_resource type="Resource" path="res://data/resources/shield.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"raider"
+display_name = "Raider"
+weapon = ExtResource("2")
+shield = ExtResource("3")
+melee = 20
+defence = 10

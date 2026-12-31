@@ -61,7 +61,7 @@ var routine: DailyRoutine
 
 ## Makes goods in buildings and runs research study.
 var production: ProductionSystem
-## Health, bleeding and the dummy raider.
+## Fights, health and bleeding.
 var combat: CombatSystem
 ## Construction sites.
 var sites: SiteWork
@@ -84,7 +84,7 @@ func _init(state: GameState, service: PathfindingService) -> void:
 	_state = state
 	_service = service
 	production = ProductionSystem.new(state, self)
-	combat = CombatSystem.new(state, self)
+	combat = CombatSystem.new(state, self, service)
 	sites = SiteWork.new(state, service, self)
 	_hauls = HaulPlanner.new(state, service, self)
 	_housing = Housing.new(state, service, self)
@@ -257,6 +257,8 @@ func tick(delta: float) -> void:
 		GearSystem.refill(_state, workers)
 		happiness.refresh()
 		for worker in workers:
+			if worker.task is FightTask:
+				continue
 			if worker.has_post():
 				_keep_post(worker)
 				continue
@@ -310,13 +312,19 @@ func march(marching: Array[Worker], target: Vector2i) -> int:
 			taken[worker.post] = true
 	var facing := MarchFormation.heading(centre, spot)
 	var width := _state.rules.march_rank_width if _state.rules != null else 10
-	var places := MarchFormation.places(going, spot, facing, width, _service, taken)
+	var spacing := combat.def.formation(going[0].formation).spacing
+	var places := MarchFormation.places(going, spot, facing, width, _service, taken, spacing)
 	for worker in places:
-		worker.stand_down()
-		_empty_hands(worker)
+		var fighting := worker.task is FightTask
+		if not fighting:
+			worker.stand_down()
+			empty_hands(worker)
 		worker.post = places[worker]
 		worker.post_facing = facing
-		worker.begin(MarchTask.new(_service))
+		if fighting:
+			combat.order_march(worker)
+		else:
+			worker.begin(MarchTask.new(_service))
 	return places.size()
 
 
@@ -406,6 +414,8 @@ func _apply_environment() -> void:
 ## frame after tick(); tests call it to walk workers for real.
 func move_workers(delta: float) -> void:
 	for worker in workers:
+		if worker.task is FightTask:
+			continue   # the Battle moves them
 		WorkerWalk.walk(worker, delta)
 		worker.rescue_wait = maxf(worker.rescue_wait - delta, 0.0)
 		if worker.rescue_wait <= 0.0 and WorkerWalk.check_stuck(worker, _service):
@@ -417,6 +427,8 @@ func move_workers(delta: float) -> void:
 func set_render_blend(blend: float) -> void:
 	for worker in workers:
 		worker.walker.blend = blend
+	for enemy in combat.enemies():
+		enemy.walker.blend = blend
 
 
 ## A workplace was paused or resumed, or a limit changed. Builders of a stopped workshop leave
@@ -714,7 +726,7 @@ func _on_construction_finished(building: PlacedBuilding, _site: ConstructionSite
 ## Demolishing a building unassigns its workers before `building_removed` (see GameState).
 func _on_worker_assignment_changed(worker: Worker, building: PlacedBuilding) -> void:
 	# A farmer or miner has no log pile: save what is in their hands before the job changes.
-	_empty_hands(worker)
+	empty_hands(worker)
 	if building != null:
 		worker.go_to_work(building, board, _service)
 	else:
@@ -722,7 +734,7 @@ func _on_worker_assignment_changed(worker: Worker, building: PlacedBuilding) -> 
 
 
 ## Puts goods held without a haul job or log pile into storage.
-func _empty_hands(worker: Worker) -> void:
+func empty_hands(worker: Worker) -> void:
 	if worker.job == null and worker.log_pile == null and worker.carried_amount > 0:
 		if worker.workplace != null:
 			worker.workplace.storage.cancel_reserved_space(worker.carried_resource, worker.carried_amount)

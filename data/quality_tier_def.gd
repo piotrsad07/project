@@ -16,6 +16,10 @@ extends Resource
 @export_range(1.0, 3.0) var work_multiplier: float = 1.0
 
 
+## Damage (weapons) or block chance (shields) in a fight.
+@export_range(1.0, 3.0) var combat_multiplier: float = 1.0
+
+
 ## Percent chance for a crafter of this level.
 func chance_at(level: int, levels: PackedInt32Array) -> float:
 	var last := mini(levels.size(), chances.size()) - 1

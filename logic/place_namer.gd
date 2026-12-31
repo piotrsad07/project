@@ -17,6 +17,9 @@ func _init(state: GameState, system: WorkerSystem) -> void:
 	system.life.died.connect(func(who: Worker, _line: String) -> void:
 		if _def() != null:
 			_name(who.tile, "death", _def().death_place, who))
+	system.combat.died.connect(func(who: Worker, _line: String) -> void:
+		if _def() != null:
+			_name(who.tile, "death", _def().death_place, who))
 	system.fire.building_burned.connect(func(building: PlacedBuilding) -> void:
 		if _def() != null:
 			_name(building.cells()[0], "fire", _def().fire_place, null))

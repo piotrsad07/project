@@ -16,3 +16,4 @@ trade_lot = 1
 reserve_step = 1
 has_quality = true
 gear_slot = &"shield"
+block_chance = 0.25

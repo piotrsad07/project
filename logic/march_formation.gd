@@ -19,7 +19,8 @@ static func heading(from: Vector2, to: Vector2i) -> Vector2i:
 ## A tile for every worker that fits (`target` must be walkable). The front-most workers take
 ## the first row and keep their left-to-right order, so routes don't cross.
 static func places(workers: Array[Worker], target: Vector2i, facing: Vector2i, rank_width: int,
-		service: PathfindingService, taken: Dictionary[Vector2i, bool]) -> Dictionary[Worker, Vector2i]:
+		service: PathfindingService, taken: Dictionary[Vector2i, bool],
+		spacing: int = 1) -> Dictionary[Worker, Vector2i]:
 	var side := Vector2i(-facing.y, facing.x)
 	var ahead := Vector2(facing)
 	var across := Vector2(side)
@@ -34,7 +35,7 @@ static func places(workers: Array[Worker], target: Vector2i, facing: Vector2i, r
 		for i in rank_width:
 			# 0, 1, -1, 2, -2 ... so a short row is centred.
 			var offset := int((i + 1) / 2.0) * (1 if i % 2 == 1 else -1)
-			var cell := target - facing * rank + side * offset
+			var cell := target - facing * rank * spacing + side * offset * spacing
 			if row.size() < waiting.size() and not taken.has(cell) and service.connected(target, cell):
 				row.append(cell)
 		row.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return across.dot(a) < across.dot(b))

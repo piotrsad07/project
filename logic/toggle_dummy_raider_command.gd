@@ -1,23 +1,22 @@
 class_name ToggleDummyRaiderCommand
 extends Command
-## Test command: puts the dummy raider on this tile, or takes him away if he is already there
-## somewhere. See CombatSystem.
+## Debug: puts the test raiders down around a tile, or takes every enemy away.
 
 var _system: WorkerSystem
 var cell: Vector2i
 
 
-func _init(system: WorkerSystem, target_cell: Vector2i) -> void:
+func _init(system: WorkerSystem, at: Vector2i) -> void:
 	_system = system
-	cell = target_cell
+	cell = at
 
 
-func is_valid(_state: GameState) -> bool:
-	return _system.combat.has_raider or _system.is_walkable(cell)
+func is_valid(state: GameState) -> bool:
+	return _system.combat.is_fighting() or state.map.rect().has_point(cell)
 
 
 func apply(_state: GameState) -> void:
-	if _system.combat.has_raider:
-		_system.combat.remove_raider()
+	if _system.combat.is_fighting():
+		_system.combat.clear_enemies()
 	else:
-		_system.combat.set_raider(cell)
+		_system.combat.start_battle(_system.combat.def.test_raiders, cell)

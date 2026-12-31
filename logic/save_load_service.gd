@@ -119,6 +119,7 @@ static func to_dictionary(session: GameSession, _ctx: SaveContext, display_name:
 		"grove": session.state.grove.to_dictionary(),
 		"camera_spots": session.state.camera_spots.to_dictionary(),
 		"squads": session.state.squads.to_dictionary(),
+		"enemies": _write_enemies(session.worker_system.combat),
 		"life": session.state.life.to_dictionary(),
 		"legacy": session.state.legacy.to_dictionary(),
 		"departed": session.worker_system.family.departed_to_array(),
@@ -212,6 +213,7 @@ static func from_dictionary(data: Dictionary, ctx: SaveContext) -> GameSession:
 	state.visitors.read(data.get("visitors", {}))   # older saves have none
 	state.region.read(data.get("region", {}))
 	state.nature.read(data.get("nature", {}))   # older saves have none
+	_read_enemies(data.get("enemies", []), system.combat)   # older saves have none
 	# Delivery orders aren't saved. Last, so a ground pile can't land on a field or sapling.
 	for worker in system.workers:
 		if worker.carried_amount > 0:
@@ -232,6 +234,24 @@ static func from_dictionary(data: Dictionary, ctx: SaveContext) -> GameSession:
 	else:
 		state.ranks.adopt(system)
 	return session
+
+
+static func _write_enemies(combat: CombatSystem) -> Array:
+	return combat.enemies().map(func(enemy: Combatant) -> Dictionary:
+		return {"kind": String(enemy.enemy.id), "x": enemy.tile.x, "y": enemy.tile.y,
+				"health": enemy.health, "ammo": enemy.ammo, "fleeing": enemy.fleeing})
+
+
+static func _read_enemies(raw: Array, combat: CombatSystem) -> void:
+	for entry: Dictionary in raw:
+		var kind := EnemyDef.find(StringName(str(entry.get("kind", ""))))
+		if kind == null:
+			continue
+		var enemy := combat.add_enemy(kind, Vector2i(int(entry.get("x", 0)), int(entry.get("y", 0))))
+		enemy.health = clampi(int(entry.get("health", kind.health)), 1, kind.health)
+		enemy.ammo = maxi(int(entry.get("ammo", kind.ammo)), 0)
+		if bool(entry.get("fleeing", false)):
+			combat.battle.enemies_flee()
 
 
 ## Limits as {resource_id: amount}.

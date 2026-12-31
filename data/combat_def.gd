@@ -1,14 +1,16 @@
 class_name CombatDef
 extends Resource
-## Health, injuries, bleeding and the dummy raider (data/combat.tres).
+## Fights, health, injuries and bleeding (data/combat.tres). Weapon numbers are on the weapon's
+## ResourceDef, enemy numbers in data/enemies/.
 
 @export var max_health: int = 100
 ## Below this a settler is injured: slower at work and on foot.
 @export var injured_below: int = 60
 @export_range(0.1, 1.0) var injured_work_multiplier: float = 0.75
 @export_range(0.1, 1.0) var injured_walk_multiplier: float = 0.8
-## Nothing can push health lower than this yet (0 once battles can kill).
-@export var min_health: int = 1
+## A village down to this many adults has them knocked out, never killed.
+@export var spared_adults: int = 3
+@export_multiline var death_text: String = "{name} fell in battle, aged {age}, on day {day}."
 ## Healed per game day, and the extra a healer's care (one remedy) adds.
 @export var heal_per_day: int = 10
 @export var healer_heal_per_day: int = 20
@@ -17,13 +19,57 @@ extends Resource
 @export_range(0.0, 1.0) var bleed_chance: float = 0.3
 @export var bleed_per_hour: int = 3
 ## Game hours until a wound closes by itself (0 = only a healer can stop it).
-@export var bleed_stops_after_hours: int = 8
+@export var bleed_stops_after_hours: int = 0
 
-@export_group("Dummy raider")
-## Seconds of game time between two swings.
-@export var hit_every_seconds: float = 2.0
-@export_range(0.0, 1.0) var hit_chance: float = 0.6
-@export var damage_min: int = 10
-@export var damage_max: int = 20
-## How many tiles away the raider reaches (diagonals count as one).
-@export var reach_tiles: int = 1
+@export_group("Fighting")
+## An enemy this close (in tiles) makes a grown settler drop their work and fight.
+@export var notice_tiles: int = 3
+@export var fist_damage_min: int = 2
+@export var fist_damage_max: int = 5
+@export var fist_seconds: float = 1.5
+@export_range(0.0, 1.0) var melee_hit_chance: float = 0.65
+@export_range(0.0, 1.0) var ranged_hit_chance: float = 0.5
+## A simulated fight that runs this long (game seconds) ends with the enemies leaving.
+@export var max_fight_seconds: float = 600.0
+
+@export_group("Per skill level")
+@export var melee_hit_per_level: float = 0.002
+@export var melee_damage_per_level: float = 0.003
+@export var ranged_hit_per_level: float = 0.003
+@export var hunting_hit_per_level: float = 0.001
+## Taken off the chance of being hit hand to hand.
+@export var defence_per_level: float = 0.002
+@export var strength_damage_per_level: float = 0.003
+## Faster attacks.
+@export var agility_speed_per_level: float = 0.002
+## Seconds of skill training for one swing or shot (and, for Defence, one attack taken).
+@export var xp_per_swing: float = 2.0
+## Leadership training for every fight survived.
+@export var xp_per_fight: float = 20.0
+
+@export_group("After a fight")
+## Chance that a settler who was badly hurt keeps a lasting injury.
+@export_range(0.0, 1.0) var scar_chance: float = 0.5
+@export var injuries: Array[InjuryDef] = []
+
+@export_group("Orders")
+## The first one is the usual one.
+@export var formations: Array[FormationDef] = []
+
+@export_group("Test raiders")
+## Who the apostrophe key puts on the map (debug builds).
+@export var test_raiders: Array[EnemyDef] = []
+
+
+func formation(id: StringName) -> FormationDef:
+	for entry in formations:
+		if entry.id == id:
+			return entry
+	return formations[0]
+
+
+func injury(id: StringName) -> InjuryDef:
+	for entry in injuries:
+		if entry.id == id:
+			return entry
+	return null

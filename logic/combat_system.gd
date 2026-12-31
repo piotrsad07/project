@@ -1,73 +1,156 @@
 class_name CombatSystem
 extends RefCounted
-## Health, bleeding and healing, and the dummy raider that hits settlers next to him. All hits
-## roll on seeded dice, so a test or a replay gets the same fight. No nodes.
+## Fights in the village, and what they leave behind: health, bleeding, healing, death and
+## lasting injuries. A Battle decides what happens on the field; this class is the one place
+## it reaches the settlers. All dice are seeded, so a test or a replay gets the same fight.
+## No nodes.
 
-## The dummy raider was put down or taken away.
-signal raider_changed
+## Enemies came, or went.
+signal enemies_changed
+signal battle_started
+## The report: {"dead": Array[String], "injured": Array[String], "enemies_killed": int,
+## "enemies_fled": int, "arrows_used": int}.
+signal battle_ended(report: Dictionary)
+## A settler was killed; `line` is the memorial sentence.
+signal died(worker: Worker, line: String)
+signal enemy_beaten(enemy: Combatant)
 
 var def: CombatDef = load("res://data/combat.tres")
 ## The dice. Set rng.seed in tests.
 var rng := RandomNumberGenerator.new()
 ## The healers who stop bleeding and speed healing (null = nobody can).
 var healers: IllnessSystem
-var has_raider := false
-var raider_tile := Vector2i.ZERO
-var _swing_timer := 0.0
+## The fight going on (null = no enemies on the map).
+var battle: Battle
 var _state: GameState
 var _system: WorkerSystem
+var _service: PathfindingService
+var _next_enemy_id := 1
+var _dead: Array[String] = []
+var _arrows_used := 0
 
 
-func _init(state: GameState, system: WorkerSystem) -> void:
+func _init(state: GameState, system: WorkerSystem, service: PathfindingService) -> void:
 	_state = state
 	_system = system
+	_service = service
 	rng.randomize()
 	state.clock.hour_changed.connect(func(_hour: int) -> void: on_new_hour())
 	state.clock.day_changed.connect(func(_day: int) -> void: on_new_day())
 
 
-func set_raider(tile: Vector2i) -> void:
-	has_raider = true
-	raider_tile = tile
-	_swing_timer = 0.0
-	raider_changed.emit()
+func is_fighting() -> bool:
+	return battle != null
 
 
-func remove_raider() -> void:
-	has_raider = false
-	raider_changed.emit()
+func enemies() -> Array[Combatant]:
+	return battle.enemies() if battle != null else ([] as Array[Combatant])
+
+
+## The enemy standing on or next to this tile, or null.
+func enemy_at(cell: Vector2i) -> Combatant:
+	for enemy in enemies():
+		var away := (enemy.tile - cell).abs()
+		if maxi(away.x, away.y) <= 1:
+			return enemy
+	return null
+
+
+## Puts enemies on the map around this tile (the fight starts, or they join it).
+func start_battle(kinds: Array[EnemyDef], at: Vector2i) -> void:
+	for i in kinds.size():
+		var spot: Variant = _service.nearest_walkable(at + Vector2i(i % 3, int(i / 3.0)))
+		if spot != null:
+			add_enemy(kinds[i], spot)
+	enemies_changed.emit()
+
+
+func add_enemy(kind: EnemyDef, at: Vector2i) -> Combatant:
+	if battle == null:
+		_open()
+	var enemy := Combatant.for_enemy(kind, _next_enemy_id, at)
+	_next_enemy_id += 1
+	enemy.walker.speed_factor = func(point: Vector2) -> float:
+		return _service.speed_factor(Vector2i(floori(point.x), floori(point.y)))
+	battle.fighters.append(enemy)
+	return enemy
+
+
+## Takes every enemy off the map at once (debug key).
+func clear_enemies() -> void:
+	if battle != null:
+		for enemy in battle.enemies():
+			enemy.fled = true
+		_finish()
 
 
 func tick(delta: float) -> void:
-	if not has_raider:
+	if battle == null:
 		return
-	_swing_timer += delta
-	while _swing_timer >= def.hit_every_seconds:
-		_swing_timer -= def.hit_every_seconds
-		_swing()
-
-
-## One swing at one of the settlers within reach, if any.
-func _swing() -> void:
-	var near := _system.workers.filter(func(worker: Worker) -> bool:
-		var away := (worker.tile - raider_tile).abs()
-		return not worker.is_indoors() and maxi(away.x, away.y) <= def.reach_tiles)
-	if near.is_empty():
+	_sync()
+	battle.step(delta)
+	if battle == null:
 		return
-	var target: Worker = near[rng.randi() % near.size()]
-	if rng.randf() >= def.hit_chance:
-		return
-	hurt(target, rng.randi_range(def.damage_min, def.damage_max))
-	if rng.randf() < def.bleed_chance:
-		start_bleeding(target)
+	for fighter in battle.fighters:
+		if fighter.worker != null and fighter.engaged and not fighter.dead:
+			fighter.worker.tile = fighter.tile
+	if battle.defenders().is_empty():
+		battle.enemies_flee()   # nobody to stop them: they leave
+		for enemy in battle.enemies():
+			if _service.find_path(enemy.tile, enemy.flee_to).is_empty():
+				enemy.fled = true
+	if battle.enemies().is_empty():
+		_finish()
 
 
+## Orders for a settler who is fighting: walk to their new post first.
+func order_march(worker: Worker) -> void:
+	var fighter := _fighter(worker)
+	if fighter != null:
+		fighter.marching = true
+		fighter.order_id = 0
+		fighter.provoker = null
+		fighter.goal = Worker.NO_POST
+
+
+## Sends these settlers at one enemy. Returns how many go.
+func order_attack(workers: Array[Worker], enemy_id: int) -> int:
+	if battle == null or battle.by_id(enemy_id) == null:
+		return 0
+	_sync()
+	var sent := 0
+	for worker in workers:
+		var fighter := _fighter(worker)
+		if fighter != null:
+			fighter.order_id = enemy_id
+			fighter.marching = false
+			sent += 1
+	return sent
+
+
+## Takes health; 0 kills, unless the village is down to its last few adults.
 func hurt(worker: Worker, damage: int) -> void:
 	var was_injured := is_injured(worker)
-	worker.health = maxi(worker.health - damage, def.min_health)
+	worker.health = maxi(worker.health - damage, 0)
+	if worker.health == 0:
+		if _adults() <= def.spared_adults:
+			worker.health = 1
+			worker.bleed_hours = -1
+		else:
+			kill(worker)
+			return
 	_refresh(worker)
 	if not was_injured and is_injured(worker):
 		_state.messages.add(&"people", "%s is injured" % worker.display_name, worker)
+
+
+func kill(worker: Worker) -> void:
+	var line := def.death_text.format({"name": worker.display_name, "age": worker.age, "day": _state.clock.day()})
+	_dead.append(worker.display_name)
+	_state.life.memorials.append(line)
+	_state.life.drop_wishes_of(worker.settler_id)
+	_system.remove_worker(worker)
+	died.emit(worker, line)
 
 
 ## A second wound while bleeding adds nothing.
@@ -85,11 +168,13 @@ func is_injured(worker: Worker) -> bool:
 
 ## Every wound costs blood; then a healer with a remedy, or time, closes it.
 func on_new_hour() -> void:
-	for worker in _system.workers:
+	for worker in _system.workers.duplicate():
 		if not worker.is_bleeding():
 			continue
 		worker.bleed_hours += 1
 		hurt(worker, def.bleed_per_hour)
+		if not worker.is_bleeding():
+			continue
 		var treated := healers != null and healers.has_healer() and healers.use_remedy()
 		if treated or (def.bleed_stops_after_hours > 0 and worker.bleed_hours >= def.bleed_stops_after_hours):
 			worker.bleed_hours = -1
@@ -116,7 +201,162 @@ func apply() -> void:
 		_refresh(worker)
 
 
+## Writes the outcome of a simulated copy of the fight to the village and ends the fight.
+func apply_result(result: Battle) -> void:
+	if battle == null:
+		return
+	for fighter in result.fighters:
+		if fighter.worker != null and _system.workers.has(fighter.worker) and fighter.engaged:
+			if fighter.dead:
+				kill(fighter.worker)
+			else:
+				_write(fighter)
+	battle.fighters = result.fighters
+	_finish()
+
+
+func _open() -> void:
+	battle = Battle.new(def, _state.map, _service, rng)
+	_dead = []
+	_arrows_used = 0
+	battle.engaged.connect(_on_engaged)
+	battle.hurt.connect(_on_hurt)
+	battle.beaten.connect(_on_beaten)
+	_sync()
+	battle_started.emit()
+
+
+## Brings the fighters up to date with the village: who can fight, and how they are.
+func _sync() -> void:
+	var known: Dictionary[Worker, bool] = {}
+	for fighter in battle.fighters:
+		if fighter.worker == null or not fighter.is_active():
+			continue
+		known[fighter.worker] = true
+		if not _system.workers.has(fighter.worker):
+			fighter.fled = true   # left or died some other way
+			continue
+		fighter.read(fighter.worker, def)
+		fighter.hidden = not fighter.engaged and fighter.worker.is_indoors()
+		if fighter.engaged and not fighter.worker.task is FightTask:
+			_take_up_arms(fighter.worker)
+	for worker in _system.workers:
+		if known.has(worker) or not worker.can_march() or worker.is_gravely_ill() \
+				or battle.fighters.any(func(f: Combatant) -> bool: return f.worker == worker):
+			continue
+		var fighter := Combatant.for_worker(worker, def)
+		fighter.hidden = worker.is_indoors()
+		battle.fighters.append(fighter)
+	battle.adults = _adults()
+
+
+func _adults() -> int:
+	return _system.workers.filter(func(worker: Worker) -> bool: return not worker.is_child()).size()
+
+
+func _fighter(worker: Worker) -> Combatant:
+	if battle == null:
+		return null
+	for fighter in battle.fighters:
+		if fighter.worker == worker and fighter.is_active():
+			if not fighter.engaged:
+				fighter.engaged = true
+				_on_engaged(fighter)
+			return fighter
+	return null
+
+
+func _on_engaged(fighter: Combatant) -> void:
+	if fighter.worker != null:
+		_take_up_arms(fighter.worker)
+
+
+func _take_up_arms(worker: Worker) -> void:
+	worker.stand_down()
+	_system.empty_hands(worker)
+	worker.begin(FightTask.new(_service))
+
+
+func _on_hurt(fighter: Combatant) -> void:
+	if fighter.worker != null and not fighter.dead:
+		_write(fighter)
+
+
+## The one place a fighter's state goes back to its settler.
+func _write(fighter: Combatant) -> void:
+	var worker := fighter.worker
+	_arrows_used += maxi(worker.ammo_count - fighter.ammo, 0)
+	worker.ammo_count = fighter.ammo
+	if fighter.health < worker.health:
+		hurt(worker, worker.health - maxi(fighter.health, 1))
+	if fighter.bleeding:
+		start_bleeding(worker)
+	worker.state_changed.emit()
+
+
+func _on_beaten(fighter: Combatant) -> void:
+	if fighter.is_enemy():
+		enemy_beaten.emit(fighter)
+		enemies_changed.emit()
+		return
+	if fighter.dead:
+		kill(fighter.worker)
+	else:
+		_state.messages.add(&"people", "%s is knocked out" % fighter.worker.display_name, fighter.worker)
+
+
+## Training, lasting injuries, everyone back to their life, and the report.
+func _finish() -> void:
+	var ended := battle
+	battle = null
+	var report := {"dead": _dead.duplicate(), "injured": [], "enemies_killed": 0, "enemies_fled": 0,
+			"arrows_used": _arrows_used}
+	for fighter in ended.fighters:
+		fighter.provoker = null   # two pointing at each other would never be freed
+		if fighter.is_enemy():
+			report["enemies_killed" if fighter.dead else "enemies_fled"] += 1
+			continue
+		var worker := fighter.worker
+		if not fighter.engaged or not _system.workers.has(worker):
+			continue
+		_train(worker, fighter)
+		if fighter.lowest_health < def.injured_below:
+			report["injured"].append(worker.display_name)
+			_maybe_scar(worker)
+		if worker.task is FightTask:
+			worker.finish_task()
+	enemies_changed.emit()
+	battle_ended.emit(report)
+
+
+func _train(worker: Worker, fighter: Combatant) -> void:
+	if worker.type.skills == null:
+		return
+	var seconds := {&"melee": fighter.swings * def.xp_per_swing, &"ranged": fighter.shots * def.xp_per_swing,
+			&"defence": fighter.attacked * def.xp_per_swing, &"leadership": def.xp_per_fight}
+	for skill in worker.type.skills.skills:
+		if seconds.get(skill.id, 0.0) > 0.0:
+			worker.skills.add_xp(skill, seconds[skill.id], worker.stat(Stats.XP_RATE, skill))
+
+
+func _maybe_scar(worker: Worker) -> void:
+	var missing := def.injuries.filter(func(injury: InjuryDef) -> bool: return not worker.scars.has(injury.id))
+	if missing.is_empty() or rng.randf() >= def.scar_chance:
+		return
+	var injury: InjuryDef = missing[rng.randi() % missing.size()]
+	worker.scars.append(injury.id)
+	_state.messages.add(&"people", "%s will not fully recover: %s" % [worker.display_name, injury.display_name.to_lower()], worker)
+	_refresh(worker)
+	worker.state_changed.emit()
+
+
 func _refresh(worker: Worker) -> void:
 	var injured := is_injured(worker)
-	worker.set_injury_factors(def.injured_work_multiplier if injured else 1.0,
-			def.injured_walk_multiplier if injured else 1.0)
+	var work := def.injured_work_multiplier if injured else 1.0
+	var walk := def.injured_walk_multiplier if injured else 1.0
+	for scar in worker.scars:
+		var injury := def.injury(scar)
+		if injury != null:
+			work *= injury.work_multiplier
+			walk *= injury.walk_multiplier
+	worker.set_injury_factors(work, walk)

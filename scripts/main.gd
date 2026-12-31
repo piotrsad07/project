@@ -775,7 +775,7 @@ func _start_debug_fire() -> void:
 		_message_label.show_message("Debug: nothing that can burn")
 
 
-## Debug: puts the dummy raider under the mouse, or takes him away.
+## Debug: puts the test raiders under the mouse, or takes all enemies away.
 func _toggle_dummy_raider() -> void:
 	var at: Variant = _camera_rig.ground_point_at(get_viewport().get_mouse_position())
 	var cell: Vector2i = _map_view.world_to_grid(at) if at != null else Vector2i(-1, -1)

@@ -73,6 +73,9 @@ static func _write_worker(worker: Worker, state: GameState) -> Dictionary:
 		"untreated_days": worker.untreated_days,
 		"health": worker.health,
 		"bleed_hours": worker.bleed_hours,
+		"scars": worker.scars.map(func(id: StringName) -> String: return String(id)),
+		"charge": worker.charge,
+		"formation": String(worker.formation),
 		"skills": worker.skills.to_dictionary(),
 		"passions": worker.skills.passions_to_dictionary(),
 		"gender": "female" if worker.is_female() else "male",
@@ -192,6 +195,10 @@ static func _restore_worker(entry: Dictionary, system: WorkerSystem, state: Game
 	worker.untreated_days = maxi(int(entry.get("untreated_days", 0)), 0)
 	worker.health = clampi(int(entry.get("health", worker.health)), 1, 100)   # older saves: unhurt
 	worker.bleed_hours = maxi(int(entry.get("bleed_hours", -1)), -1)
+	for scar in entry.get("scars", []):   # older saves: none
+		worker.scars.append(StringName(str(scar)))
+	worker.charge = bool(entry.get("charge", false))
+	worker.formation = StringName(str(entry.get("formation", "")))
 	var saved_skills: Variant = entry.get("skills", {})   # older saves have none: a fresh worker
 	if saved_skills is Dictionary:
 		worker.skills.load_dictionary(saved_skills)

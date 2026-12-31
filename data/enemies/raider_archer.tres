@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="EnemyDef" format=3]
+
+[ext_resource type="Script" path="res://data/enemy_def.gd" id="1"]
+[ext_resource type="Resource" path="res://data/resources/bow.tres" id="2"]
+
+
+[resource]
+script = ExtResource("1")
+id = &"raider_archer"
+display_name = "Raider archer"
+weapon = ExtResource("2")
+
+health = 60
+ammo = 15
+ranged = 20
+color = Color(0.85, 0.45, 0.1, 1)

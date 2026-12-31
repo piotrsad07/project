@@ -11,6 +11,7 @@ chances = PackedFloat32Array(0, 15, 35, 40, 38, 25, 15)
 days_multiplier = 1.5
 price_multiplier = 1.5
 work_multiplier = 1.05
+combat_multiplier = 1.1
 
 [sub_resource type="Resource" id="superior"]
 script = ExtResource("2_tier")
@@ -20,6 +21,7 @@ chances = PackedFloat32Array(0, 0, 10, 22, 32, 40, 35)
 days_multiplier = 2.0
 price_multiplier = 2.0
 work_multiplier = 1.1
+combat_multiplier = 1.2
 
 [sub_resource type="Resource" id="masterwork"]
 script = ExtResource("2_tier")
@@ -29,6 +31,7 @@ chances = PackedFloat32Array(0, 0, 0, 3, 10, 25, 50)
 days_multiplier = 3.0
 price_multiplier = 4.0
 work_multiplier = 1.2
+combat_multiplier = 1.35
 
 [resource]
 script = ExtResource("1_def")

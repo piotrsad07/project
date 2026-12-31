@@ -19,3 +19,7 @@ has_quality = true
 gear_slot = &"weapon"
 two_handed = true
 ammo = ExtResource("3_ammo")
+damage_min = 8
+damage_max = 14
+attack_seconds = 2.5
+shot_range = 8

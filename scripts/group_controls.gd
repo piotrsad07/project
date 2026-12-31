@@ -60,6 +60,8 @@ func add_panel(ui: Node, below: Node) -> void:
 	_panel.work_pressed.connect(toggle_picking)
 	_panel.close_requested.connect(clear)
 	_panel.release_pressed.connect(func() -> void: release(group.members()))
+	_panel.stance_pressed.connect(func() -> void: change_orders(true, false))
+	_panel.formation_pressed.connect(func() -> void: change_orders(false, true))
 
 
 func panel() -> GroupPanel:
@@ -94,6 +96,29 @@ func chosen() -> Array[Worker]:
 	if result.is_empty() and _worker_selector.selected() != null:
 		result.append(_worker_selector.selected())
 	return result
+
+
+## Sends the chosen settlers at an enemy.
+func attack(enemy: Combatant) -> void:
+	var command := AttackCommand.new(_system, chosen(), enemy.id)
+	if not _state.execute(command) or command.sent == 0:
+		message.emit("Nobody here can fight")
+		return
+	_refresh()
+
+
+## Switches the group between holding and charging, or to the next formation.
+func change_orders(next_stance: bool, next_formation: bool) -> void:
+	var members := group.members().filter(func(worker: Worker) -> bool: return worker.can_march())
+	if members.is_empty():
+		return
+	var formations := _system.combat.def.formations
+	var at := formations.find(_system.combat.def.formation(members[0].formation))
+	var formation: FormationDef = formations[(at + int(next_formation)) % formations.size()]
+	var typed: Array[Worker] = []
+	typed.assign(members)
+	_state.execute(SetBattleOrderCommand.new(_system, typed, members[0].charge != next_stance, formation.id))
+	_refresh()
 
 
 ## Orders the chosen settlers to walk to this tile.
@@ -171,7 +196,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("move_order") and not _busy_check.call() and not chosen().is_empty():
 		var spot: Variant = _camera_rig.ground_point_at(get_viewport().get_mouse_position())
 		if spot != null:
-			march_to(_map_view.world_to_grid(spot as Vector3))
+			var cell := _map_view.world_to_grid(spot as Vector3)
+			var enemy := _system.combat.enemy_at(cell)
+			if enemy != null:
+				attack(enemy)
+			else:
+				march_to(cell)
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("select_cancel") and not group.is_empty():
 		if _picking:
@@ -237,7 +267,7 @@ func _on_group_changed() -> void:
 
 
 func _fill_panel() -> void:
-	_panel.show_members(_state, group.members())
+	_panel.show_members(_state, group.members(), _system.combat.def)
 
 
 func _show_routes() -> void:

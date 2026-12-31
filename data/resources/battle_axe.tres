@@ -17,3 +17,6 @@ reserve_step = 1
 has_quality = true
 gear_slot = &"weapon"
 two_handed = true
+damage_min = 15
+damage_max = 24
+attack_seconds = 2.4

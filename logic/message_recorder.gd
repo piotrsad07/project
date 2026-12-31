@@ -10,6 +10,7 @@ func _init(state: GameState, system: WorkerSystem, population: PopulationSystem,
 	_log = state.messages
 	system.life.news.connect(func(text: String, who: Worker) -> void: _log.add(&"village", text, who))
 	system.life.died.connect(_on_old_age_death)
+	system.combat.died.connect(func(who: Worker, line: String) -> void: _log.add(&"death", line, who))
 	population.stranger_arrived.connect(func(who: Worker) -> void:
 		_log.add(&"stranger", "%s waits at the gate" % who.display_name))
 	population.newcomer_arrived.connect(func(who: Worker) -> void:

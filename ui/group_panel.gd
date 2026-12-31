@@ -9,6 +9,8 @@ signal settler_clicked(worker: Worker)
 signal work_pressed
 ## "Release" was pressed.
 signal release_pressed
+signal stance_pressed
+signal formation_pressed
 signal close_requested
 
 const WORK_TEXT := "Put to work at..."
@@ -22,6 +24,8 @@ var _scroll := ScrollContainer.new()
 var _list := VBoxContainer.new()
 var _work := Button.new()
 var _release := Button.new()
+var _stance := Button.new()
+var _formation := Button.new()
 
 
 func _init() -> void:
@@ -46,6 +50,18 @@ func _init() -> void:
 	_release.focus_mode = Control.FOCUS_NONE
 	_release.pressed.connect(func() -> void: release_pressed.emit())
 	column.add_child(_release)
+	var orders := HBoxContainer.new()
+	_stance.name = "Stance"
+	_stance.tooltip_text = "In a fight: hold your ground, or go after the enemy"
+	_formation.name = "Formation"
+	_formation.tooltip_text = "How they stand when you right-click the ground"
+	for button: Button in [_stance, _formation]:
+		button.focus_mode = Control.FOCUS_NONE
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		orders.add_child(button)
+	_stance.pressed.connect(func() -> void: stance_pressed.emit())
+	_formation.pressed.connect(func() -> void: formation_pressed.emit())
+	column.add_child(orders)
 
 
 ## Same spot as the settler and building panels.
@@ -60,8 +76,13 @@ func _ready() -> void:
 
 
 ## Lists these settlers (an empty list hides the panel).
-func show_members(state: GameState, members: Array[Worker]) -> void:
+func show_members(state: GameState, members: Array[Worker], combat: CombatDef) -> void:
 	visible = not members.is_empty()
+	var fighters := members.filter(func(worker: Worker) -> bool: return worker.can_march())
+	_stance.get_parent().visible = not fighters.is_empty()
+	if not fighters.is_empty():
+		_stance.text = "Charge" if fighters[0].charge else "Hold"
+		_formation.text = combat.formation(fighters[0].formation).display_name
 	_release.visible = members.any(func(worker: Worker) -> bool: return worker.has_post())
 	for row in _list.get_children():
 		_list.remove_child(row)
@@ -98,7 +119,7 @@ func _fit_height() -> void:
 	if not is_inside_tree() or _list.get_child_count() == 0:
 		return
 	var rows := _list.get_combined_minimum_size().y
-	var room := get_viewport_rect().size.y - offset_top - SCREEN_MARGIN - 180.0
+	var room := get_viewport_rect().size.y - offset_top - SCREEN_MARGIN - 230.0
 	_scroll.custom_minimum_size.y = minf(rows, maxf(room, MIN_LIST_HEIGHT))
 	reset_size.call_deferred()
 

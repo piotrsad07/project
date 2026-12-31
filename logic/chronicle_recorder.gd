@@ -19,6 +19,7 @@ func _init(chronicle_def: ChronicleDef, state: GameState, system: WorkerSystem, 
 	state.worker_assignment_changed.connect(_on_assignment)
 	system.worker_levelled_up.connect(_on_level_up)
 	system.life.died.connect(_on_death)
+	system.combat.died.connect(_on_death)
 	system.family.married_name_taken.connect(_on_married_name)
 	system.earned.name_earned.connect(_on_name_earned)
 	state.feast_held.connect(_on_feast)

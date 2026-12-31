@@ -1,6 +1,57 @@
 [gd_resource type="Resource" script_class="CombatDef" format=3]
 
 [ext_resource type="Script" path="res://data/combat_def.gd" id="1_def"]
+[ext_resource type="Script" path="res://data/injury_def.gd" id="2_injury"]
+[ext_resource type="Script" path="res://data/formation_def.gd" id="3_form"]
+[ext_resource type="Script" path="res://data/enemy_def.gd" id="4_enemy"]
+[ext_resource type="Resource" path="res://data/enemies/raider.tres" id="5_raider"]
+[ext_resource type="Resource" path="res://data/enemies/raider_archer.tres" id="6_archer"]
+
+[sub_resource type="Resource" id="scar"]
+script = ExtResource("2_injury")
+id = &"scar"
+display_name = "Battle scar"
+
+[sub_resource type="Resource" id="limp"]
+script = ExtResource("2_injury")
+id = &"limp"
+display_name = "Limp"
+walk_multiplier = 0.85
+
+[sub_resource type="Resource" id="weak_arm"]
+script = ExtResource("2_injury")
+id = &"weak_arm"
+display_name = "Weak arm"
+work_multiplier = 0.9
+damage_multiplier = 0.8
+
+[sub_resource type="Resource" id="lost_eye"]
+script = ExtResource("2_injury")
+id = &"lost_eye"
+display_name = "Lost eye"
+aim_multiplier = 0.6
+
+[sub_resource type="Resource" id="line"]
+script = ExtResource("3_form")
+id = &"line"
+display_name = "Line"
+
+[sub_resource type="Resource" id="wall"]
+script = ExtResource("3_form")
+id = &"wall"
+display_name = "Shield wall"
+block_bonus = 0.2
+arrow_cover = 0.1
+
+[sub_resource type="Resource" id="loose"]
+script = ExtResource("3_form")
+id = &"loose"
+display_name = "Loose"
+spacing = 2
+arrow_cover = 0.2
 
 [resource]
 script = ExtResource("1_def")
+injuries = Array[ExtResource("2_injury")]([SubResource("scar"), SubResource("limp"), SubResource("weak_arm"), SubResource("lost_eye")])
+formations = Array[ExtResource("3_form")]([SubResource("line"), SubResource("wall"), SubResource("loose")])
+test_raiders = Array[ExtResource("4_enemy")]([ExtResource("5_raider"), ExtResource("5_raider"), ExtResource("6_archer")])

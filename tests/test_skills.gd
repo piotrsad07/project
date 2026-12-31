@@ -37,7 +37,7 @@ func _test_catalog() -> void:
 		_check(skill.id != &"" and not ids.has(skill.id), "skill id '%s' is set and unique" % skill.id)
 		ids[skill.id] = true
 		_check(skill.profession != null or skill.category != SkillDef.Category.JOB, "job skill '%s' names a profession" % skill.id)
-		_check(skill.xp_per_level > 0.0 and not skill.bonuses.is_empty(), "skill '%s' has sensible numbers" % skill.id)
+		_check(skill.xp_per_level > 0.0 and (not skill.bonuses.is_empty() or skill.category == SkillDef.Category.COMBAT), "skill '%s' has sensible numbers" % skill.id)
 	for profession in _professions.professions:
 		if profession == _unit.default_profession:
 			continue   # unassigned haulers train nothing

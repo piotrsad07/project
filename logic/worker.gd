@@ -18,7 +18,7 @@ extends RefCounted
 ## ClearTileTask: TO_CLEAR -> CLEARING. ElderHelpTask: TO_HELP -> HELPING. GatherHerbsTask: TO_HERBS -> GATHERING_HERBS. HomeTask: TO_HOME -> AT_HOME. TavernTask: TO_TAVERN -> AT_TAVERN. SchoolTask: TO_SCHOOL -> AT_SCHOOL.
 ## PastimeTask and GatheringTask: TO_PASTIME -> PASTIME. MarchTask: TO_POST -> POSTED.
 enum Gender { MALE, FEMALE }
-enum State { IDLE, TO_PICKUP, TO_TARGET, WORKING, TO_WORKPLACE, AT_WORKPLACE, TO_TREE, CHOPPING, TO_LOGS, AT_LOGS, TO_SPOT, PLANTING, TO_BUSH, PICKING, TO_EAT, EATING, TO_FIELD, PLOWING, SOWING, HARVESTING, TO_ROCK, MINING, TO_HOME, AT_HOME, TO_TAVERN, AT_TAVERN, TO_WATER, FILLING_BUCKET, TO_FIRE, DOUSING, TO_HERBS, GATHERING_HERBS, TO_CLEAR, CLEARING, TO_HELP, HELPING, TO_PASTIME, PASTIME, TO_SCHOOL, AT_SCHOOL, TO_POST, POSTED }
+enum State { IDLE, TO_PICKUP, TO_TARGET, WORKING, TO_WORKPLACE, AT_WORKPLACE, TO_TREE, CHOPPING, TO_LOGS, AT_LOGS, TO_SPOT, PLANTING, TO_BUSH, PICKING, TO_EAT, EATING, TO_FIELD, PLOWING, SOWING, HARVESTING, TO_ROCK, MINING, TO_HOME, AT_HOME, TO_TAVERN, AT_TAVERN, TO_WATER, FILLING_BUCKET, TO_FIRE, DOUSING, TO_HERBS, GATHERING_HERBS, TO_CLEAR, CLEARING, TO_HELP, HELPING, TO_PASTIME, PASTIME, TO_SCHOOL, AT_SCHOOL, TO_POST, POSTED, FIGHTING }
 
 ## Sent when there is a new route to walk (after claiming, after pickup, or after re-planning).
 signal route_changed
@@ -93,6 +93,11 @@ const NO_POST := Vector2i(-1, -1)
 var post: Vector2i = NO_POST
 ## Which way they look there.
 var post_facing: Vector2i = Vector2i(0, 1)
+## Battle orders: go after enemies instead of holding, and how to stand (a FormationDef id).
+var charge: bool = false
+var formation: StringName = &""
+## Lasting injuries (InjuryDef ids).
+var scars: Array[StringName] = []
 ## The tile the worker is standing on now.
 var tile: Vector2i:
 	set(value):
@@ -621,7 +626,9 @@ func building_site() -> PlacedBuilding:
 
 ## Starts a task, dropping the current one first. False if it couldn't start.
 func begin(new_task: WorkerTask) -> bool:
-	if has_post() and not (new_task is MarchTask or new_task is EatTask):
+	if task is FightTask and not new_task is FightTask:
+		return false
+	if has_post() and not (new_task is MarchTask or new_task is EatTask or new_task is FightTask):
 		return false
 	_cancel_task()
 	task = new_task
@@ -789,6 +796,8 @@ func stand_down() -> void:
 
 func release_post() -> void:
 	post = NO_POST
+	if task is FightTask:
+		return
 	_cancel_task()
 	_go_idle()
 

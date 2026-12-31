@@ -16,3 +16,7 @@ trade_lot = 1
 reserve_step = 1
 has_quality = true
 gear_slot = &"weapon"
+damage_min = 8
+damage_max = 13
+attack_seconds = 1.6
+reach = 2

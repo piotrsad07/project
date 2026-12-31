@@ -49,6 +49,19 @@ extends Resource
 ## How many units one press of − or + keeps back in the Stores scroll.
 @export_range(1, 100) var reserve_step: int = 10
 
+@export_group("In a fight")
+@export var damage_min: int = 0
+@export var damage_max: int = 0
+## Seconds of game time between two attacks.
+@export var attack_seconds: float = 1.5
+## Tiles a melee weapon reaches (diagonals count as one).
+@export var reach: int = 1
+## Above 0 it shoots this many tiles far and uses ammunition.
+@export var shot_range: int = 0
+## Shields: chance to stop an attack.
+@export_range(0.0, 1.0) var block_chance: float = 0.0
+@export_group("")
+
 ## Set by QualityGoods on a better version of a good: the plain good and the quality.
 var base: ResourceDef
 var tier: QualityTierDef

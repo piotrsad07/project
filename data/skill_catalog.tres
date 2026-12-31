@@ -20,6 +20,11 @@
 [ext_resource type="Resource" path="res://data/skills/animal_handling.tres" id="17_herding"]
 [ext_resource type="Resource" path="res://data/skills/riding.tres" id="18_riding"]
 
+[ext_resource type="Resource" path="res://data/skills/melee.tres" id="19_melee"]
+[ext_resource type="Resource" path="res://data/skills/ranged.tres" id="20_ranged"]
+[ext_resource type="Resource" path="res://data/skills/defence.tres" id="21_defence"]
+[ext_resource type="Resource" path="res://data/skills/leadership.tres" id="22_leader"]
+
 [resource]
 script = ExtResource("2_catalog")
-skills = Array[ExtResource("1_def")]([ExtResource("3_building"), ExtResource("4_woodcutting"), ExtResource("5_forestry"), ExtResource("6_foraging"), ExtResource("7_farming"), ExtResource("8_mining"), ExtResource("9_strength"), ExtResource("10_agility"), ExtResource("11_endurance"), ExtResource("12_craft"), ExtResource("13_scholarship"), ExtResource("14_fishing"), ExtResource("15_hunting"), ExtResource("16_music"), ExtResource("17_healing"), ExtResource("17_herding"), ExtResource("18_riding")])
+skills = Array[ExtResource("1_def")]([ExtResource("3_building"), ExtResource("4_woodcutting"), ExtResource("5_forestry"), ExtResource("6_foraging"), ExtResource("7_farming"), ExtResource("8_mining"), ExtResource("9_strength"), ExtResource("10_agility"), ExtResource("11_endurance"), ExtResource("12_craft"), ExtResource("13_scholarship"), ExtResource("14_fishing"), ExtResource("15_hunting"), ExtResource("16_music"), ExtResource("17_healing"), ExtResource("17_herding"), ExtResource("18_riding"), ExtResource("19_melee"), ExtResource("20_ranged"), ExtResource("21_defence"), ExtResource("22_leader")])

@@ -39,6 +39,10 @@ static func health_text(worker: Worker) -> String:
 		parts.append("Gravely ill" if worker.is_gravely_ill() else "Ill")
 	if worker.injury_work_multiplier < 1.0:
 		parts.append("Injured")
+	for scar in worker.scars:
+		var injury := (load("res://data/combat.tres") as CombatDef).injury(scar)
+		if injury != null:
+			parts.append(injury.display_name.to_lower())
 	if worker.is_bleeding():
 		parts.append("Bleeding")
 	return ", ".join(parts)
