@@ -17,6 +17,8 @@
 [ext_resource type="Resource" path="res://data/resources/bow.tres" id="w_bow"]
 [ext_resource type="Resource" path="res://data/resources/crossbow.tres" id="w_crossbow"]
 [ext_resource type="Resource" path="res://data/resources/shield.tres" id="w_shield"]
+[ext_resource type="Resource" path="res://data/resources/arrows.tres" id="w_arrows"]
+[ext_resource type="Resource" path="res://data/resources/bolts.tres" id="w_bolts"]
 [ext_resource type="Resource" path="res://data/resources/plank.tres" id="m_plank"]
 [ext_resource type="Resource" path="res://data/resources/wool.tres" id="m_wool"]
 [ext_resource type="Resource" path="res://data/resources/flax.tres" id="m_flax"]
@@ -126,6 +128,26 @@ ExtResource("m_plank"): 2,
 ExtResource("m_wool"): 1
 })
 
+[sub_resource type="Resource" id="make_arrows"]
+script = ExtResource("5_prod")
+output = ExtResource("w_arrows")
+amount = 10
+interval_seconds = 30.0
+inputs = Dictionary[ExtResource("1_res"), int]({
+ExtResource("2_wood"): 1,
+ExtResource("3_stone"): 1
+})
+
+[sub_resource type="Resource" id="make_bolts"]
+script = ExtResource("5_prod")
+output = ExtResource("w_bolts")
+amount = 10
+interval_seconds = 30.0
+inputs = Dictionary[ExtResource("1_res"), int]({
+ExtResource("m_plank"): 1,
+ExtResource("3_stone"): 1
+})
+
 [resource]
 script = ExtResource("4_def")
 id = &"smithy"
@@ -141,7 +163,7 @@ ExtResource("3_stone"): 20
 build_time_seconds = 25.0
 output = ExtResource("7_tools")
 production = SubResource("Resource_recipe")
-other_recipes = Array[ExtResource("5_prod")]([SubResource("make_spear"), SubResource("make_dagger"), SubResource("make_sword"), SubResource("make_greatsword"), SubResource("make_battle_axe"), SubResource("make_mace"), SubResource("make_bow"), SubResource("make_crossbow"), SubResource("make_shield")])
+other_recipes = Array[ExtResource("5_prod")]([SubResource("make_spear"), SubResource("make_dagger"), SubResource("make_sword"), SubResource("make_greatsword"), SubResource("make_battle_axe"), SubResource("make_mace"), SubResource("make_bow"), SubResource("make_crossbow"), SubResource("make_shield"), SubResource("make_arrows"), SubResource("make_bolts")])
 worker_slots = 1
 haul_load = 2
 required_profession = ExtResource("6_prof")
@@ -162,7 +184,9 @@ ExtResource("w_battle_axe"): 10,
 ExtResource("w_mace"): 10,
 ExtResource("w_bow"): 10,
 ExtResource("w_crossbow"): 10,
-ExtResource("w_shield"): 10
+ExtResource("w_shield"): 10,
+ExtResource("w_arrows"): 40,
+ExtResource("w_bolts"): 40
 })
 build_category = ExtResource("cat_production")
 description = "Makes tools, or weapons if told to. Settlers with a worn-out tool work slower until they get a new one."

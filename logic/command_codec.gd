@@ -7,6 +7,7 @@ extends RefCounted
 const ARGS: Dictionary[String, Array] = {
 	"toggle_dummy_raider_command": ["_system", "cell"],
 	"set_making_command": ["cell", "good"],
+	"set_gear_command": ["worker", "slot", "good"],
 	"accept_master_command": ["_stories"],
 	"ask_to_stay_command": ["_stories"],
 	"bless_journey_command": ["_stories"],

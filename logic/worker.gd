@@ -196,6 +196,10 @@ var tool_def: ToolDef
 var tool_left: int = 0
 ## True while the tool they hold is a fine one.
 var tool_quality: StringName = &""
+## The weapon and shield the settler was given (null = none), and the arrows or bolts carried.
+var weapon: ResourceDef
+var shield: ResourceDef
+var ammo_count: int = 0
 ## The clothing rules (null = no warm clothes). WorkerSystem sets it.
 var clothing_def: ClothingDef
 ## Days the settler's warm clothes still last (0 = only plain clothes).
@@ -343,6 +347,10 @@ func has_warm_clothes() -> bool:
 
 
 ## True for an adult in plain clothes. Children stay in what their family gives them.
+func ammo_good() -> ResourceDef:
+	return weapon.ammo if weapon != null else null
+
+
 func needs_clothes() -> bool:
 	return clothing_def != null and not has_warm_clothes() and not is_child()
 

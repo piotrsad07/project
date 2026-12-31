@@ -30,7 +30,7 @@ signal building_clicked(building: PlacedBuilding)
 signal compare_requested(first: Worker, second: Worker)
 signal step_requested(step: int)
 
-enum Tab { OVERVIEW, JOBS, SKILLS, STORY, FAMILY }
+enum Tab { OVERVIEW, JOBS, SKILLS, STORY, FAMILY, GEAR }
 
 ## Seconds between refreshes of the texts and bars while the panel is open.
 @export var refresh_interval: float = 0.5
@@ -96,6 +96,7 @@ var _home_picker: HomePicker
 var _story_box: VBoxContainer
 var _made_line: Label
 var _family_page: FamilyPage
+var _gear_page: GearPage
 var _compare: OptionButton
 ## The settler behind each "Compare with..." item (the first item is the title).
 var _compare_targets: Array[Worker] = []
@@ -115,11 +116,11 @@ func _init() -> void:
 	column.add_child(_rename_row)
 	_tabs = TabBar.new()
 	_tabs.name = "Tabs"
-	for title in ["Overview", "Jobs", "Skills", "Story", "Family"]:
+	for title in ["Overview", "Jobs", "Skills", "Story", "Family", "Gear"]:
 		_tabs.add_tab(title)
 	_tabs.tab_changed.connect(_on_tab_changed)
 	column.add_child(_tabs)
-	_pages = [_make_overview(), _make_jobs(), _make_skills(), _make_story(), _make_family()]
+	_pages = [_make_overview(), _make_jobs(), _make_skills(), _make_story(), _make_family(), _make_gear()]
 	for page in _pages:
 		column.add_child(page)
 	_release.name = "Release"
@@ -135,6 +136,7 @@ func setup(state: GameState, system: WorkerSystem) -> void:
 	_state = state
 	_system = system
 	_home_picker.setup(state, system)
+	_gear_page.setup(state)
 	state.chronicle.entry_added.connect(func(_e: ChronicleEntry) -> void: _build_story())
 	state.worker_assignment_changed.connect(func(_w: Worker, _b: PlacedBuilding) -> void: _refresh_jobs())
 	state.building_placed.connect(func(_b: PlacedBuilding) -> void: _refresh_jobs())
@@ -180,6 +182,7 @@ func show_worker(worker: Worker) -> void:
 		return
 	worker.state_changed.connect(refresh)
 	_home_picker.show_worker(worker)
+	_gear_page.show_worker(worker)
 	_fill_compare()
 	_build_chips()
 	_build_skills()
@@ -247,6 +250,7 @@ func refresh() -> void:
 	_values["last_meal"].text = WorkerText.last_meal_text(_worker)
 	_values["tool"].text = WorkerText.tool_text(_worker)
 	_values["clothes"].text = WorkerText.clothes_text(_worker)
+	_gear_page.refresh()
 	var max_hunger := _worker.hunger_def.max_hunger if _worker.hunger_def != null else 100.0
 	_hunger_bar.max_value = max_hunger
 	_hunger_bar.value = _worker.hunger
@@ -534,6 +538,20 @@ func _on_relative_clicked(settler_id: int) -> void:
 		settler_clicked.emit(relative)
 
 
+func _make_gear() -> Control:
+	var page := VBoxContainer.new()
+	page.add_theme_constant_override("separation", 8)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_child(_make_card("tool", "Tool", "CardNameLabel"))
+	grid.add_child(_make_card("clothes", "Clothes", "CardNameLabel"))
+	page.add_child(grid)
+	_gear_page = GearPage.new()
+	page.add_child(_gear_page)
+	return page
+
+
 func _make_overview() -> Control:
 	var page := VBoxContainer.new()
 	page.add_theme_constant_override("separation", 8)
@@ -545,8 +563,6 @@ func _make_overview() -> Control:
 	grid.add_child(_make_card("works_at", "Works at", "CardNameLabel"))
 	grid.add_child(_make_card("doing_now", "Doing now", "DetailNoteGoodLabel"))
 	grid.add_child(_make_card("last_meal", "Last meal", "CardNameLabel"))
-	grid.add_child(_make_card("tool", "Tool", "CardNameLabel"))
-	grid.add_child(_make_card("clothes", "Clothes", "CardNameLabel"))
 	page.add_child(grid)
 	_home_picker = HomePicker.new()
 	_home_picker.name = "HomeChoice"

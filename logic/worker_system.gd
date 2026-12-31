@@ -254,6 +254,7 @@ func tick(delta: float) -> void:
 		_update_hunger_status()
 		ToolSystem.replace_worn(workers, _state.stockpile, _state.market)
 		ClothingSystem.dress(workers, _state.stockpile, _state.market)
+		GearSystem.refill(_state, workers)
 		happiness.refresh()
 		for worker in workers:
 			if worker.has_post():
@@ -504,6 +505,7 @@ func remove_worker(worker: Worker) -> void:
 	worker.drop_task()
 	if worker.carried_amount > 0:
 		stash_carried(worker)
+	GearSystem.return_all(_state, worker)
 	family.record_departed(worker)
 	workers.erase(worker)
 	worker_removed.emit(worker)

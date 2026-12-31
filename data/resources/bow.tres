@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://data/resource_def.gd" id="1_res"]
 [ext_resource type="Texture2D" path="res://ui/icons/resources/bow.svg" id="2_icon"]
+[ext_resource type="Resource" path="res://data/resources/arrows.tres" id="3_ammo"]
 
 [resource]
 script = ExtResource("1_res")
@@ -15,3 +16,6 @@ keep_default = 4
 trade_lot = 1
 reserve_step = 1
 has_quality = true
+gear_slot = &"weapon"
+two_handed = true
+ammo = ExtResource("3_ammo")

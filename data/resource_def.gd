@@ -29,6 +29,15 @@ extends Resource
 ## Resources a recipe may use instead of this one, 1 for 1, after this one runs out (coal:
 ## charcoal). The building needs storage room for them too, or haulers can't bring them.
 @export var substitutes: Array[ResourceDef] = []
+@export_group("Gear")
+## Where a settler carries it: "weapon" or "shield" ("" = not something they can be given).
+@export var gear_slot: StringName = &""
+## A weapon that needs both hands: no shield with it.
+@export var two_handed: bool = false
+## What this weapon shoots (bow: arrows). Empty = it needs no ammunition.
+@export var ammo: ResourceDef
+## How many of those a settler carries at most.
+@export_range(0, 100) var quiver_size: int = 20
 @export_group("Market")
 ## What one unit is worth in silver. 0 = can't be traded on market day.
 @export_range(0.0, 100.0) var silver_value: float = 0.0

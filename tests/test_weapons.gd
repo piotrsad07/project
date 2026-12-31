@@ -19,9 +19,9 @@ func _initialize() -> void:
 
 
 func _test_data() -> void:
-	_check(_smithy.outputs().size() == 10, "tools and nine weapons")
+	_check(_smithy.outputs().size() == 12, "tools, nine weapons, arrows and bolts")
 	for good in _smithy.outputs():
-		_check(good in _catalog.resources and good.has_quality and good.icon != null, "%s is a good with tiers" % good.id)
+		_check(good in _catalog.resources and (good.has_quality or good.id in [&"arrows", &"bolts"]) and good.icon != null, "%s is a good with tiers" % good.id)
 		_check(_storehouse.storage.has(good) and _smithy.storage.has(good), "%s can be stored" % good.id)
 	for recipe in _smithy.other_recipes:
 		for input in recipe.inputs:

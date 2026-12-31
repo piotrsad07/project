@@ -87,6 +87,9 @@ static func _write_worker(worker: Worker, state: GameState) -> Dictionary:
 		"tool_left": worker.tool_left,
 		"tool_quality": String(worker.tool_quality),
 		"clothes_left": worker.clothes_left,
+		"weapon": String(worker.weapon.id) if worker.weapon != null else "",
+		"shield": String(worker.shield.id) if worker.shield != null else "",
+		"ammo": worker.ammo_count,
 		"priorities": worker.priorities.to_dictionary(),
 		"ambition": String(worker.ambition),
 		"ambition_skill": String(worker.ambition_skill),
@@ -199,6 +202,9 @@ static func _restore_worker(entry: Dictionary, system: WorkerSystem, state: Game
 	worker.tool_quality = StringName(str(entry.get("tool_quality", old_quality)))
 	worker.tool_left = int(entry.get("tool_left", worker.tool_left))   # older saves: a new tool
 	worker.clothes_left = maxi(int(entry.get("clothes_left", 0)), 0)
+	worker.weapon = ctx.find_resource(StringName(str(entry.get("weapon", ""))))
+	worker.shield = ctx.find_resource(StringName(str(entry.get("shield", ""))))
+	worker.ammo_count = maxi(int(entry.get("ammo", 0)), 0) if worker.ammo_good() != null else 0
 	var saved_priorities: Variant = entry.get("priorities", {})   # older saves: the defaults
 	if saved_priorities is Dictionary:
 		worker.priorities.load_dictionary(saved_priorities)
