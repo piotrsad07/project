@@ -42,7 +42,7 @@ func _initialize() -> void:
 func _test_header(panel: SettlerPanel, worker: Worker) -> void:
 	_check(panel.visible and panel.shown_worker() == worker, "show_worker shows the panel")
 	_check(panel.name_text() == worker.display_name, "the name is shown (%s)" % panel.name_text())
-	_check(panel.subtitle_text() == "Hauler, age %d" % worker.age, "job and age (%s)" % panel.subtitle_text())
+	_check(panel.subtitle_text() == "Hauler, age %d\nHealth 100 / 100" % worker.age, "job and age (%s)" % panel.subtitle_text())
 	var names: Array[String] = []
 	for item in worker.traits:
 		names.append(item.display_name)

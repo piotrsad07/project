@@ -113,6 +113,10 @@ func _stage_rare_activities() -> void:
 ## Troubles that come and go, started again each day until seen.
 func _stir() -> void:
 	var state := _village.state
+	# Last, because a posted settler takes no other work.
+	if _missing() == ["MarchTask"]:
+		var one: Array[Worker] = [_village.system.workers[-1]]
+		state.execute(MarchCommand.new(_village.system, one, state.map.rect().get_center()))
 	if not _done.has("MendTask"):
 		for building in state.buildings:
 			building.fire_damage = 0.5
