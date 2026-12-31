@@ -10,7 +10,7 @@ extends Node3D
 signal finished
 
 const LABEL_HEIGHT_FACTOR := 1.3
-const BAR_HEIGHT_FACTOR := 1.05
+const BAR_HEIGHT_FACTOR := 0.9
 const LOG_COLOR := Color(0.45, 0.28, 0.14)
 const NEED_ICONS: Dictionary[OverheadNeeds.Need, Texture2D] = {
 	OverheadNeeds.Need.HUNGRY: preload("res://ui/icons/need_hungry.svg"),

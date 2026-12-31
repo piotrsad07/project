@@ -36,6 +36,11 @@ script = ExtResource("3_section")
 heading = "Before you start"
 lines = PackedStringArray("Villages saved before version 0.14 no longer load. Start a new one.")
 
+[sub_resource type="Resource" id="news_ready"]
+script = ExtResource("3_section")
+heading = "Getting ready for battles"
+lines = PackedStringArray("Ctrl and a number saves the selected settlers as a group, the number brings it back, and a right-click marches them there in a line. The numbers no longer set the game speed.", "The Blacksmith can make nine weapons as well as tools.", "Settlers have health. They can be injured and bleed, and a healer with herbs helps.")
+
 [sub_resource type="Resource" id="news_region"]
 script = ExtResource("3_section")
 heading = "A world that goes on"
@@ -291,10 +296,15 @@ script = ExtResource("4_tip")
 action = &"toggle_world_map"
 text = "M opens the world map: neighbours, expeditions and new land."
 
+[sub_resource type="Resource" id="tip_groups"]
+script = ExtResource("4_tip")
+action = &"group_1"
+text = "Ctrl+1 to 5 saves a group of settlers, 1 to 5 brings it back, and a right-click sends them."
+
 [resource]
 script = ExtResource("1_def")
 steps = Array[ExtResource("2_step")]([SubResource("step_storehouse"), SubResource("step_house"), SubResource("step_food"), SubResource("step_wood")])
-news_version = "0.14"
-news = Array[ExtResource("3_section")]([SubResource("news_old"), SubResource("news_region"), SubResource("news_nature"), SubResource("news_elsewhere"), SubResource("news_chosen"), SubResource("news_quality"), SubResource("news_school"), SubResource("news_settlers"), SubResource("news_tools"), SubResource("news_overviews"), SubResource("news_controls"), SubResource("news_fixes"), SubResource("news_comforts"), SubResource("news_history"), SubResource("news_kitchen"), SubResource("news_water"), SubResource("news_visitors"), SubResource("news_stores"), SubResource("news_land"), SubResource("news_wilds"), SubResource("news_village"), SubResource("news_time"), SubResource("news_people"), SubResource("news_build"), SubResource("news_trade"), SubResource("news_around"), SubResource("news_0"), SubResource("news_1"), SubResource("news_2")])
+news_version = "0.15"
+news = Array[ExtResource("3_section")]([SubResource("news_old"), SubResource("news_ready"), SubResource("news_region"), SubResource("news_nature"), SubResource("news_elsewhere"), SubResource("news_chosen"), SubResource("news_quality"), SubResource("news_school"), SubResource("news_settlers"), SubResource("news_tools"), SubResource("news_overviews"), SubResource("news_controls"), SubResource("news_fixes"), SubResource("news_comforts"), SubResource("news_history"), SubResource("news_kitchen"), SubResource("news_water"), SubResource("news_visitors"), SubResource("news_stores"), SubResource("news_land"), SubResource("news_wilds"), SubResource("news_village"), SubResource("news_time"), SubResource("news_people"), SubResource("news_build"), SubResource("news_trade"), SubResource("news_around"), SubResource("news_0"), SubResource("news_1"), SubResource("news_2")])
 credits = Array[ExtResource("3_section")]([SubResource("credit_0"), SubResource("credit_1"), SubResource("credit_2")])
-tips = Array[ExtResource("4_tip")]([SubResource("tip_0"), SubResource("tip_1"), SubResource("tip_2"), SubResource("tip_undo"), SubResource("tip_idle"), SubResource("tip_cam0"), SubResource("tip_cam1"), SubResource("tip_walk_map"), SubResource("tip_road_offer"), SubResource("tip_soil"), SubResource("tip_demolish"), SubResource("tip_resource"), SubResource("tip_chronicle"), SubResource("tip_back"), SubResource("tip_names"), SubResource("tip_menu"), SubResource("tip_forward"), SubResource("tip_dismiss"), SubResource("tip_buildings"), SubResource("tip_world")])
+tips = Array[ExtResource("4_tip")]([SubResource("tip_0"), SubResource("tip_1"), SubResource("tip_2"), SubResource("tip_undo"), SubResource("tip_idle"), SubResource("tip_cam0"), SubResource("tip_cam1"), SubResource("tip_walk_map"), SubResource("tip_road_offer"), SubResource("tip_soil"), SubResource("tip_demolish"), SubResource("tip_resource"), SubResource("tip_chronicle"), SubResource("tip_back"), SubResource("tip_names"), SubResource("tip_menu"), SubResource("tip_forward"), SubResource("tip_dismiss"), SubResource("tip_buildings"), SubResource("tip_world"), SubResource("tip_groups")])

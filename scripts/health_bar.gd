@@ -2,8 +2,8 @@ class_name HealthBar
 extends Node3D
 ## A small bar over a unit's head, always facing the camera.
 
-const SIZE := Vector2i(64, 9)
-const PIXEL_SIZE := 0.008
+const SIZE := Vector2i(72, 16)
+const PIXEL_SIZE := 0.012
 const BACK := Color(0.1, 0.07, 0.05)
 const HIGH := Color(0.36, 0.72, 0.29)
 const LOW := Color(0.85, 0.24, 0.18)

@@ -3,7 +3,7 @@ extends Node3D
 ## The dummy raider: a red capsule with a health bar, where CombatSystem says he is.
 
 const COLOUR := Color(0.75, 0.12, 0.1)
-const BAR_HEIGHT := 1.05
+const BAR_HEIGHT := 0.95
 
 var _combat: CombatSystem
 var _map_view: MapView
