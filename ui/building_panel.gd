@@ -360,6 +360,9 @@ func _signature_of(workers: Array[Worker], residents: Array[Worker]) -> String:
 			str(_can_copy()), str(_building.making.id) if _building.making != null else ""]
 	if _why != null:
 		parts.append(_why.text())
+	if _building.type.holds_prisoners > 0:
+		for i in _state.bandits.prisoners.size():
+			parts.append("%s %s" % [_prisoner_line(_state.bandits.prisoners[i]), _system.camps.can_recruit(i)])
 	for entry in _past_entries():
 		parts.append(_past_line(entry, _system.worker_by_id(entry["id"])))
 	var site := _shown_site()
@@ -382,6 +385,39 @@ func _signature_of(workers: Array[Worker], residents: Array[Worker]) -> String:
 	for resource in WorkOrders.goods_made(_building):
 		parts.append(storage_rows.limit_line(resource))
 	return "\n".join(parts)
+
+
+## The captured bandits, each with Recruit (once talked round) and Release.
+func _add_prisoners() -> void:
+	var prisoners := _state.bandits.prisoners
+	_add_heading("Prisoners %d of %d" % [prisoners.size(), _system.camps.capacity()])
+	for i in prisoners.size():
+		var row := HBoxContainer.new()
+		var text := _label(_prisoner_line(prisoners[i]), "CardNameLabel")
+		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(text)
+		var recruit := Button.new()
+		recruit.name = "Recruit%d" % i
+		recruit.text = "Recruit"
+		recruit.disabled = not _system.camps.can_recruit(i)
+		recruit.tooltip_text = "Needs a finished talk (a guard) and a free bed"
+		recruit.pressed.connect(_answer_prisoner.bind(RecruitPrisonerCommand.new(_system, i)))
+		row.add_child(recruit)
+		var release := Button.new()
+		release.name = "Release%d" % i
+		release.text = "Release"
+		release.pressed.connect(_answer_prisoner.bind(ReleasePrisonerCommand.new(_system, i)))
+		row.add_child(release)
+		_body.add_child(row)
+
+
+func _prisoner_line(prisoner: Dictionary) -> String:
+	return "%s, talked round %d%%" % [prisoner["name"], roundi(prisoner["willing"] * 100.0)]
+
+
+func _answer_prisoner(command: Command) -> void:
+	_state.execute(command)
+	_reshow.call_deferred()
 
 
 ## "Make": one icon for each thing the workshop can turn out, the chosen one pressed in,
@@ -468,6 +504,8 @@ func _rebuild_body(workers: Array[Worker], residents: Array[Worker]) -> void:
 		if not type.other_recipes.is_empty():
 			_add_make_choice()
 		storage_rows.add_limits()
+	if type.holds_prisoners > 0:
+		_add_prisoners()
 	if type.is_house():
 		_add_heading("Residents %d of %d" % [residents.size(), type.beds()])
 		for worker in residents:

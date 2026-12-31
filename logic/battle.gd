@@ -33,6 +33,8 @@ var loot_tile := Worker.NO_POST
 var barriers: Dictionary[Vector2i, int] = {}
 ## The tiles they broke through.
 var broken: Array[Vector2i] = []
+## A camp fight: its guards stay near this tile (NO_POST = not one).
+var guard_tile := Worker.NO_POST
 var _routed := false
 
 
@@ -64,7 +66,13 @@ func by_id(enemy_id: int) -> Combatant:
 
 ## Over once one side has nobody left.
 func is_over() -> bool:
-	return enemies().is_empty() or not is_raid() and defenders().is_empty()
+	return guard_abandoned() or enemies().is_empty() or not is_raid() and defenders().is_empty()
+
+
+## At a camp: no standing settler is near any more.
+func guard_abandoned() -> bool:
+	return guard_tile != Worker.NO_POST and not defenders().any(func(f: Combatant) -> bool:
+		return tiles_apart(f.tile, guard_tile) <= def.camp_reach_tiles)
 
 
 func is_raid() -> bool:
@@ -103,6 +111,7 @@ func copy(dice: RandomNumberGenerator) -> Battle:
 	other.adults = adults
 	other.enemy_service = enemy_service
 	other.loot_tile = loot_tile
+	other.guard_tile = guard_tile
 	other.barriers = barriers.duplicate()
 	other._routed = _routed
 	for fighter in fighters:
@@ -115,8 +124,9 @@ func simulate() -> void:
 	var limit := def.max_raid_seconds if is_raid() else def.max_fight_seconds
 	while not is_over():
 		if seconds > limit:
-			for fighter in enemies():
-				fighter.fled = true
+			if guard_tile == Worker.NO_POST:   # a camp that holds out is not beaten
+				for fighter in enemies():
+					fighter.fled = true
 			break
 		step(SIMULATION_STEP)
 	for cell in broken:
@@ -150,6 +160,12 @@ func _act(fighter: Combatant, delta: float) -> void:
 		_raid(fighter, delta)
 	elif not fighter.is_enemy() and fighter.post != Worker.NO_POST:
 		_walk(fighter, fighter.post, delta)
+	elif fighter.is_enemy() and guard_tile != Worker.NO_POST and _distance_to_guard(fighter) > 2:
+		_walk(fighter, guard_tile, delta)
+
+
+func _distance_to_guard(fighter: Combatant) -> int:
+	return tiles_apart(fighter.tile, guard_tile)
 
 
 func _should_join(fighter: Combatant) -> bool:
@@ -173,6 +189,9 @@ func _target(fighter: Combatant) -> Combatant:
 	var best: Combatant = null
 	for other in fighters:
 		if other.is_enemy() == fighter.is_enemy() or not other.is_active() or other.hidden:
+			continue
+		if fighter.is_enemy() and guard_tile != Worker.NO_POST and other != fighter.provoker \
+				and tiles_apart(other.tile, guard_tile) > def.camp_reach_tiles:
 			continue
 		if fighter.is_enemy() and is_raid() and other != fighter.provoker \
 				and _distance(fighter, other) > maxi(def.raid_notice_tiles, CombatRules.reach(fighter)):
@@ -224,7 +243,11 @@ func _attack(attacker: Combatant, target: Combatant) -> void:
 			or rng.randf() < CombatRules.block_chance(target):
 		hurt.emit(attacker)   # an arrow may be gone
 		return
-	target.health -= CombatRules.damage(def, attacker, shot, rng)
+	var blow := CombatRules.damage(def, attacker, shot, rng)
+	if attacker.mounted and not attacker.charged and not shot:
+		blow = roundi(blow * def.charge_multiplier)
+		attacker.charged = true
+	target.health -= blow
 	target.lowest_health = mini(target.lowest_health, target.health)
 	if not target.is_enemy() and rng.randf() < def.bleed_chance:
 		target.bleeding = true
@@ -355,5 +378,10 @@ func _run_off(fighter: Combatant) -> void:
 
 
 static func _distance(a: Combatant, b: Combatant) -> int:
-	var away := (a.tile - b.tile).abs()
+	return tiles_apart(a.tile, b.tile)
+
+
+## Tiles between two spots, diagonals counting as one.
+static func tiles_apart(a: Vector2i, b: Vector2i) -> int:
+	var away := (a - b).abs()
 	return maxi(away.x, away.y)

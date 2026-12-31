@@ -1,0 +1,298 @@
+class_name CampSystem
+extends RefCounted
+## The bandit camp and its leader, the fight there, the loot, and the prisoners in the Lockup.
+## RaidSystem asks it who is raiding; CombatSystem does the fighting. No nodes.
+
+const TRIES := 200
+
+var def: CampDef = load("res://data/camps.tres")
+## The dice. Set rng.seed in tests.
+var rng := RandomNumberGenerator.new()
+var _state: GameState
+var _system: WorkerSystem
+var _service: PathfindingService
+var _catalog: ResourceCatalog = load("res://data/resource_catalog.tres")
+var _unit: UnitDef = load("res://data/units/worker.tres")
+
+
+func _init(state: GameState, system: WorkerSystem, service: PathfindingService) -> void:
+	_state = state
+	_system = system
+	_service = service
+	rng.randomize()
+	state.clock.day_changed.connect(func(_day: int) -> void: on_new_day())
+	system.combat.battle_ended.connect(_on_battle_ended)
+	system.combat.enemy_beaten.connect(_on_enemy_beaten)
+	system.raids.raid_ended.connect(_on_raid_ended)
+
+
+func bandits() -> BanditState:
+	return _state.bandits
+
+
+# --- The camp ---
+
+func on_new_day() -> void:
+	_keep_prisoners()
+	var bandits := _state.bandits
+	if bandits.has_camp() or _system.raids.raid != null or _system.combat.is_fighting():
+		return
+	var day := _state.clock.day()
+	var adults := _system.workers.filter(func(worker: Worker) -> bool: return not worker.is_child()).size()
+	if day >= maxi(def.from_day, bandits.next_camp_day) and adults >= _system.raids.def.min_adults:
+		found_camp()
+
+
+## True while the village has peace after burning a camp: no raids.
+func is_quiet() -> bool:
+	return not _state.bandits.has_camp() and _state.clock.day() < _state.bandits.next_camp_day
+
+
+## Sets up the leader's camp far from the village. False if there is no ground for one.
+func found_camp() -> bool:
+	var home: Variant = _system.raids.village_door()
+	if home == null:
+		return false
+	var spot: Variant = _camp_tile(home)
+	if spot == null:
+		return false
+	var bandits := _state.bandits
+	var back := bandits.leader != ""
+	if not back:
+		bandits.leader = def.leader_names[rng.randi() % def.leader_names.size()]
+	bandits.camp = spot
+	bandits.garrison.assign([String(def.leader_kind.id)])
+	var size := clampi(def.size_min + def.per_burned * bandits.burned + bandits.beaten, def.size_min, def.size_max)
+	var kinds := _system.raids.def.kinds
+	for i in size - 1:
+		bandits.garrison.append(String(kinds[rng.randi() % kinds.size()].id))
+	var line := "%s has made a bandit camp to the %s" % [bandits.leader, _direction(home, spot)]
+	var memory := _memory()
+	_tell(line + ("" if memory == "" else ". %s" % memory))
+	bandits.changed.emit()
+	return true
+
+
+## What the returning leader says about the past ("" the first time).
+func _memory() -> String:
+	var bandits := _state.bandits
+	if bandits.jailed > 0:
+		return "\"You locked up my people.\""
+	if bandits.burned > 0:
+		return "\"You burnt my camp. I have more friends now.\""
+	if bandits.released > 0:
+		return "\"You let mine go. It won't save you.\""
+	return ""
+
+
+## A walkable, empty tile at least min_distance from the village, with a way there.
+func _camp_tile(home: Vector2i) -> Variant:
+	var area := _state.map.rect().grow(-3)
+	var best: Variant = null
+	var far := 0.0
+	for i in TRIES:
+		var cell := Vector2i(rng.randi_range(area.position.x, area.end.x - 1), rng.randi_range(area.position.y, area.end.y - 1))
+		if not _service.is_walkable(cell) or _state.building_at(cell) != null or not _service.connected(home, cell):
+			continue
+		var away := Vector2(cell - home).length()
+		if away >= def.min_distance:
+			return cell
+		if away > far:
+			far = away
+			best = cell
+	return best if far >= def.min_distance / 2.0 else null
+
+
+static func _direction(from: Vector2i, to: Vector2i) -> String:
+	var away := to - from
+	if absi(away.x) > absi(away.y):
+		return "east" if away.x > 0 else "west"
+	return "south" if away.y > 0 else "north"
+
+
+# --- The fight at the camp ---
+
+## Starts the fight once an armed settler sent this way comes close.
+func tick() -> void:
+	var bandits := _state.bandits
+	if not bandits.has_camp() or _system.combat.is_fighting() or _system.raids.raid != null \
+			and _system.raids.raid.stage == Raid.Stage.ATTACKING:
+		return
+	for worker in _system.workers:
+		if worker.has_post() and worker.weapon != null and not worker.is_indoors() \
+				and Battle.tiles_apart(worker.tile, bandits.camp) <= def.approach_tiles:
+			_start_fight()
+			return
+
+
+func _start_fight() -> void:
+	var kinds: Array[EnemyDef] = []
+	for id in _state.bandits.garrison:
+		var kind := EnemyDef.find(StringName(id))
+		if kind != null:
+			kinds.append(kind)
+	_state.bandits.fighting = true
+	_tell("The fight at %s's camp begins" % _state.bandits.leader)
+	_system.combat.start_camp(kinds, _state.bandits.camp)
+
+
+## After the enemies are back on the map (a loaded save).
+func restore() -> void:
+	if _state.bandits.fighting and _system.combat.battle != null:
+		_system.combat.battle.guard_tile = _state.bandits.camp
+	else:
+		_state.bandits.fighting = false
+
+
+func _on_battle_ended(report: Dictionary) -> void:
+	var bandits := _state.bandits
+	if not bandits.fighting:
+		return
+	bandits.fighting = false
+	bandits.garrison.assign(report.get("survivors", []))
+	if bandits.garrison.is_empty():
+		_camp_falls()
+	else:
+		_tell("%s's camp still stands: %d bandits left" % [bandits.leader, bandits.garrison.size()])
+	bandits.changed.emit()
+
+
+func _camp_falls() -> void:
+	var bandits := _state.bandits
+	var home: Variant = _system.raids.village_door()
+	var goods: Dictionary[ResourceDef, int] = def.chest_goods.duplicate()
+	var silver := def.chest_silver
+	for id in bandits.chest:
+		if id == "silver":
+			silver += bandits.chest[id]
+			continue
+		var good := _catalog.find(StringName(id))
+		if good != null:
+			goods[good] = goods.get(good, 0) + bandits.chest[id]
+	_state.treasury.add(silver)
+	_store(goods, home if home != null else bandits.camp)
+	var line := "%s's camp is burnt. Taken home: %s and %d silver" % [bandits.leader, StockpileService.describe(goods), silver]
+	_state.chronicle.add(&"hardship", line)
+	_tell(line)
+	bandits.chest.clear()
+	bandits.camp = BanditState.NO_CAMP
+	bandits.burned += 1
+	bandits.next_camp_day = _state.clock.day() + def.respawn_days
+	if bandits.prisoners.any(func(p: Dictionary) -> bool: return p["kind"] == String(def.leader_kind.id)):
+		_forget_leader()
+	else:
+		_tell("%s slipped away. \"You'll pay for this.\"" % bandits.leader)
+
+
+## The leader is caught: the next camp will be someone else's.
+func _forget_leader() -> void:
+	var bandits := _state.bandits
+	bandits.leader = ""
+	bandits.beaten = 0
+	bandits.burned = 0
+	bandits.released = 0
+	bandits.jailed = 0
+	bandits.next_camp_day = _state.clock.day() + def.respawn_days * 2
+
+
+func _store(goods: Dictionary[ResourceDef, int], near: Vector2i) -> void:
+	var left := _state.stockpile.add_near(goods.duplicate(), near)
+	if left.is_empty() or _state.rules == null or _state.rules.pile_type == null:
+		return
+	var spot: Variant = _state.find_building_spot(_state.rules.pile_type, near)
+	if spot != null:
+		_state.add_pile(_state.rules.pile_type, spot, 0, left)
+
+
+## A raid from the camp: the leader remembers how it went.
+func _on_raid_ended(raid: Raid, report: Dictionary) -> void:
+	var bandits := _state.bandits
+	if bandits.leader == "" or raid.leader != bandits.leader:
+		return
+	var taken: Dictionary = report.get("taken", {})
+	if taken.is_empty():
+		bandits.beaten += 1
+		_tell("%s: \"Next time I bring more.\"" % bandits.leader)
+		return
+	for id in taken:
+		bandits.chest[String(id)] = bandits.chest.get(String(id), 0) + int(taken[id])
+
+
+func _tell(line: String) -> void:
+	_state.messages.add(&"region", line)
+
+
+# --- Prisoners ---
+
+## Places in all finished Lockups.
+func capacity() -> int:
+	var places := 0
+	for building in _state.buildings:
+		if not building.is_under_construction():
+			places += building.type.holds_prisoners
+	return places
+
+
+func has_guard() -> bool:
+	return _state.buildings.any(func(building: PlacedBuilding) -> bool:
+		return building.type.holds_prisoners > 0 and not building.work_paused \
+				and not building.is_under_construction() and not _state.assigned_workers(building).is_empty())
+
+
+## Some beaten enemies give up, if there is a cell for them.
+func _on_enemy_beaten(enemy: Combatant) -> void:
+	var bandits := _state.bandits
+	if bandits.prisoners.size() >= capacity():
+		return
+	var leads := enemy.enemy.id == def.leader_kind.id
+	var chance := def.leader_surrender_chance + def.leader_surrender_per_burned * bandits.burned \
+			if leads else def.surrender_chance
+	if rng.randf() >= chance:
+		return
+	var called := bandits.leader if leads else def.bandit_names[rng.randi() % def.bandit_names.size()]
+	bandits.prisoners.append({"name": called, "kind": String(enemy.enemy.id), "willing": 0.0})
+	bandits.jailed += 1
+	_tell("%s gives up and is taken to the Lockup" % called)
+	bandits.changed.emit()
+
+
+## Each day prisoners eat; a guard talks them round, and without one they may slip out.
+func _keep_prisoners() -> void:
+	var bandits := _state.bandits
+	if bandits.prisoners.is_empty():
+		return
+	var guarded := has_guard()
+	for i in range(bandits.prisoners.size() - 1, -1, -1):
+		var prisoner := bandits.prisoners[i]
+		var fed := VisitorSystem.take_food(_state, def.prisoner_food)
+		if i >= capacity() or (not guarded and rng.randf() < def.escape_chance):
+			bandits.prisoners.remove_at(i)
+			_tell("%s has escaped" % prisoner["name"])
+		elif guarded and fed:
+			prisoner["willing"] = minf(prisoner["willing"] + def.talk_per_day, 1.0)
+			if prisoner["willing"] >= 1.0:
+				_tell("%s is ready to join you (see the Lockup)" % prisoner["name"])
+	bandits.changed.emit()
+
+
+func can_recruit(index: int) -> bool:
+	return index >= 0 and index < _state.bandits.prisoners.size() \
+			and _state.bandits.prisoners[index]["willing"] >= 1.0 and _system.house_for_newcomer(null) != null
+
+
+func recruit(index: int) -> void:
+	var prisoner: Dictionary = _state.bandits.prisoners.pop_at(index)
+	var house := _system.house_for_newcomer(null)
+	var person := _system.make_newcomer(_unit, house)
+	person.display_name = prisoner["name"]
+	_system.take_in(person, house)
+	_tell("%s joins the village" % person.display_name)
+	_state.bandits.changed.emit()
+
+
+func release(index: int) -> void:
+	var prisoner: Dictionary = _state.bandits.prisoners.pop_at(index)
+	_state.bandits.released += 1
+	_state.bandits.jailed = maxi(_state.bandits.jailed - 1, 0)
+	_tell("%s is let go" % prisoner["name"])
+	_state.bandits.changed.emit()

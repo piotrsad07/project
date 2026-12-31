@@ -76,6 +76,8 @@ enum ModelShape { BOX, LOGS, WELL, LAMP, PALISADE, GATE }
 ## Raiders with no way in can hack it down; this much damage does it (0 = they can't).
 @export_range(0, 10000) var wall_health: int = 0
 ## The warning bell: rings when raiders are sighted.
+## Captured bandits this building can hold (the Lockup).
+@export var holds_prisoners: int = 0
 @export var rings_alarm: bool = false
 
 @export_group("Fire")

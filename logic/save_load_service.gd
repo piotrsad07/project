@@ -109,6 +109,7 @@ static func to_dictionary(session: GameSession, _ctx: SaveContext, display_name:
 		"chronicle": SaveChronicleSerializer.write(session.state.chronicle),
 		"free_time": session.state.free_time.to_dictionary(),
 		"visitors": session.state.visitors.to_dictionary(),
+		"bandits": session.state.bandits.to_dictionary(),
 		"region": session.state.region.to_dictionary(),
 		"nature": session.state.nature.to_dictionary(),
 		"messages": SaveMessageSerializer.write(session.state.messages),
@@ -212,10 +213,12 @@ static func from_dictionary(data: Dictionary, ctx: SaveContext) -> GameSession:
 	state.free_time.read(data.get("free_time", {}))   # older saves have none
 	state.ties.read(data.get("ties", {}))   # older saves have none
 	state.visitors.read(data.get("visitors", {}))   # older saves have none
+	state.bandits.read(data.get("bandits", {}))
 	state.region.read(data.get("region", {}))
 	state.nature.read(data.get("nature", {}))   # older saves have none
 	_read_enemies(data.get("enemies", []), system.combat)   # older saves have none
 	system.raids.restore(data.get("raids", {}))
+	system.camps.restore()
 	# Delivery orders aren't saved. Last, so a ground pile can't land on a field or sapling.
 	for worker in system.workers:
 		if worker.carried_amount > 0:

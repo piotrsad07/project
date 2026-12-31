@@ -65,6 +65,7 @@ var production: ProductionSystem
 var combat: CombatSystem
 ## Raids and the warning bell.
 var raids: RaidSystem
+var camps: CampSystem
 ## Construction sites.
 var sites: SiteWork
 
@@ -88,6 +89,8 @@ func _init(state: GameState, service: PathfindingService) -> void:
 	production = ProductionSystem.new(state, self)
 	combat = CombatSystem.new(state, self, service)
 	raids = RaidSystem.new(state, self, service)
+	camps = CampSystem.new(state, self, service)
+	raids.camps = camps
 	sites = SiteWork.new(state, service, self)
 	_hauls = HaulPlanner.new(state, service, self)
 	_housing = Housing.new(state, service, self)
@@ -236,6 +239,7 @@ func tick(delta: float) -> void:
 		routine.tick()
 	production.tick(delta)
 	combat.tick(delta)
+	camps.tick()
 	production.study(delta)
 	Schooling.tick(_state, self, delta)
 	herds.tick(delta)

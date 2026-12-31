@@ -11,8 +11,8 @@ var _quarrel_ids := Vector2i.ZERO
 var _main: Main
 
 
-## The raid whose forecast has already been shown.
-var _forecast_raid: Raid
+## The fight whose forecast has already been shown.
+var _forecast_battle: Battle
 
 
 func _init(owner: Main) -> void:
@@ -31,18 +31,22 @@ func add_forecast_scroll() -> void:
 		_main.game_state.execute(RetreatCommand.new(_main.worker_system)))
 
 
-## A raid under way unrolls its forecast once, as soon as nothing that must be answered is open.
+## A raid under way, or an attack on the camp, unrolls its forecast once, as soon as nothing
+## that must be answered is open.
 func show_due_forecast() -> void:
 	var raid := _main.worker_system.raids.raid
 	var combat := _main.worker_system.combat
-	if raid == null or raid.stage != Raid.Stage.ATTACKING or not combat.is_fighting():
+	var camp := combat.is_fighting() and combat.battle.guard_tile != Worker.NO_POST
+	var raided := raid != null and raid.stage == Raid.Stage.ATTACKING and combat.is_fighting()
+	if not camp and not raided:
 		if _main.forecast_scroll.is_open():
 			_main.forecast_scroll.close()
 		return
-	if raid == _forecast_raid or _main.is_menu_open() or not _main._scrolls.can_replace():
+	if combat.battle == _forecast_battle or _main.is_menu_open() or not _main._scrolls.can_replace():
 		return
-	_forecast_raid = raid
-	_main.forecast_scroll.show_forecast(BattleForecast.of(combat.snapshot()), raid.origin)
+	_forecast_battle = combat.battle
+	_main.forecast_scroll.show_forecast(BattleForecast.of(combat.snapshot()),
+			_main.game_state.bandits.leader if camp else raid.origin, camp)
 
 
 ## The stranger's parchment sits under the pause menu, like the letter.

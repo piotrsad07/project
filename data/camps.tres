@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="CampDef" format=3]
+
+[ext_resource type="Script" path="res://data/camp_def.gd" id="1"]
+[ext_resource type="Script" path="res://data/resource_def.gd" id="2"]
+[ext_resource type="Resource" path="res://data/enemies/bandit_leader.tres" id="3"]
+[ext_resource type="Resource" path="res://data/resources/spear.tres" id="4"]
+[ext_resource type="Resource" path="res://data/resources/sword.tres" id="5"]
+[ext_resource type="Resource" path="res://data/resources/shield.tres" id="6"]
+
+[resource]
+script = ExtResource("1")
+leader_kind = ExtResource("3")
+leader_names = Array[String](["Black Garrick", "Red Mara", "One-Eyed Osric", "Sly Wenna", "Corvin the Crow"])
+bandit_names = Array[String](["Wat", "Hodge", "Mab", "Piers", "Lettice", "Gib", "Sim", "Joan", "Dickon", "Avice", "Rolf", "Nan"])
+chest_goods = Dictionary[ExtResource("2"), int]({
+ExtResource("4"): 2,
+ExtResource("5"): 1,
+ExtResource("6"): 2
+})

@@ -27,6 +27,9 @@ var formation: FormationDef
 ## Settlers only: nerve left (see Battle), the banner bearer, and where they run to.
 var morale: int = 0
 var banner: bool = false
+## On a horse, and whether the charge has landed.
+var mounted: bool = false
+var charged: bool = false
 var refuge: Vector2i = Worker.NO_POST
 
 ## Orders. `charge`: go after the nearest enemy instead of holding.
@@ -122,6 +125,7 @@ func read(source: Worker, def: CombatDef) -> void:
 	charge = source.charge
 	post = source.post
 	banner = source.carries_banner
+	mounted = source.is_riding()
 	refuge = source.home.entrance_cell() if source.home != null else Worker.NO_POST
 
 

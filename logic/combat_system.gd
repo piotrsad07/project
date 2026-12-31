@@ -70,6 +70,13 @@ func start_raid(kinds: Array[EnemyDef], at: Vector2i, loot: Vector2i) -> void:
 	set_raid(loot)
 
 
+## The fight at a bandit camp: these guards stay near it.
+func start_camp(kinds: Array[EnemyDef], at: Vector2i) -> void:
+	start_battle(kinds, at)
+	if battle != null:
+		battle.guard_tile = at
+
+
 ## Makes the fight a raid on `loot` (also after a load).
 func set_raid(loot: Vector2i) -> void:
 	if battle != null:
@@ -122,7 +129,7 @@ func tick(delta: float) -> void:
 		for enemy in battle.enemies():
 			if enemy_service().find_path(enemy.tile, enemy.flee_to).is_empty():
 				enemy.fled = true
-	if battle.enemies().is_empty():
+	if battle.enemies().is_empty() or battle.guard_abandoned():
 		_finish()
 
 
@@ -238,7 +245,9 @@ func apply_result(result: Battle) -> void:
 		_on_broke(cell)
 	for fighter in result.fighters:
 		if fighter.is_enemy() and fighter.dead:
-			enemy_beaten.emit(fighter)
+			var before := battle.by_id(fighter.id)
+			if before != null and not before.dead:   # not one beaten before the simulation
+				enemy_beaten.emit(fighter)
 	battle.fighters = result.fighters
 	_finish()
 
@@ -384,11 +393,13 @@ func _finish() -> void:
 	var ended := battle
 	battle = null
 	var report := {"dead": _dead.duplicate(), "injured": [], "enemies_killed": 0, "enemies_fled": 0,
-			"arrows_used": _arrows_used, "loaded": 0}
+			"arrows_used": _arrows_used, "loaded": 0, "survivors": []}
 	for fighter in ended.fighters:
 		fighter.provoker = null   # two pointing at each other would never be freed
 		if fighter.is_enemy():
 			report["enemies_killed" if fighter.dead else "enemies_fled"] += 1
+			if not fighter.dead:
+				report["survivors"].append(String(fighter.enemy.id))
 			if fighter.loaded and not fighter.dead:
 				report["loaded"] += 1
 			continue

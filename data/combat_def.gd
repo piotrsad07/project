@@ -10,6 +10,10 @@ extends Resource
 @export_range(0.1, 1.0) var injured_walk_multiplier: float = 0.8
 ## A village down to this many adults has them knocked out, never killed.
 @export var spared_adults: int = 3
+## A rider's first hit does this many times the damage.
+@export_range(1.0, 5.0) var charge_multiplier: float = 2.0
+## Camp guards fight whoever is this near their camp.
+@export_range(2, 60) var camp_reach_tiles: int = 14
 @export_multiline var death_text: String = "{name} fell in battle, aged {age}, on day {day}."
 ## Healed per game day, and the extra a healer's care (one remedy) adds.
 @export var heal_per_day: int = 10

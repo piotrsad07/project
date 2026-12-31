@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3]
+
+[ext_resource type="Script" path="res://data/resource_def.gd" id="1_res"]
+[ext_resource type="Script" path="res://data/building_def.gd" id="4_def"]
+[ext_resource type="Resource" path="res://data/build_categories/defence.tres" id="cat"]
+[ext_resource type="Resource" path="res://data/resources/wood.tres" id="r_wood"]
+[ext_resource type="Resource" path="res://data/resources/stone.tres" id="r_stone"]
+[ext_resource type="Resource" path="res://data/professions/guard.tres" id="p_guard"]
+
+[resource]
+script = ExtResource("4_def")
+id = &"lockup"
+display_name = "Lockup"
+footprint = Vector2i(2, 2)
+entrance_offset = Vector2i(0, 2)
+cost = Dictionary[ExtResource("1_res"), int]({
+ExtResource("r_wood"): 30,
+ExtResource("r_stone"): 20
+})
+build_category = ExtResource("cat")
+height = 1.3
+color = Color(0.36, 0.34, 0.33, 1)
+build_time_seconds = 15.0
+worker_slots = 1
+required_profession = ExtResource("p_guard")
+holds_prisoners = 3
+description = "Holds 3 captured bandits. A guard talks them round; without one they may escape."
+burns = true

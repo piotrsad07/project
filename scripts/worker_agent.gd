@@ -156,6 +156,10 @@ func body_radius() -> float:
 	return worker.type.body_radius * _map_view.settings.tile_size
 
 
+## A rider sits this high, on the horse's back.
+const SADDLE_HEIGHT := 0.45
+
+
 ## True while a woodcutter carries logs home (the log on its shoulder shows).
 func is_carrying_logs() -> bool:
 	return worker.carried_amount > 0 and worker.job == null
@@ -163,6 +167,8 @@ func is_carrying_logs() -> bool:
 
 func _sync_position() -> void:
 	position = _map_view.tile_units_to_world(worker.walker.shown_position())
+	if worker.is_riding():
+		position.y += SADDLE_HEIGHT
 
 
 ## Turns the model toward the worker's heading a little, never snapping.

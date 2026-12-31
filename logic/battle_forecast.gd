@@ -25,7 +25,8 @@ static func ready_copy(battle: Battle, dice: RandomNumberGenerator) -> Battle:
 	var other := battle.copy(dice)
 	for fighter in other.fighters:
 		if not fighter.is_enemy() and fighter.is_active() and not fighter.fleeing \
-				and (fighter.weapon != null or fighter.banner):
+				and (fighter.weapon != null or fighter.banner) and (other.guard_tile == Worker.NO_POST
+				or Battle.tiles_apart(fighter.tile, other.guard_tile) <= other.def.camp_reach_tiles):
 			fighter.engaged = true
 			fighter.charge = true
 			fighter.hidden = false
@@ -58,7 +59,6 @@ static func of(battle: Battle) -> BattleForecast:
 
 
 ## Won: the raiders leave with nothing; elsewhere, the enemy is gone and someone still stands.
-## shortcut: a camp attack that times out counts as won; part 4 should decide what it means.
 func _add(fight: Battle) -> void:
 	fight.simulate()
 	runs += 1

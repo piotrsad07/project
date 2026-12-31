@@ -18,6 +18,8 @@ var def: RaidDef = load("res://data/raids.tres")
 var rng := RandomNumberGenerator.new()
 ## The raid on its way or under way (null = none).
 var raid: Raid
+## Set by WorkerSystem: raids come from the bandit camp while one stands.
+var camps: CampSystem
 var alarm := false
 ## Settler ids the bell sent to arms (the all clear lets them go).
 var mustered: Array[int] = []
@@ -42,10 +44,15 @@ func on_new_day() -> void:
 	if raid != null or _system.combat.is_fighting():
 		return
 	var day := _state.clock.day()
-	if day < def.from_day or (last_raid_day > 0 and day - last_raid_day < def.gap_days):
+	if day < def.from_day or (last_raid_day > 0 and day - last_raid_day < def.gap_days) \
+			or (camps != null and camps.is_quiet()):
 		return
 	if rng.randf() < chance():
-		start_raid(def.origin, rng.randi_range(def.size_min, def.size_max))
+		var size := rng.randi_range(def.size_min, def.size_max)
+		if _state.bandits.has_camp():
+			start_raid("the bandit camp", size + _state.bandits.beaten, _state.bandits.leader)
+		else:
+			start_raid(def.origin, size)
 
 
 ## How likely a raid is today: the richer the village, the likelier.
@@ -87,13 +94,14 @@ func on_new_hour() -> void:
 	if raid == null or raid.stage != Raid.Stage.SIGHTED:
 		return
 	raid.hours_left -= 1
-	if raid.hours_left <= 0:
+	# While the camp is under attack the raiders hold back, or its guards would join them.
+	if raid.hours_left <= 0 and not _state.bandits.fighting:
 		arrive()
 
 
 ## Puts the raiders on the edge of the map.
 func arrive() -> void:
-	var loot: Variant = _loot_tile()
+	var loot: Variant = village_door()
 	var entry: Variant = _entry_tile(loot) if loot != null else null
 	if entry == null:
 		raid = null   # nothing to come for, or nowhere to come in
@@ -107,7 +115,7 @@ func arrive() -> void:
 
 
 ## A storehouse door, else any door.
-func _loot_tile() -> Variant:
+func village_door() -> Variant:
 	for places: Array in [_state.stockpile.warehouses(), _state.buildings]:
 		for building: PlacedBuilding in places:
 			if not building.type.drag_line and _service.is_walkable(building.entrance_cell()):
