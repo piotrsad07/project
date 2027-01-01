@@ -88,7 +88,7 @@ static func tips() -> PackedStringArray:
 	var result := PackedStringArray()
 	for tip in GUIDE.tips:
 		if InputMap.has_action(tip.action):
-			result.append(tip.text)
+			result.append(KeyBindings.fill(tip.text))
 	return result
 
 

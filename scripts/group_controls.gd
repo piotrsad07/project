@@ -142,7 +142,7 @@ func release(workers: Array[Worker]) -> void:
 func save_squad(slot: int) -> void:
 	var members := chosen()
 	if members.is_empty():
-		message.emit("Select settlers first, then Ctrl+%d saves them" % slot)
+		message.emit("Select settlers first, then %s saves them" % KeyBindings.label("group_save_%d" % slot))
 		return
 	_state.squads.store(slot, members.map(func(worker: Worker) -> int: return worker.settler_id))
 	message.emit("Group %d saved (%d)" % [slot, members.size()])
@@ -155,7 +155,7 @@ func select_squad(slot: int) -> void:
 		if worker != null:
 			members.append(worker)
 	if members.is_empty():
-		message.emit("No group %d yet (Ctrl+%d saves one)" % [slot, slot])
+		message.emit("No group %d yet (%s saves one)" % [slot, KeyBindings.label("group_save_%d" % slot)])
 		return
 	select_workers(members)
 

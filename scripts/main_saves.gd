@@ -112,7 +112,7 @@ func load_from_menu(slot_name: String) -> void:
 ## Builds the saved game in logic, then reloads the scene so every view is made fresh for it.
 func load_from_slot(slot_name: String) -> void:
 	if not SaveSlots.exists(slot_name):
-		_main._message_label.show_message("No saved game yet (F2 saves)" if slot_name == SaveSlots.QUICK_NAME else "No such save")
+		_main._message_label.show_message("No saved game yet (%s saves)" % KeyBindings.label(&"quick_save") if slot_name == SaveSlots.QUICK_NAME else "No such save")
 		return
 	var session := SaveLoadService.load_slot(make_save_context(), slot_name)
 	if session == null:

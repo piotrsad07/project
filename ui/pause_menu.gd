@@ -11,6 +11,8 @@ signal load_requested(slot_name: String)
 signal quit_requested
 ## "Save and quit to title".
 signal title_requested
+## The player changed a key (see KeysPage).
+signal keys_changed
 signal new_game_requested(seed_value: int, start: StartSettings)
 ## The "Show all names" box was ticked or unticked.
 signal show_all_names_toggled(on: bool)
@@ -27,7 +29,7 @@ signal friend_copy_requested
 ## Raid the village in this file of the friends folder; squad 0 = every armed settler.
 signal friend_raid_requested(file_name: String, squad: int)
 
-enum Mode { MAIN, SAVE, LOAD, NEW_GAME, HELP, REPORT, FRIENDS, SETTINGS }
+enum Mode { MAIN, SAVE, LOAD, NEW_GAME, HELP, REPORT, FRIENDS, SETTINGS, KEYS }
 
 const PICTURE_SIZE := Vector2(128, 72)
 const STARTS: StartCatalog = preload("res://data/start_catalog.tres")
@@ -59,6 +61,7 @@ var _help_box: VBoxContainer
 var _report_box: VBoxContainer
 var _friends_box: VBoxContainer
 var _settings_box: VBoxContainer
+var _keys_page: KeysPage
 var _friends_list: VBoxContainer
 var _squad_pick: OptionButton
 var _report_edit: TextEdit
@@ -106,6 +109,8 @@ func _input(event: InputEvent) -> void:
 			resume_requested.emit()
 		elif _mode == Mode.REPORT:
 			show_help()
+		elif _mode == Mode.KEYS:
+			show_settings()
 		else:
 			_show_main()
 		get_viewport().set_input_as_handled()
@@ -127,6 +132,7 @@ func _show_main() -> void:
 	_report_box.visible = false
 	_friends_box.visible = false
 	_settings_box.visible = false
+	_keys_page.visible = false
 	_status.text = ""
 
 
@@ -136,6 +142,13 @@ func show_settings() -> void:
 	_mode = Mode.SETTINGS
 	_main_box.visible = false
 	_settings_box.visible = true
+
+
+func show_keys() -> void:
+	_show_main()
+	_mode = Mode.KEYS
+	_main_box.visible = false
+	_keys_page.visible = true
 
 
 ## The friends' village files, each with its Raid button.
@@ -396,6 +409,10 @@ func _build() -> void:
 	_build_report_box(column)
 	_build_friends_box(column)
 	_build_settings_box(column)
+	_keys_page = KeysPage.new()
+	_keys_page.keys_changed.connect(func() -> void: keys_changed.emit())
+	column.add_child(_keys_page)
+	_add_button(_keys_page, "Back", show_settings)
 	_status = Label.new()
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(_status)
@@ -480,6 +497,7 @@ func _build_settings_box(parent: Control) -> void:
 	_summary_box.toggled.connect(func(on: bool) -> void: load_summary_toggled.emit(on))
 	_settings_box.add_child(_summary_box)
 	_settings_box.add_child(FrameRateSwitch.new())
+	_add_button(_settings_box, "Keys", show_keys)
 	_add_button(_settings_box, "Back", _show_main)
 
 

@@ -98,12 +98,18 @@ func _ready() -> void:
 	_fit_height.call_deferred()
 
 
+## Writes the keys on the buttons again, after the player changed one.
+func refresh_keys() -> void:
+	_plan_button.text = "Planning (%s)" % KeyBindings.label(&"plan_mode")
+	_walk_map_button.text = "Walking map (%s)" % KeyBindings.label(&"walk_map")
+
+
 ## The Planning toggle and "Start all planned", under the title.
 func _add_plan_row() -> void:
 	var row := HBoxContainer.new()
 	_plan_button = Button.new()
 	_plan_button.name = "Planning"
-	_plan_button.text = "Planning (Z)"
+	_plan_button.text = "Planning (%s)" % KeyBindings.label(&"plan_mode")
 	_plan_button.toggle_mode = true
 	_plan_button.focus_mode = Control.FOCUS_NONE
 	_plan_button.toggled.connect(set_planning)
@@ -130,7 +136,7 @@ func _add_view_row() -> void:
 	var row := HBoxContainer.new()
 	_walk_map_button = Button.new()
 	_walk_map_button.name = "WalkMap"
-	_walk_map_button.text = "Walking map (F3)"
+	_walk_map_button.text = "Walking map (%s)" % KeyBindings.label(&"walk_map")
 	_walk_map_button.toggle_mode = true
 	_walk_map_button.focus_mode = Control.FOCUS_NONE
 	_walk_map_button.pressed.connect(func() -> void: walk_map_requested.emit())

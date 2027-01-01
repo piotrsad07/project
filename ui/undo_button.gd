@@ -57,4 +57,4 @@ func _process(delta: float) -> void:
 
 func _refresh() -> void:
 	visible = _left > 0.0 and _state.history.is_available(_state)
-	text = "Undo (Ctrl+Z)  %d s" % ceili(_left)
+	text = "Undo (%s)  %d s" % [KeyBindings.label(&"undo_placement"), ceili(_left)]

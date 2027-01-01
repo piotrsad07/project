@@ -42,7 +42,7 @@ func save_spot(slot: int) -> void:
 func go_to_spot(slot: int) -> void:
 	var spots := _state.camera_spots
 	if not spots.has(slot):
-		_message_label.show_message("No camera spot %d yet (Ctrl+%d saves one)" % [slot, slot + 5])
+		_message_label.show_message("No camera spot %d yet (%s saves one)" % [slot, KeyBindings.label("camera_spot_save_%d" % slot)])
 		return
 	var point := spots.point(slot)
 	_camera_rig.show_view(Vector3(point.x, 0.0, point.y), spots.turns(slot), spots.distance(slot))

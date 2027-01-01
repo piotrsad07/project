@@ -1,0 +1,95 @@
+[gd_resource type="Resource" script_class="KeyListDef" format=3]
+
+[ext_resource type="Script" path="res://data/key_list_def.gd" id="1_list"]
+[ext_resource type="Script" path="res://data/key_group_def.gd" id="2_group"]
+
+[sub_resource type="Resource" id="group_0"]
+script = ExtResource("2_group")
+title = "Camera"
+actions = Dictionary[StringName, String]({
+&"camera_pan_up": "Move up",
+&"camera_pan_down": "Move down",
+&"camera_pan_left": "Move left",
+&"camera_pan_right": "Move right",
+&"camera_turn_left": "Turn left",
+&"camera_turn_right": "Turn right",
+&"camera_back": "Back to where it was",
+&"photo_mode": "Hide the interface",
+&"camera_spot_1": "Go to view 1",
+&"camera_spot_save_1": "Remember view 1",
+&"camera_spot_2": "Go to view 2",
+&"camera_spot_save_2": "Remember view 2",
+&"camera_spot_3": "Go to view 3",
+&"camera_spot_save_3": "Remember view 3",
+&"camera_spot_4": "Go to view 4",
+&"camera_spot_save_4": "Remember view 4"
+})
+
+[sub_resource type="Resource" id="group_1"]
+script = ExtResource("2_group")
+title = "Building"
+actions = Dictionary[StringName, String]({
+&"build_pick": "Build the same as the one under the mouse",
+&"plan_mode": "Planning",
+&"build_rotate_cw": "Turn the building",
+&"build_rotate_ccw": "Turn it the other way",
+&"accept_road_offer": "Lay the offered road",
+&"undo_placement": "Undo",
+&"move_building": "Move building",
+&"set_work_area": "Set work area",
+&"demolish_selected": "Demolish selected",
+&"add_field": "Add fields",
+&"remove_field": "Remove fields",
+&"name_place": "Name a place",
+&"walk_map": "Walking map",
+&"toggle_soil_view": "Soil view"
+})
+
+[sub_resource type="Resource" id="group_2"]
+script = ExtResource("2_group")
+title = "Settlers"
+actions = Dictionary[StringName, String]({
+&"follow_settler": "Follow settler",
+&"next_idle_settler": "Next idle settler",
+&"group_1": "Call group 1",
+&"group_save_1": "Save group 1",
+&"group_2": "Call group 2",
+&"group_save_2": "Save group 2",
+&"group_3": "Call group 3",
+&"group_save_3": "Save group 3",
+&"group_4": "Call group 4",
+&"group_save_4": "Save group 4",
+&"group_5": "Call group 5",
+&"group_save_5": "Save group 5"
+})
+
+[sub_resource type="Resource" id="group_3"]
+script = ExtResource("2_group")
+title = "Scrolls"
+actions = Dictionary[StringName, String]({
+&"toggle_jobs": "Jobs",
+&"toggle_happiness": "Village",
+&"toggle_stores": "Resources",
+&"toggle_trade": "Trade",
+&"toggle_research": "Research",
+&"toggle_military": "Military",
+&"toggle_chronicle": "Chronicle",
+&"toggle_world_map": "World map",
+&"toggle_buildings": "Building list"
+})
+
+[sub_resource type="Resource" id="group_4"]
+script = ExtResource("2_group")
+title = "Time and saving"
+actions = Dictionary[StringName, String]({
+&"game_pause": "Pause",
+&"game_speed_up": "Faster",
+&"game_speed_down": "Slower",
+&"game_forward_hour": "Forward one hour",
+&"quick_save": "Quick save",
+&"quick_load": "Quick load"
+})
+
+[resource]
+script = ExtResource("1_list")
+groups = Array[ExtResource("2_group")]([SubResource("group_0"), SubResource("group_1"), SubResource("group_2"), SubResource("group_3"), SubResource("group_4")])

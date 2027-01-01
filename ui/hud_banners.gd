@@ -107,18 +107,12 @@ func set_locked(banner_id: StringName, reason: String) -> void:
 			button.tooltip_text = reason
 
 
-## The letter of the first key bound to the action, or "" if there is none.
-static func key_letter(action: StringName) -> String:
-	if action == &"" or not InputMap.has_action(action):
-		return ""
-	for event in InputMap.action_get_events(action):
-		var key := event as InputEventKey
-		if key == null:
-			continue
-		if key.physical_keycode != KEY_NONE:
-			return OS.get_keycode_string(key.physical_keycode)
-		return OS.get_keycode_string(key.keycode)
-	return ""
+## Writes the keys on the banners again, after the player changed one.
+func refresh_keys() -> void:
+	for def in _catalog.banners:
+		var badge := _buttons[def.id].find_child("KeyBadge", true, false) as Label
+		if badge != null:
+			badge.text = KeyBindings.label(def.input_action)
 
 
 func _build_crest() -> void:
@@ -158,7 +152,7 @@ func _make_banner(def: HudBannerDef) -> BaseButton:
 	var column := _make_column(BANNER_WIDTH, 22.0)
 	column.add_child(_make_icon(def.icon, ICON_SIZE))
 	column.add_child(_make_label(def.display_name, &"BannerLabel"))
-	var letter := key_letter(def.input_action)
+	var letter := KeyBindings.label(def.input_action)
 	if letter != "":
 		var badge := _make_label(letter, &"BannerKeyLabel")
 		badge.size_flags_horizontal = Control.SIZE_SHRINK_CENTER

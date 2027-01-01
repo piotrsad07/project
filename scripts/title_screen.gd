@@ -16,6 +16,7 @@ func _ready() -> void:
 	get_tree().set_auto_accept_quit(true)   # Main turned it off; nothing to save here
 	if get_tree().current_scene == self:
 		FullscreenSwitch.apply_saved(get_window())
+		KeyBindings.apply_saved()
 	var background := ColorRect.new()
 	background.color = UiPalette.CLOTH
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

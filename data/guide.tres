@@ -244,12 +244,12 @@ lines = PackedStringArray("The full texts are in the licenses folder that comes 
 [sub_resource type="Resource" id="tip_0"]
 script = ExtResource("4_tip")
 action = &"game_pause"
-text = "Space pauses the game."
+text = "{game_pause} pauses the game."
 
 [sub_resource type="Resource" id="tip_1"]
 script = ExtResource("4_tip")
 action = &"quick_save"
-text = "F2 saves quickly and F4 loads that save."
+text = "{quick_save} saves quickly and {quick_load} loads that save."
 
 [sub_resource type="Resource" id="tip_2"]
 script = ExtResource("4_tip")
@@ -259,42 +259,42 @@ text = "Esc cancels what you are doing, then opens this menu."
 [sub_resource type="Resource" id="tip_undo"]
 script = ExtResource("4_tip")
 action = &"undo_placement"
-text = "Ctrl+Z takes back what you just placed, for a few seconds."
+text = "{undo_placement} takes back what you just placed, for a few seconds."
 
 [sub_resource type="Resource" id="tip_idle"]
 script = ExtResource("4_tip")
 action = &"next_idle_settler"
-text = "/ jumps to the next settler with no work."
+text = "{next_idle_settler} jumps to the next settler with no work."
 
 [sub_resource type="Resource" id="tip_cam0"]
 script = ExtResource("4_tip")
 action = &"camera_turn_left"
-text = ", and . turn the camera. Ctrl+6 to 9 remembers a view, 6 to 9 goes back to it."
+text = "{camera_turn_left} and {camera_turn_right} turn the camera. {camera_spot_save_1} remembers a view and {camera_spot_1} goes back to it (four views)."
 
 [sub_resource type="Resource" id="tip_cam1"]
 script = ExtResource("4_tip")
 action = &"photo_mode"
-text = "0 hides the interface for a clean look. 0 or Esc brings it back."
+text = "{photo_mode} hides the interface for a clean look. {photo_mode} or Esc brings it back."
 
 [sub_resource type="Resource" id="tip_walk_map"]
 script = ExtResource("4_tip")
 action = &"walk_map"
-text = "F3 colours the ground by the walk from the nearest storehouse."
+text = "{walk_map} colours the ground by the walk from the nearest storehouse."
 
 [sub_resource type="Resource" id="tip_road_offer"]
 script = ExtResource("4_tip")
 action = &"accept_road_offer"
-text = "After you build, Enter lays the dotted road from the new door."
+text = "After you build, {accept_road_offer} lays the dotted road from the new door."
 
 [sub_resource type="Resource" id="tip_soil"]
 script = ExtResource("4_tip")
 action = &"toggle_soil_view"
-text = "Shift+F3 shows how tired the field soil is."
+text = "{toggle_soil_view} shows how tired the field soil is."
 
 [sub_resource type="Resource" id="tip_demolish"]
 script = ExtResource("4_tip")
 action = &"demolish_selected"
-text = "Delete demolishes the selected building, or starts demolish mode."
+text = "{demolish_selected} demolishes the selected building, or starts demolish mode."
 
 [sub_resource type="Resource" id="tip_resource"]
 script = ExtResource("4_tip")
@@ -304,12 +304,12 @@ text = "Right-click a good in the Stores scroll to see who makes and uses it."
 [sub_resource type="Resource" id="tip_chronicle"]
 script = ExtResource("4_tip")
 action = &"toggle_chronicle"
-text = "C opens the chronicle: letters, messages, the tapestry and the years."
+text = "{toggle_chronicle} opens the chronicle: letters, messages, the tapestry and the years."
 
 [sub_resource type="Resource" id="tip_back"]
 script = ExtResource("4_tip")
 action = &"camera_back"
-text = "Backspace takes the camera back to where it was."
+text = "{camera_back} takes the camera back to where it was."
 
 [sub_resource type="Resource" id="tip_names"]
 script = ExtResource("4_tip")
@@ -324,7 +324,7 @@ text = "Right-click a building for its menu."
 [sub_resource type="Resource" id="tip_forward"]
 script = ExtResource("4_tip")
 action = &"game_forward_hour"
-text = "While paused, ; plays one hour."
+text = "While paused, {game_forward_hour} plays one hour."
 
 [sub_resource type="Resource" id="tip_dismiss"]
 script = ExtResource("4_tip")
@@ -334,12 +334,12 @@ text = "Right-click a village need to hide it for a day. A fire stays."
 [sub_resource type="Resource" id="tip_world"]
 script = ExtResource("4_tip")
 action = &"toggle_world_map"
-text = "M opens the world map: neighbours, expeditions and new land."
+text = "{toggle_world_map} opens the world map: neighbours, expeditions and new land."
 
 [sub_resource type="Resource" id="tip_groups"]
 script = ExtResource("4_tip")
 action = &"group_1"
-text = "Ctrl+1 to 5 saves a group of settlers, 1 to 5 brings it back, and a right-click sends them, or attacks an enemy."
+text = "{group_save_1} saves a group of settlers and {group_1} brings it back (five groups), and a right-click sends them, or attacks an enemy."
 
 [sub_resource type="Resource" id="tip_cultures"]
 script = ExtResource("4_tip")
