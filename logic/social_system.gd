@@ -22,6 +22,7 @@ func _init(social_def: SocialDef, state: GameState, system: WorkerSystem) -> voi
 	def = social_def
 	_state = state
 	_system = system
+	system.combat.social = self
 	rng.randomize()
 	# Connected after WorkerSystem, so the worker's new workplace is already set.
 	state.worker_assignment_changed.connect(func(_w: Worker, _b: PlacedBuilding) -> void: refresh_work_factors())

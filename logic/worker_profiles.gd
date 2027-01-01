@@ -31,7 +31,11 @@ static func roll_traits(unit: UnitDef, rng: RandomNumberGenerator) -> Array[Trai
 	var low := mini(unit.min_traits, unit.max_traits)
 	var count := mini(rng.randi_range(low, maxi(unit.min_traits, unit.max_traits)), pool.size())
 	for i in count:
-		result.append(pool.pop_at(rng.randi_range(0, pool.size() - 1)))
+		if pool.is_empty():
+			break
+		var picked: TraitDef = pool.pop_at(rng.randi_range(0, pool.size() - 1))
+		result.append(picked)
+		pool = pool.filter(func(other: TraitDef) -> bool: return other.id != picked.opposite)
 	return result
 
 

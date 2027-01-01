@@ -20,6 +20,8 @@ var def: CombatDef = load("res://data/combat.tres")
 var rng := RandomNumberGenerator.new()
 ## The healers who stop bleeding and speed healing (null = nobody can).
 var healers: IllnessSystem
+## Who is friends with whom (set by SocialSystem; null = nobody).
+var social: SocialSystem
 ## The fight going on (null = no enemies on the map).
 var battle: Battle
 var _state: GameState
@@ -221,8 +223,35 @@ func on_new_hour() -> void:
 			worker.state_changed.emit()
 
 
+## On a day of rest everyone with a weapon practises.
+func drill() -> void:
+	if not _system.life.is_rest_day():
+		return
+	var count := 0
+	for worker in _system.workers:
+		if worker.weapon == null or not worker.can_march() or worker.is_gravely_ill():
+			continue
+		var skills: Array[StringName] = [&"melee", &"defence"]
+		if worker.weapon.shot_range > 0:
+			skills.append(&"ranged")
+		practise(worker, def.drill_xp, skills)
+		count += 1
+	if count > 0:
+		_state.messages.add(&"people", "%d drilled on the day of rest" % count)
+
+
+## Experience in these fighting skills, from practice (guards and the drill).
+static func practise(worker: Worker, xp: float, ids: Array[StringName]) -> void:
+	if worker.type.skills == null:
+		return
+	for skill: SkillDef in worker.type.skills.skills:
+		if skill.id in ids:
+			worker.skills.add_xp(skill, xp, worker.stat(Stats.XP_RATE, skill))
+
+
 ## A night's healing for everyone who isn't bleeding; a healer's care adds more.
 func on_new_day() -> void:
+	drill()
 	var places := healers.healer_count() * healers.def.patients_per_healer if healers != null else 0
 	for worker in _system.workers:
 		if worker.health >= def.max_health or worker.is_bleeding():
@@ -342,6 +371,7 @@ func _sync() -> void:
 		battle.fighters.append(fighter)
 	battle.adults = _adults()
 	set_sky(battle)
+	befriend(battle)
 
 
 ## Night and today's weather, on a fight in the village or far from it.
@@ -357,6 +387,19 @@ func set_sky(fight: Battle) -> void:
 		parts.append(weather.display_name.to_lower())
 	fight.arrow_penalty = penalty
 	fight.sky = " and ".join(parts).capitalize()
+
+
+## Tells each settler on the field which of the others are their friends.
+func befriend(fight: Battle) -> void:
+	if social == null:
+		return
+	var own := fight.fighters.filter(func(f: Combatant) -> bool: return f.worker != null)
+	for fighter: Combatant in own:
+		var found: Array[int] = []
+		for other: Combatant in own:
+			if other != fighter and social.are_friends(fighter.worker, other.worker):
+				found.append(other.id)
+		fighter.friends = found   # a new array: copies share the old one
 
 
 func _adults() -> int:

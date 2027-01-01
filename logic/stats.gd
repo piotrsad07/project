@@ -19,5 +19,7 @@ const HUNGER_DRAIN := &"hunger_drain"
 const XP_RATE := &"xp_rate"
 ## Abilities, not multipliers (see Worker.has_ability): repairs fire damage when free.
 const REPAIR := &"repair"
+## Nerve in a fight (a settler's starting morale).
+const NERVE := &"nerve"
 ## One more haul after work, before going home.
 const EXTRA_TRIP := &"extra_trip"

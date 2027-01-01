@@ -11,5 +11,7 @@ extends Resource
 @export_multiline var description: String = ""
 ## The stats this trait changes (carry capacity, work speed, experience rate...).
 @export var changes: Array[StatChange] = []
+## A trait (by id) nobody can have together with this one.
+@export var opposite: StringName = &""
 ## Professions a settler with this trait refuses to do (empty = none).
 @export var blocked_professions: Array[ProfessionDef] = []

@@ -10,11 +10,13 @@
 [ext_resource type="Resource" path="res://data/traits/lazy.tres" id="8_lazy"]
 [ext_resource type="Resource" path="res://data/traits/clumsy.tres" id="9_2451w"]
 [ext_resource type="Resource" path="res://data/traits/frail.tres" id="10_aj3d1"]
+[ext_resource type="Resource" path="res://data/traits/brave.tres" id="11_brave"]
+[ext_resource type="Resource" path="res://data/traits/cowardly.tres" id="12_coward"]
 [ext_resource type="Resource" path="res://data/customs/perfectionists.tres" id="c_perfect"]
 [ext_resource type="Resource" path="res://data/customs/frugal_table.tres" id="c_frugal"]
 [ext_resource type="Resource" path="res://data/customs/hill_walkers.tres" id="c_walkers"]
 
 [resource]
 script = ExtResource("2_catalog")
-traits = Array[ExtResource("1_def")]([ExtResource("3_strong"), ExtResource("8_lazy"), ExtResource("5_hard"), ExtResource("4_early"), ExtResource("6_glutton"), ExtResource("7_cheerful"), ExtResource("9_2451w"), ExtResource("10_aj3d1")])
+traits = Array[ExtResource("1_def")]([ExtResource("3_strong"), ExtResource("8_lazy"), ExtResource("5_hard"), ExtResource("4_early"), ExtResource("6_glutton"), ExtResource("7_cheerful"), ExtResource("9_2451w"), ExtResource("10_aj3d1"), ExtResource("11_brave"), ExtResource("12_coward")])
 customs = Array[ExtResource("1_def")]([ExtResource("c_perfect"), ExtResource("c_frugal"), ExtResource("c_walkers")])

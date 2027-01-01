@@ -252,6 +252,8 @@ func _attack(attacker: Combatant, target: Combatant) -> void:
 		chance = maxf(chance - arrow_penalty, 0.05)
 	if leader != null:
 		chance += leader.hit_bonus
+	if _friend_near(attacker):
+		chance += def.friend_hit_bonus
 	if rng.randf() >= chance \
 			or rng.randf() < CombatRules.block_chance(target):
 		hurt.emit(attacker)   # an arrow may be gone
@@ -305,7 +307,8 @@ func _beat(fighter: Combatant) -> void:
 func _shake(fallen: Combatant) -> void:
 	for other in fighters:
 		if not other.is_enemy() and other.is_active() and other.engaged:
-			other.morale -= def.morale_ally_lost + (def.banner_fall if fallen.banner else 0)
+			other.morale -= def.morale_ally_lost + (def.banner_fall if fallen.banner else 0) \
+					+ (def.friend_lost_morale if other.friends.has(fallen.id) else 0)
 
 
 func banner_stands() -> bool:
@@ -321,6 +324,12 @@ func _leader_near(fighter: Combatant) -> HeroDef:
 				and tiles_apart(other.tile, fighter.tile) <= other.lead.lead_radius:
 			return other.lead
 	return null
+
+
+func _friend_near(fighter: Combatant) -> bool:
+	return not fighter.is_enemy() and fighters.any(func(other: Combatant) -> bool:
+		return not other.is_enemy() and other.engaged and other.is_active() \
+				and fighter.friends.has(other.id) and tiles_apart(other.tile, fighter.tile) <= def.friend_tiles)
 
 
 ## Settlers with no nerve left run home (the banner bearer never does).

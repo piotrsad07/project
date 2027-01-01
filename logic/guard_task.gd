@@ -44,11 +44,9 @@ func tick(delta: float) -> void:
 		worker.finish_task()
 		return
 	var working := worker.state == Worker.State.PASTIME or role == GuardSystem.Role.PATROL
-	if working and worker.type.skills != null:
+	if working:
 		var def: CombatDef = load("res://data/combat.tres")
-		for skill: SkillDef in worker.type.skills.skills:
-			if skill.id in SKILLS:
-				worker.skills.add_xp(skill, delta * def.guard_training_rate, worker.stat(Stats.XP_RATE, skill))
+		CombatSystem.practise(worker, delta * def.guard_training_rate, SKILLS)
 
 
 func revalidate() -> bool:

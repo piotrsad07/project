@@ -576,6 +576,7 @@ func battle_against(members: Array[Worker], enemies: Array[EnemyDef], dice: Rand
 		battle.fighters.append(fighter)
 	for i in enemies.size():
 		battle.fighters.append(Combatant.for_enemy(enemies[i], i + 1, Vector2i(14, 1 + i % (FIELD.y - 2))))
+	_system.combat.befriend(battle)
 	return battle
 
 

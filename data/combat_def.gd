@@ -58,6 +58,15 @@ extends Resource
 @export_range(0.0, 0.5) var wall_cover: float = 0.2
 @export_range(0.0, 0.5) var tree_cover: float = 0.15
 
+@export_group("Friends and drill")
+## A settler with a friend fighting this close hits this much more often.
+@export_range(1, 10) var friend_tiles: int = 2
+@export_range(0.0, 0.5) var friend_hit_bonus: float = 0.1
+## Nerve lost when a friend falls, on top of morale_ally_lost.
+@export var friend_lost_morale: int = 15
+## Practice every armed settler gets on a day of rest, in each fighting skill.
+@export var drill_xp: float = 20.0
+
 @export_group("Raids")
 ## Raiders on a raid only turn on settlers this close; the rest of the time they go for the goods.
 @export var raid_notice_tiles: int = 4

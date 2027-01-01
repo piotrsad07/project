@@ -29,6 +29,8 @@ var formation: FormationDef
 var cover: float = 0.0
 ## Settlers only: nerve left (see Battle), the banner bearer, and where they run to.
 var morale: int = 0
+## Settler ids of their friends on this field.
+var friends: Array[int] = []
 var banner: bool = false
 ## Set for a hero leader: settlers fighting near them are braver and surer.
 var lead: HeroDef
@@ -80,7 +82,7 @@ static func for_worker(source: Worker, def: CombatDef) -> Combatant:
 	fighter.worker = source
 	fighter.id = source.settler_id
 	fighter.walker = source.walker
-	fighter.morale = def.morale_start
+	fighter.morale = roundi(def.morale_start * source.stat(Stats.NERVE))
 	fighter.read(source, def)
 	return fighter
 

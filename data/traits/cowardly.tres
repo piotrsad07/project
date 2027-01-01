@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="TraitDef" format=3]
+
+[ext_resource type="Script" path="res://data/trait_def.gd" id="1_trait"]
+[ext_resource type="Script" path="res://data/stat_change.gd" id="2_change"]
+
+[sub_resource type="Resource" id="nerve"]
+script = ExtResource("2_change")
+stat = &"nerve"
+amount = -0.4
+
+[resource]
+script = ExtResource("1_trait")
+id = &"cowardly"
+display_name = "Cowardly"
+description = "Loses heart quickly in a fight."
+changes = Array[ExtResource("2_change")]([SubResource("nerve")])
+opposite = &"brave"
