@@ -282,6 +282,8 @@ func apply_result(result: Battle) -> void:
 				_write(fighter)
 	for cell in result.broken:
 		_on_broke(cell)
+	for cell in result.sprung:
+		_on_trapped(cell)
 	for fighter in result.fighters:
 		if fighter.is_enemy() and fighter.dead:
 			var before := battle.by_id(fighter.id)
@@ -319,6 +321,7 @@ func _open() -> void:
 	battle = Battle.new(def, _state.map, _service, rng)
 	battle.enemy_service = enemy_service()
 	battle.broke.connect(_on_broke)
+	battle.trapped.connect(_on_trapped)
 	_dead = []
 	_arrows_used = 0
 	battle.engaged.connect(_on_engaged)
@@ -330,7 +333,7 @@ func _open() -> void:
 	battle_started.emit()
 
 
-## Keeps the battle's walls and gates in step with the village's, damage kept.
+## Keeps the battle's walls, gates and stakes in step with the village's, damage kept.
 func _find_barriers() -> void:
 	var found: Dictionary[Vector2i, int] = {}
 	for building in _state.buildings:
@@ -339,12 +342,24 @@ func _find_barriers() -> void:
 			var cell := building.grid_position
 			found[cell] = battle.barriers.get(cell, building.type.wall_health)
 	battle.barriers = found
+	var traps: Dictionary[Vector2i, int] = {}
+	for building in _state.buildings:
+		if building.type.trap_damage > 0 and not building.is_under_construction():
+			traps[building.grid_position] = building.type.trap_damage
+	battle.traps = traps
 
 
 func _on_broke(cell: Vector2i) -> void:
 	var building := _state.building_at(cell)
 	if building != null and building.type.wall_health > 0:
 		_state.messages.add(&"region", "Raiders broke through a %s" % building.type.display_name.to_lower())
+		_state.remove_building(building)
+
+
+func _on_trapped(cell: Vector2i) -> void:
+	var building := _state.building_at(cell)
+	if building != null and building.type.trap_damage > 0:
+		_state.messages.add(&"region", "A raider stepped on the stakes")
 		_state.remove_building(building)
 
 

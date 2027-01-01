@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3]
+
+[ext_resource type="Script" path="res://data/resource_def.gd" id="1_res"]
+[ext_resource type="Script" path="res://data/building_def.gd" id="4_def"]
+[ext_resource type="Resource" path="res://data/build_categories/defence.tres" id="cat"]
+[ext_resource type="Resource" path="res://data/resources/wood.tres" id="r_wood"]
+
+[resource]
+script = ExtResource("4_def")
+id = &"stakes"
+display_name = "Stakes"
+cost = Dictionary[ExtResource("1_res"), int]({
+ExtResource("r_wood"): 2
+})
+build_category = ExtResource("cat")
+height = 0.5
+color = Color(0.55, 0.42, 0.24, 1)
+model_shape = 4
+build_time_seconds = 2.0
+solid = false
+drag_line = true
+trap_damage = 30
+description = "Drag a line. Your people pass safely. The first raider to step on one is hurt and uses it up."

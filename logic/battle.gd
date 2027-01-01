@@ -13,6 +13,8 @@ signal beaten(fighter: Combatant)
 signal panicked(fighter: Combatant)
 ## Raiders hacked through the wall or gate on this tile.
 signal broke(cell: Vector2i)
+## A raider stepped on the stakes on this tile.
+signal trapped(cell: Vector2i)
 
 ## Step used by simulate().
 const SIMULATION_STEP := 0.1
@@ -36,6 +38,9 @@ var loot_tile := Worker.NO_POST
 var barriers: Dictionary[Vector2i, int] = {}
 ## The tiles they broke through.
 var broken: Array[Vector2i] = []
+## Stakes: tile -> damage to the first raider on it. `sprung` are the used ones.
+var traps: Dictionary[Vector2i, int] = {}
+var sprung: Array[Vector2i] = []
 ## A camp fight: its guards stay near this tile (NO_POST = not one).
 var guard_tile := Worker.NO_POST
 var _routed := false
@@ -89,6 +94,8 @@ func step(delta: float) -> void:
 	for fighter in fighters:
 		if fighter.is_active():
 			_act(fighter, delta)
+			if fighter.is_enemy() and traps.has(fighter.tile) and fighter.is_active():
+				_spring(fighter)
 
 
 ## Sends a fighter away: they walk there and leave the fight.
@@ -118,6 +125,7 @@ func copy(dice: RandomNumberGenerator) -> Battle:
 	other.loot_tile = loot_tile
 	other.guard_tile = guard_tile
 	other.barriers = barriers.duplicate()
+	other.traps = traps.duplicate()
 	other._routed = _routed
 	for fighter in fighters:
 		other.fighters.append(fighter.copy(_paths(fighter)))   # raiders walk broken walls
@@ -270,6 +278,18 @@ func _attack(attacker: Combatant, target: Combatant) -> void:
 		_beat(target)
 	hurt.emit(attacker)
 	hurt.emit(target)
+
+
+func _spring(fighter: Combatant) -> void:
+	var cell := fighter.tile
+	fighter.health -= CombatRules.after_armour(fighter, traps[cell])
+	fighter.lowest_health = mini(fighter.lowest_health, fighter.health)
+	traps.erase(cell)
+	sprung.append(cell)
+	trapped.emit(cell)
+	if fighter.health <= 0:
+		_beat(fighter)
+	hurt.emit(fighter)
 
 
 ## Your own ground: a settler beside a wall or gate, else beside a tree, is harder to shoot.

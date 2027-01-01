@@ -1,6 +1,6 @@
 extends SceneTree
 ## Battle extras: night and weather on arrows, cover beside walls and trees,
-## friends, brave and cowardly settlers, and the drill on a day of rest.
+## friends, brave and cowardly settlers, the drill on a day of rest, and stakes.
 ## Run from the project folder:
 ##   bash .claude/scripts/godot_locked.sh --headless -s res://tests/test_battle_extras.gd
 
@@ -17,6 +17,7 @@ func _initialize() -> void:
 	_test_friends()
 	_test_nerve()
 	_test_drill()
+	_test_stakes()
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
 	quit(1 if _failures > 0 else 0)
 
@@ -121,6 +122,22 @@ func _test_drill() -> void:
 	world.combat.drill()
 	_check(armed.skills.xp_of(melee) > 0.0, "the armed drill on a rest day")
 	_check(world.system.workers[1].skills.xp_of(melee) == 0.0, "the unarmed don't")
+
+
+func _test_stakes() -> void:
+	var stakes: BuildingDef = load("res://data/buildings/stakes.tres")
+	var world := _world(1)
+	var cell := Vector2i(20, 20)
+	var built := world.state.add_building(stakes, cell)
+	_check(built != null and world.system.combat.enemy_service().is_walkable(cell), "stakes block nobody")
+	world.combat.start_raid([_raider] as Array[EnemyDef], cell, Vector2i(5, 5))
+	var battle := world.combat.snapshot()
+	var copy := battle.copy(RandomNumberGenerator.new())
+	copy.step(0.1)
+	_check(copy.enemies()[0].health == _raider.health - stakes.trap_damage, "a raider on a stake is hurt")
+	_check(copy.traps.is_empty() and world.state.building_at(cell) != null, "a practice fight keeps the village's")
+	world.combat.tick(0.1)
+	_check(world.state.building_at(cell) == null, "and the real one uses it up")
 
 
 func _check(condition: bool, label: String) -> void:

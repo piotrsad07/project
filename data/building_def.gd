@@ -75,6 +75,9 @@ enum ModelShape { BOX, LOGS, WELL, LAMP, PALISADE, GATE }
 @export var is_gate: bool = false
 ## Raiders with no way in can hack it down; this much damage does it (0 = they can't).
 @export_range(0, 10000) var wall_health: int = 0
+## Stakes: the first raider to step on the tile takes this much and uses them up (0 = no trap;
+## give it `solid` false).
+@export_range(0, 500) var trap_damage: int = 0
 ## The warning bell: rings when raiders are sighted.
 ## Captured bandits this building can hold (the Lockup).
 @export var holds_prisoners: int = 0
