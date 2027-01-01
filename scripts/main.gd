@@ -64,6 +64,8 @@ static var pending_session: GameSession
 static var pending_start: StartSettings
 ## And how hard it is (null = the usual).
 static var pending_difficulty: DifficultyDef
+## The name and banner of a new village (null = the usual).
+static var pending_identity: VillageIdentity
 ## Set when the player loads from the Load screen, so the next Main shows the summary scroll.
 static var pending_summary := false
 ## Where the next Main writes its action recording (tests set it; the running game uses
@@ -451,7 +453,8 @@ func _start_recording(loaded: GameSession, dice_seed: int) -> void:
 		return
 	var start := {"save": loaded.source_text} if loaded != null else \
 			{"map_seed": _map_view.settings.map_seed, "start": start_settings.resource_path,
-			"difficulty": String(game_state.difficulty.id)}
+			"difficulty": String(game_state.difficulty.id),
+			"village": game_state.identity.to_dictionary()}
 	start["neutral_stats"] = WorkerProfiles.neutral_stats
 	action_recorder.start(start, dice_seed, game_state, worker_system, path)
 
@@ -576,6 +579,8 @@ func _create_new_game() -> void:
 	game_state.difficulty = pending_difficulty if pending_difficulty != null \
 			else SaveLoadService.DIFFICULTIES.usual
 	pending_difficulty = null
+	game_state.identity = pending_identity if pending_identity != null else VillageIdentity.new()
+	pending_identity = null
 	game_state.clock = GameClock.new(game_clock_def)
 	if pending_start != null:
 		start_settings = pending_start
@@ -643,9 +648,10 @@ func _show_news(entry: MessageEntry, who: Worker, where: PlacedBuilding) -> void
 
 ## Throws the running village away and starts a new one on the map of `seed_value`.
 func start_new_game(seed_value: int, start: StartSettings = null,
-		difficulty: DifficultyDef = null) -> void:
+		difficulty: DifficultyDef = null, identity: VillageIdentity = null) -> void:
 	pending_session = null
 	pending_difficulty = difficulty
+	pending_identity = identity
 	pending_start = start
 	MapView.pending_seed = seed_value
 	get_tree().reload_current_scene()

@@ -13,7 +13,8 @@ signal quit_requested
 signal title_requested
 ## The player changed a key (see KeysPage).
 signal keys_changed
-signal new_game_requested(seed_value: int, start: StartSettings, difficulty: DifficultyDef)
+signal new_game_requested(seed_value: int, start: StartSettings, difficulty: DifficultyDef,
+		identity: VillageIdentity)
 ## The "Show all names" box was ticked or unticked.
 signal show_all_names_toggled(on: bool)
 ## The "Move camera at screen edge" box was ticked or unticked.
@@ -44,6 +45,10 @@ var _start_note: Label
 var selected_difficulty: DifficultyDef = SaveLoadService.DIFFICULTIES.usual
 var _difficulty_buttons: Dictionary[StringName, Button] = {}
 var _difficulty_note: Label
+## The name and banner being made in the New game box.
+var new_identity := VillageIdentity.new()
+var _village_edit: LineEdit
+var _banner_preview: VillageBanner
 
 var _mode: Mode = Mode.MAIN
 var _main_box: VBoxContainer
@@ -261,7 +266,7 @@ func request_new_game(seed_text: String, confirmed: bool = false) -> void:
 	if not confirmed and not on_title:
 		_ask("Start a new village? Anything not saved is lost.", request_new_game.bind(seed_text, true))
 		return
-	new_game_requested.emit(MapSeed.from_text(seed_text), selected_start, selected_difficulty)
+	new_game_requested.emit(MapSeed.from_text(seed_text), selected_start, selected_difficulty, _typed_identity())
 
 
 ## Rebuilds the list of save files (newest first).
@@ -345,6 +350,10 @@ func _on_slot_pressed(entry: Dictionary) -> void:
 func _make_row(entry: Dictionary) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_child(_make_picture(entry))
+	var banner := VillageBanner.new(Vector2(30, 60))
+	banner.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	banner.show_identity(entry["village"])
+	row.add_child(banner)
 	var slot_button := Button.new()
 	slot_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	slot_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -364,7 +373,7 @@ func _row_text(entry: Dictionary) -> String:
 	if not entry["valid"]:
 		return "%s  (damaged or from another version)" % entry["slot"]
 	var real_time := Time.get_datetime_string_from_unix_time(int(entry["saved_at"]), true)
-	var village := PackedStringArray()
+	var village := PackedStringArray([entry["village"].village_name])
 	if entry["people"] >= 0:
 		village.append("%d %s" % [entry["people"], "person" if entry["people"] == 1 else "people"])
 	if not String(entry["rank"]).is_empty():
@@ -460,7 +469,7 @@ func _build_title_buttons() -> void:
 	var newest := SaveSlots.list().filter(func(entry: Dictionary) -> bool: return entry["valid"])
 	if not newest.is_empty():
 		var slot := String(newest[0]["slot"])
-		_add_button(_main_box, "Continue\n%s   ·   %s" % [newest[0]["name"], newest[0]["when"]],
+		_add_button(_main_box, "Continue\n%s   ·   %s" % ["%s, %s" % [newest[0]["village"].village_name, newest[0]["name"]], newest[0]["when"]],
 				func() -> void: load_requested.emit(slot))
 	_add_button(_main_box, "New game", show_new_game)
 	_add_button(_main_box, "Load game", show_slots.bind(Mode.LOAD))
@@ -541,6 +550,7 @@ func _build_new_box(parent: Control) -> void:
 	title.text = "New game"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_new_box.add_child(title)
+	_build_identity_row(_new_box)
 	_build_start_buttons(_new_box)
 	_build_difficulty_buttons(_new_box)
 	var row := HBoxContainer.new()
@@ -554,6 +564,38 @@ func _build_new_box(parent: Control) -> void:
 	_add_button(row, "Random", func() -> void: _seed_edit.text = str(MapSeed.random()))
 	_add_button(_new_box, "Start", func() -> void: request_new_game(_seed_edit.text))
 	_add_button(_new_box, "Back", _show_main)
+
+
+## The village's name, its banner and a button for each part of the banner.
+func _build_identity_row(parent: Control) -> void:
+	_village_edit = LineEdit.new()
+	_village_edit.name = "VillageName"
+	_village_edit.placeholder_text = "Village name (%s)" % VillageIdentity.USUAL_NAME
+	_village_edit.max_length = VillageIdentity.MAX_NAME_LENGTH
+	parent.add_child(_village_edit)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	parent.add_child(row)
+	_banner_preview = VillageBanner.new()
+	row.add_child(_banner_preview)
+	var choices := VillageBanner.CHOICES
+	for part: Array in [["Cloth", &"cloth", choices.cloths.size()], ["Trim", &"trim", choices.trims.size()],
+			["Pattern", &"pattern", choices.patterns.size()], ["Emblem", &"emblem", choices.emblems.size()]]:
+		var button := _add_button(row, part[0], change_banner.bind(part[1], part[2]))
+		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_banner_preview.show_identity(new_identity)
+
+
+## The next choice for one part of the new banner.
+func change_banner(part: StringName, count: int) -> void:
+	new_identity.set(part, (int(new_identity.get(part)) + 1) % count)
+	_banner_preview.show_identity(new_identity)
+
+
+func _typed_identity() -> VillageIdentity:
+	var identity := VillageIdentity.from_dictionary(new_identity.to_dictionary())
+	identity.village_name = VillageIdentity.clean_name(_village_edit.text)
+	return identity
 
 
 func _build_difficulty_buttons(parent: Control) -> void:
@@ -676,8 +718,9 @@ func _build_start_buttons(parent: Control) -> void:
 	parent.add_child(_start_note)
 
 
-func _add_button(parent: Control, text: String, action: Callable) -> void:
+func _add_button(parent: Control, text: String, action: Callable) -> Button:
 	var button := Button.new()
 	button.text = text
 	button.pressed.connect(action)
 	parent.add_child(button)
+	return button

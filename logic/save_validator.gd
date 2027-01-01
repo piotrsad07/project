@@ -26,6 +26,7 @@ const WORKER: Dictionary = {
 
 const SHAPE: Dictionary = {
 	"difficulty": "str",
+	"village": {"name": "str", "cloth": "num", "trim": "num", "pattern": "num", "emblem": "num"},
 	"world": {
 		"generator_version": "num",
 		"settings": {"*": "num"},

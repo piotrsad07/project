@@ -179,6 +179,7 @@ func setup_hud() -> void:
 	_main._chronicle_panel.setup_legacy(_main.game_state)
 	_main.hud_banners.position = _main.HUD_BANNERS_POSITION
 	_main.hud_banners.setup(_main.hud_banner_catalog)
+	_main.hud_banners.set_identity(_main.game_state.identity)
 	_main.hud_banners.banner_pressed.connect(_on_banner_pressed)
 	_main._show_rank()
 	_main.game_state.ranks.changed.connect(_main._show_rank)

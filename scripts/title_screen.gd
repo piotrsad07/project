@@ -50,9 +50,11 @@ func load_village(slot_name: String) -> void:
 	enter_game.call()
 
 
-func new_village(seed_value: int, start: StartSettings, difficulty: DifficultyDef) -> void:
+func new_village(seed_value: int, start: StartSettings, difficulty: DifficultyDef,
+		identity: VillageIdentity) -> void:
 	Main.pending_session = null
 	Main.pending_difficulty = difficulty
+	Main.pending_identity = identity
 	Main.pending_start = start
 	MapView.pending_seed = seed_value
 	enter_game.call()

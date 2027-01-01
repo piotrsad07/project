@@ -63,6 +63,6 @@ func _choose(def: LegacyDef) -> void:
 	if best == held:
 		return
 	_state.legacy.known_for = String(best.id)
-	var text := def.renown_text.format({"title": best.title})
+	var text := def.renown_text.format({"title": best.title, "village": _state.identity.village_name})
 	_state.chronicle.add(&"renown", text)
 	_state.messages.add(&"village", text)

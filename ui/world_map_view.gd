@@ -189,7 +189,14 @@ func _draw_places(cell_size: Vector2) -> void:
 	var home := pan + (Vector2(_state.region.home) + Vector2(0.5, 0.5)) * cell_size * zoom
 	for way: Vector2 in [Vector2(1, 1), Vector2(1, -1)]:
 		draw_line(home - way * 11.0, home + way * 11.0, RED_INK, 6.0, true)
-	_draw_text(home + Vector2(0, 30), "Your village", 20, RED_INK, 6)
+	var identity := _state.identity
+	var flag := Rect2(home + Vector2(-13, -52), Vector2(26, 38))
+	draw_colored_polygon(PackedVector2Array([flag.position, Vector2(flag.end.x, flag.position.y), flag.end,
+			Vector2(flag.get_center().x, flag.end.y - 7), Vector2(flag.position.x, flag.end.y)]),
+			VillageBanner.CHOICES.cloth(identity.cloth))
+	draw_rect(Rect2(flag.position, Vector2(flag.size.x, 4)), VillageBanner.CHOICES.trim(identity.trim))
+	draw_texture_rect(VillageBanner.CHOICES.emblem(identity.emblem), Rect2(flag.position + Vector2(3, 7), Vector2(20, 20)), false)
+	_draw_text(home + Vector2(0, 30), identity.village_name, 20, RED_INK, 6)
 	for place in _state.region.places:
 		var at := pan + (Vector2(place.cell) * cell_size + Vector2(place.spot)) * zoom
 		if not place.alive():

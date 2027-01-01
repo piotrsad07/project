@@ -62,12 +62,14 @@ static func list() -> Array[Dictionary]:
 static func _read_entry(slot_name: String) -> Dictionary:
 	var path := "%s/%s.json" % [DIR, slot_name]
 	var entry := {"slot": slot_name, "name": slot_name, "when": "", "saved_at": FileAccess.get_modified_time(path),
-			"valid": false, "people": -1, "rank": "", "picture": ""}
+			"valid": false, "people": -1, "rank": "", "picture": "",
+			"village": VillageIdentity.new()}
 	var json := JSON.new()
 	var parsed: Variant = json.data if json.parse(FileAccess.get_file_as_string(path)) == OK else null   # no error spam for damaged files
 	if not (parsed is Dictionary) or not SaveLoadService.is_supported_version(SaveLoadService.read_version(parsed)):
 		return entry
 	entry["valid"] = true
+	entry["village"] = VillageIdentity.from_dictionary(parsed.get("village"))
 	var workers: Variant = parsed.get("workers")
 	if workers is Array:
 		entry["people"] = workers.size()

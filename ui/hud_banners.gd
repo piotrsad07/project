@@ -20,6 +20,9 @@ const CREST_ICON: Texture2D = preload("res://ui/icons/banners/crest.svg")
 var _catalog: HudBannerCatalog
 var _buttons: Dictionary[StringName, BaseButton] = {}
 var _open: Dictionary[StringName, bool] = {}
+var _crest_cloth: BannerCloth
+var _crest_icon: TextureRect
+var _crest_title: Label
 var _rank_label: Label
 var _tweens: Dictionary[StringName, Tween] = {}
 
@@ -39,6 +42,22 @@ func setup(catalog: HudBannerCatalog) -> void:
 		_buttons[def.id] = button
 		_open[def.id] = false
 		x += BANNER_WIDTH + GAP
+
+
+## The village's own name and banner on the crest.
+func set_identity(identity: VillageIdentity) -> void:
+	_crest_cloth.colour = VillageBanner.CHOICES.cloth(identity.cloth)
+	_crest_cloth.trim = VillageBanner.CHOICES.trim(identity.trim)
+	_crest_cloth.pattern = identity.pattern
+	_crest_icon.texture = VillageBanner.CHOICES.emblem(identity.emblem)
+	_crest_title.text = identity.village_name
+	_crest_title.remove_theme_font_size_override("font_size")
+	var font := _crest_title.get_theme_font("font")
+	var font_size := _crest_title.get_theme_font_size("font_size")
+	while font_size > 11 and font.get_string_size(identity.village_name, HORIZONTAL_ALIGNMENT_LEFT, -1,
+			font_size).x > CREST_SIZE.x - 6.0:
+		font_size -= 1
+		_crest_title.add_theme_font_size_override("font_size", font_size)
 
 
 ## The rank under the settlement's name on the crest.
@@ -121,13 +140,17 @@ func _build_crest() -> void:
 	crest.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	crest.size = CREST_SIZE
 	var cloth := BannerCloth.new()
+	_crest_cloth = cloth
 	cloth.colour = UiPalette.CREST_CLOTH
 	cloth.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	crest.add_child(cloth)
 	var column := _make_column(CREST_SIZE.x, 14.0)
-	column.add_child(_make_icon(CREST_ICON, CREST_ICON_SIZE))
+	var icon := _make_icon(CREST_ICON, CREST_ICON_SIZE)
+	_crest_icon = icon as TextureRect
+	column.add_child(icon)
 	var title := _make_label(_catalog.crest_title, &"CrestTitleLabel")
 	column.add_child(title)
+	_crest_title = title
 	_rank_label = _make_label(_catalog.crest_subtitle, &"MutedLabel")
 	column.add_child(_rank_label)
 	crest.add_child(column)

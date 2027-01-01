@@ -35,8 +35,13 @@ func show_visit(friend: VillageVisit) -> void:
 	var panel := PanelContainer.new()
 	panel.add_child(column)
 	add_child(panel)
+	var identity := visit.session.state.identity
+	var banner := VillageBanner.new()
+	banner.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	banner.show_identity(identity)
+	column.add_child(banner)
 	_text = Label.new()
-	_text.text = "Your squad attacks (they are in red)."
+	_text.text = "Your squad attacks %s (your settlers are in red)." % identity.village_name
 	column.add_child(_text)
 	_skip = _add_button(column, "Skip to the end", func() -> void: visit.skip())
 	_add_button(column, "Back to my village", queue_free)

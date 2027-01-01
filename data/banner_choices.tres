@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BannerChoicesDef" format=3]
+
+[ext_resource type="Script" path="res://data/banner_choices_def.gd" id="1_def"]
+[ext_resource type="Texture2D" path="res://ui/icons/banners/crest.svg" id="i_crest"]
+[ext_resource type="Texture2D" path="res://ui/icons/banners/military.svg" id="i_military"]
+[ext_resource type="Texture2D" path="res://ui/icons/banners/trade.svg" id="i_trade"]
+[ext_resource type="Texture2D" path="res://ui/icons/banners/research.svg" id="i_research"]
+[ext_resource type="Texture2D" path="res://ui/icons/banners/happiness.svg" id="i_happiness"]
+[ext_resource type="Texture2D" path="res://ui/icons/banners/build.svg" id="i_build"]
+
+[resource]
+script = ExtResource("1_def")
+patterns = PackedStringArray("Plain", "Stripe", "Band", "Halves")
+cloths = PackedColorArray(0.1843, 0.2902, 0.1647, 1, 0.4314, 0.1412, 0.09412, 1, 0.1333, 0.2235, 0.3529, 1, 0.302, 0.1647, 0.3608, 1, 0.4784, 0.3255, 0.09412, 1, 0.1216, 0.2902, 0.2902, 1, 0.1647, 0.1647, 0.1647, 1, 0.5412, 0.4157, 0.2275, 1)
+trims = PackedColorArray(0.851, 0.6902, 0.298, 1, 0.8471, 0.8471, 0.8471, 1, 0.5412, 0.1647, 0.1176, 1, 0.1843, 0.3529, 0.5412, 1, 0.2471, 0.4157, 0.1843, 1, 0.1098, 0.05882, 0.03137, 1)
+emblems = Array[Texture2D]([ExtResource("i_crest"), ExtResource("i_military"), ExtResource("i_trade"), ExtResource("i_research"), ExtResource("i_happiness"), ExtResource("i_build")])

@@ -128,7 +128,7 @@ func _on_feast(settlers: Array[Worker]) -> void:
 
 
 func _on_promoted(rank: RankDef) -> void:
-	_state.chronicle.add(&"rank", def.rank_text.format({"rank": rank.display_name}))
+	_state.chronicle.add(&"rank", def.rank_text.format({"rank": rank.display_name, "village": _state.identity.village_name}))
 
 
 func _on_grove_felled() -> void:

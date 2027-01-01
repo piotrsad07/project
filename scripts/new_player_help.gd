@@ -98,7 +98,7 @@ func _button_text() -> String:
 	var done := FirstSteps.done_count(GUIDE, _state, _system)
 	if done >= GUIDE.steps.size():
 		_close_first_steps.call_deferred()
-		message.emit("First steps done. Thornvale is on its way")
+		message.emit("First steps done. %s is on its way" % _state.identity.village_name)
 		settings.first_steps_closed = true
 		return ""
 	return "First steps %d of %d" % [done, GUIDE.steps.size()]

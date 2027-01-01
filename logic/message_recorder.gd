@@ -45,7 +45,7 @@ func _init(state: GameState, system: WorkerSystem, population: PopulationSystem,
 	state.research.completed.connect(func(research: ResearchDef) -> void:
 		_log.add(&"research", "Research done: %s" % research.display_name))
 	state.ranks.promoted.connect(func(rank: RankDef) -> void:
-		_log.add(&"rank", "Thornvale is now a %s! See the Village scroll." % rank.display_name))
+		_log.add(&"rank", "%s is now a %s! See the Village scroll." % [state.identity.village_name, rank.display_name]))
 	state.letter_answered.connect(func(_letter: LetterDef, choice: LetterChoiceDef, arrived: Array[Worker]) -> void:
 		if not choice.story.is_empty():
 			_log.add(&"letter", choice.story)

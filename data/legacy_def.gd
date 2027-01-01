@@ -15,7 +15,7 @@ extends Resource
 
 @export_group("Known for")
 @export var renowns: Array[RenownDef] = []
-@export var renown_text: String = "Thornvale became known for {title}."
+@export var renown_text: String = "{village} became known for {title}."
 ## A new renown replaces the old one only when this many times stronger.
 @export_range(1.0, 5.0) var renown_switch: float = 1.25
 ## Happiness while the village is known for something.
