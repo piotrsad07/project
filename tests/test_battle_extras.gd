@@ -130,7 +130,7 @@ func _test_stakes() -> void:
 	var cell := Vector2i(20, 20)
 	var built := world.state.add_building(stakes, cell)
 	_check(built != null and world.system.combat.enemy_service().is_walkable(cell), "stakes block nobody")
-	world.combat.start_raid([_raider] as Array[EnemyDef], cell, Vector2i(5, 5))
+	world.combat.start_battle([_raider] as Array[EnemyDef], cell)
 	var battle := world.combat.snapshot()
 	var copy := battle.copy(RandomNumberGenerator.new())
 	copy.step(0.1)

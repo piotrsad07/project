@@ -118,6 +118,7 @@ func tick(delta: float) -> void:
 	if battle == null:
 		return
 	_sync()
+	_find_traps()
 	if battle.is_raid():
 		_find_barriers()
 	battle.step(delta)
@@ -297,6 +298,7 @@ func apply_result(result: Battle) -> void:
 func snapshot() -> Battle:
 	if battle != null:
 		_sync()
+		_find_traps()
 		if battle.is_raid():
 			_find_barriers()
 	return battle
@@ -333,7 +335,7 @@ func _open() -> void:
 	battle_started.emit()
 
 
-## Keeps the battle's walls, gates and stakes in step with the village's, damage kept.
+## Keeps the battle's walls and gates in step with the village's, damage kept.
 func _find_barriers() -> void:
 	var found: Dictionary[Vector2i, int] = {}
 	for building in _state.buildings:
@@ -342,6 +344,10 @@ func _find_barriers() -> void:
 			var cell := building.grid_position
 			found[cell] = battle.barriers.get(cell, building.type.wall_health)
 	battle.barriers = found
+
+
+## Finished stakes, for any enemy.
+func _find_traps() -> void:
 	var traps: Dictionary[Vector2i, int] = {}
 	for building in _state.buildings:
 		if building.type.trap_damage > 0 and not building.is_under_construction():
