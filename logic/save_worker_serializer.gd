@@ -52,6 +52,7 @@ static func _write_worker(worker: Worker, state: GameState) -> Dictionary:
 		"name": worker.first_name,
 		"surname": worker.surname,
 		"epithet": worker.epithet,
+		"hero": String(worker.hero),
 		"partner": worker.partner_id,
 		"godparent": worker.godparent_id,
 		"heirloom": worker.heirloom.duplicate(),
@@ -217,6 +218,7 @@ static func _restore_condition(entry: Dictionary, worker: Worker, ctx: SaveConte
 	worker.bleed_hours = maxi(int(entry.get("bleed_hours", -1)), -1)
 	for scar in entry.get("scars", []):   # older saves: none
 		worker.scars.append(StringName(str(scar)))
+	worker.hero = StringName(str(entry.get("hero", "")))
 	worker.charge = bool(entry.get("charge", false))
 	worker.carries_banner = bool(entry.get("banner", false))
 	worker.formation = StringName(str(entry.get("formation", "")))

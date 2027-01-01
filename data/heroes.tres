@@ -1,0 +1,51 @@
+[gd_resource type="Resource" script_class="HeroesDef" format=3]
+
+[ext_resource type="Script" path="res://data/heroes_def.gd" id="1_def"]
+[ext_resource type="Script" path="res://data/hero_def.gd" id="2_hero"]
+[ext_resource type="Resource" path="res://data/resources/sword.tres" id="3_sword"]
+
+[sub_resource type="Resource" id="steward"]
+script = ExtResource("2_hero")
+id = &"steward"
+title = "Steward"
+description = "Ran the stores of a great house. Works in the Great Banner Hall: everyone gets hungry 15% slower."
+is_advisor = true
+stat = &"hunger_drain"
+amount = -0.15
+
+[sub_resource type="Resource" id="works"]
+script = ExtResource("2_hero")
+id = &"master_of_works"
+title = "Master of works"
+description = "Has raised bridges and halls. Works in the Great Banner Hall: everyone works 10% faster."
+is_advisor = true
+stat = &"work_speed"
+amount = 0.1
+
+[sub_resource type="Resource" id="tutor"]
+script = ExtResource("2_hero")
+id = &"tutor"
+title = "Tutor"
+description = "Taught the children of lords. Works in the Great Banner Hall: everyone learns 20% faster."
+is_advisor = true
+stat = &"xp_rate"
+amount = 0.2
+
+[sub_resource type="Resource" id="captain"]
+script = ExtResource("2_hero")
+id = &"captain"
+title = "Captain"
+description = "An old soldier with a sword. Your settlers fighting within 6 tiles are braver and hit more often."
+lead_radius = 6
+morale_bonus = 20
+hit_bonus = 0.1
+skill_levels = Dictionary[StringName, int]({
+&"defence": 40,
+&"leadership": 60,
+&"melee": 40
+})
+weapon = ExtResource("3_sword")
+
+[resource]
+script = ExtResource("1_def")
+heroes = Array[ExtResource("2_hero")]([SubResource("steward"), SubResource("works"), SubResource("tutor"), SubResource("captain")])

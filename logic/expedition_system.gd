@@ -31,7 +31,7 @@ func _init(state: GameState, system: WorkerSystem) -> void:
 
 
 func can_go(worker: Worker) -> bool:
-	return not worker.is_child() and not worker.is_ill()
+	return worker.hero == &"" and not worker.is_child() and not worker.is_ill()
 
 
 func candidates() -> Array[Worker]:

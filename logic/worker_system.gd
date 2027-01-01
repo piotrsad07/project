@@ -41,6 +41,8 @@ var herds: HerdSystem
 var hearts: VillageHearts
 ## Surnames, couples and relatives.
 var family: FamilySystem
+## Set by LifeStories (null without one).
+var stories_heroes: HeroSystem
 ## Godparents, house memory, heirlooms and weddings.
 var ties: FamilyTies
 ## Place names, renown, midsummer contests and the village writer.
@@ -263,6 +265,8 @@ func tick(delta: float) -> void:
 		ClothingSystem.dress(workers, _state.stockpile, _state.market)
 		GearSystem.refill(_state, workers)
 		happiness.refresh()
+		if stories_heroes != null:
+			stories_heroes.refresh_bonuses()
 		for worker in workers:
 			if worker.task is FightTask:
 				continue
@@ -287,6 +291,9 @@ func tick(delta: float) -> void:
 				continue   # hungry and food exists: eat before taking a job
 			elif worker.is_child():
 				Schooling.send(_state, self, worker, _service)
+			elif worker.hero != &"":
+				if stories_heroes != null:
+					stories_heroes.send(worker, _service)
 			elif worker.environment_multiplier > 0.0 and worker.is_elder():
 				_send_elder_to_help(worker)
 			elif worker.environment_multiplier > 0.0:
@@ -360,7 +367,7 @@ func _take_extra_trip(worker: Worker) -> bool:
 
 ## An idle elder walks over to the nearest working settler, unless one is already close.
 func _send_elder_to_help(elder: Worker) -> void:
-	if elder.state != Worker.State.IDLE or elder.carried_amount > 0:
+	if elder.hero != &"" or elder.state != Worker.State.IDLE or elder.carried_amount > 0:
 		return
 	var target := ElderHelpTask.nearest_working(elder, workers)
 	if target != null:

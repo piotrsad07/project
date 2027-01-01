@@ -16,12 +16,15 @@ var _rule: WelcomeChoice
 ## `can_welcome` = there is a free bed for them. `rule` = the automatic welcome now.
 func show_stranger(stranger: Stranger, can_welcome: bool, rule: int = 0, road_word: String = "") -> void:
 	var person := stranger.person
-	title = "A stranger at the gate"
+	var hero := HeroesDef.find(person.hero)
+	title = "A stranger at the gate" if hero == null else "A hero at the gate"
 	subtitle = person.display_name
 	_clear()
 	var days := "%d day%s" % [stranger.days_left, "" if stranger.days_left == 1 else "s"]
 	var gender := "A woman" if person.is_female() else "A man"
 	_add_text("%s of %d, looking for a home. Moves on in %s." % [gender, person.age, days], &"ParchmentLabel")
+	if hero != null:
+		_add_text("%s. %s" % [hero.title, hero.description], &"ParchmentLabel")
 	_add_text("Traits", &"ParchmentMutedLabel")
 	if person.days_until_known > 0:
 		_add_text(WorkerText.TRAITS_UNKNOWN, &"ParchmentLabel")

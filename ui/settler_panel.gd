@@ -243,7 +243,8 @@ func refresh() -> void:
 	_values["lives_in"].text = home_text(_worker)
 	if not _home_picker.get_popup().visible:
 		_home_picker.fill()
-	_values["works_at"].text = _worker.workplace.display_name if _worker.workplace != null else "Nowhere (hauler)"
+	_values["works_at"].text = _worker.workplace.display_name if _worker.workplace != null \
+			else ("Nowhere (hauler)" if _worker.hero == &"" else "No village job (hero)")
 	_refresh_card_link("lives_in")
 	_refresh_card_link("works_at")
 	_values["doing_now"].text = WorkerText.state_text(_worker)

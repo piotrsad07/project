@@ -10,7 +10,7 @@ extends RefCounted
 ## Sent when an effect is added, removed or runs out.
 signal changed
 
-const SUPPORTED_STATS: Array[StringName] = [Stats.WORK_SPEED, Stats.MOVE_SPEED, Stats.HUNGER_DRAIN]
+const SUPPORTED_STATS: Array[StringName] = [Stats.WORK_SPEED, Stats.MOVE_SPEED, Stats.HUNGER_DRAIN, Stats.XP_RATE]
 
 
 class Effect extends RefCounted:

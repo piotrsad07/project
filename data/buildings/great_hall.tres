@@ -22,7 +22,7 @@ ExtResource("r_cut_stone"): 120,
 ExtResource("r_brick"): 100,
 ExtResource("r_glass"): 60
 })
-description = "The village's crowning work. Finish it to win."
+description = "The village's crowning work. Advisors come to work here."
 build_category = ExtResource("cat")
 is_great_hall = true
 build_time_seconds = 300.0

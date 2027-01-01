@@ -22,6 +22,7 @@ static func apply(data: Dictionary, system: WorkerSystem, state: GameState, buil
 	system.names.reserve(person.display_name)
 	SaveWorkerSerializer._restore_names(data, person, system)
 	SaveWorkerSerializer._restore_profile(data, person, ctx)
+	person.hero = StringName(str(data.get("hero", "")))
 	var passions: Variant = data.get("passions", {})
 	if passions is Dictionary:
 		person.skills.load_passions(passions, unit.passions)

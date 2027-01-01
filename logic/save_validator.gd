@@ -14,7 +14,7 @@ const TRIPLE: Array = ["num", "num", "num"]
 const WORKER: Dictionary = {
 	"id": "num", "mother": "num", "father": "num", "godparent": "num",
 	"heirloom": {"name": "str", "skill": "str", "family": "str"}, "unit": "str", "name": "str", "x": "num",
-	"y": "num", "home": "num", "home_chosen": "bool", "pinned": "bool",
+	"y": "num", "home": "num", "hero": "str", "home_chosen": "bool", "pinned": "bool",
 	"workplace": "num", "joined": "num", "mount": "num", "carried_resource": "str",
 	"carried_amount": "num", "hunger": "num", "ill_days": "num", "untreated_days": "num", "health": "num", "bleed_hours": "num", "scars": ["str"], "charge": "bool", "formation": "str",
 	"tool_left": "num", "tool_fine": "bool", "tool_quality": "str", "clothes_left": "num", "weapon": "str", "shield": "str", "ammo": "num", "banner": "bool", "gender": "str", "age": "num", "year_days": "num", "traits": ["str"], "days_until_known": "num",
@@ -69,7 +69,7 @@ const SHAPE: Dictionary = {
 		"answered": [{"id": "str", "day": "num", "choice": "str", "story": "str"}],
 	},
 	"stranger": {
-		"unit": "str", "name": "str", "home": "num", "gender": "str", "age": "num",
+		"unit": "str", "name": "str", "hero": "str", "home": "num", "gender": "str", "age": "num",
 		"year_days": "num", "traits": ["str"], "days_until_known": "num", "days_left": "num", "hours_since_meal": "num",
 		"last_meal": "str",
 	},
@@ -93,7 +93,7 @@ const SHAPE: Dictionary = {
 		"held": [{"owner": "num", "item": {"name": "str", "skill": "str", "family": "str"}}],
 	},
 	"stories": {
-		"asker": "num", "ask_days": "num", "left_day": "num", "return_day": "num",
+		"heroes": {"*": "num"}, "asker": "num", "ask_days": "num", "left_day": "num", "return_day": "num",
 		"away": WORKER,
 		"parties": [{"members": [WORKER]}],
 		"outposts": [{"kind": "str", "cell": CELL, "members": [WORKER], "stock": "num", "ready": "num"}],

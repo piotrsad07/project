@@ -44,7 +44,7 @@ func refresh() -> void:
 		return
 	var life := _state.life
 	if life.won:
-		_line("The Great Banner Hall stands. You have won!", &"ParchmentHeadingLabel")
+		_line("The Great Banner Hall stands.", &"ParchmentHeadingLabel")
 	_add_report_button()
 	_add_needs()
 	_add_rank()

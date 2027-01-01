@@ -117,13 +117,13 @@ func off_duty_task(worker: Worker) -> WorkerTask:
 ## The watchtower this settler stands at tonight, or null. Healthy grown-ups take turns, one
 ## per tower; the night counts as the day it began.
 func _watch_for(worker: Worker) -> PlacedBuilding:
-	if free_time == null or phase(worker) == Phase.WORK or worker.is_child() or worker.is_ill():
+	if free_time == null or phase(worker) == Phase.WORK or worker.hero != &"" or worker.is_child() or worker.is_ill():
 		return null
 	var towers := _state.buildings.filter(func(building: PlacedBuilding) -> bool:
 		return building.type.keeps_watch and not building.is_under_construction())
 	if towers.is_empty():
 		return null
-	var ids: Array = workers.filter(func(w: Worker) -> bool: return not w.is_child() and not w.is_ill()) \
+	var ids: Array = workers.filter(func(w: Worker) -> bool: return w.hero == &"" and not w.is_child() and not w.is_ill()) \
 			.map(func(w: Worker) -> int: return w.settler_id)
 	ids.sort()
 	var night := _state.clock.day() - (1 if _state.clock.hour() < def.work_start_hour else 0)

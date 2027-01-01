@@ -211,7 +211,7 @@ static func _open_slots(state: GameState) -> Array[Slot]:
 
 static func _free_settlers(state: GameState, system: WorkerSystem) -> Array[Worker]:
 	return system.workers.filter(func(worker: Worker) -> bool:
-		return state.workplace_of(worker) == null and not worker.is_child())
+		return state.workplace_of(worker) == null and worker.hero == &"" and not worker.is_child())
 
 
 static func _can_take(system: WorkerSystem, worker: Worker, building: PlacedBuilding) -> bool:

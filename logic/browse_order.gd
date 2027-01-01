@@ -44,7 +44,7 @@ static func by_type(buildings: Array[PlacedBuilding]) -> Array[PlacedBuilding]:
 
 ## A grown settler (not an elder) with no job who is standing around.
 static func is_idle(worker: Worker) -> bool:
-	return worker.state == Worker.State.IDLE and worker.workplace == null \
+	return worker.state == Worker.State.IDLE and worker.workplace == null and worker.hero == &"" \
 		and not worker.is_child() and not worker.is_elder()
 
 

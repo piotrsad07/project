@@ -221,4 +221,4 @@ func _maybe_masterworks(life: LifeDef) -> void:
 func _on_construction_finished(building: PlacedBuilding, _site: ConstructionSite) -> void:
 	if building.type.is_great_hall and not _state.life.won:
 		_state.life.won = true
-		news.emit("The Great Banner Hall stands. Your village has triumphed!", null)
+		news.emit("The Great Banner Hall stands.", null)

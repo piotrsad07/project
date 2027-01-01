@@ -30,6 +30,8 @@ func apply_to(worker: Worker) -> void:
 ## True if this stranger is promising enough to be let in without asking. The one place
 ## that decides it: a new rule goes here.
 func is_promising(person: Worker) -> bool:
+	if person.hero != &"":
+		return false   # the player answers a hero themself
 	match welcome:
 		Welcome.ANYONE:
 			return true

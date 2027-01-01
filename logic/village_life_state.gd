@@ -15,6 +15,7 @@ var places: Dictionary[Vector2i, String] = {}
 ## Lines of remembrance and of masterworks, oldest first.
 var memorials: Array[String] = []
 var masterworks: Array[String] = []
+## True once the Great Banner Hall has stood (the rank goal is done).
 var won: bool = false
 ## The year the autumn hunt was last called (0 = never).
 var last_hunt_year: int = 0

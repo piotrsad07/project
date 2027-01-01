@@ -27,6 +27,8 @@ var formation: FormationDef
 ## Settlers only: nerve left (see Battle), the banner bearer, and where they run to.
 var morale: int = 0
 var banner: bool = false
+## Set for a hero leader: settlers fighting near them are braver and surer.
+var lead: HeroDef
 ## On a horse, and whether the charge has landed.
 var mounted: bool = false
 var charged: bool = false
@@ -125,6 +127,8 @@ func read(source: Worker, def: CombatDef) -> void:
 	charge = source.charge
 	post = source.post
 	banner = source.carries_banner
+	var hero := HeroesDef.find(source.hero)
+	lead = hero if hero != null and hero.lead_radius > 0 else null
 	mounted = source.is_riding()
 	refuge = source.home.entrance_cell() if source.home != null else Worker.NO_POST
 

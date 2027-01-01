@@ -37,6 +37,8 @@ signal gathered(resource: ResourceDef, amount: int)
 signal deed_done(deed: int, amount: int)
 
 var type: UnitDef
+## The HeroDef id of a hero, who never does village jobs; empty for everyone else.
+var hero: StringName = &""
 ## What this settler does first when helping out (see try_help).
 var priorities: WorkPriorities = WorkPriorities.new()
 ## Permanent number of this settler, never reused (the WorkerSystem gives it; 0 = none yet).
@@ -449,6 +451,8 @@ func stat(stat_id: StringName, for_skill: SkillDef = null) -> float:
 		for change in item.changes:
 			if change.stat == stat_id and (change.skill == &"" or (for_skill != null and change.skill == for_skill.id)):
 				total += change.amount
+	if stat_id == Stats.XP_RATE and village_effects != null:
+		total += village_effects.bonus(stat_id)   # the Tutor
 	return maxf(total, 0.1)
 
 
@@ -524,7 +528,7 @@ func set_injury_factors(work_factor: float, walk_factor: float) -> void:
 
 ## True unless the worker is a child, an elder (for heavy work) or one of their traits refuses it.
 func can_work_as(profession_def: ProfessionDef) -> bool:
-	if is_child() or (is_elder() and profession_def != null and profession_def.heavy_work):
+	if hero != &"" or is_child() or (is_elder() and profession_def != null and profession_def.heavy_work):
 		return false
 	for item in traits:
 		if profession_def in item.blocked_professions:
@@ -711,7 +715,7 @@ func has_own_work() -> bool:
 ## True if the settler can take on helping work right now: a grown-up with no work of their own
 ## who is idle (or only waiting at a workplace that has nothing for them).
 func can_help() -> bool:
-	if has_post() or is_child() or is_elder() or has_own_work():
+	if hero != &"" or has_post() or is_child() or is_elder() or has_own_work():
 		return false
 	return state == State.IDLE or task is GoToWorkTask
 

@@ -76,7 +76,7 @@ static func last_meal_text(worker: Worker) -> String:
 
 ## E.g. "Woodcutter, age 21", "Farmer, elder, age 41" or "Elder, age 45".
 static func job_and_age_text(worker: Worker) -> String:
-	if worker.is_elder():
+	if worker.is_elder() and worker.hero == &"":
 		var job_name := "Elder" if worker.workplace == null else profession_name(worker) + ", elder"
 		return "%s, age %d" % [job_name, worker.age]
 	return "%s, age %d" % [profession_name(worker), worker.age]
@@ -89,6 +89,9 @@ static func carrying_text(worker: Worker) -> String:
 
 ## Profession name for the UI ("Hauler" if the unit has no default profession).
 static func profession_name(worker: Worker) -> String:
+	var hero := HeroesDef.find(worker.hero)
+	if hero != null:
+		return hero.title
 	if worker.is_child():
 		return "Child"
 	var current := worker.profession()

@@ -239,7 +239,8 @@ func _attack(attacker: Combatant, target: Combatant) -> void:
 	target.attacked += 1
 	if _distance(attacker, target) > CombatRules.reach(target):
 		target.provoker = attacker
-	if rng.randf() >= CombatRules.hit_chance(def, attacker, target, shot) \
+	var leader := _leader_near(attacker)
+	if rng.randf() >= CombatRules.hit_chance(def, attacker, target, shot) + (leader.hit_bonus if leader != null else 0.0) \
 			or rng.randf() < CombatRules.block_chance(target):
 		hurt.emit(attacker)   # an arrow may be gone
 		return
@@ -284,12 +285,26 @@ func banner_stands() -> bool:
 	return fighters.any(func(f: Combatant) -> bool: return f.banner and f.engaged and f.is_active())
 
 
+## The hero leading this settler: one standing within their reach (they don't stack).
+func _leader_near(fighter: Combatant) -> HeroDef:
+	if fighter.is_enemy():
+		return null
+	for other in fighters:
+		if other != fighter and other.lead != null and other.engaged and other.is_active() \
+				and tiles_apart(other.tile, fighter.tile) <= other.lead.lead_radius:
+			return other.lead
+	return null
+
+
 ## Settlers with no nerve left run home (the banner bearer never does).
 func _check_nerve() -> void:
 	var lift := def.banner_morale if banner_stands() else 0
 	for fighter in fighters:
 		if fighter.is_enemy() or fighter.banner or fighter.fleeing or not fighter.engaged \
 				or not fighter.is_active() or fighter.morale + lift > 0:
+			continue
+		var leader := _leader_near(fighter)
+		if leader != null and fighter.morale + lift + leader.morale_bonus > 0:
 			continue
 		if fighter.refuge == Worker.NO_POST:
 			fighter.fled = true
