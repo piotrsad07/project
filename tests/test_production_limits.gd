@@ -116,7 +116,7 @@ func _test_pause_stops_production_and_deliveries() -> void:
 	var mill := world.state.add_building(_sawmill, Vector2i(30, 15))
 	world.store.storage.deposit(_wood, 100)
 	_worker_at(world, mill)
-	var porter := world.system.spawn_worker_at(_unit, world.store.entrance_cell())
+	world.system.spawn_worker_at(_unit, world.store.entrance_cell())
 	world.system.plan_jobs()
 	_run(world, 0.6)
 	world.state.execute(PauseWorkplaceCommand.new(mill.grid_position, true))

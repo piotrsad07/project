@@ -34,12 +34,12 @@ func bandits() -> BanditState:
 
 func on_new_day() -> void:
 	_keep_prisoners()
-	var bandits := _state.bandits
-	if bandits.has_camp() or _system.raids.raid != null or _system.combat.is_fighting():
+	var record := _state.bandits
+	if record.has_camp() or _system.raids.raid != null or _system.combat.is_fighting():
 		return
 	var day := _state.clock.day()
 	var adults := _system.workers.filter(func(worker: Worker) -> bool: return not worker.is_child()).size()
-	if day >= maxi(def.from_day, bandits.next_camp_day) and adults >= _system.raids.def.min_adults:
+	if day >= maxi(def.from_day, record.next_camp_day) and adults >= _system.raids.def.min_adults:
 		found_camp()
 
 
@@ -56,31 +56,31 @@ func found_camp() -> bool:
 	var spot: Variant = _camp_tile(home)
 	if spot == null:
 		return false
-	var bandits := _state.bandits
-	var back := bandits.leader != ""
+	var record := _state.bandits
+	var back := record.leader != ""
 	if not back:
-		bandits.leader = def.leader_names[rng.randi() % def.leader_names.size()]
-	bandits.camp = spot
-	bandits.garrison.assign([String(def.leader_kind.id)])
-	var size := clampi(def.size_min + def.per_burned * bandits.burned + bandits.beaten, def.size_min, def.size_max)
+		record.leader = def.leader_names[rng.randi() % def.leader_names.size()]
+	record.camp = spot
+	record.garrison.assign([String(def.leader_kind.id)])
+	var size := clampi(def.size_min + def.per_burned * record.burned + record.beaten, def.size_min, def.size_max)
 	var kinds := _system.raids.def.kinds
 	for i in size - 1:
-		bandits.garrison.append(String(kinds[rng.randi() % kinds.size()].id))
-	var line := "%s has made a bandit camp to the %s" % [bandits.leader, _direction(home, spot)]
+		record.garrison.append(String(kinds[rng.randi() % kinds.size()].id))
+	var line := "%s has made a bandit camp to the %s" % [record.leader, _direction(home, spot)]
 	var memory := _memory()
 	_tell(line + ("" if memory == "" else ". %s" % memory))
-	bandits.changed.emit()
+	record.changed.emit()
 	return true
 
 
 ## What the returning leader says about the past ("" the first time).
 func _memory() -> String:
-	var bandits := _state.bandits
-	if bandits.jailed > 0:
+	var record := _state.bandits
+	if record.jailed > 0:
 		return "\"You locked up my people.\""
-	if bandits.burned > 0:
+	if record.burned > 0:
 		return "\"You burnt my camp. I have more friends now.\""
-	if bandits.released > 0:
+	if record.released > 0:
 		return "\"You let mine go. It won't save you.\""
 	return ""
 
@@ -114,13 +114,13 @@ static func _direction(from: Vector2i, to: Vector2i) -> String:
 
 ## Starts the fight once an armed settler sent this way comes close.
 func tick() -> void:
-	var bandits := _state.bandits
-	if not bandits.has_camp() or _system.combat.is_fighting() or _system.raids.raid != null \
+	var record := _state.bandits
+	if not record.has_camp() or _system.combat.is_fighting() or _system.raids.raid != null \
 			and _system.raids.raid.stage == Raid.Stage.ATTACKING:
 		return
 	for worker in _system.workers:
 		if worker.has_post() and worker.weapon != null and not worker.is_indoors() \
-				and Battle.tiles_apart(worker.tile, bandits.camp) <= def.approach_tiles:
+				and Battle.tiles_apart(worker.tile, record.camp) <= def.approach_tiles:
 			_start_fight()
 			return
 
@@ -145,54 +145,54 @@ func restore() -> void:
 
 
 func _on_battle_ended(report: Dictionary) -> void:
-	var bandits := _state.bandits
-	if not bandits.fighting:
+	var record := _state.bandits
+	if not record.fighting:
 		return
-	bandits.fighting = false
-	bandits.garrison.assign(report.get("survivors", []))
-	if bandits.garrison.is_empty():
+	record.fighting = false
+	record.garrison.assign(report.get("survivors", []))
+	if record.garrison.is_empty():
 		_camp_falls()
 	else:
-		_tell("%s's camp still stands: %d bandits left" % [bandits.leader, bandits.garrison.size()])
-	bandits.changed.emit()
+		_tell("%s's camp still stands: %d bandits left" % [record.leader, record.garrison.size()])
+	record.changed.emit()
 
 
 func _camp_falls() -> void:
-	var bandits := _state.bandits
+	var record := _state.bandits
 	var home: Variant = _system.raids.village_door()
 	var goods: Dictionary[ResourceDef, int] = def.chest_goods.duplicate()
 	var silver := def.chest_silver
-	for id in bandits.chest:
+	for id in record.chest:
 		if id == "silver":
-			silver += bandits.chest[id]
+			silver += record.chest[id]
 			continue
 		var good := _catalog.find(StringName(id))
 		if good != null:
-			goods[good] = goods.get(good, 0) + bandits.chest[id]
+			goods[good] = goods.get(good, 0) + record.chest[id]
 	_state.treasury.add(silver)
-	_store(goods, home if home != null else bandits.camp)
-	var line := "%s's camp is burnt. Taken home: %s and %d silver" % [bandits.leader, StockpileService.describe(goods), silver]
+	_store(goods, home if home != null else record.camp)
+	var line := "%s's camp is burnt. Taken home: %s and %d silver" % [record.leader, StockpileService.describe(goods), silver]
 	_state.chronicle.add(&"hardship", line)
 	_tell(line)
-	bandits.chest.clear()
-	bandits.camp = BanditState.NO_CAMP
-	bandits.burned += 1
-	bandits.next_camp_day = _state.clock.day() + def.respawn_days
-	if bandits.prisoners.any(func(p: Dictionary) -> bool: return p["kind"] == String(def.leader_kind.id)):
+	record.chest.clear()
+	record.camp = BanditState.NO_CAMP
+	record.burned += 1
+	record.next_camp_day = _state.clock.day() + def.respawn_days
+	if record.prisoners.any(func(p: Dictionary) -> bool: return p["kind"] == String(def.leader_kind.id)):
 		_forget_leader()
 	else:
-		_tell("%s slipped away. \"You'll pay for this.\"" % bandits.leader)
+		_tell("%s slipped away. \"You'll pay for this.\"" % record.leader)
 
 
 ## The leader is caught: the next camp will be someone else's.
 func _forget_leader() -> void:
-	var bandits := _state.bandits
-	bandits.leader = ""
-	bandits.beaten = 0
-	bandits.burned = 0
-	bandits.released = 0
-	bandits.jailed = 0
-	bandits.next_camp_day = _state.clock.day() + def.respawn_days * 2
+	var record := _state.bandits
+	record.leader = ""
+	record.beaten = 0
+	record.burned = 0
+	record.released = 0
+	record.jailed = 0
+	record.next_camp_day = _state.clock.day() + def.respawn_days * 2
 
 
 func _store(goods: Dictionary[ResourceDef, int], near: Vector2i) -> void:
@@ -206,16 +206,16 @@ func _store(goods: Dictionary[ResourceDef, int], near: Vector2i) -> void:
 
 ## A raid from the camp: the leader remembers how it went.
 func _on_raid_ended(raid: Raid, report: Dictionary) -> void:
-	var bandits := _state.bandits
-	if bandits.leader == "" or raid.leader != bandits.leader:
+	var record := _state.bandits
+	if record.leader == "" or raid.leader != record.leader:
 		return
 	var taken: Dictionary = report.get("taken", {})
 	if taken.is_empty():
-		bandits.beaten += 1
-		_tell("%s: \"Next time I bring more.\"" % bandits.leader)
+		record.beaten += 1
+		_tell("%s: \"Next time I bring more.\"" % record.leader)
 		return
 	for id in taken:
-		bandits.chest[String(id)] = bandits.chest.get(String(id), 0) + int(taken[id])
+		record.chest[String(id)] = record.chest.get(String(id), 0) + int(taken[id])
 
 
 func _tell(line: String) -> void:
@@ -241,38 +241,38 @@ func has_guard() -> bool:
 
 ## Some beaten enemies give up, if there is a cell for them.
 func _on_enemy_beaten(enemy: Combatant) -> void:
-	var bandits := _state.bandits
-	if bandits.prisoners.size() >= capacity():
+	var record := _state.bandits
+	if record.prisoners.size() >= capacity():
 		return
 	var leads := enemy.enemy.id == def.leader_kind.id
-	var chance := def.leader_surrender_chance + def.leader_surrender_per_burned * bandits.burned \
+	var chance := def.leader_surrender_chance + def.leader_surrender_per_burned * record.burned \
 			if leads else def.surrender_chance
 	if rng.randf() >= chance:
 		return
-	var called := bandits.leader if leads else def.bandit_names[rng.randi() % def.bandit_names.size()]
-	bandits.prisoners.append({"name": called, "kind": String(enemy.enemy.id), "willing": 0.0})
-	bandits.jailed += 1
+	var called := record.leader if leads else def.bandit_names[rng.randi() % def.bandit_names.size()]
+	record.prisoners.append({"name": called, "kind": String(enemy.enemy.id), "willing": 0.0})
+	record.jailed += 1
 	_tell("%s gives up and is taken to the Lockup" % called)
-	bandits.changed.emit()
+	record.changed.emit()
 
 
 ## Each day prisoners eat; a guard talks them round, and without one they may slip out.
 func _keep_prisoners() -> void:
-	var bandits := _state.bandits
-	if bandits.prisoners.is_empty():
+	var record := _state.bandits
+	if record.prisoners.is_empty():
 		return
 	var guarded := has_guard()
-	for i in range(bandits.prisoners.size() - 1, -1, -1):
-		var prisoner := bandits.prisoners[i]
+	for i in range(record.prisoners.size() - 1, -1, -1):
+		var prisoner := record.prisoners[i]
 		var fed := VisitorSystem.take_food(_state, def.prisoner_food)
 		if i >= capacity() or (not guarded and rng.randf() < def.escape_chance):
-			bandits.prisoners.remove_at(i)
+			record.prisoners.remove_at(i)
 			_tell("%s has escaped" % prisoner["name"])
 		elif guarded and fed:
 			prisoner["willing"] = minf(prisoner["willing"] + def.talk_per_day, 1.0)
 			if prisoner["willing"] >= 1.0:
 				_tell("%s is ready to join you (see the Lockup)" % prisoner["name"])
-	bandits.changed.emit()
+	record.changed.emit()
 
 
 func can_recruit(index: int) -> bool:

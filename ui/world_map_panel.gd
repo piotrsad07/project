@@ -135,7 +135,7 @@ func _add_rollers() -> void:
 	image.rotate_90(CLOCKWISE)
 	image.generate_mipmaps()
 	var art := ImageTexture.create_from_image(image)
-	art.set_size_override(Vector2i(image.get_size()) / ParchmentScroll.ART_DENSITY)
+	art.set_size_override(Vector2i(Vector2(image.get_size()) / ParchmentScroll.ART_DENSITY))
 	for i in 2:
 		var roller := NinePatchRect.new()
 		roller.texture = art

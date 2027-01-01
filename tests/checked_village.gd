@@ -66,7 +66,7 @@ func load_text(text: String) -> void:
 func snapshot(meals: bool) -> Dictionary:
 	var people: Array = system.workers.map(func(w: Worker) -> String:
 		var workplace := state.workplace_of(w)
-		return "%d at %s" % [w.settler_id, workplace.grid_position if workplace != null else "-"])
+		return "%d at %s" % [w.settler_id, str(workplace.grid_position) if workplace != null else "-"])
 	people.sort()
 	# Piles are left out: a load sets down what was in hand with no storehouse to go to.
 	var buildings := state.buildings.filter(func(b: PlacedBuilding) -> bool: return not b.type.is_pile).size()

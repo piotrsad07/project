@@ -44,15 +44,15 @@ func _test_routes(service: PathfindingService, state: GameState) -> void:
 	var shut := 0
 	var tried := 0
 	while tried < PAIRS:
-		var from := Vector2i(rng.randi_range(area.position.x, area.end.x - 1), rng.randi_range(area.position.y, area.end.y - 1))
+		var start := Vector2i(rng.randi_range(area.position.x, area.end.x - 1), rng.randi_range(area.position.y, area.end.y - 1))
 		var to := Vector2i(rng.randi_range(area.position.x, area.end.x - 1), rng.randi_range(area.position.y, area.end.y - 1))
-		if not service.is_walkable(from) or not service.is_walkable(to):
+		if not service.is_walkable(start) or not service.is_walkable(to):
 			continue
 		tried += 1
-		var full: Array = service._grid.get_id_path(from, to)
+		var full: Array = service._grid.get_id_path(start, to)
 		if full.is_empty():
 			shut += 1
-		if service.find_path(from, to).is_empty() != full.is_empty():
+		if service.find_path(start, to).is_empty() != full.is_empty():
 			wrong += 1
 	_check(wrong == 0, "%d pairs of tiles, %d with no way: the quick answer matches the full search (%d wrong)" % [PAIRS, shut, wrong])
 

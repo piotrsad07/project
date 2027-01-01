@@ -27,7 +27,7 @@ func _fifty_through_a_gap() -> void:
 	var unit: UnitDef = load("res://data/units/worker.tres")
 	var group: Array[Worker] = []
 	for i in 50:
-		group.append(system.spawn_worker_at(unit, Vector2i(5 + i % 10, 30 + i / 10)))
+		group.append(system.spawn_worker_at(unit, Vector2i(5 + i % 10, 30 + int(i / 10.0))))
 
 	var started := Time.get_ticks_msec()
 	var command := MarchCommand.new(system, group, Vector2i(20, 8))

@@ -31,7 +31,7 @@ static func new_cell(state: GameState) -> Variant:
 ## The middle tile of a cell.
 static func middle_of(state: GameState, cell: Vector2i) -> Vector2i:
 	var size := Vector2i(state.map_settings.width, state.map_settings.height)
-	return cell * size + size / 2
+	return cell * size + Vector2i(Vector2(size) / 2.0)
 
 
 func apply(state: GameState) -> void:

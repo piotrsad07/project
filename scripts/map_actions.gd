@@ -3,6 +3,7 @@ extends Node
 ## Things done to the world itself: searching a ruin (click) and naming a place (L).
 
 ## Sent with a line for the message label.
+@warning_ignore("unused_signal")
 signal message(text: String)
 signal ruin_clicked(cell: Vector2i)
 

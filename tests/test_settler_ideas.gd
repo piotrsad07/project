@@ -6,8 +6,6 @@ extends SceneTree
 
 var _failures: int = 0
 var _house: BuildingDef = load("res://data/buildings/house.tres")
-var _store: BuildingDef = load("res://data/buildings/storehouse.tres")
-var _wood: ResourceDef = load("res://data/resources/wood.tres")
 var _unit: UnitDef = load("res://data/units/worker.tres")
 var _terrain: TerrainCatalog = load("res://data/terrain_catalog.tres")
 var _clock_def: GameClockDef = load("res://data/game_clock.tres")

@@ -76,7 +76,7 @@ static func _sharp(art: Texture2D) -> Texture2D:
 		var image := art.get_image()
 		image.generate_mipmaps()
 		var texture := ImageTexture.create_from_image(image)
-		texture.set_size_override(Vector2i(art.get_size()) / ART_DENSITY)
+		texture.set_size_override(Vector2i(Vector2(art.get_size()) / ART_DENSITY))
 		_sharp_art[art] = texture
 	return _sharp_art[art]
 

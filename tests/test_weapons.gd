@@ -60,7 +60,8 @@ func _in_main() -> void:
 		smithy.storage.add_produced(input, 3)
 	_check(ProductionSystem.recipe_status(smithy) == "", "charcoal stands in for coal")
 	for i in 80:
-		smith.enter_state(Worker.State.AT_WORKPLACE) if not smith.is_indoors() else null
+		if not smith.is_indoors():
+			smith.enter_state(Worker.State.AT_WORKPLACE)
 		system.production.tick(1.0)
 	var made := 0
 	for good: ResourceDef in [sword] + QualityGoods.variants(sword):

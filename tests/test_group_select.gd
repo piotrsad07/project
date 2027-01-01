@@ -29,10 +29,10 @@ func _initialize() -> void:
 
 	for degrees in [0.0, 90.0, 217.0]:
 		rig.rotation_degrees.y = degrees
-		var camera := root.get_camera_3d()
-		var around := Rect2(camera.unproject_position(map_view.tile_units_to_world(second.walker.position)), Vector2.ZERO)
+		var view := root.get_camera_3d()
+		var around := Rect2(view.unproject_position(map_view.tile_units_to_world(second.walker.position)), Vector2.ZERO)
 		for worker in [first, second, third]:
-			around = around.expand(camera.unproject_position(map_view.tile_units_to_world(worker.walker.position)))
+			around = around.expand(view.unproject_position(map_view.tile_units_to_world(worker.walker.position)))
 		var found := controls.box().workers_in(around.grow(30.0))
 		_check(first in found and second in found and third in found, "the box finds all three at %d degrees" % int(degrees))
 	rig.rotation_degrees.y = 0.0

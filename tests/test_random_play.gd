@@ -106,8 +106,8 @@ func _click() -> void:
 		4:
 			if building != null:
 				var pause := _rng.randf() < 0.5
-				_run("pause %s %s" % [building.type.id, pause], PauseSiteCommand.new(building.grid_position, pause)
-						if building.is_under_construction() else PauseWorkplaceCommand.new(building.grid_position, pause))
+				_run("pause %s %s" % [building.type.id, pause], PauseSiteCommand.new(building.grid_position, pause) as Command
+						if building.is_under_construction() else PauseWorkplaceCommand.new(building.grid_position, pause) as Command)
 		5:
 			_run("road at %s" % cell, PlaceRoadCommand.new(_pick(roads), cell))
 		6:
@@ -121,13 +121,13 @@ func _click() -> void:
 			_run("undo", UndoPlacementCommand.new())
 		9:
 			if building != null:
-				_run("field by %s at %s" % [building.type.id, cell], PlaceFieldCommand.new(building, Rect2i(cell, Vector2i(3, 3)))
-						if _rng.randf() < 0.6 else RemoveFieldCommand.new(building, Rect2i(building.grid_position - Vector2i(4, 4), Vector2i(6, 6))))
+				_run("field by %s at %s" % [building.type.id, cell], PlaceFieldCommand.new(building, Rect2i(cell, Vector2i(3, 3))) as Command
+						if _rng.randf() < 0.6 else RemoveFieldCommand.new(building, Rect2i(building.grid_position - Vector2i(4, 4), Vector2i(6, 6))) as Command)
 		10:
 			var worker: Worker = _pick(_village.system.workers)
 			if worker != null and building != null:
-				_run("assign %s to %s" % [worker.display_name, building.type.id], UnassignWorkerCommand.new(worker)
-						if state.workplace_of(worker) != null else AssignWorkerCommand.new(worker, building))
+				_run("assign %s to %s" % [worker.display_name, building.type.id], UnassignWorkerCommand.new(worker) as Command
+						if state.workplace_of(worker) != null else AssignWorkerCommand.new(worker, building) as Command)
 		11:
 			_run("resources", AddResourcesCommand.new(_village.main._each_resource(20)), true)
 

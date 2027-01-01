@@ -278,10 +278,10 @@ func _die(item: RegionPlace) -> void:
 ## A neighbour starts making something before your village is known for it.
 func _maybe_rival() -> void:
 	var region := _state.region
-	var places := region.living().filter(func(item: RegionPlace) -> bool: return not item.hamlet)
-	var free: Array = def.rival_goods.keys().filter(func(good: StringName) -> bool:
-		var holder := region.place(region.built.get(String(good), 0))
-		return (holder == null or not holder.alive()) and _state.legacy.known_for != def.rival_renown.get(good, String(good)))
+	var places := region.living().filter(func(entry: RegionPlace) -> bool: return not entry.hamlet)
+	var free: Array = def.rival_goods.keys().filter(func(id: StringName) -> bool:
+		var holder := region.place(region.built.get(String(id), 0))
+		return (holder == null or not holder.alive()) and _state.legacy.known_for != def.rival_renown.get(id, String(id)))
 	if places.is_empty() or free.is_empty() or rng.randf() >= def.rival_chance:
 		return
 	var good: StringName = free[rng.randi_range(0, free.size() - 1)]
@@ -322,14 +322,14 @@ func _raid(item: RegionPlace) -> void:
 func _maybe_hamlet() -> void:
 	var region := _state.region
 	if _state.clock.day() < def.hamlet_from_day or _state.map_settings == null \
-			or region.places.any(func(item: RegionPlace) -> bool: return item.hamlet) \
+			or region.places.any(func(entry: RegionPlace) -> bool: return entry.hamlet) \
 			or rng.randf() >= def.hamlet_chance:
 		return
 	var centre: Variant = _best_forest()
 	if centre == null:
 		return
-	var families := Array(def.family_names).filter(func(family: String) -> bool:
-		return not region.places.any(func(item: RegionPlace) -> bool: return item.surname == family))
+	var families := Array(def.family_names).filter(func(surname: String) -> bool:
+		return not region.places.any(func(entry: RegionPlace) -> bool: return entry.surname == surname))
 	var family: String = _take(families if not families.is_empty() else Array(def.family_names), rng)
 	var item := _new_place("%s's hamlet" % family, family, Vector2i.ZERO, rng)
 	item.hamlet = true
@@ -350,7 +350,7 @@ func _best_forest() -> Variant:
 	for y in range(reach, size.y - reach, 3):
 		for x in range(reach, size.x - reach, 3):
 			var centre := Vector2i(x, y)
-			if Vector2(centre - Vector2i(size / 2)).length() < def.claim_keep_clear or _is_built(centre, reach + 2):
+			if Vector2(centre - Vector2i(Vector2(size) / 2.0)).length() < def.claim_keep_clear or _is_built(centre, reach + 2):
 				continue
 			var trees := 0
 			for dy in range(-reach, reach + 1):

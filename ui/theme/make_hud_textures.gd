@@ -49,7 +49,7 @@ func _save(file: String, units: Vector2, density: int, paint: Callable) -> void:
 	for y in size.y:
 		for x in size.x:
 			image.set_pixel(x, y, paint.call(Vector2(x + 0.5, y + 0.5) / fine))
-	image.resize(size.x / 2, size.y / 2, Image.INTERPOLATE_BILINEAR)
+	image.resize(int(size.x / 2.0), int(size.y / 2.0), Image.INTERPOLATE_BILINEAR)
 	image.fix_alpha_edges()
 	image.save_png(DIR + file)
 	print("wrote ", file)

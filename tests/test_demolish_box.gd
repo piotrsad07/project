@@ -27,7 +27,6 @@ func _initialize() -> void:
 	await process_frame
 
 	tool.start()
-	var everything := Rect2(Vector2.ZERO, Vector2(root.size))
 	# Far bigger than any window, so where the camera looks doesn't matter.
 	var caught := box.buildings_in(Rect2(-100000, -100000, 200000, 200000))
 	_check(first in caught and second in caught, "a huge box catches both buildings")
@@ -80,7 +79,7 @@ func _test_delete_key(main: Node, state: GameState, spot: Vector2i, house_def: B
 	_check(not state.buildings.has(house), "Delete demolishes the selected building")
 
 
-func _test_move_site(state: GameState, spot: Vector2i) -> void:
+func _test_move_site(_state: GameState, spot: Vector2i) -> void:
 	var building := PlacedBuilding.new(load("res://data/buildings/house.tres"), spot)
 	var site := PlacedBuilding.new(building.type, spot)
 	site.move_of = building

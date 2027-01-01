@@ -49,11 +49,11 @@ func drift() -> Dictionary:
 	return result
 
 
-## A known reason for the total to change: `sign` 1 = goods came in, -1 = they left.
-func allow(amounts: Dictionary, sign: int = 1) -> void:
+## A known reason for the total to change: `way` 1 = goods came in, -1 = they left.
+func allow(amounts: Dictionary, way: int = 1) -> void:
 	for key: Variant in amounts:
 		var id: StringName = key.id if key is ResourceDef else key
-		_allowed[id] = _allowed.get(id, 0) + sign * amounts[key]
+		_allowed[id] = _allowed.get(id, 0) + way * amounts[key]
 
 
 ## Good id -> amount. A meal being eaten is out of the store but not yet recorded as used, so

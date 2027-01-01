@@ -71,7 +71,6 @@ func _initialize() -> void:
 	var step := 0.1
 	var seconds := 0.0
 	var peak := 0.0
-	var map_view: MapView = main.get_node("MapView")
 	var start_wood := state.stockpile.total(load("res://data/resources/wood.tres"))
 	var wood: ResourceDef = load("res://data/resources/wood.tres")
 	# Run until 100 wood have been delivered to the warehouses.

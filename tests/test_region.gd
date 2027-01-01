@@ -5,7 +5,6 @@ extends SceneTree
 ##   bash .claude/scripts/godot_locked.sh --headless -s res://tests/test_region.gd
 
 var _failures: int = 0
-var _house: BuildingDef = load("res://data/buildings/house.tres")
 var _unit: UnitDef = load("res://data/units/worker.tres")
 var _terrain: TerrainCatalog = load("res://data/terrain_catalog.tres")
 

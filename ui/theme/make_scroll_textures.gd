@@ -39,7 +39,7 @@ func _save(file: String, image: Image) -> void:
 		print("kept ", file)
 		return
 	# Drawn twice too fine and shrunk, which smooths every edge.
-	image.resize(image.get_width() / 2, image.get_height() / 2, Image.INTERPOLATE_BILINEAR)
+	image.resize(int(image.get_width() / 2.0), int(image.get_height() / 2.0), Image.INTERPOLATE_BILINEAR)
 	image.save_png(DIR + file)
 	print("wrote ", file)
 

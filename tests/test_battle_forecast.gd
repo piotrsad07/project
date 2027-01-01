@@ -111,8 +111,10 @@ func _test_nerve() -> void:
 			friends[i].health = 0
 			battle._beat(friends[i])
 		battle.step(0.1)
-		_check(friends[3].fleeing or friends[3].fled, "three fallen friends break a settler") if not with_banner \
-				else _check(not friends[3].fleeing and not friends[3].fled, "the banner holds them")
+		if not with_banner:
+			_check(friends[3].fleeing or friends[3].fled, "three fallen friends break a settler")
+		else:
+			_check(not friends[3].fleeing and not friends[3].fled, "the banner holds them")
 		if with_banner:
 			friends[5].health = 0
 			battle._beat(friends[5])

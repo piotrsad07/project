@@ -437,7 +437,7 @@ func _train(worker: Worker, fighter: Combatant) -> void:
 
 
 func _maybe_scar(worker: Worker) -> void:
-	var missing := def.injuries.filter(func(injury: InjuryDef) -> bool: return not worker.scars.has(injury.id))
+	var missing := def.injuries.filter(func(entry: InjuryDef) -> bool: return not worker.scars.has(entry.id))
 	if missing.is_empty() or rng.randf() >= def.scar_chance:
 		return
 	var injury: InjuryDef = missing[rng.randi() % missing.size()]

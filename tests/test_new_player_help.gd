@@ -70,7 +70,7 @@ func _test_first_steps() -> void:
 	var system: WorkerSystem = main.worker_system
 	_check(FirstSteps.done_count(GUIDE, state, system) == 0, "a new village has taken no step")
 	var house: BuildingDef = load("res://data/buildings/house.tres")
-	var spot: Vector2i = state.find_building_spot(house, Vector2i(state.map.width / 2, state.map.height / 2))
+	var spot: Vector2i = state.find_building_spot(house, Vector2i(int(state.map.width / 2.0), int(state.map.height / 2.0)))
 	state.add_building(house, spot)
 	_check(FirstSteps.is_done(GUIDE.steps[1], state, system), "a finished house is a step")
 	var hut: BuildingDef = load("res://data/buildings/forager_hut.tres")

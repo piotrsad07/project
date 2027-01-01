@@ -44,7 +44,7 @@ func _init() -> void:
 	worker.finish_task()
 
 	# Night watch and lamps.
-	var tower := state.add_building(load("res://data/buildings/watchtower.tres"), Vector2i(14, 8))
+	state.add_building(load("res://data/buildings/watchtower.tres"), Vector2i(14, 8))
 	var watch: PastimeTask = null
 	var watcher: Worker = null
 	for candidate: Worker in [worker, other]:

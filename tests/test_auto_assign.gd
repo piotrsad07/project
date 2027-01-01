@@ -165,7 +165,7 @@ func _test_jobs_button() -> void:
 	var buildings: Array[PlacedBuilding] = []
 	for id: String in ["farmhouse", "woodcutter"]:
 		var def: BuildingDef = load("res://data/buildings/%s.tres" % id)
-		var middle := Vector2i(state.map.width, state.map.height) / 2
+		var middle := Vector2i(Vector2(state.map.width, state.map.height) / 2.0)
 		buildings.append(state.add_building(def, state.find_building_spot(def, middle)))
 	panel.open()
 	await process_frame

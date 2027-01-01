@@ -9,9 +9,9 @@ var _slots: Dictionary[int, Array] = {}
 
 
 ## Remembers these settlers under slot 1 to COUNT.
-func store(slot: int, ids: Array) -> void:
+func store(slot: int, members: Array) -> void:
 	if slot >= 1 and slot <= COUNT:
-		_slots[slot] = ids.duplicate()
+		_slots[slot] = members.duplicate()
 
 
 ## The settler ids in this slot (empty = none saved).

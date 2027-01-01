@@ -4,6 +4,7 @@ extends RefCounted
 ## game. No nodes.
 
 ## The camp appeared or fell, or the prisoners changed.
+@warning_ignore("unused_signal")
 signal changed
 
 const NO_CAMP := Vector2i(-1000000, -1000000)
