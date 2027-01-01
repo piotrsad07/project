@@ -25,6 +25,8 @@ func _initialize() -> void:
 			_fail("%s is not in the Main scene, so it could not be opened" % scene_path)
 	if scrolls.is_empty():
 		_fail("no scrolls found at all")
+	# The game closes the raid forecast by itself when there is no raid: stand still meanwhile.
+	main.process_mode = Node.PROCESS_MODE_DISABLED
 	for scroll: Control in scrolls:
 		await _check(scroll)
 	if _failures == 0:

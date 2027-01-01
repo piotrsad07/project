@@ -17,6 +17,7 @@ var _village: Village
 var _catcher := ErrorCatcher.new()
 var _failures: int = 0
 var _site_added := false
+var _heroes_added := false
 ## "TaskClass STATE" -> {"text": save text, "kept": snapshot}
 var _saves: Dictionary = {}
 var _done: Dictionary = {}
@@ -111,9 +112,46 @@ func _stage_rare_activities() -> void:
 	system.routine.def = routine
 
 
+## A barracks with its Captain and a guard, and the Great Banner Hall with an advisor.
+func _add_heroes() -> void:
+	var state := _village.state
+	var system := _village.system
+	var unit: UnitDef = _village.main.start_settings.starting_worker_unit
+	var places := {}
+	for id: String in ["barracks", "great_hall"]:
+		var type: BuildingDef = _village._type(id)
+		var spot: Variant = state.find_building_spot(type, _village._pile_door(), 40)
+		if spot == null:
+			_check(false, "found room for a %s" % id)
+			return
+		places[id] = state.add_building(type, spot as Vector2i)
+	var guard := system.spawn_worker_at(unit, places["barracks"].entrance_cell())
+	_check(state.execute(AssignWorkerCommand.new(guard, places["barracks"])), "a guard is assigned")
+	for id: StringName in [&"captain", &"steward"]:
+		state.stranger = null   # whoever else waits at a door
+		# The homeless take new beds at once, so build until one stays free.
+		var house: BuildingDef = _village._type("house")
+		for i in 12:
+			if system.house_for_newcomer(null) != null:
+				break
+			var spot: Variant = state.find_building_spot(house, _village._pile_door(), 40)
+			if spot != null:
+				state.add_building(house, spot as Vector2i)
+		var offered: bool = system.stories_heroes != null and system.stories_heroes.offer(HeroesDef.find(id))
+		var welcomed: bool = offered and state.execute(WelcomeStrangerCommand.new(system))
+		_check(welcomed, "the %s moves in" % id)
+		var weapon := HeroesDef.find(id).weapon
+		if welcomed and weapon != null:
+			_village.goods.allow({weapon: 1})   # they bring their own
+
+
 ## Troubles that come and go, started again each day until seen.
 func _stir() -> void:
 	var state := _village.state
+	# Late, so the guard and the Captain don't change the rest of the village's days.
+	if not _heroes_added and _missing().all(func(n: String) -> bool: return n in ["AdviseTask", "GuardTask", "MarchTask"]):
+		_heroes_added = true
+		_add_heroes()
 	# Last, because a posted settler takes no other work.
 	if _missing() == ["MarchTask"]:
 		var one: Array[Worker] = [_village.system.workers[-1]]

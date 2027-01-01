@@ -24,6 +24,7 @@ var _state: GameState
 var _system: WorkerSystem
 var _ledger: Ledger
 var _allowed: Dictionary = {}
+var _aid_day: int = 0
 
 
 func watch(state: GameState, system: WorkerSystem) -> void:
@@ -33,11 +34,19 @@ func watch(state: GameState, system: WorkerSystem) -> void:
 	_ledger.read(state.ledger.to_dictionary())
 	state.ledger = _ledger
 	_allowed = {}
+	_aid_day = state.region.aid_day
 	_allowed = drift()
 
 
 ## Good id -> how much more (or less) there is than the reasons explain. Empty = all is well.
 func drift() -> Dictionary:
+	# Neighbours' aid comes from outside the village, so nothing records it as made.
+	if _state.region.aid_day != _aid_day:
+		_aid_day = _state.region.aid_day
+		var region: RegionDef = load("res://data/region.tres")
+		allow({&"bread": region.aid_bread})
+		if not _state.burnt.is_empty():
+			allow({&"plank": region.aid_planks})
 	var result := held(_state, _system)
 	for id: StringName in _ledger.net:
 		result[id] = result.get(id, 0) - _ledger.net[id]
