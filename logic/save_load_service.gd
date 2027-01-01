@@ -130,6 +130,7 @@ static func to_dictionary(session: GameSession, _ctx: SaveContext, display_name:
 		"mix_foods": session.state.food_order.mix,
 		"day_tally": session.state.ledger.to_dictionary(),
 		"history": session.state.season_log.to_dictionary(),
+		"played": roundi(session.state.played_seconds),
 		"treasury": session.state.treasury.to_dictionary(),
 		"market": session.state.market.to_dictionary(),
 		"reserve": session.state.reserves.to_dictionary(),
@@ -218,6 +219,7 @@ static func from_dictionary(data: Dictionary, ctx: SaveContext) -> GameSession:
 	for key: String in hidden_needs:
 		state.dismissed_needs[key] = float(hidden_needs[key])
 	state.season_log.read(data.get("history", {}))   # older saves have none
+	state.played_seconds = float(data.get("played", 0.0))   # older saves have none
 	state.free_time.read(data.get("free_time", {}))   # older saves have none
 	state.ties.read(data.get("ties", {}))   # older saves have none
 	state.visitors.read(data.get("visitors", {}))   # older saves have none

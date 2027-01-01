@@ -119,6 +119,8 @@ var effects: VillageEffects = VillageEffects.new()
 var ties := TiesState.new()
 ## What the village's history remembers (VillageLegacy).
 var legacy := LegacyState.new()
+## Real seconds this village has been on screen, for the problem report.
+var played_seconds: float = 0.0
 ## The year of the last harvest feast (0 = never held).
 var last_feast_year: int = 0
 ## What travellers say about how strangers are treated here (see RoadWord).

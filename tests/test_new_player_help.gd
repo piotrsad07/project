@@ -156,6 +156,7 @@ func _test_menu_and_report() -> void:
 	_check("note.txt" in files and "village.json" in files, "it holds the note and the village: %s" % str(files))
 	var note := zip.read_file("note.txt").get_string_from_utf8()
 	_check("The well is on fire" in note and GameVersion.label() in note, "the note says what happened and the version")
+	_check("Map seed: " in note and "Village played: " in note, "and the seed and play time")
 	var village: Variant = JSON.parse_string(zip.read_file("village.json").get_string_from_utf8())
 	_check(village is Dictionary and village.has("version"), "the village is a save")
 	_check("last_autosave.json" in files, "it holds the last autosave")

@@ -143,6 +143,8 @@ func _note(what_happened: String, village_path: String) -> String:
 		"System: %s %s" % [OS.get_name(), OS.get_version()],
 		"Graphics: %s" % RenderingServer.get_video_adapter_name(),
 		"Window: %s" % str(DisplayServer.window_get_size()),
+		"Map seed: %d" % (_state.map_settings.map_seed if _state.map_settings != null else 0),
+		"Village played: %d h %d min" % [int(_state.played_seconds / 3600.0), int(_state.played_seconds / 60.0) % 60],
 		"Village included: %s" % ("yes" if FileAccess.file_exists(village_path) else "no"),
 		"To open the village, copy village.json into the game's saves folder.",
 		"",

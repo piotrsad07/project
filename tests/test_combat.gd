@@ -22,6 +22,7 @@ func _initialize() -> void:
 	_test_fight()
 	_test_orders()
 	_test_simulation()
+	_test_raider_key_arms()
 	await _test_main()
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
 	quit(1 if _failures > 0 else 0)
@@ -171,6 +172,16 @@ func _test_simulation() -> void:
 	_check(world.combat.is_fighting() and world.combat.enemies().size() == 2, "or the live fight")
 	world.combat.apply_result(result)
 	_check(not world.combat.is_fighting(), "applying it ends the fight")
+
+
+func _test_raider_key_arms() -> void:
+	var world := _world(6)
+	world.system.workers[0].weapon = _sword
+	var command := ToggleDummyRaiderCommand.new(world.system, Vector2i(10, 20))
+	_check(world.state.execute(command) and world.combat.is_fighting(), "the raider key starts a fight")
+	var armed := world.system.workers.filter(func(w: Worker) -> bool: return w.weapon != null).size()
+	_check(armed == 1 + world.combat.def.test_armed and world.system.workers[0].weapon == _sword,
+			"and arms a few unarmed settlers")
 
 
 func _test_main() -> void:

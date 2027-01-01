@@ -121,8 +121,23 @@ the new build can still read them.
 
 Found a problem? Press Esc, then Help, then "Report a problem", and send the
 zip file it makes. Say what you were doing.
+
+When you have played a while, please answer QUESTIONS.txt.
 TXT
-	sed -i 's/$/\r/' "$game/READ ME FIRST.txt"
+	cat >"$game/QUESTIONS.txt" <<TXT
+Banners over Thornvale - a few questions
+Write your answers under each one and send the file back.
+
+1. How long did you play, and how far did your village get?
+2. What was the most fun?
+3. What confused you, or what did you not know how to do?
+4. What was too hard, too easy or too slow?
+5. Did anything break or look wrong? (Send a problem report too, see READ ME.)
+6. Did you ever run out of something? What, and when?
+7. Did you fight a battle? How did it feel?
+8. What would you like to see next?
+TXT
+	sed -i 's/$/\r/' "$game/READ ME FIRST.txt" "$game/QUESTIONS.txt"
 	cp "$work"/src/ui/fonts/OFL-*.txt "$game/licenses/"
 	"$G" --headless --path "$work/src" -s "$scripts/license.gd" \
 		-- "$game/licenses/Godot Engine.txt" >/dev/null 2>&1 || fail "licence file"

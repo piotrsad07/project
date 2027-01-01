@@ -42,7 +42,8 @@ var _status: Label
 var _confirm: ConfirmDialog
 var _new_box: VBoxContainer
 var _seed_edit: LineEdit
-var _seed_label: Label
+var _seed_button: Button
+var _map_seed: int = 0
 var _names_box: CheckBox
 var _edge_box: CheckBox
 var _summary_box: CheckBox
@@ -51,6 +52,8 @@ var _report_box: VBoxContainer
 var _report_edit: TextEdit
 ## Opens a folder in the computer's file browser (tests swap it out).
 var open_folder: Callable = OS.shell_open
+## Puts the map seed on the clipboard (tests swap it).
+var copy_text: Callable = DisplayServer.clipboard_set
 
 
 func _ready() -> void:
@@ -145,7 +148,13 @@ func show_slots(new_mode: Mode) -> void:
 
 ## The seed of the running map, shown in the menu so it can be used again.
 func set_map_seed(seed_value: int) -> void:
-	_seed_label.text = "Map seed: %d" % seed_value
+	_map_seed = seed_value
+	_seed_button.text = "Map seed: %d (copy)" % seed_value
+
+
+func copy_seed() -> void:
+	copy_text.call(str(_map_seed))
+	_seed_button.text = "Map seed: %d (copied)" % _map_seed
 
 
 func show_new_game() -> void:
@@ -375,9 +384,11 @@ func _build_main_box(parent: Control) -> void:
 	_main_box.add_child(UiSizeSlider.new())
 	_add_button(_main_box, "Help", show_help)
 	_add_button(_main_box, "Save and quit to desktop", func() -> void: quit_requested.emit())
-	_seed_label = Label.new()
-	_seed_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_main_box.add_child(_seed_label)
+	_seed_button = Button.new()
+	_seed_button.name = "SeedButton"
+	_seed_button.flat = true
+	_seed_button.pressed.connect(copy_seed)
+	_main_box.add_child(_seed_button)
 	var version := Label.new()
 	version.name = "VersionLabel"
 	version.text = "Version %s" % GameVersion.label()

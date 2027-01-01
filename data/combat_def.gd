@@ -113,6 +113,9 @@ extends Resource
 @export_group("Test raiders")
 ## Who the apostrophe key puts on the map (debug builds).
 @export var test_raiders: Array[EnemyDef] = []
+## Debug raider key: this many unarmed grown settlers are handed the test weapon.
+@export var test_armed: int = 4
+@export var test_weapon: ResourceDef
 
 
 func formation(id: StringName) -> FormationDef:

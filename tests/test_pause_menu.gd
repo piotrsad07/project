@@ -56,6 +56,10 @@ func _test_esc_rules() -> void:
 	_check(not menu.is_open(), "the menu starts closed")
 	await _press_esc()
 	_check(menu.is_open(), "Esc opens the menu when nothing else wants it")
+	var copied: Array[String] = []
+	menu.copy_text = func(text: String) -> void: copied.append(text)
+	menu.copy_seed()
+	_check(copied.size() == 1 and copied[0] == str(main.get_node("MapView").settings.map_seed), "the seed button copies the seed")
 	var hours: float = main.game_state.clock.total_hours
 	for i in 5:
 		await process_frame

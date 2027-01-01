@@ -7,6 +7,8 @@
 [ext_resource type="Resource" path="res://data/enemies/raider.tres" id="5_raider"]
 [ext_resource type="Resource" path="res://data/enemies/raider_archer.tres" id="6_archer"]
 
+[ext_resource type="Resource" path="res://data/resources/spear.tres" id="7_spear"]
+
 [sub_resource type="Resource" id="scar"]
 script = ExtResource("2_injury")
 id = &"scar"
@@ -55,3 +57,4 @@ script = ExtResource("1_def")
 injuries = Array[ExtResource("2_injury")]([SubResource("scar"), SubResource("limp"), SubResource("weak_arm"), SubResource("lost_eye")])
 formations = Array[ExtResource("3_form")]([SubResource("line"), SubResource("wall"), SubResource("loose")])
 test_raiders = Array[ExtResource("4_enemy")]([ExtResource("5_raider"), ExtResource("5_raider"), ExtResource("6_archer")])
+test_weapon = ExtResource("7_spear")

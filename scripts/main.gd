@@ -862,6 +862,8 @@ func _each_resource(amount: int) -> Dictionary[ResourceDef, int]:
 func _process(delta: float) -> void:
 	if _pause_menu.is_open() or _window_unfocused:
 		return   # the game stands still while the menu is open or the player is elsewhere
+	# Not in step_frame: a replay need not reproduce it.
+	game_state.played_seconds += delta
 	var night := NightSpeed.factor(game_state, worker_system, pause_settings.faster_nights)
 	_clock_panel.set_night_factor(night)
 	step_frame(roundi(delta * 1000000.0) * night)
