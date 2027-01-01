@@ -244,7 +244,8 @@ static func from_dictionary(data: Dictionary, ctx: SaveContext) -> GameSession:
 static func _write_enemies(combat: CombatSystem) -> Array:
 	return combat.enemies().map(func(enemy: Combatant) -> Dictionary:
 		return {"kind": String(enemy.enemy.id), "x": enemy.tile.x, "y": enemy.tile.y,
-				"health": enemy.health, "ammo": enemy.ammo, "fleeing": enemy.fleeing, "loaded": enemy.loaded})
+				"health": enemy.health, "ammo": enemy.ammo, "fleeing": enemy.fleeing, "loaded": enemy.loaded,
+				"stock": enemy.after_stock})
 
 
 static func _read_enemies(raw: Array, combat: CombatSystem) -> void:
@@ -256,6 +257,7 @@ static func _read_enemies(raw: Array, combat: CombatSystem) -> void:
 		enemy.health = clampi(int(entry.get("health", kind.health)), 1, kind.health)
 		enemy.ammo = maxi(int(entry.get("ammo", kind.ammo)), 0)
 		enemy.loaded = bool(entry.get("loaded", false))
+		enemy.after_stock = bool(entry.get("stock", false))
 		if bool(entry.get("fleeing", false)):
 			combat.battle.flee_again(enemy)
 

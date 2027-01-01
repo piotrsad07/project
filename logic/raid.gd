@@ -15,11 +15,13 @@ var kinds: Array[EnemyDef] = []
 var hours_left: int = 0
 ## Where they take goods from (while attacking).
 var loot_tile := Worker.NO_POST
+## The door of the pen some of them are after.
+var stock_tile := Worker.NO_POST
 
 
 func to_dictionary() -> Dictionary:
 	return {"stage": int(stage), "origin": origin, "leader": leader, "place": place, "hours": hours_left,
-			"x": loot_tile.x, "y": loot_tile.y,
+			"x": loot_tile.x, "y": loot_tile.y, "sx": stock_tile.x, "sy": stock_tile.y,
 			"kinds": kinds.map(func(kind: EnemyDef) -> String: return String(kind.id))}
 
 
@@ -38,4 +40,5 @@ static func from_dictionary(data: Dictionary) -> Raid:
 	raid.place = int(data.get("place", 0))
 	raid.hours_left = maxi(int(data.get("hours", 0)), 0)
 	raid.loot_tile = Vector2i(int(data.get("x", Worker.NO_POST.x)), int(data.get("y", Worker.NO_POST.y)))
+	raid.stock_tile = Vector2i(int(data.get("sx", Worker.NO_POST.x)), int(data.get("sy", Worker.NO_POST.y)))
 	return raid

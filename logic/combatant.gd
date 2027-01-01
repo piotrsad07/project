@@ -54,6 +54,8 @@ var hidden: bool = false
 var fleeing: bool = false
 ## A raider carrying goods off, and how long they have been loading.
 var loaded: bool = false
+## A raider who makes for a pen instead of the goods, to take an animal.
+var after_stock: bool = false
 var looting: float = 0.0
 var flee_to := Vector2i.ZERO
 ## Out of the fight: dead, knocked out, or gone.

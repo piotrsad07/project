@@ -28,3 +28,5 @@ extends Resource
 @export_range(0, 48) var watch_hours: int = 4
 ## Silver worth one raider carries off.
 @export_range(1, 1000) var loot_per_raider: int = 30
+## How often a raid on a village with animals sends every second raider to a pen.
+@export_range(0.0, 1.0) var pen_raid_chance: float = 0.5

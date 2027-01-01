@@ -142,6 +142,10 @@ func arrive() -> void:
 	raid.loot_tile = loot
 	_state.messages.add(&"region", "The raiders are here!")
 	_system.combat.start_raid(raid.kinds, entry, raid.loot_tile)
+	var pen := _pen(entry)
+	if pen != null and rng.randf() < def.pen_raid_chance:
+		raid.stock_tile = pen.entrance_cell()
+		_system.combat.set_stock(raid.stock_tile)
 	raid_arrived.emit(raid)
 
 
@@ -167,6 +171,29 @@ func village_door() -> Variant:
 			if not building.type.drag_line and _service.is_walkable(building.entrance_cell()):
 				return building.entrance_cell()
 	return null
+
+
+## A pen with animals (not horses) that raiders coming in at `from` can walk to.
+func _pen(from: Vector2i) -> PlacedBuilding:
+	for building in _state.buildings:
+		if building.herd != null and not building.herd.is_mount() and building.herd.count > 0 \
+				and not building.is_under_construction() and _service.connected(from, building.entrance_cell()):
+			return building
+	return null
+
+
+## Takes up to `count` animals from the pen at `door`. Returns how many.
+func take_animals(count: int, door: Vector2i) -> int:
+	for building in _state.buildings:
+		if building.herd != null and building.entrance_cell() == door:
+			var gone := mini(count, building.herd.count)
+			if gone > 0:
+				building.herd.count -= gone
+				var line := "Raiders drove off %d %s" % [gone, building.herd.type.display_name.to_lower()]
+				_state.chronicle.add(&"hardship", line)
+				_state.messages.add(&"region", line)
+			return gone
+	return 0
 
 
 ## A tile on the map edge with a way to the loot; walled or cut off, any open edge tile.
@@ -200,8 +227,10 @@ func _on_battle_ended(report: Dictionary) -> void:
 	var called_off := _called_off(sender)
 	if called_off:
 		report["loaded"] = 0   # raiders sent home take nothing, however the fight ended
+		report["stolen"] = 0
 	report["taken"] = take(int(report.get("loaded", 0)))
-	if sender != null and not called_off and int(report.get("loaded", 0)) == 0:
+	report["animals"] = take_animals(int(report.get("stolen", 0)), ended.stock_tile)
+	if sender != null and not called_off and int(report.get("loaded", 0)) == 0 and report["animals"] == 0:
 		RegionSystem.change_opinion(_state, sender, region_def.beaten_raid_opinion)
 	all_clear()
 	raid_ended.emit(ended, report)
@@ -256,6 +285,7 @@ func restore(data: Dictionary) -> void:
 	if raid != null and raid.stage == Raid.Stage.ATTACKING:
 		if _system.combat.is_fighting():
 			_system.combat.set_raid(raid.loot_tile)
+			_system.combat.battle.stock_tile = raid.stock_tile
 		else:
 			raid = null
 

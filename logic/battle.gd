@@ -34,6 +34,8 @@ var seconds: float = 0.0
 var enemy_service: PathfindingService
 ## Where raiders load up; NO_POST = not a raid.
 var loot_tile := Worker.NO_POST
+## The pen some raiders make for; NO_POST = none.
+var stock_tile := Worker.NO_POST
 ## Walls and gates raiders can hack down: tile -> health left.
 var barriers: Dictionary[Vector2i, int] = {}
 ## The tiles they broke through.
@@ -123,6 +125,7 @@ func copy(dice: RandomNumberGenerator) -> Battle:
 	other.sky = sky
 	other.enemy_service = enemy_service
 	other.loot_tile = loot_tile
+	other.stock_tile = stock_tile
 	other.guard_tile = guard_tile
 	other.barriers = barriers.duplicate()
 	other.traps = traps.duplicate()
@@ -386,14 +389,15 @@ func _check_rout() -> void:
 
 ## A raider with nobody to fight: get to the goods, load up and run; hack a way in if shut out.
 func _raid(fighter: Combatant, delta: float) -> void:
-	if fighter.tile == loot_tile:
+	var target := stock_tile if fighter.after_stock and stock_tile != Worker.NO_POST else loot_tile
+	if fighter.tile == target:
 		fighter.walker.stop()
 		fighter.looting += delta
 		if fighter.looting >= def.loot_seconds:
 			fighter.loaded = true
 			_run_off(fighter)
-	elif enemy_service.connected(fighter.tile, loot_tile):
-		_walk(fighter, loot_tile, delta)
+	elif enemy_service.connected(fighter.tile, target):
+		_walk(fighter, target, delta)
 	else:
 		_breach(fighter, delta)
 

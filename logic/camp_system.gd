@@ -266,7 +266,7 @@ func _on_raid_ended(raid: Raid, report: Dictionary) -> void:
 		record.trail_until = _state.clock.day() + def.trail_days
 		_tell("The raiders left footprints behind them")
 	var taken: Dictionary = report.get("taken", {})
-	if taken.is_empty():
+	if taken.is_empty() and int(report.get("animals", 0)) == 0:
 		record.beaten += 1
 		_tell("%s: \"Next time I bring more.\"" % record.leader)
 		return

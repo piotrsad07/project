@@ -50,10 +50,10 @@ const SHAPE: Dictionary = {
 	}],
 	"workers": [WORKER],
 	"squads": {"*": ["num"]},
-	"enemies": [{"kind": "str", "x": "num", "y": "num", "health": "num", "ammo": "num", "fleeing": "bool", "loaded": "bool"}],
+	"enemies": [{"kind": "str", "x": "num", "y": "num", "health": "num", "ammo": "num", "fleeing": "bool", "loaded": "bool", "stock": "bool"}],
 	"raids": {
 		"alarm": "bool", "mustered": ["num"], "last_day": "num",
-		"raid": {"stage": "num", "origin": "str", "leader": "str", "place": "num", "hours": "num", "x": "num", "y": "num", "kinds": ["str"]},
+		"raid": {"stage": "num", "origin": "str", "leader": "str", "place": "num", "hours": "num", "x": "num", "y": "num", "sx": "num", "sy": "num", "kinds": ["str"]},
 	},
 	"bandits": {
 		"leader": "str", "beaten": "num", "burned": "num", "released": "num", "jailed": "num", "camp": CELL,

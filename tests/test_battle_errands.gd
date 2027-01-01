@@ -13,6 +13,7 @@ var _unit: UnitDef = load("res://data/units/worker.tres")
 func _initialize() -> void:
 	WorkerProfiles.neutral_stats = true
 	_test_camp()
+	_test_pen_raid()
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
 	quit(1 if _failures > 0 else 0)
 
@@ -75,6 +76,32 @@ func _test_camp() -> void:
 	world.system.workers[0].tile = bandits.camp + Vector2i(2, 0)
 	camps.tick()
 	_check(bandits.found, "walking up to the camp finds it")
+
+
+func _test_pen_raid() -> void:
+	var world := _world(5)
+	var house: BuildingDef = load("res://data/buildings/house.tres")
+	var coop: BuildingDef = load("res://data/buildings/chicken_coop.tres")
+	world.state.add_building(house, Vector2i(30, 30))
+	var pen := world.state.add_building(coop, Vector2i(40, 30))
+	var raids := world.system.raids
+	raids.def = raids.def.duplicate()
+	raids.def.pen_raid_chance = 1.0
+	raids.def.warning_hours = 0
+	raids.def.watch_hours = 0
+	raids.rng.seed = 3
+	var count := pen.herd.count
+	var stolen := [0]
+	raids.raid_ended.connect(func(_raid: Raid, report: Dictionary) -> void: stolen[0] = report["animals"])
+	_check(raids.start_raid("the hills", 4) != null and raids.raid.stock_tile == pen.entrance_cell(), "raiders pick the pen")
+	var thieves := world.system.combat.enemies().filter(func(e: Combatant) -> bool: return e.after_stock)
+	_check(thieves.size() == 2, "every second raider goes for it")
+	var left := 600.0
+	while left > 0.0 and raids.raid != null:
+		world.system.tick(0.1)
+		world.system.move_workers(0.1)
+		left -= 0.1
+	_check(stolen[0] > 0 and pen.herd.count == count - stolen[0], "animals are driven off")
 
 
 func _check(ok: bool, what: String) -> void:

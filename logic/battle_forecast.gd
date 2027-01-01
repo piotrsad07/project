@@ -69,7 +69,7 @@ func _add(fight: Battle) -> void:
 	for fighter in fight.fighters:
 		fighter.provoker = null   # two pointing at each other would never be freed
 		if fighter.is_enemy():
-			if fighter.loaded and not fighter.dead:
+			if fighter.loaded and not fighter.dead and not fighter.after_stock:
 				carried += 1
 		elif fighter.dead:
 			dead += 1

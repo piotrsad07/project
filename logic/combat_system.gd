@@ -86,6 +86,16 @@ func set_raid(loot: Vector2i) -> void:
 		_find_barriers()
 
 
+## Every second raider goes for the pen at `at` instead.
+func set_stock(at: Vector2i) -> void:
+	if battle == null:
+		return
+	battle.stock_tile = at
+	var raiders := battle.enemies()
+	for i in range(1, raiders.size(), 2):
+		raiders[i].after_stock = true
+
+
 ## Puts enemies on the map around this tile (the fight starts, or they join it).
 func start_battle(kinds: Array[EnemyDef], at: Vector2i) -> void:
 	for i in kinds.size():
@@ -483,7 +493,7 @@ func _finish() -> void:
 	var ended := battle
 	battle = null
 	var report := {"dead": _dead.duplicate(), "injured": [], "enemies_killed": 0, "enemies_fled": 0,
-			"arrows_used": _arrows_used, "loaded": 0, "survivors": []}
+			"arrows_used": _arrows_used, "loaded": 0, "stolen": 0, "survivors": []}
 	for fighter in ended.fighters:
 		fighter.provoker = null   # two pointing at each other would never be freed
 		if fighter.is_enemy():
@@ -491,7 +501,7 @@ func _finish() -> void:
 			if not fighter.dead:
 				report["survivors"].append(String(fighter.enemy.id))
 			if fighter.loaded and not fighter.dead:
-				report["loaded"] += 1
+				report["stolen" if fighter.after_stock else "loaded"] += 1
 			continue
 		var worker := fighter.worker
 		if not fighter.engaged or not _system.workers.has(worker):
