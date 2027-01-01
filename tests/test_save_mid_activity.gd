@@ -158,6 +158,11 @@ func _stir() -> void:
 		state.execute(MarchCommand.new(_village.system, one, state.map.rect().get_center()))
 	if not (_done.has("FightTask") and _done.has("ShelterTask")):
 		_stage_raid()
+	if not _done.has("CarryTask"):
+		for worker in _village.system.workers:
+			if not worker.has_post() and not worker.is_child() and not worker.is_lying():
+				worker.lie_down()
+				break
 	if not _done.has("MendTask"):
 		for building in state.buildings:
 			building.fire_damage = 0.5

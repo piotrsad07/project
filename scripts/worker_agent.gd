@@ -173,6 +173,8 @@ func _sync_position() -> void:
 	position = _map_view.tile_units_to_world(worker.walker.shown_position())
 	if worker.is_riding():
 		position.y += SADDLE_HEIGHT
+	if model != null:
+		model.rotation.x = -PI / 2.0 if worker.is_lying() else 0.0
 
 
 ## Puts on or changes the armour look when what is worn or studied changes.

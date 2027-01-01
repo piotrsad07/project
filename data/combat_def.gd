@@ -35,6 +35,10 @@ extends Resource
 @export_range(0.0, 1.0) var ranged_hit_chance: float = 0.5
 ## A simulated fight that runs this long (game seconds) ends with the enemies leaving.
 @export var max_fight_seconds: float = 600.0
+## Sent farther than this from every store, a settler packs a meal.
+@export_range(1, 200) var ration_tiles: int = 25
+## Game hours a knocked-out settler lies before getting up alone.
+@export_range(1, 72) var lie_hours: int = 12
 
 @export_group("Morale and the banner")
 ## A settler's nerve at the start of a fight. At 0 they run home.

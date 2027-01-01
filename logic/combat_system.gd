@@ -221,6 +221,11 @@ func is_injured(worker: Worker) -> bool:
 
 ## Every wound costs blood; then a healer with a remedy, or time, closes it.
 func on_new_hour() -> void:
+	for worker in _system.workers:
+		if worker.is_lying():
+			worker.lying_hours += 1
+			if worker.lying_hours >= def.lie_hours:
+				worker.get_up()
 	for worker in _system.workers.duplicate():
 		if not worker.is_bleeding():
 			continue
@@ -512,6 +517,8 @@ func _finish() -> void:
 			maybe_scar(worker)
 		if worker.task is FightTask:
 			worker.finish_task()
+		if fighter.down and not fighter.dead:
+			worker.lie_down()
 	enemies_changed.emit()
 	battle_ended.emit(report)
 

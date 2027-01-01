@@ -11,6 +11,8 @@ const TRAITS_UNKNOWN := "Not known yet"
 static func state_text(worker: Worker) -> String:
 	if worker.hunger_status != "" and (worker.task == null or worker.state == Worker.State.AT_WORKPLACE):
 		return worker.hunger_status
+	if worker.is_lying():
+		return "Knocked out"
 	return worker.task.label() if worker.task != null else "Idle"
 
 

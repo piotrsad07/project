@@ -187,6 +187,11 @@ var sick_walk_multiplier: float = 1.0
 var health: int = 100
 ## Game hours this settler has been bleeding, -1 = not bleeding.
 var bleed_hours: int = -1
+## Game hours this settler has lain knocked out where they fell, -1 = on their feet.
+var lying_hours: int = -1
+## A meal packed for a far post (null = none), and its units.
+var ration: ResourceDef
+var ration_units: int = 0
 var injury_work_multiplier: float = 1.0
 var injury_walk_multiplier: float = 1.0
 ## Work speed from night, weather and floods (WorkerSystem sets it). 0 = resting.
@@ -633,6 +638,8 @@ func building_site() -> PlacedBuilding:
 
 ## Starts a task, dropping the current one first. False if it couldn't start.
 func begin(new_task: WorkerTask) -> bool:
+	if is_lying():
+		return false
 	if task is FightTask and not new_task is FightTask:
 		return false
 	if has_post() and not (new_task is MarchTask or new_task is EatTask or new_task is FightTask):
@@ -716,7 +723,7 @@ func has_own_work() -> bool:
 ## True if the settler can take on helping work right now: a grown-up with no work of their own
 ## who is idle (or only waiting at a workplace that has nothing for them).
 func can_help() -> bool:
-	if hero != &"" or has_post() or is_child() or is_elder() or has_own_work():
+	if is_lying() or hero != &"" or has_post() or is_child() or is_elder() or has_own_work():
 		return false
 	return state == State.IDLE or task is GoToWorkTask
 
@@ -786,7 +793,24 @@ func release_job(_board: JobBoard = null) -> void:
 
 ## Children and elders are never ordered to march.
 func can_march() -> bool:
-	return not is_child() and not is_elder()
+	return not is_child() and not is_elder() and not is_lying()
+
+
+func is_lying() -> bool:
+	return lying_hours >= 0
+
+
+## Falls where they stand and takes no work until fetched, or until they get up alone.
+func lie_down(hours: int = 0) -> void:
+	post = NO_POST
+	stand_down()
+	lying_hours = hours
+	state_changed.emit()
+
+
+func get_up() -> void:
+	lying_hours = -1
+	state_changed.emit()
 
 
 func has_post() -> bool:

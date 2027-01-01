@@ -73,7 +73,7 @@ func outpost_at(cell: Vector2i) -> Dictionary:
 
 
 func candidates() -> Array[Worker]:
-	return _system.workers.filter(func(w: Worker) -> bool: return w.hero == &"" and not w.is_child() and not w.is_ill())
+	return _system.workers.filter(func(w: Worker) -> bool: return w.hero == &"" and not w.is_child() and not w.is_ill() and not w.is_lying())
 
 
 ## Settlers away at outposts or on the road. They still belong to the village.

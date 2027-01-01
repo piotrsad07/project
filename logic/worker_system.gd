@@ -276,8 +276,13 @@ func tick(delta: float) -> void:
 		if stories_heroes != null:
 			stories_heroes.refresh_bonuses()
 		for worker in workers:
+			if worker.is_lying():
+				_send_help(worker)
+				continue
 			if worker.task is FightTask:
 				continue
+			if worker.ration != null and not worker.has_post():
+				_return_ration(worker)
 			if worker.has_post():
 				_keep_post(worker)
 				continue
@@ -311,10 +316,69 @@ func tick(delta: float) -> void:
 
 ## A posted settler only leaves to eat, then walks back.
 func _keep_post(worker: Worker) -> void:
+	if worker.ration != null and worker.wants_to_eat():
+		_eat_ration(worker)
 	if worker.task is EatTask or worker.try_start_meal():
 		return
 	if worker.task == null:
 		worker.begin(MarchTask.new(_service))
+
+
+## Sends the nearest free grown-up, a friend first, to carry a knocked-out settler home.
+func _send_help(patient: Worker) -> void:
+	if combat.is_fighting() or raids.alarm or workers.any(func(w: Worker) -> bool:
+			return w.task is CarryTask and (w.task as CarryTask).patient == patient):
+		return
+	var best: Worker = null
+	var best_score := INF
+	for worker in workers:
+		if worker == patient or not worker.can_march() or worker.has_post() or worker.hero != &"" \
+				or worker.is_gravely_ill() or worker.carried_amount > 0 or worker.task is CarryTask \
+				or worker.task is FightTask or worker.task is EatTask or not _service.connected(worker.tile, patient.tile):
+			continue
+		var score := Vector2(worker.tile - patient.tile).length()
+		if combat.social != null and combat.social.are_friends(worker, patient):
+			score -= 1000.0
+		if score < best_score:
+			best = worker
+			best_score = score
+	var home: Variant = patient.home.entrance_cell() if patient.home != null and _state.buildings.has(patient.home) \
+			else raids.village_door()
+	if best == null or home == null:
+		return
+	best.stand_down()
+	best.begin(CarryTask.new(patient, home, _service))
+
+
+## A settler sent far from every store takes a meal along.
+func _pack_meal(worker: Worker, spot: Vector2i) -> void:
+	if worker.ration != null or hunger_def == null or _state.stockpile.warehouses().any(
+			func(store: PlacedBuilding) -> bool:
+				return Battle.tiles_apart(store.entrance_cell(), spot) <= combat.def.ration_tiles):
+		return
+	var choice := food_finder.find_nearest(worker.tile, worker.recent_meals)
+	if choice.is_empty():
+		return
+	var food: ResourceDef = choice["resource"]
+	var units := mini(hunger_def.max_units_per_meal, _state.stockpile.total(food))
+	if units > 0 and _state.stockpile.spend({food: units} as Dictionary[ResourceDef, int]):
+		worker.ration = food
+		worker.ration_units = units
+
+
+func _eat_ration(worker: Worker) -> void:
+	var gained := worker.ration_units * worker.ration.food_value * hunger_def.hunger_per_food_value
+	worker.hunger = minf(worker.hunger + gained, hunger_def.max_hunger)
+	worker.record_meal(worker.ration)
+	food_finder.count_eaten(worker.ration, worker.ration_units)
+	worker.ration = null
+	worker.state_changed.emit()
+
+
+## Home again with the meal uneaten.
+func _return_ration(worker: Worker) -> void:
+	_state.store_or_pile({worker.ration: worker.ration_units} as Dictionary[ResourceDef, int], worker.tile)
+	worker.ration = null
 
 
 ## Orders these settlers to line up at `target` (see MarchFormation). Returns how many set off.
@@ -349,6 +413,7 @@ func march(marching: Array[Worker], target: Vector2i) -> int:
 			combat.order_march(worker)
 		else:
 			worker.begin(MarchTask.new(_service))
+		_pack_meal(worker, places[worker])
 	return places.size()
 
 
@@ -542,6 +607,8 @@ func remove_worker(worker: Worker) -> void:
 	if worker.carried_amount > 0:
 		stash_carried(worker)
 	GearSystem.return_all(_state, worker)
+	if worker.ration != null:
+		_return_ration(worker)
 	family.record_departed(worker)
 	workers.erase(worker)
 	worker_removed.emit(worker)

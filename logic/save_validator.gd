@@ -16,7 +16,7 @@ const WORKER: Dictionary = {
 	"heirloom": {"name": "str", "skill": "str", "family": "str"}, "unit": "str", "name": "str", "x": "num",
 	"y": "num", "home": "num", "hero": "str", "home_chosen": "bool", "pinned": "bool",
 	"workplace": "num", "joined": "num", "mount": "num", "carried_resource": "str",
-	"carried_amount": "num", "hunger": "num", "ill_days": "num", "untreated_days": "num", "health": "num", "bleed_hours": "num", "scars": ["str"], "charge": "bool", "formation": "str",
+	"carried_amount": "num", "hunger": "num", "ill_days": "num", "untreated_days": "num", "health": "num", "bleed_hours": "num", "lying": "num", "ration": "str", "ration_units": "num", "scars": ["str"], "charge": "bool", "formation": "str",
 	"tool_left": "num", "tool_fine": "bool", "tool_quality": "str", "clothes_left": "num", "weapon": "str", "shield": "str", "armour": "str", "ammo": "num", "banner": "bool", "gender": "str", "age": "num", "year_days": "num", "traits": ["str"], "days_until_known": "num",
 	"ambition": "str", "ambition_skill": "str", "ambition_done": "bool", "rival": "num", "rival_since": "num",
 	"last_meal": "str", "hours_since_meal": "num", "recent_meals": ["str"],

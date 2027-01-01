@@ -14,6 +14,8 @@ func _initialize() -> void:
 	WorkerProfiles.neutral_stats = true
 	_test_camp()
 	_test_pen_raid()
+	_test_wounded()
+	_test_ration()
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
 	quit(1 if _failures > 0 else 0)
 
@@ -102,6 +104,51 @@ func _test_pen_raid() -> void:
 		world.system.move_workers(0.1)
 		left -= 0.1
 	_check(stolen[0] > 0 and pen.herd.count == count - stolen[0], "animals are driven off")
+
+
+func _test_wounded() -> void:
+	var world := _world(3)
+	world.state.add_building(load("res://data/buildings/house.tres"), Vector2i(20, 20))
+	var hurt := world.system.workers[0]
+	hurt.tile = Vector2i(40, 40)
+	hurt.walker.position = Worker.tile_centre(hurt.tile)
+	hurt.lie_down()
+	_check(not hurt.can_march() and not hurt.begin(WorkerTask.new()), "a knocked-out settler takes no orders")
+	var left := 300.0
+	while left > 0.0 and hurt.is_lying():
+		world.system.tick(0.1)
+		world.system.move_workers(0.1)
+		left -= 0.1
+	_check(not hurt.is_lying() and hurt.tile != Vector2i(40, 40), "a friend carries them home")
+	hurt.lie_down()
+	for hour in world.system.combat.def.lie_hours:
+		world.system.combat.on_new_hour()
+	_check(not hurt.is_lying(), "nobody comes: they get up by themselves")
+	hurt.lie_down(3)
+	hurt.ration = _bread
+	hurt.ration_units = 2
+	var entry := SaveWorkerSerializer._write_worker(hurt, world.state)
+	var copy := Worker.new(_unit, null, Vector2i.ZERO)
+	var context := SaveContext.new()
+	context.resource_catalog = load("res://data/resource_catalog.tres")
+	SaveWorkerSerializer._restore_condition(entry, copy, context)
+	_check(copy.lying_hours == 3 and copy.ration == _bread and copy.ration_units == 2, "both survive a save")
+
+
+func _test_ration() -> void:
+	var world := _world(2)
+	world.system.hunger_def = load("res://data/hunger.tres")
+	var worker := world.system.workers[0]
+	var bread := world.state.stockpile.total(_bread)
+	world.system.march([worker] as Array[Worker], Vector2i(60, 60))
+	_check(worker.ration == _bread and world.state.stockpile.total(_bread) < bread, "a far post: a meal is packed")
+	worker.release_post()
+	world.system.plan_jobs()
+	var left := 2.0
+	while left > 0.0:
+		world.system.tick(0.1)
+		left -= 0.1
+	_check(worker.ration == null and world.state.stockpile.total(_bread) == bread, "uneaten, it goes back")
 
 
 func _check(ok: bool, what: String) -> void:

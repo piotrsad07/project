@@ -74,6 +74,9 @@ static func _write_worker(worker: Worker, state: GameState) -> Dictionary:
 		"untreated_days": worker.untreated_days,
 		"health": worker.health,
 		"bleed_hours": worker.bleed_hours,
+		"lying": worker.lying_hours,
+		"ration": String(worker.ration.id) if worker.ration != null else "",
+		"ration_units": worker.ration_units,
 		"scars": worker.scars.map(func(id: StringName) -> String: return String(id)),
 		"charge": worker.charge,
 		"formation": String(worker.formation),
@@ -217,6 +220,11 @@ static func _restore_condition(entry: Dictionary, worker: Worker, ctx: SaveConte
 	worker.untreated_days = maxi(int(entry.get("untreated_days", 0)), 0)
 	worker.health = clampi(int(entry.get("health", worker.health)), 1, 100)   # older saves: unhurt
 	worker.bleed_hours = maxi(int(entry.get("bleed_hours", -1)), -1)
+	var lying := int(entry.get("lying", -1))   # older saves: on their feet
+	if lying >= 0:
+		worker.lie_down(lying)
+	worker.ration = ctx.find_resource(StringName(str(entry.get("ration", ""))))
+	worker.ration_units = int(entry.get("ration_units", 0))
 	for scar in entry.get("scars", []):   # older saves: none
 		worker.scars.append(StringName(str(scar)))
 	worker.hero = StringName(str(entry.get("hero", "")))
