@@ -341,6 +341,22 @@ func _sync() -> void:
 		fighter.hidden = worker.is_indoors()
 		battle.fighters.append(fighter)
 	battle.adults = _adults()
+	set_sky(battle)
+
+
+## Night and today's weather, on a fight in the village or far from it.
+func set_sky(fight: Battle) -> void:
+	var weather := WeatherService.today(_state.rules.weather, _state.clock)
+	var night := _state.clock.is_night()
+	var penalty := def.night_arrow_penalty if night else 0.0
+	var parts: PackedStringArray = []
+	if night:
+		parts.append("night")
+	if weather != null and weather.arrow_penalty > 0.0:
+		penalty += weather.arrow_penalty
+		parts.append(weather.display_name.to_lower())
+	fight.arrow_penalty = penalty
+	fight.sky = " and ".join(parts).capitalize()
 
 
 func _adults() -> int:

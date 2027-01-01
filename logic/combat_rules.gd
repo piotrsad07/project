@@ -21,7 +21,7 @@ static func hit_chance(def: CombatDef, attacker: Combatant, target: Combatant, s
 	if shot:
 		var cover := target.formation.arrow_cover if target.formation != null and target.at_post() else 0.0
 		return clampf((def.ranged_hit_chance + attacker.ranged * def.ranged_hit_per_level
-				+ attacker.hunting * def.hunting_hit_per_level) * attacker.aim_factor - cover, 0.05, 0.95)
+				+ attacker.hunting * def.hunting_hit_per_level) * attacker.aim_factor - cover - target.cover, 0.05, 0.95)
 	return clampf(def.melee_hit_chance + attacker.melee * def.melee_hit_per_level
 			- target.defence * def.defence_per_level, 0.05, 0.95)
 

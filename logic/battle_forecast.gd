@@ -14,6 +14,8 @@ var armed: int = 0
 var enemies: int = 0
 var own_strength: int = 0
 var enemy_strength: int = 0
+## Battle.sky: "" in fair daylight.
+var sky: String = ""
 
 var win_percent: int:
 	get:
@@ -35,6 +37,7 @@ static func ready_copy(battle: Battle, dice: RandomNumberGenerator) -> Battle:
 
 static func of(battle: Battle) -> BattleForecast:
 	var forecast := BattleForecast.new()
+	forecast.sky = battle.sky
 	for fighter in ready_copy(battle, RandomNumberGenerator.new()).fighters:
 		if not fighter.is_active():
 			continue

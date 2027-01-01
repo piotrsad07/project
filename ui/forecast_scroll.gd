@@ -24,6 +24,8 @@ func show_forecast(forecast: BattleForecast, origin: String, camp: bool = false)
 	_add_line("%s: %d%%\nLikely dead: %.1f\nLikely badly hurt: %.1f"
 			% ["Chance to take the camp" if camp else "Chance to drive them off with nothing",
 			forecast.win_percent, forecast.dead, forecast.injured])
+	if forecast.sky != "":
+		_add_line("%s: arrows miss more." % forecast.sky)
 	_add_line("An estimate from %d practice fights." % forecast.runs, &"ParchmentMutedLabel")
 	_simulate = _add_button("Simulate", func() -> void: simulate_pressed.emit())
 	_fight = _add_button("Fight yourself", close)

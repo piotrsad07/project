@@ -25,6 +25,8 @@ var hunting: int = 0
 var damage_factor: float = 1.0
 var aim_factor: float = 1.0
 var formation: FormationDef
+## Settlers only: how hard the ground they stand on makes them to shoot (set by the Battle).
+var cover: float = 0.0
 ## Settlers only: nerve left (see Battle), the banner bearer, and where they run to.
 var morale: int = 0
 var banner: bool = false

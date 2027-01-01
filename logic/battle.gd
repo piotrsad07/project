@@ -24,6 +24,9 @@ var rng: RandomNumberGenerator
 var fighters: Array[Combatant] = []
 ## Adults alive in the village: at def.spared_adults nobody else can be killed.
 var adults: int = 0
+## Taken off every shot (night and weather), and what the sky is called ("" = fair).
+var arrow_penalty: float = 0.0
+var sky: String = ""
 var seconds: float = 0.0
 ## Enemies' routes (shut gates); the settlers' routes unless set.
 var enemy_service: PathfindingService
@@ -109,6 +112,8 @@ func enemies_flee() -> void:
 func copy(dice: RandomNumberGenerator) -> Battle:
 	var other := Battle.new(def, map, service, dice)
 	other.adults = adults
+	other.arrow_penalty = arrow_penalty
+	other.sky = sky
 	other.enemy_service = enemy_service
 	other.loot_tile = loot_tile
 	other.guard_tile = guard_tile
@@ -240,7 +245,14 @@ func _attack(attacker: Combatant, target: Combatant) -> void:
 	if _distance(attacker, target) > CombatRules.reach(target):
 		target.provoker = attacker
 	var leader := _leader_near(attacker)
-	if rng.randf() >= CombatRules.hit_chance(def, attacker, target, shot) + (leader.hit_bonus if leader != null else 0.0) \
+	if shot:
+		target.cover = cover_of(target)
+	var chance := CombatRules.hit_chance(def, attacker, target, shot)
+	if shot:
+		chance = maxf(chance - arrow_penalty, 0.05)
+	if leader != null:
+		chance += leader.hit_bonus
+	if rng.randf() >= chance \
 			or rng.randf() < CombatRules.block_chance(target):
 		hurt.emit(attacker)   # an arrow may be gone
 		return
@@ -256,6 +268,21 @@ func _attack(attacker: Combatant, target: Combatant) -> void:
 		_beat(target)
 	hurt.emit(attacker)
 	hurt.emit(target)
+
+
+## Your own ground: a settler beside a wall or gate, else beside a tree, is harder to shoot.
+func cover_of(target: Combatant) -> float:
+	if target.is_enemy():
+		return 0.0
+	var trees := 0.0
+	for y in range(-1, 2):
+		for x in range(-1, 2):
+			var cell := target.tile + Vector2i(x, y)
+			if barriers.has(cell):
+				return def.wall_cover
+			if map.in_bounds(cell.x, cell.y) and map.get_tile(cell.x, cell.y) == MapData.Tile.TREE:
+				trees = def.tree_cover
+	return trees
 
 
 func _beat(fighter: Combatant) -> void:

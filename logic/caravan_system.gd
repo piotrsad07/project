@@ -561,6 +561,7 @@ func battle_against(members: Array[Worker], enemies: Array[EnemyDef], dice: Rand
 	var paths: PathfindingService = _field[1]
 	var rules: CombatDef = _system.combat.def
 	var battle := Battle.new(rules, ground_state.map, paths, dice)
+	_system.combat.set_sky(battle)
 	battle.adults = away_count() + _system.workers.filter(func(w: Worker) -> bool: return not w.is_child()).size()
 	for i in members.size():
 		var fighter := Combatant.for_worker(members[i], rules).copy(paths)

@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1_w")
 id = &"rain"
+arrow_penalty = 0.1
 wind = 1.25
 display_name = "Rain"
 seasons = Array[StringName]([&"spring", &"summer", &"autumn"])

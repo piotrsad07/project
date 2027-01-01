@@ -14,6 +14,8 @@ extends Resource
 @export_range(0.0, 5.0) var fire_multiplier: float = 1.0
 ## How hard the wind blows: windmills work this many times as fast.
 @export_range(0.0, 5.0) var wind: float = 1.0
+## Taken off every shot's chance to hit on such a day.
+@export_range(0.0, 0.5) var arrow_penalty: float = 0.0
 ## True = rain that waters every field in a dry summer.
 @export var waters_fields: bool = false
 ## True = watchtowers warn about it a day ahead.

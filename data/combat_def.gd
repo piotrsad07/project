@@ -51,6 +51,13 @@ extends Resource
 @export var forecast_min_runs: int = 10
 @export var forecast_budget_ms: int = 2500
 
+@export_group("Night and cover")
+## Taken off every shot's chance to hit after dark, on top of the weather's arrow_penalty.
+@export_range(0.0, 0.5) var night_arrow_penalty: float = 0.15
+## Taken off a shot at a settler standing beside a palisade or gate, or beside a tree.
+@export_range(0.0, 0.5) var wall_cover: float = 0.2
+@export_range(0.0, 0.5) var tree_cover: float = 0.15
+
 @export_group("Raids")
 ## Raiders on a raid only turn on settlers this close; the rest of the time they go for the goods.
 @export var raid_notice_tiles: int = 4
