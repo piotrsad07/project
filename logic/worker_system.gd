@@ -856,13 +856,7 @@ func _on_work_area_changed(building: PlacedBuilding) -> void:
 ## Goods held with no job to deliver them go to the nearest warehouse, the rest onto a ground pile.
 func stash_carried(worker: Worker) -> void:
 	var resource := worker.carried_resource
-	var left := _state.stockpile.add_near({resource: worker.carried_amount}, worker.tile)
-	var pile_type := _state.rules.pile_type if _state.rules != null else null
-	if not left.is_empty() and pile_type != null:
-		var spot: Variant = _state.find_building_spot(pile_type, worker.tile)
-		if spot != null:
-			_state.add_pile(pile_type, spot, 0, left)
-			left = {}
+	var left := _state.store_or_pile({resource: worker.carried_amount}, worker.tile)
 	worker.carried_amount = left.get(resource, 0)
 	if worker.carried_amount == 0:
 		worker.carried_resource = null

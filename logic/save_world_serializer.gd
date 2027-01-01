@@ -8,6 +8,11 @@ extends RefCounted
 ## The largest width or height of one world cell a save may ask for.
 const MAX_MAP_SIDE: int = 1024
 
+## The untouched map of the last save and what it was made from. Only _changed_tiles reads it:
+## it is never handed out, so play cannot change it.
+static var _base: MapData
+static var _base_key: Array = []
+
 ## {"settings": {all MapSettings exports}, "cells": [[cell_x, cell_y], ...] (the owned world cells;
 ## older saves have none = just the start cell), "scouted": [[cell_x, cell_y], ...], "tiles": [[x, y, tile_int], ...]  (only tiles that differ
 ## from MapGenerator.generate_world(settings, cells)), "roads": [[x, y, road_id], ...],
@@ -152,7 +157,7 @@ static func _cells_to_list(world: WorldMap) -> Array:
 
 
 static func _changed_tiles(map: MapData, settings: MapSettings, cells: Array[Vector2i]) -> Array:
-	var base := MapGenerator.generate_world(settings, cells)
+	var base := _untouched_map(settings, cells)
 	var result: Array = []
 	for y in range(base.origin.y, base.origin.y + base.height):
 		for x in range(base.origin.x, base.origin.x + base.width):
@@ -160,6 +165,15 @@ static func _changed_tiles(map: MapData, settings: MapSettings, cells: Array[Vec
 			if tile != base.get_tile(x, y):
 				result.append([x, y, int(tile)])
 	return result
+
+
+## Generating is slow (tens of ms a cell), so only again when the cells or settings change.
+static func _untouched_map(settings: MapSettings, cells: Array[Vector2i]) -> MapData:
+	var key: Array = [_settings_to_dict(settings), settings.world_cell, cells.duplicate()]
+	if _base == null or key != _base_key:
+		_base = MapGenerator.generate_world(settings, cells)
+		_base_key = key
+	return _base
 
 
 static func _roads_to_list(state: GameState) -> Array:

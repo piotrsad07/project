@@ -196,12 +196,7 @@ func _forget_leader() -> void:
 
 
 func _store(goods: Dictionary[ResourceDef, int], near: Vector2i) -> void:
-	var left := _state.stockpile.add_near(goods.duplicate(), near)
-	if left.is_empty() or _state.rules == null or _state.rules.pile_type == null:
-		return
-	var spot: Variant = _state.find_building_spot(_state.rules.pile_type, near)
-	if spot != null:
-		_state.add_pile(_state.rules.pile_type, spot, 0, left)
+	_state.store_or_pile(goods, near)
 
 
 ## A raid from the camp: the leader remembers how it went.

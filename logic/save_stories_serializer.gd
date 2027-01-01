@@ -83,17 +83,10 @@ static func _read_away(entry: Dictionary, unit: UnitDef, system: WorkerSystem, c
 	system.names.reserve(worker.display_name)
 	system.next_settler_id = maxi(system.next_settler_id, worker.settler_id + 1)
 	SaveWorkerSerializer._restore_names(entry, worker, system)
-	SaveWorkerSerializer._restore_profile(entry, worker, ctx)
-	SaveWorkerSerializer._restore_story(entry, worker)
-	var skills: Variant = entry.get("skills", {})
-	if skills is Dictionary:
-		worker.skills.load_dictionary(skills)
-	var passions: Variant = entry.get("passions", {})
-	if passions is Dictionary:
-		worker.skills.load_passions(passions, unit.passions)
-	var priorities: Variant = entry.get("priorities", {})
-	if priorities is Dictionary:
-		worker.priorities.load_dictionary(priorities)
+	worker.home_chosen = bool(entry.get("home_chosen", false))
+	worker.pinned = bool(entry.get("pinned", false))
+	SaveWorkerSerializer._restore_condition(entry, worker, ctx)
+	SaveWorkerSerializer._restore_carried(entry, worker, ctx)
 	return worker
 
 

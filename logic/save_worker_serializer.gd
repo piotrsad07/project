@@ -191,6 +191,25 @@ static func _restore_worker(entry: Dictionary, system: WorkerSystem, state: Game
 			.clamp(area.position, area.end - Vector2i.ONE)
 	var home := _building_at(buildings, int(entry.get("home", -1)))
 	var worker := system.add_restored_worker(unit, String(entry.get("name", "")), tile, home)
+	_restore_condition(entry, worker, ctx)
+	var workplace := _building_at(buildings, int(entry.get("workplace", -1)))
+	if workplace != null and not worker.is_child():
+		state.assign_worker(worker, workplace)
+	var post: Array = entry.get("post", [])   # older saves have none
+	if post.size() == 4 and not worker.is_child():
+		var area_end := state.map.rect().end - Vector2i.ONE
+		worker.post = Vector2i(int(post[0]), int(post[1])).clamp(state.map.rect().position, area_end)
+		worker.post_facing = Vector2i(int(post[2]), int(post[3]))
+	var stable := _building_at(buildings, int(entry.get("mount", -1)))
+	if stable != null and stable.herd != null and stable.herd.has_free_mount():
+		stable.herd.add_rider(worker, stable)
+	# After the job, so taking it doesn't empty the hands; SaveLoadService puts the goods away.
+	_restore_carried(entry, worker, ctx)
+	return worker
+
+
+## Everything about the person that does not depend on where they are (also for those away).
+static func _restore_condition(entry: Dictionary, worker: Worker, ctx: SaveContext) -> void:
 	worker.hunger = clampf(float(entry.get("hunger", _full_hunger(ctx))), 0.0, _full_hunger(ctx))
 	worker.ill_days = maxi(int(entry.get("ill_days", 0)), 0)
 	worker.untreated_days = maxi(int(entry.get("untreated_days", 0)), 0)
@@ -222,20 +241,6 @@ static func _restore_worker(entry: Dictionary, system: WorkerSystem, state: Game
 		worker.skills.load_passions(saved_passions, worker.type.passions)
 	_restore_story(entry, worker)
 	worker.refresh_move_speed()
-	var workplace := _building_at(buildings, int(entry.get("workplace", -1)))
-	if workplace != null and not worker.is_child():
-		state.assign_worker(worker, workplace)
-	var post: Array = entry.get("post", [])   # older saves have none
-	if post.size() == 4 and not worker.is_child():
-		var area_end := state.map.rect().end - Vector2i.ONE
-		worker.post = Vector2i(int(post[0]), int(post[1])).clamp(state.map.rect().position, area_end)
-		worker.post_facing = Vector2i(int(post[2]), int(post[3]))
-	var stable := _building_at(buildings, int(entry.get("mount", -1)))
-	if stable != null and stable.herd != null and stable.herd.has_free_mount():
-		stable.herd.add_rider(worker, stable)
-	# After the job, so taking it doesn't empty the hands; SaveLoadService puts the goods away.
-	_restore_carried(entry, worker, ctx)
-	return worker
 
 
 ## Older saves have none of these: a dream is picked later, and there is no rival.

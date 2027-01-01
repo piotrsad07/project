@@ -19,6 +19,7 @@ func _initialize() -> void:
 		_test_loaded_world(session, loaded)
 		_test_can_merge_after_loading(loaded)
 	_test_old_save_loads_as_one_cell(session, ctx)
+	_test_save_again_after_merging(session, ctx)
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
 	quit(1 if _failures > 0 else 0)
 
@@ -49,6 +50,17 @@ func _test_old_save_loads_as_one_cell(session: GameSession, ctx: SaveContext) ->
 	var old := SaveLoadService.from_dictionary(data, ctx)
 	_check(old != null and old.state.world.count() == 1 and old.state.map.rect() == Rect2i(0, 0, 32, 32),
 			"a save without cells loads as the start cell only")
+
+
+## The second save follows a merge, so it must not compare with the map of the first one.
+func _test_save_again_after_merging(session: GameSession, ctx: SaveContext) -> void:
+	session.state.merge_cell(Vector2i(0, 1))
+	session.state.set_tile(Vector2i(5, 40), MapData.Tile.STUMP)
+	for turn in 2:
+		var data: Dictionary = JSON.parse_string(JSON.stringify(SaveLoadService.to_dictionary(session, ctx)))
+		var loaded := SaveLoadService.from_dictionary(data, ctx)
+		_check(loaded != null and loaded.state.map.equals(session.state.map), "save %d after a merge round-trips" % (turn + 1))
+		session.state.set_tile(Vector2i(5, 40), MapData.Tile.GRASS)
 
 
 func _make_session(ctx: SaveContext) -> GameSession:

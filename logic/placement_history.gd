@@ -126,12 +126,7 @@ func _undo_road(state: GameState) -> void:
 	var cost := RoadLine.total_cost(_road, cells.size())
 	for resource in cost:
 		state.ledger.take_back(DailyLedger.USED, resource, cost[resource])
-	var leftover := state.stockpile.add(cost)
-	if leftover.is_empty() or state.rules.pile_type == null:
-		return
-	var spot: Variant = state.find_building_spot(state.rules.pile_type, cells[0])
-	if spot != null:
-		state.add_pile(state.rules.pile_type, spot as Vector2i, 0, leftover)
+	state.drop_pile(state.stockpile.add(cost), cells[0])
 
 
 ## The tiles that still carry the road that was laid.

@@ -16,6 +16,7 @@ extends RefCounted
 ## (both missing = the type's normal numbers).
 ## "crop": id of the crop picked for a farmhouse (missing = the farm's default).
 ## "fields_resting": true for a farmhouse resting its fields (missing = sowing).
+## "crop_rotation": [crop id] a farmhouse takes turns with. Some saves wrote it over "rotation".
 ## "name": String (display_name, version 2; a missing/empty name in an old save is made fresh with
 ## GameState.next_name_for after all entries are applied).
 ## Piles are restored with GameState.add_pile (capacity = saved goods), sites with
@@ -108,7 +109,7 @@ static func _write_one(building: PlacedBuilding, state: GameState,
 	if building.crop != null:
 		entry["crop"] = String(building.crop.id)
 	if not building.rotation.is_empty():
-		entry["rotation"] = building.rotation.map(func(crop: CropDef) -> String: return String(crop.id))
+		entry["crop_rotation"] = building.rotation.map(func(crop: CropDef) -> String: return String(crop.id))
 	if building.hours_length != 0:
 		entry["hours_length"] = building.hours_length
 	if building.hours_shift != 0:
@@ -154,7 +155,8 @@ static func _apply_one(entry: Dictionary, state: GameState, ctx: SaveContext,
 	if type == null:
 		return null
 	var cell := Vector2i(int(entry.get("x", 0)), int(entry.get("y", 0)))
-	var rotation := int(entry.get("rotation", 0))
+	var facing: Variant = entry.get("rotation", 0)
+	var rotation := 0 if facing is Array else int(facing)   # an Array: see "crop_rotation"
 	var goods := read_goods(entry.get("storage", {}), ctx)
 	var building: PlacedBuilding
 	if type.is_pile and not bool(entry.get("site", false)):
@@ -190,7 +192,7 @@ static func _apply_one(entry: Dictionary, state: GameState, ctx: SaveContext,
 		building.lesson = building.type.lesson_skills.find(StringName(str(entry.get("lesson", ""))))
 	building.crop = ctx.find_crop(StringName(str(entry.get("crop", ""))))
 	building.rotation.clear()
-	for id: Variant in entry.get("rotation", []):
+	for id: Variant in entry.get("crop_rotation", facing if facing is Array else []):
 		var crop := ctx.find_crop(StringName(str(id)))
 		if crop != null:
 			building.rotation.append(crop)

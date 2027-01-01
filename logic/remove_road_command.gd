@@ -23,9 +23,4 @@ func apply(state: GameState) -> void:
 	var road := state.road_at(cell)
 	state.remove_road(cell)
 	refund = DemolishBuildingCommand.refund_for(road.cost, state.rules.refund_ratio)
-	var leftover := state.stockpile.add(refund)
-	if leftover.is_empty() or state.rules.pile_type == null:
-		return
-	var spot: Variant = state.find_building_spot(state.rules.pile_type, cell)
-	if spot != null:
-		state.add_pile(state.rules.pile_type, spot as Vector2i, 0, leftover)
+	state.drop_pile(state.stockpile.add(refund), cell)

@@ -213,12 +213,7 @@ func fate(where: Variant) -> RuinFateDef:
 
 ## Into the stores; what nothing takes is left in a pile.
 func _store(loot: Dictionary[ResourceDef, int], near: Vector2i) -> void:
-	var leftover := _state.stockpile.add_near(loot.duplicate(), near)
-	if leftover.is_empty() or _state.rules.pile_type == null:
-		return
-	var spot: Variant = _state.find_building_spot(_state.rules.pile_type, near)
-	if spot != null:
-		_state.add_pile(_state.rules.pile_type, spot as Vector2i, 0, leftover)
+	_state.store_or_pile(loot, near)
 
 
 func _stored_food() -> float:

@@ -546,12 +546,7 @@ func _drop_move_site(building: PlacedBuilding) -> void:
 	var site := building.move_site
 	var delivered := site.construction.delivered()
 	remove_building(site)
-	var left := stockpile.add_near(delivered, site.entrance_cell())
-	if left.is_empty() or rules.pile_type == null:
-		return
-	var spot: Variant = find_building_spot(rules.pile_type, site.entrance_cell())
-	if spot != null:
-		add_pile(rules.pile_type, spot, 0, left)
+	store_or_pile(delivered, site.entrance_cell())
 
 
 ## Changes what a map tile is (e.g. a chopped tree becomes a stump) and sends `tile_changed`,
@@ -573,6 +568,24 @@ func add_pile(type: BuildingDef, grid_position: Vector2i, rotation_degrees: int,
 	for resource in goods:
 		pile.storage.deposit(resource, goods[resource])
 	return _insert(pile)
+
+
+## Into the stores, the nearest to `near` first; what doesn't fit is left in a pile there.
+## Returns what is still left (see drop_pile).
+func store_or_pile(goods: Dictionary[ResourceDef, int], near: Vector2i) -> Dictionary[ResourceDef, int]:
+	return drop_pile(stockpile.add_near(goods, near), near)
+
+
+## Goods no store had room for go on a ground pile near `near`. Returns what is still left:
+## nothing, or all of `goods` when there is no pile type or no free spot.
+func drop_pile(goods: Dictionary[ResourceDef, int], near: Vector2i) -> Dictionary[ResourceDef, int]:
+	if goods.is_empty() or rules == null or rules.pile_type == null:
+		return goods
+	var spot: Variant = find_building_spot(rules.pile_type, near)
+	if spot == null:
+		return goods
+	add_pile(rules.pile_type, spot, 0, goods)
+	return {}
 
 
 ## The name for a finished building of this type: "<type name> <n>" with the lowest number no

@@ -97,10 +97,4 @@ static func _return_ammo(state: GameState, worker: Worker) -> void:
 static func _give_back(state: GameState, worker: Worker, good: ResourceDef, amount: int) -> void:
 	if good == null or amount <= 0:
 		return
-	var left := state.stockpile.add_near({good: amount} as Dictionary[ResourceDef, int], worker.tile)
-	var pile_type := state.rules.pile_type if state.rules != null else null
-	if left.is_empty() or pile_type == null:
-		return
-	var spot: Variant = state.find_building_spot(pile_type, worker.tile)
-	if spot != null:
-		state.add_pile(pile_type, spot, 0, left)
+	state.store_or_pile({good: amount} as Dictionary[ResourceDef, int], worker.tile)

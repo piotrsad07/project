@@ -11,6 +11,19 @@ extends RefCounted
 const CELL: Array = ["num", "num"]
 const TRIPLE: Array = ["num", "num", "num"]
 
+const WORKER: Dictionary = {
+	"id": "num", "mother": "num", "father": "num", "godparent": "num",
+	"heirloom": {"name": "str", "skill": "str", "family": "str"}, "unit": "str", "name": "str", "x": "num",
+	"y": "num", "home": "num", "home_chosen": "bool", "pinned": "bool",
+	"workplace": "num", "joined": "num", "mount": "num", "carried_resource": "str",
+	"carried_amount": "num", "hunger": "num", "ill_days": "num", "untreated_days": "num", "health": "num", "bleed_hours": "num", "scars": ["str"], "charge": "bool", "formation": "str",
+	"tool_left": "num", "tool_fine": "bool", "tool_quality": "str", "clothes_left": "num", "weapon": "str", "shield": "str", "ammo": "num", "banner": "bool", "gender": "str", "age": "num", "year_days": "num", "traits": ["str"], "days_until_known": "num",
+	"ambition": "str", "ambition_skill": "str", "ambition_done": "bool", "rival": "num", "rival_since": "num",
+	"last_meal": "str", "hours_since_meal": "num", "recent_meals": ["str"],
+	"moments": [{"text": "str", "points": "num", "until_hours": "num"}],
+	"post": ["num"],
+}
+
 const SHAPE: Dictionary = {
 	"world": {
 		"generator_version": "num",
@@ -27,26 +40,15 @@ const SHAPE: Dictionary = {
 	},
 	"clock": {"total_hours": "num", "speed": "num", "paused": "bool"},
 	"buildings": [{
-		"type": "str", "x": "num", "y": "num", "rotation": "num", "site": "bool", "upgrade": "bool", "move_of": "num",
+		"type": "str", "x": "num", "y": "num", "rotation": "facing", "site": "bool", "upgrade": "bool", "move_of": "num",
 		"progress": "num", "storage": {"*": "num"}, "has_custom_work_area": "bool",
 		"work_area": ["num"], "owner_worker": "num", "name": "str", "cold": "bool", "work_paused": "bool", "status": "str", "stop_reason": "str",
 		"closed_places": "num", "builders": "num", "making": "str",
 		"past": [{"id": "num", "name": "str", "from": "num", "to": "num", "born": "bool", "end": "str"}],
-		"flames": "num", "fire_damage": "num", "crop": "str", "lesson": "str", "fields_resting": "bool",
+		"flames": "num", "fire_damage": "num", "crop": "str", "crop_rotation": ["str"], "lesson": "str", "fields_resting": "bool",
 		"herd": {"count": "num", "hungry_days": "num", "care": "num", "care_yield": "num", "pending": "num", "manure_pending": "num"},
 	}],
-	"workers": [{
-		"id": "num", "mother": "num", "father": "num", "godparent": "num",
-		"heirloom": {"name": "str", "skill": "str", "family": "str"}, "unit": "str", "name": "str", "x": "num",
-		"y": "num", "home": "num", "home_chosen": "bool", "pinned": "bool",
-		"workplace": "num", "joined": "num", "mount": "num", "carried_resource": "str",
-		"carried_amount": "num", "hunger": "num", "ill_days": "num", "untreated_days": "num", "health": "num", "bleed_hours": "num", "scars": ["str"], "charge": "bool", "formation": "str",
-		"tool_left": "num", "tool_fine": "bool", "tool_quality": "str", "clothes_left": "num", "weapon": "str", "shield": "str", "ammo": "num", "banner": "bool", "gender": "str", "age": "num", "year_days": "num", "traits": ["str"], "days_until_known": "num",
-		"ambition": "str", "ambition_skill": "str", "ambition_done": "bool", "rival": "num", "rival_since": "num",
-		"last_meal": "str", "hours_since_meal": "num", "recent_meals": ["str"],
-		"moments": [{"text": "str", "points": "num", "until_hours": "num"}],
-		"post": ["num"],
-	}],
+	"workers": [WORKER],
 	"squads": {"*": ["num"]},
 	"enemies": [{"kind": "str", "x": "num", "y": "num", "health": "num", "ammo": "num", "fleeing": "bool", "loaded": "bool"}],
 	"raids": {
@@ -92,7 +94,8 @@ const SHAPE: Dictionary = {
 	},
 	"stories": {
 		"asker": "num", "ask_days": "num", "left_day": "num", "return_day": "num",
-		"away": {"id": "num", "unit": "str", "name": "str", "age": "num", "year_days": "num", "traits": ["str"]},
+		"away": WORKER,
+		"parties": [{"members": [WORKER]}],
 		"master": {"phase": "num", "skill": "str", "days": "num", "house": "num", "last_year": "num"},
 	},
 	"grove": {"cells": [CELL], "days_at_peace": "num", "felled_day": "num"},
@@ -167,6 +170,9 @@ static func _matches(value: Variant, shape: Variant) -> bool:
 			return _is_number(value) and is_finite(value)
 		"any_num":
 			return _is_number(value)
+		"facing":
+			# A list of crops: saves that wrote the crop rotation over the facing.
+			return _matches(value, ["str"]) if value is Array else _matches(value, "num")
 		"str":
 			return value is String or value is StringName
 	return value is bool

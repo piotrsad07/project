@@ -38,10 +38,31 @@ func _initialize() -> void:
 		state.fields._last_crop[cell] = sown[i].id
 	var turns: Array[CropDef] = [work.crops[0], work.crops[1], work.crops[2], work.crops[0]]
 	_check(sown == turns, "the crops take turns")
+	_test_save(farm, work)
 	_check(state.execute(SetCropCommand.new(farm, work.crops[0])) and farm.rotation.is_empty(), "one crop ends it")
 
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
 	quit(1 if _failures > 0 else 0)
+
+
+## A turned farm with a rotation keeps both through a save; a save that wrote the crops over the
+## facing still opens.
+func _test_save(farm: PlacedBuilding, work: FarmWork) -> void:
+	var ctx := SaveContext.new()
+	ctx.building_catalog = load("res://data/building_catalog.tres")
+	ctx.crop_catalog = load("res://data/crop_catalog.tres")
+	var state := GameState.new(MapData.new(40, 40))
+	var turned := state.add_building(farm.type, Vector2i(5, 5), 90)
+	turned.rotation.assign(work.crops)
+	var data: Array = JSON.parse_string(JSON.stringify(SaveBuildingSerializer.write(state, null)))
+	_check(SaveValidator.is_well_formed({"buildings": data}), "a farm with a rotation saves a good file")
+	var loaded := SaveBuildingSerializer.apply(data, GameState.new(MapData.new(40, 40)), ctx)[0]
+	_check(loaded.rotation_degrees == 90 and loaded.rotation == turned.rotation, "facing and crops come back")
+	data[0]["rotation"] = data[0]["crop_rotation"]
+	data[0].erase("crop_rotation")
+	_check(SaveValidator.is_well_formed({"buildings": data}), "the old broken save is accepted")
+	loaded = SaveBuildingSerializer.apply(data, GameState.new(MapData.new(40, 40)), ctx)[0]
+	_check(loaded.rotation_degrees == 0 and loaded.rotation == turned.rotation, "and gives the crops back")
 
 
 func _check(condition: bool, label: String) -> void:

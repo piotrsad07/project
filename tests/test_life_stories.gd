@@ -169,6 +169,12 @@ func _test_in_game() -> void:
 	_check(stories.journey.away == young and main.open_scroll() == null, "blessing sends them off")
 	stories.master.ask(_woodcutting)
 	stories.rivalry.start(workers[0], workers[1])
+	young.health = 40
+	young.bleed_hours = 5
+	young.ill_days = 2
+	young.scars.assign([&"cut_cheek"])
+	young.tool_left = 0
+	young.clothes_left = 7
 	var ctx: SaveContext = main.saves.make_save_context()
 	var session := GameSession.new()
 	session.state = main.game_state
@@ -185,6 +191,8 @@ func _test_in_game() -> void:
 	var back := loaded.stories.journey.away
 	_check(back != null and back.settler_id == young.settler_id and back.display_name == young.display_name \
 			and back.ambition == young.ambition, "who is away is saved")
+	_check(back != null and back.health == 40 and back.bleed_hours == 5 and back.ill_days == 2 and back.scars == young.scars \
+			and back.tool_left == 0 and back.clothes_left == 7, "with their wounds and gear")
 	_check(loaded.worker_system.family.is_away(young.settler_id), "and still counts as away")
 	_check(loaded.stories.master.phase == MasterSystem.Phase.ASKING, "the master's question is saved")
 	_check(loaded.worker_system.workers[0].rival_id == workers[0].rival_id, "rivalries are saved")
