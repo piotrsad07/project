@@ -141,6 +141,8 @@ var free_time: FreeTimeState
 var visitors := VisitorState.new()
 ## The bandit leader, their camp and the prisoners.
 var bandits := BanditState.new()
+## What raids have left behind (see RaidStory).
+var saga := Saga.new()
 ## The world around the village (see RegionSystem).
 var region := RegionState.new()
 ## What the living world remembers: herds, old fields, plague, ruins.

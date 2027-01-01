@@ -14,6 +14,8 @@ signal battle_ended(report: Dictionary)
 ## A settler was killed; `line` is the memorial sentence.
 signal died(worker: Worker, line: String)
 signal enemy_beaten(enemy: Combatant)
+## A settler is about to die and is still in the village.
+signal falling(worker: Worker)
 
 var def: CombatDef = load("res://data/combat.tres")
 ## The dice. Set rng.seed in tests.
@@ -202,6 +204,7 @@ func kill(worker: Worker) -> void:
 	_dead.append(worker.display_name)
 	_state.life.memorials.append(line)
 	_state.life.drop_wishes_of(worker.settler_id)
+	falling.emit(worker)
 	_system.remove_worker(worker)
 	died.emit(worker, line)
 
@@ -293,6 +296,7 @@ func apply_result(result: Battle) -> void:
 	for fighter in result.fighters:
 		if fighter.worker != null and _system.workers.has(fighter.worker) and fighter.engaged:
 			if fighter.dead:
+				fighter.worker.tile = fighter.tile   # the grave is where they fell
 				kill(fighter.worker)
 			else:
 				_write(fighter)
@@ -408,6 +412,9 @@ func _sync() -> void:
 	battle.adults = _adults()
 	set_sky(battle)
 	befriend(battle)
+	var foe := _system.raid_story.current_foe() if _system.raid_story != null else ""
+	for fighter in battle.fighters:
+		fighter.sworn = foe != "" and fighter.worker != null and _state.saga.oaths.get(fighter.id, "") == foe
 
 
 ## Night and today's weather, on a fight in the village or far from it.
@@ -498,9 +505,11 @@ func _finish() -> void:
 	var ended := battle
 	battle = null
 	var report := {"dead": _dead.duplicate(), "injured": [], "enemies_killed": 0, "enemies_fled": 0,
-			"arrows_used": _arrows_used, "loaded": 0, "stolen": 0, "survivors": []}
+			"arrows_used": _arrows_used, "loaded": 0, "stolen": 0, "survivors": [], "ground": [], "downed": []}
 	for fighter in ended.fighters:
 		fighter.provoker = null   # two pointing at each other would never be freed
+		if fighter.attacked > 0 or fighter.dead or fighter.down:
+			report["ground"].append(fighter.tile)
 		if fighter.is_enemy():
 			report["enemies_killed" if fighter.dead else "enemies_fled"] += 1
 			if not fighter.dead:
@@ -519,6 +528,7 @@ func _finish() -> void:
 			worker.finish_task()
 		if fighter.down and not fighter.dead:
 			worker.lie_down()
+			report["downed"].append(worker.settler_id)
 	enemies_changed.emit()
 	battle_ended.emit(report)
 

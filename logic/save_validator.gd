@@ -55,6 +55,10 @@ const SHAPE: Dictionary = {
 		"alarm": "bool", "mustered": ["num"], "last_day": "num",
 		"raid": {"stage": "num", "origin": "str", "leader": "str", "place": "num", "hours": "num", "x": "num", "y": "num", "sx": "num", "sy": "num", "kinds": ["str"]},
 	},
+	"saga": {
+		"marks": [["num", "num", "num", "num"]], "trophies": ["str"], "song_until": "num", "parleys": "num",
+		"oaths": {"*": "str"}, "captive": WORKER, "captive_until": "num",
+	},
 	"bandits": {
 		"leader": "str", "beaten": "num", "burned": "num", "released": "num", "jailed": "num", "camp": CELL,
 		"garrison": ["str"], "chest": [["str", "num"]], "fighting": "bool", "next_day": "num", "found": "bool", "trail": "num",

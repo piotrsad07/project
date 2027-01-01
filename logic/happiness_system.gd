@@ -116,6 +116,7 @@ func _refresh_worker(worker: Worker, happiness: HappinessDef, beauty: int, bard:
 	if numbers != null and worker.home != null and _state.visitors.painted.has(worker.home.grid_position):
 		reasons.append(HappinessReason.new("A painted door", numbers.door_points))
 	_system.hearts.add_reasons(reasons, worker)
+	_system.raid_story.add_reasons(reasons)
 	_add_moments(reasons, worker)
 	var score := happiness.base_score
 	for reason in reasons:

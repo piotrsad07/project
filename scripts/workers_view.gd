@@ -30,6 +30,10 @@ func setup(system: WorkerSystem, service: PathfindingService, map_view: MapView)
 	camp.name = "Camp"
 	add_child(camp)
 	camp.setup(system.camps, map_view)
+	var marks := BattleMarksView.new()
+	marks.name = "BattleMarks"
+	add_child(marks)
+	marks.setup(system.raid_story.game(), system.raid_story.def.mark_days, map_view)
 	var add_agent := func(worker: Worker) -> void:
 		var agent := WorkerAgent.new()
 		agent.name = "Worker%d" % (agents.size() + 1)

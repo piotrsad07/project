@@ -5,6 +5,7 @@ extends RefCounted
 
 const TRIES := 200
 
+signal camp_burnt(leader: String)
 var def: CampDef = load("res://data/camps.tres")
 ## The dice. Set rng.seed in tests.
 var rng := RandomNumberGenerator.new()
@@ -222,6 +223,7 @@ func _on_battle_ended(report: Dictionary) -> void:
 
 func _camp_falls() -> void:
 	var record := _state.bandits
+	camp_burnt.emit(record.leader)
 	var home: Variant = _system.raids.village_door()
 	var loot := _loot()
 	var goods: Dictionary[ResourceDef, int] = loot["goods"]

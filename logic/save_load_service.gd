@@ -110,6 +110,7 @@ static func to_dictionary(session: GameSession, _ctx: SaveContext, display_name:
 		"free_time": session.state.free_time.to_dictionary(),
 		"visitors": session.state.visitors.to_dictionary(),
 		"bandits": session.state.bandits.to_dictionary(),
+		"saga": _write_saga(session.state),
 		"region": session.state.region.to_dictionary(),
 		"nature": session.state.nature.to_dictionary(),
 		"messages": SaveMessageSerializer.write(session.state.messages),
@@ -136,6 +137,13 @@ static func to_dictionary(session: GameSession, _ctx: SaveContext, display_name:
 	}
 	if not session.picture.is_empty():
 		result["meta"]["picture"] = session.picture
+	return result
+
+
+static func _write_saga(state: GameState) -> Dictionary:
+	var result := state.saga.to_dictionary()
+	if state.saga.captive != null:
+		result["captive"] = SaveWorkerSerializer._write_worker(state.saga.captive, state)
 	return result
 
 
@@ -214,6 +222,11 @@ static func from_dictionary(data: Dictionary, ctx: SaveContext) -> GameSession:
 	state.ties.read(data.get("ties", {}))   # older saves have none
 	state.visitors.read(data.get("visitors", {}))   # older saves have none
 	state.bandits.read(data.get("bandits", {}))
+	var saga: Dictionary = data.get("saga", {})   # older saves have none
+	state.saga.read(saga)
+	var captive: Dictionary = saga.get("captive", {})
+	if not captive.is_empty() and ctx.find_unit(StringName(str(captive.get("unit", "")))) != null:
+		state.saga.captive = SaveStoriesSerializer._read_away(captive, ctx.find_unit(&"worker"), system, ctx)
 	state.region.read(data.get("region", {}))
 	state.nature.read(data.get("nature", {}))   # older saves have none
 	_read_enemies(data.get("enemies", []), system.combat)   # older saves have none

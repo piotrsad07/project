@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="RaidStoryDef" format=3]
+
+[ext_resource type="Script" path="res://data/raid_story_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+win_songs = PackedStringArray("{bard} sang of the day the raiders from {foe} ran home with empty hands.", "{bard} made a song of the gate that held against {foe}.", "{bard} sang the names of those who stood against {foe} and won.")
+loss_songs = PackedStringArray("{bard} sang softly of what {foe} carried away.", "{bard} made a slow song of the night {foe} took their fill.", "{bard} sang so that nobody forgets what {foe} did.")

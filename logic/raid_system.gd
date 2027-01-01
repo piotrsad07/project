@@ -149,6 +149,12 @@ func arrive() -> void:
 	raid_arrived.emit(raid)
 
 
+## Sends a sighted raid home before it arrives.
+func call_off() -> void:
+	raid = null
+	all_clear()
+
+
 ## Whether the village behind a raid has made peace or died (bandits never do).
 func _called_off(sender: RegionPlace) -> bool:
 	return sender != null and (not sender.alive() or not region_def.sends_raiders(sender.opinion))
@@ -225,6 +231,7 @@ func _on_battle_ended(report: Dictionary) -> void:
 	raid = null
 	var sender := _state.region.place(ended.place)
 	var called_off := _called_off(sender)
+	report["called_off"] = called_off
 	if called_off:
 		report["loaded"] = 0   # raiders sent home take nothing, however the fight ended
 		report["stolen"] = 0

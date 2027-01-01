@@ -13,6 +13,8 @@ const ARGS: Dictionary[String, Array] = {
 	"set_banner_command": ["_system", "worker", "on"],
 	"simulate_battle_command": ["_system"],
 	"retreat_command": ["_system"],
+	"parley_command": ["_system"],
+	"ransom_command": ["_system"],
 	"recruit_prisoner_command": ["_system", "index"],
 	"release_prisoner_command": ["_system", "index"],
 	"accept_master_command": ["_stories"],

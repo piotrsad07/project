@@ -69,6 +69,7 @@ var combat: CombatSystem
 ## Raids and the warning bell.
 var raids: RaidSystem
 var camps: CampSystem
+var raid_story: RaidStory
 ## Construction sites.
 var sites: SiteWork
 
@@ -100,6 +101,7 @@ func _init(state: GameState, service: PathfindingService) -> void:
 	camps = CampSystem.new(state, self, service)
 	guards = GuardSystem.new(state, self, service)
 	raids.camps = camps
+	raid_story = RaidStory.new(state, self)
 	sites = SiteWork.new(state, service, self)
 	_hauls = HaulPlanner.new(state, service, self)
 	_housing = Housing.new(state, service, self)
@@ -596,6 +598,10 @@ func house_for_newcomer(preferred: PlacedBuilding) -> PlacedBuilding:
 ## Why a building with a recipe can't work right now (see ProductionSystem).
 static func recipe_status(building: PlacedBuilding) -> String:
 	return ProductionSystem.recipe_status(building)
+
+
+func heroes_hall_stands() -> bool:
+	return _state.buildings.any(func(b: PlacedBuilding) -> bool: return b.type.is_great_hall and not b.is_under_construction())
 
 
 ## Takes a settler out of the game (old age): their job, workplace and carried goods are given up.

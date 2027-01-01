@@ -14,6 +14,15 @@ var _no: Button
 var _stay_out: Button
 
 
+func show_parley(origin: String, raiders: int, price: int, can_pay: bool) -> void:
+	title = "Raiders sighted"
+	subtitle = "%d from %s" % [raiders, origin]
+	_show_text("They have not reached the village yet. For %d silver they will turn back." % price)
+	_add_buttons("Pay them (%d silver)" % price, can_pay, "Stand and fight")
+	if not can_pay:
+		_add_line("Not enough silver.", &"ParchmentMutedLabel")
+
+
 func show_journey(asker: Worker, days_left: int) -> void:
 	title = "Leave to seek a fortune?"
 	subtitle = asker.display_name

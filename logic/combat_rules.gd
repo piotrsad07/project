@@ -21,9 +21,10 @@ static func hit_chance(def: CombatDef, attacker: Combatant, target: Combatant, s
 	if shot:
 		var cover := target.formation.arrow_cover if target.formation != null and target.at_post() else 0.0
 		return clampf((def.ranged_hit_chance + attacker.ranged * def.ranged_hit_per_level
-				+ attacker.hunting * def.hunting_hit_per_level) * attacker.aim_factor - cover - target.cover, 0.05, 0.95)
+				+ attacker.hunting * def.hunting_hit_per_level) * attacker.aim_factor - cover - target.cover
+				+ (def.oath_hit if attacker.sworn else 0.0), 0.05, 0.95)
 	return clampf(def.melee_hit_chance + attacker.melee * def.melee_hit_per_level
-			- target.defence * def.defence_per_level, 0.05, 0.95)
+			- target.defence * def.defence_per_level + (def.oath_hit if attacker.sworn else 0.0), 0.05, 0.95)
 
 
 static func block_chance(target: Combatant) -> float:
@@ -58,6 +59,8 @@ static func _scaled(def: CombatDef, attacker: Combatant, roll: float, shot: bool
 	if not shot:
 		roll *= (1.0 + attacker.melee * def.melee_damage_per_level
 				+ attacker.strength * def.strength_damage_per_level) * attacker.damage_factor
+	if attacker.sworn:
+		roll *= def.oath_damage
 	return maxi(roundi(roll), 1)
 
 

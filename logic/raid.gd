@@ -19,6 +19,11 @@ var loot_tile := Worker.NO_POST
 var stock_tile := Worker.NO_POST
 
 
+## Who they are, by the leader's name if they have one.
+func foe() -> String:
+	return leader if leader != "" else origin
+
+
 func to_dictionary() -> Dictionary:
 	return {"stage": int(stage), "origin": origin, "leader": leader, "place": place, "hours": hours_left,
 			"x": loot_tile.x, "y": loot_tile.y, "sx": stock_tile.x, "sy": stock_tile.y,

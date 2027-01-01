@@ -127,3 +127,7 @@ func injury(id: StringName) -> InjuryDef:
 		if entry.id == id:
 			return entry
 	return null
+
+## A settler fighting the foe they swore revenge on: added chance to hit, and damage multiplier.
+@export var oath_hit: float = 0.1
+@export var oath_damage: float = 1.2

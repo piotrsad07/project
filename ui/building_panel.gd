@@ -363,6 +363,8 @@ func _signature_of(workers: Array[Worker], residents: Array[Worker]) -> String:
 	if _building.type.holds_prisoners > 0:
 		for i in _state.bandits.prisoners.size():
 			parts.append("%s %s" % [_prisoner_line(_state.bandits.prisoners[i]), _system.camps.can_recruit(i)])
+	if _building.type.is_great_hall:
+		parts.append(str(_state.saga.trophies.size()))
 	for entry in _past_entries():
 		parts.append(_past_line(entry, _system.worker_by_id(entry["id"])))
 	var site := _shown_site()
@@ -506,6 +508,12 @@ func _rebuild_body(workers: Array[Worker], residents: Array[Worker]) -> void:
 		storage_rows.add_limits()
 	if type.holds_prisoners > 0:
 		_add_prisoners()
+	if type.is_great_hall and not _state.saga.trophies.is_empty():
+		_add_heading("Trophies %d" % _state.saga.trophies.size())
+		for trophy in _state.saga.trophies.slice(-6):
+			var line := _label(trophy, "MutedLabel")
+			line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			_body.add_child(line)
 	if type.is_house():
 		_add_heading("Residents %d of %d" % [residents.size(), type.beds()])
 		for worker in residents:

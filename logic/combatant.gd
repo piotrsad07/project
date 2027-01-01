@@ -29,6 +29,8 @@ var formation: FormationDef
 var cover: float = 0.0
 ## Settlers only: nerve left (see Battle), the banner bearer, and where they run to.
 var morale: int = 0
+## Settlers only: fighting the foe they swore revenge on.
+var sworn: bool = false
 ## Settler ids of their friends on this field.
 var friends: Array[int] = []
 var banner: bool = false

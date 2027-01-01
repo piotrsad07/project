@@ -2,6 +2,8 @@ class_name MainPopups
 extends RefCounted
 ## Main's parchment scrolls: making them and unrolling the ones that are due.
 
+const PARLEY_KEY := "parley"
+
 var _question_kind: String = ""
 ## The question already unrolled on its own, so closing it doesn't bring it back.
 var _question_shown: String = ""
@@ -214,7 +216,11 @@ func show_question(kind: String) -> void:
 	if _main._scrolls.is_open() or _main.is_menu_open():
 		return
 	_question_kind = kind
-	if kind == VillageNeeds.JOURNEY_KEY and _main.stories.journey.asker() != null:
+	var price := _main.worker_system.raid_story.parley_price()
+	if kind == PARLEY_KEY and price > 0:
+		var raid := _main.worker_system.raids.raid
+		_main.question_scroll.show_parley(raid.origin, raid.kinds.size(), price, _main.game_state.treasury.can_pay(price))
+	elif kind == VillageNeeds.JOURNEY_KEY and _main.stories.journey.asker() != null:
 		_main.question_scroll.show_journey(_main.stories.journey.asker(), _main.stories.journey.ask_days_left)
 	elif kind == VillageNeeds.MASTER_KEY and _main.stories.master.phase == MasterSystem.Phase.ASKING:
 		var master := _main.stories.master
@@ -234,7 +240,13 @@ func show_due_question() -> void:
 			_main.question_scroll.close()
 	var kind := ""
 	var key := ""
-	if _main.stories.journey.asker() != null:
+	var sighted := _main.worker_system.raid_story.parley_price() > 0
+	if _question_kind == PARLEY_KEY and not sighted and _main.question_scroll.is_open():
+		_main.question_scroll.close()
+	if sighted:
+		kind = PARLEY_KEY
+		key = "parley %d" % _main.worker_system.raids.last_raid_day
+	elif _main.stories.journey.asker() != null:
 		kind = VillageNeeds.JOURNEY_KEY
 		key = "journey %d" % _main.stories.journey.asker_id
 	elif _main.stories.master.phase == MasterSystem.Phase.ASKING:
@@ -250,7 +262,12 @@ func show_due_question() -> void:
 
 func _answer_question(yes: bool) -> void:
 	var command: Command
-	if _question_kind == VillageNeeds.JOURNEY_KEY:
+	if _question_kind == PARLEY_KEY:
+		if not yes:
+			_main.question_scroll.close()
+			return
+		command = ParleyCommand.new(_main.worker_system)
+	elif _question_kind == VillageNeeds.JOURNEY_KEY:
 		command = BlessJourneyCommand.new(_main.stories)
 		if not yes:
 			command = AskToStayCommand.new(_main.stories)
