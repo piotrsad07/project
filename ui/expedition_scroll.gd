@@ -31,7 +31,9 @@ func show_target(cell: Vector2i, place: int = 0) -> bool:
 	_place = place
 	var scout := place == ExpeditionSystem.SCOUT
 	title = "Send scouts" if scout else "Send an expedition"
-	subtitle = "Unknown land" if scout else "An empty village" if place != 0 else "A ruin"
+	if place == ExpeditionSystem.CAMP:
+		title = "Scout the camp"
+	subtitle = "Unknown land" if scout else "Bandits somewhere out there" if place == ExpeditionSystem.CAMP else "An empty village" if place != 0 else "A ruin"
 	for child in content().get_children():
 		content().remove_child(child)
 		if child != _note and child != _send:
@@ -76,7 +78,7 @@ func _refresh() -> void:
 	var length := "%d day%s" % [days, "" if days == 1 else "s"] if days > 0 else "%d hours" % _expeditions.hours(_cell, _place)
 	var reason := _expeditions.blocked_reason(ids, _cell, _place)
 	_note.text = "Pick up to %d. Away for %s, taking %d food. Chance of trouble: %d%%." % [
-			_expeditions.def.party_max, length, ceili(_expeditions.food_needed(count, _place, _cell)),
+			_expeditions.party_max(_place), length, ceili(_expeditions.food_needed(count, _place, _cell)),
 			roundi(_expeditions.risk(_place, _cell) * 100.0)]
 	if not ids.is_empty() and not reason.is_empty():
 		_note.text += "\n" + reason

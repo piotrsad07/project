@@ -11,6 +11,7 @@ const MAX_TEXT := 40
 ## The "idle settlers, jobs open" line (clicking it goes to one).
 const IDLE_KEY := "idle"
 const STRANGER_KEY := "stranger"
+const CAMP_KEY := "camp"
 ## The "a wish can be granted" line (clicking it opens the Village scroll).
 const WISH_KEY := "wish"
 const JOURNEY_KEY := "journey"
@@ -39,7 +40,7 @@ class Line extends RefCounted:
 
 	## True if a click on the line goes somewhere.
 	func is_clickable() -> bool:
-		return building != null or has_cell or key == VillageNeeds.IDLE_KEY or key == VillageNeeds.WISH_KEY
+		return building != null or has_cell or key == VillageNeeds.IDLE_KEY or key == VillageNeeds.CAMP_KEY or key == VillageNeeds.WISH_KEY
 
 
 var _state: GameState
@@ -81,6 +82,7 @@ func setup(state: GameState, system: WorkerSystem, def: VillageNeedsDef, hunger_
 			_foods.append(resource)
 	state.construction_finished.connect(_on_construction_finished)
 	state.need_dismissed.connect(_recompute)
+	state.bandits.changed.connect(_recompute)
 	_recompute()
 
 
@@ -248,6 +250,8 @@ func set_stories(stories: LifeStories) -> void:
 
 
 func _collect_amber(found: Array[Line]) -> void:
+	if _state.bandits.has_camp() and not _state.bandits.found:
+		found.append(_make_line(Severity.AMBER, "Bandits are camped somewhere: send a scout", CAMP_KEY, null))
 	if _state.stranger != null:
 		var blocker := _population.welcome_blocker() if _population != null else ""
 		var waiting := "A stranger waits at the gate" if blocker == "" else "Stranger waits: %s" % blocker

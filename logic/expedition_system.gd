@@ -10,6 +10,8 @@ signal changed
 
 ## The `place` of a party that scouts a world cell.
 const SCOUT := -1
+## The `place` of one scout who looks for the bandit camp.
+const CAMP := -2
 
 var def: NatureDef = load("res://data/nature.tres")
 ## The dice. Set rng.seed in tests.
@@ -45,6 +47,8 @@ func is_target(cell: Vector2i, place: int = 0) -> bool:
 		return false
 	if place == SCOUT:
 		return not _state.world.is_scouted(cell)
+	if place == CAMP:
+		return cell == _state.bandits.camp and _state.bandits.has_camp() and not _state.bandits.found
 	if place == 0:
 		return _state.is_on_map(cell) and _state.map.get_tile(cell.x, cell.y) == MapData.Tile.RUIN
 	var item := _state.region.place(place)
@@ -60,7 +64,7 @@ func days(place: int, cell: Vector2i = Vector2i.ZERO) -> int:
 
 
 func hours(cell: Vector2i, place: int = 0) -> int:
-	if place != 0:
+	if place > 0 or place == SCOUT:
 		return days(place, cell) * _state.clock.def.hours_per_day
 	var middle := _state.map.rect().get_center()
 	return def.search_hours + ceili(Vector2(cell - middle).length() * 2.0 / def.tiles_per_hour)
@@ -74,12 +78,16 @@ func risk(place: int = 0, cell: Vector2i = Vector2i.ZERO) -> float:
 	return minf(def.risk_base + def.risk_per_day * days(place, cell), def.risk_max)
 
 
+func party_max(place: int) -> int:
+	return 1 if place == CAMP else def.party_max
+
+
 ## Why these settlers can't set off ("" if they can).
 func blocked_reason(ids: Array, cell: Vector2i, place: int = 0) -> String:
 	if not is_target(cell, place):
 		return "There is nothing to search there"
-	if ids.is_empty() or ids.size() > def.party_max:
-		return "Pick 1 to %d settlers" % def.party_max
+	if ids.is_empty() or ids.size() > party_max(place):
+		return "Pick one settler" if place == CAMP else "Pick 1 to %d settlers" % party_max(place)
 	for id: int in ids:
 		var worker := _system.worker_by_id(id)
 		if worker == null or not can_go(worker):
@@ -109,7 +117,7 @@ func send(ids: Array, cell: Vector2i, place: int = 0) -> void:
 		worker.carried_amount = 0
 		party["members"].append(worker)
 	parties.append(party)
-	_state.messages.add(&"people", ("Scouts have set off: %s" if place == SCOUT else "An expedition has set off: %s") % _names(party["members"]))
+	_state.messages.add(&"people", ("Scouts have set off: %s" if place == SCOUT or place == CAMP else "An expedition has set off: %s") % _names(party["members"]))
 	changed.emit()
 
 
@@ -165,6 +173,13 @@ func search(party: Dictionary) -> void:
 		line = ScoutReport.describe(_state, cell)
 		_state.chronicle.add(&"journey", line, party["members"])
 		_state.messages.add(&"people", line)
+		return
+	if place == CAMP:
+		if is_target(cell, place):
+			line = _system.camps.scout()
+			_state.chronicle.add(&"journey", line, party["members"])
+		else:
+			_state.messages.add(&"people", "The scout found only cold ashes")
 		return
 	if place != 0:
 		var item := _state.region.place(place)

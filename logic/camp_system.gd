@@ -61,12 +61,14 @@ func found_camp() -> bool:
 	if not back:
 		record.leader = def.leader_names[rng.randi() % def.leader_names.size()]
 	record.camp = spot
+	record.found = false
+	record.trail_until = 0
 	record.garrison.assign([String(def.leader_kind.id)])
 	var size := clampi(def.size_min + def.per_burned * record.burned + record.beaten, def.size_min, def.size_max)
 	var kinds := _system.raids.def.kinds
 	for i in size - 1:
 		record.garrison.append(String(kinds[rng.randi() % kinds.size()].id))
-	var line := "%s has made a bandit camp to the %s" % [record.leader, _direction(home, spot)]
+	var line := "%s has made a bandit camp somewhere out there" % record.leader
 	var memory := _memory()
 	_tell(line + ("" if memory == "" else ". %s" % memory))
 	record.changed.emit()
@@ -110,11 +112,72 @@ static func _direction(from: Vector2i, to: Vector2i) -> String:
 	return "south" if away.y > 0 else "north"
 
 
+# --- Finding the camp ---
+
+func _find(line: String) -> void:
+	_state.bandits.found = true
+	_state.bandits.trail_until = 0
+	_tell(line)
+	_state.bandits.changed.emit()
+
+
+## What a scout who reaches the camp brings home; the camp is known from then on.
+func scout() -> String:
+	var record := _state.bandits
+	var archers := record.garrison.filter(func(id: String) -> bool:
+		var kind := EnemyDef.find(StringName(id))
+		return kind != null and kind.ammo > 0).size()
+	var loot := _loot()
+	var line := "%s's camp is to the %s: %d bandits, %d of them archers. In the chest: %s and %d silver" % [
+			record.leader, _direction(_system.raids.village_door(), record.camp), record.garrison.size(), archers,
+			StockpileService.describe(loot["goods"]), loot["silver"]]
+	_find(line)
+	return line
+
+
+## Footprints from the village towards a camp nobody has found, after its raid.
+func trail_cells() -> Array[Vector2i]:
+	var record := _state.bandits
+	var cells: Array[Vector2i] = []
+	var home: Variant = _system.raids.village_door()
+	if record.found or not record.has_camp() or _state.clock.day() >= record.trail_until or home == null:
+		return cells
+	var from := Vector2(home as Vector2i)
+	var way := Vector2(record.camp) - from
+	# The last print is close enough to the camp to see it.
+	var end := way.length() - def.approach_tiles / 2.0
+	var along := float(def.trail_step)
+	while along < end:
+		cells.append(Vector2i((from + way.normalized() * along).round()))
+		along += def.trail_step
+	if end > 0.0:
+		cells.append(Vector2i((from + way.normalized() * end).round()))
+	return cells
+
+
+func _loot() -> Dictionary:
+	var goods: Dictionary[ResourceDef, int] = def.chest_goods.duplicate()
+	var silver := def.chest_silver
+	for id in _state.bandits.chest:
+		if id == "silver":
+			silver += _state.bandits.chest[id]
+			continue
+		var good := _catalog.find(StringName(id))
+		if good != null:
+			goods[good] = goods.get(good, 0) + _state.bandits.chest[id]
+	return {"goods": goods, "silver": silver}
+
+
 # --- The fight at the camp ---
 
 ## Starts the fight once an armed settler sent this way comes close.
 func tick() -> void:
 	var record := _state.bandits
+	if record.has_camp() and not record.found:
+		for worker in _system.workers:
+			if not worker.is_indoors() and Battle.tiles_apart(worker.tile, record.camp) <= def.approach_tiles:
+				_find("%s stumbled on %s's camp" % [worker.display_name, record.leader])
+				break
 	if not record.has_camp() or _system.combat.is_fighting() or _system.raids.raid != null \
 			and _system.raids.raid.stage == Raid.Stage.ATTACKING:
 		return
@@ -160,15 +223,9 @@ func _on_battle_ended(report: Dictionary) -> void:
 func _camp_falls() -> void:
 	var record := _state.bandits
 	var home: Variant = _system.raids.village_door()
-	var goods: Dictionary[ResourceDef, int] = def.chest_goods.duplicate()
-	var silver := def.chest_silver
-	for id in record.chest:
-		if id == "silver":
-			silver += record.chest[id]
-			continue
-		var good := _catalog.find(StringName(id))
-		if good != null:
-			goods[good] = goods.get(good, 0) + record.chest[id]
+	var loot := _loot()
+	var goods: Dictionary[ResourceDef, int] = loot["goods"]
+	var silver: int = loot["silver"]
 	_state.treasury.add(silver)
 	_store(goods, home if home != null else record.camp)
 	var line := "%s's camp is burnt. Taken home: %s and %d silver" % [record.leader, StockpileService.describe(goods), silver]
@@ -176,6 +233,7 @@ func _camp_falls() -> void:
 	_tell(line)
 	record.chest.clear()
 	record.camp = BanditState.NO_CAMP
+	record.trail_until = 0
 	record.burned += 1
 	record.next_camp_day = _state.clock.day() + def.respawn_days
 	if record.prisoners.any(func(p: Dictionary) -> bool: return p["kind"] == String(def.leader_kind.id)):
@@ -204,6 +262,9 @@ func _on_raid_ended(raid: Raid, report: Dictionary) -> void:
 	var record := _state.bandits
 	if record.leader == "" or raid.leader != record.leader:
 		return
+	if record.has_camp() and not record.found:
+		record.trail_until = _state.clock.day() + def.trail_days
+		_tell("The raiders left footprints behind them")
 	var taken: Dictionary = report.get("taken", {})
 	if taken.is_empty():
 		record.beaten += 1

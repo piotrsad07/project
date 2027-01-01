@@ -15,6 +15,10 @@ extends Resource
 @export_range(0, 10) var per_burned: int = 2
 ## A marching, armed settler this near starts the fight.
 @export_range(2, 30) var approach_tiles: int = 9
+## Days the footprints of a raid lead towards a camp nobody has found.
+@export_range(1, 30) var trail_days: int = 2
+## Tiles between two footprints.
+@export_range(1, 10) var trail_step: int = 3
 @export var leader_kind: EnemyDef
 @export var leader_names: Array[String] = []
 ## Names for captured bandits.

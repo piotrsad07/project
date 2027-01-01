@@ -57,7 +57,7 @@ const SHAPE: Dictionary = {
 	},
 	"bandits": {
 		"leader": "str", "beaten": "num", "burned": "num", "released": "num", "jailed": "num", "camp": CELL,
-		"garrison": ["str"], "chest": [["str", "num"]], "fighting": "bool", "next_day": "num",
+		"garrison": ["str"], "chest": [["str", "num"]], "fighting": "bool", "next_day": "num", "found": "bool", "trail": "num",
 		"prisoners": [{"name": "str", "kind": "str", "willing": "num"}],
 	},
 	"fields": [["num", "num", "num", "num", "str", "num"]],

@@ -1008,6 +1008,8 @@ func _add_camera_extras() -> void:
 func _on_need_clicked(line: VillageNeeds.Line) -> void:
 	if line.key == VillageNeeds.IDLE_KEY:
 		jump_to_next_idle()
+	elif line.key == VillageNeeds.CAMP_KEY:
+		popups.show_expedition(game_state.bandits.camp, ExpeditionSystem.CAMP)
 	elif line.key == VillageNeeds.STRANGER_KEY:
 		focus_camera_on_building(line.building)
 		popups.show_stranger()

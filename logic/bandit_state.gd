@@ -16,6 +16,10 @@ var burned: int = 0
 var released: int = 0
 var jailed: int = 0
 var camp := NO_CAMP
+## Whether the village knows where the camp is.
+var found: bool = false
+## Footprints towards the camp show until this day.
+var trail_until: int = 0
 ## Enemy kind ids still alive at the camp.
 var garrison: Array[String] = []
 ## What raids carried off to the camp: resource id (or "silver") -> amount.
@@ -37,7 +41,7 @@ func to_dictionary() -> Dictionary:
 		goods.append([id, chest[id]])
 	return {"leader": leader, "beaten": beaten, "burned": burned, "released": released, "jailed": jailed,
 			"camp": [camp.x, camp.y], "garrison": garrison.duplicate(), "chest": goods, "fighting": fighting,
-			"next_day": next_camp_day, "prisoners": prisoners.duplicate(true)}
+			"next_day": next_camp_day, "found": found, "trail": trail_until, "prisoners": prisoners.duplicate(true)}
 
 
 func read(data: Dictionary) -> void:
@@ -53,6 +57,8 @@ func read(data: Dictionary) -> void:
 	for entry: Array in data.get("chest", []):
 		chest[str(entry[0])] = int(entry[1])
 	fighting = bool(data.get("fighting", false))
+	found = bool(data.get("found", true))   # older saves drew the camp
+	trail_until = int(data.get("trail", 0))
 	next_camp_day = int(data.get("next_day", 0))
 	prisoners.clear()
 	for entry: Dictionary in data.get("prisoners", []):
