@@ -68,7 +68,9 @@ func _test_trait_counts() -> void:
 	_check(WorkerProfiles.roll_traits(unit, RandomNumberGenerator.new()).is_empty(), "max_traits 0 gives no traits")
 	unit.min_traits = 10
 	unit.max_traits = 10
-	_check(WorkerProfiles.roll_traits(unit, RandomNumberGenerator.new()).size() == _traits.traits.size(), "asking for more traits than exist gives each once")
+	var opposed := _traits.traits.filter(func(item: TraitDef) -> bool: return item.opposite != &"").size()
+	_check(WorkerProfiles.roll_traits(unit, RandomNumberGenerator.new()).size() == _traits.traits.size() - int(opposed / 2.0),
+			"asking for more traits than exist gives each once, and one of each opposite pair")
 	unit.traits = null
 	_check(WorkerProfiles.roll_traits(unit, RandomNumberGenerator.new()).is_empty(), "no catalog, no traits")
 

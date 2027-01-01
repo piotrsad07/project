@@ -93,6 +93,10 @@ func _in_main() -> void:
 
 	first.hunger = 0.0
 	state.stockpile.add({load("res://data/resources/bread.tres"): 5} as Dictionary[ResourceDef, int])
+	# No storehouse here, so the order packed a meal: they eat that on the post first.
+	TestHelpers.run_until(system, func() -> bool: return first.hunger > 0.0, 5.0)
+	_check(first.hunger > 0.0 and first.ration == null, "a hungry posted settler eats the packed meal")
+	first.hunger = 0.0
 	TestHelpers.run_until(system, func() -> bool: return first.task is EatTask, 5.0)
 	_check(first.task is EatTask, "a hungry posted settler goes to eat")
 	TestHelpers.run_until(system, func() -> bool: return first.state == Worker.State.POSTED, 120.0)

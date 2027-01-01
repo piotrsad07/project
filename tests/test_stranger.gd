@@ -34,7 +34,7 @@ func _world() -> World:
 	world.state.rules = load("res://data/game_rules.tres")
 	world.system = WorkerSystem.new(world.state, PathfindingService.new(world.state, _terrain))
 	var def := load("res://data/population.tres").duplicate() as PopulationDef
-	def.newcomer_chance_per_day = 1.0
+	def.newcomer_chance_per_day = 2.0   # certain, also after a refusal lowers the odds
 	def.birth_chance_per_day = 0.0
 	world.population = PopulationSystem.new(def, world.state, world.system, _unit, func() -> float: return 1000.0)
 	world.population.newcomer_arrived.connect(func(_who: Worker) -> void: world.joined += 1)
