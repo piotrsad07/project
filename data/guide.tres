@@ -329,7 +329,7 @@ text = "U opens research. Hill folk or River folk changes how your armour looks:
 [sub_resource type="Resource" id="tip_caravans"]
 script = ExtResource("4_tip")
 action = &"toggle_world_map"
-text = "On the world map (M), scout a cell, then click it for outposts. Click a village for caravans, raids and peace."
+text = "On the world map, scout a cell, then click it for outposts. Click a village for caravans, raids and peace."
 
 [sub_resource type="Resource" id="tip_heroes"]
 script = ExtResource("4_tip")
