@@ -89,6 +89,8 @@ func _test_command_pays_and_merges() -> void:
 	var merged: Array[Vector2i] = []
 	state.world.cell_merged.connect(func(cell: Vector2i) -> void: merged.append(cell))
 	var needed := state.rules.merge_population_needed(0)
+	_check(not state.execute(MergeCellCommand.new(Vector2i(1, 0), needed)), "unscouted land: refused")
+	state.world.mark_scouted(Vector2i(1, 0))
 	_check(state.execute(MergeCellCommand.new(Vector2i(1, 0), needed)), "enough settlers and food: merged")
 	_check(state.world.owns(Vector2i(1, 0)), "the cell is owned now")
 	_check(state.stockpile.total(_food) == 1000 - state_cost(), "the food was paid")
@@ -99,6 +101,8 @@ func _test_milestones_grow_with_every_merge() -> void:
 	var state := _state(1000)
 	var first := state.rules.merge_population_needed(0)
 	var second := state.rules.merge_population_needed(1)
+	state.world.mark_scouted(Vector2i(1, 0))
+	state.world.mark_scouted(Vector2i(1, 1))
 	state.execute(MergeCellCommand.new(Vector2i(1, 0), first))
 	_check(not state.execute(MergeCellCommand.new(Vector2i(1, 1), first)), "the second merge needs the second milestone")
 	_check(state.execute(MergeCellCommand.new(Vector2i(1, 1), second)), "with the second milestone it works (L shape)")

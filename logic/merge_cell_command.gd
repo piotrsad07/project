@@ -1,7 +1,7 @@
 class_name MergeCellCommand
 extends Command
 ## "Add this neighbouring world cell to the settlement."
-## Valid when the cell touches an owned cell, the settlement has enough settlers for the next
+## Valid when the cell touches an owned cell and was scouted, the settlement has enough settlers for the next
 ## merge milestone and the player can pay the food. Applying it pays and grows the world.
 
 var cell: Vector2i
@@ -15,7 +15,8 @@ func _init(target: Vector2i, settlers: int) -> void:
 
 
 func is_valid(state: GameState) -> bool:
-	return state.world.can_merge(cell) and state.region.place_in_cell(cell) == null \
+	return state.world.can_merge(cell) and state.world.is_scouted(cell) \
+		and state.region.place_in_cell(cell) == null \
 		and population >= state.rules.merge_population_needed(state.world.merges_done()) \
 		and state.stockpile.can_afford(state.rules.merge_cost())
 

@@ -6,11 +6,14 @@ extends RefCounted
 
 ## Sent after a cell was added to the settlement.
 signal cell_merged(cell: Vector2i)
+## Sent when scouts came back from a cell.
+signal cell_scouted(cell: Vector2i)
 
 const START_CELL := Vector2i.ZERO
 const NEIGHBOUR_OFFSETS: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
 
 var _owned: Dictionary[Vector2i, bool] = {}
+var _scouted: Dictionary[Vector2i, bool] = {}
 
 
 func _init() -> void:
@@ -19,6 +22,31 @@ func _init() -> void:
 
 func owns(cell: Vector2i) -> bool:
 	return _owned.has(cell)
+
+
+## True if the resources of the cell are known (owned land always is).
+func is_scouted(cell: Vector2i) -> bool:
+	return owns(cell) or _scouted.has(cell)
+
+
+## Cells scouted by a party (owned ones may be among them).
+func scouted_cells() -> Array[Vector2i]:
+	return _scouted.keys()
+
+
+func mark_scouted(cell: Vector2i) -> void:
+	_scouted[cell] = true
+	cell_scouted.emit(cell)
+
+
+## Cells from your nearest land, diagonals counting as one step (0 = owned).
+func distance(cell: Vector2i) -> int:
+	var best := -1
+	for own in _owned:
+		var steps := maxi(absi(cell.x - own.x), absi(cell.y - own.y))
+		if best < 0 or steps < best:
+			best = steps
+	return best
 
 
 ## Every owned cell, in the order they were added (the start cell first).

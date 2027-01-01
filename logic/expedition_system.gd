@@ -1,16 +1,21 @@
 class_name ExpeditionSystem
 extends RefCounted
-## Parties sent to search a ruin on your land, or a village that died out. Its members are out
+## Parties sent to search a ruin on your land or a village that died out, or to scout a world
+## cell (place SCOUT). Its members are out
 ## of the village until they return. Something may go wrong, more likely the farther they go.
 ## Numbers: NatureDef. No nodes.
 
 ## Somebody left or came back.
 signal changed
 
+## The `place` of a party that scouts a world cell.
+const SCOUT := -1
+
 var def: NatureDef = load("res://data/nature.tres")
 ## The dice. Set rng.seed in tests.
 var rng := RandomNumberGenerator.new()
-## {"members": Array[Worker], "cell": Vector2i, "place": place id (0 = a ruin tile),
+## {"members": Array[Worker], "cell": Vector2i (world cell when scouting),
+## "place": place id (0 = a ruin tile, SCOUT = scouting),
 ## "back": total game hours, "homes": Array (PlacedBuilding or null), "jobs": Array (the same)}
 var parties: Array[Dictionary] = []
 var _state: GameState
@@ -33,35 +38,40 @@ func candidates() -> Array[Worker]:
 	return _system.workers.filter(can_go)
 
 
-## A ruin tile, or a dead village nobody has searched; either way with no party on the way.
+## A ruin tile, a dead village nobody has searched, or land nobody has scouted; in each case
+## with no party on the way.
 func is_target(cell: Vector2i, place: int = 0) -> bool:
-	if parties.any(func(p: Dictionary) -> bool: return p["place"] == place and (place != 0 or p["cell"] == cell)):
+	if parties.any(func(p: Dictionary) -> bool: return p["place"] == place and (place > 0 or p["cell"] == cell)):
 		return false
+	if place == SCOUT:
+		return not _state.world.is_scouted(cell)
 	if place == 0:
 		return _state.is_on_map(cell) and _state.map.get_tile(cell.x, cell.y) == MapData.Tile.RUIN
 	var item := _state.region.place(place)
 	return item != null and not item.alive() and not item.hamlet and not _state.nature.searched_places.has(place)
 
 
-## Days away, for food and risk (0 = a walk on your own land).
-func days(place: int) -> int:
+## Days away, for food and risk (0 = a walk on your own land). `cell` counts when scouting.
+func days(place: int, cell: Vector2i = Vector2i.ZERO) -> int:
+	if place == SCOUT:
+		return _state.world.distance(cell) * def.scout_days_per_cell
 	var item := _state.region.place(place)
 	return item.days_away() * 2 if item != null else 0
 
 
 func hours(cell: Vector2i, place: int = 0) -> int:
 	if place != 0:
-		return days(place) * _state.clock.def.hours_per_day
+		return days(place, cell) * _state.clock.def.hours_per_day
 	var middle := _state.map.rect().get_center()
 	return def.search_hours + ceili(Vector2(cell - middle).length() * 2.0 / def.tiles_per_hour)
 
 
-func food_needed(count: int, place: int = 0) -> float:
-	return count * def.food_per_head_day * maxi(days(place), 1)
+func food_needed(count: int, place: int = 0, cell: Vector2i = Vector2i.ZERO) -> float:
+	return count * def.food_per_head_day * maxi(days(place, cell), 1)
 
 
-func risk(place: int = 0) -> float:
-	return minf(def.risk_base + def.risk_per_day * days(place), def.risk_max)
+func risk(place: int = 0, cell: Vector2i = Vector2i.ZERO) -> float:
+	return minf(def.risk_base + def.risk_per_day * days(place, cell), def.risk_max)
 
 
 ## Why these settlers can't set off ("" if they can).
@@ -77,13 +87,13 @@ func blocked_reason(ids: Array, cell: Vector2i, place: int = 0) -> String:
 	var adults := _system.workers.filter(func(w: Worker) -> bool: return not w.is_child()).size()
 	if adults <= ids.size():
 		return "Somebody has to stay at home"
-	if _stored_food() < food_needed(ids.size(), place):
+	if _stored_food() < food_needed(ids.size(), place, cell):
 		return "Not enough food for the journey"
 	return ""
 
 
 func send(ids: Array, cell: Vector2i, place: int = 0) -> void:
-	VisitorSystem.take_food(_state, food_needed(ids.size(), place))
+	VisitorSystem.take_food(_state, food_needed(ids.size(), place, cell))
 	var party := {"members": [] as Array[Worker], "cell": cell, "place": place,
 			"back": _state.clock.total_hours + hours(cell, place), "homes": [], "jobs": []}
 	for id: int in ids:
@@ -99,7 +109,7 @@ func send(ids: Array, cell: Vector2i, place: int = 0) -> void:
 		worker.carried_amount = 0
 		party["members"].append(worker)
 	parties.append(party)
-	_state.messages.add(&"people", "An expedition has set off: %s" % _names(party["members"]))
+	_state.messages.add(&"people", ("Scouts have set off: %s" if place == SCOUT else "An expedition has set off: %s") % _names(party["members"]))
 	changed.emit()
 
 
@@ -114,7 +124,7 @@ func _return(party: Dictionary) -> void:
 	var members: Array[Worker] = party["members"]
 	for i in members.size():
 		_rejoin(members[i], party["homes"][i], party["jobs"][i])
-	var mishap := rng.randf() < risk(party["place"])
+	var mishap := rng.randf() < risk(party["place"], party["cell"])
 	if mishap and rng.randf() < def.hurt_share:
 		var hurt := members[rng.randi_range(0, members.size() - 1)]
 		hurt.ill_days = def.hurt_days
@@ -150,6 +160,12 @@ func search(party: Dictionary) -> void:
 	var home := _state.map.rect().get_center()
 	var loot: Dictionary[ResourceDef, int] = {}
 	var line := ""
+	if place == SCOUT:
+		_state.world.mark_scouted(cell)
+		line = ScoutReport.describe(_state, cell)
+		_state.chronicle.add(&"journey", line, party["members"])
+		_state.messages.add(&"people", line)
+		return
 	if place != 0:
 		var item := _state.region.place(place)
 		if item == null or item.alive():

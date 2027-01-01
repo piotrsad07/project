@@ -55,6 +55,8 @@ extends Resource
 @export_range(1, 8) var party_max: int = 3
 ## Hours to search a ruin on your own land, before the walk.
 @export_range(1, 48) var search_hours: int = 4
+## Days a scouting party is away for each cell of distance from your land.
+@export_range(1, 10) var scout_days_per_cell: int = 1
 @export_range(1, 100) var tiles_per_hour: int = 10
 ## Food value each member takes for every day away (at least one day).
 @export_range(0.0, 20.0) var food_per_head_day: float = 2.0

@@ -9,7 +9,7 @@ extends RefCounted
 const MAX_MAP_SIDE: int = 1024
 
 ## {"settings": {all MapSettings exports}, "cells": [[cell_x, cell_y], ...] (the owned world cells;
-## older saves have none = just the start cell), "tiles": [[x, y, tile_int], ...]  (only tiles that differ
+## older saves have none = just the start cell), "scouted": [[cell_x, cell_y], ...], "tiles": [[x, y, tile_int], ...]  (only tiles that differ
 ## from MapGenerator.generate_world(settings, cells)), "roads": [[x, y, road_id], ...],
 ## "deposits": [[x, y, amount], ...] (what each deep deposit tile holds), "prospected": [material id, ...],
 ## "wear": [[x, y, count], ...], "growth": [[x, y, seconds_left], ...],
@@ -24,6 +24,7 @@ static func write(state: GameState, settings: MapSettings, wear: PathWearSystem,
 		"generator_version": MapGenerator.GENERATOR_VERSION,
 		"settings": _settings_to_dict(settings),
 		"cells": _cells_to_list(state.world),
+		"scouted": state.world.scouted_cells().map(func(cell: Vector2i) -> Array: return [cell.x, cell.y]),
 		"tiles": _changed_tiles(state.map, settings, state.world.owned_cells()),
 		"roads": _roads_to_list(state),
 		"wear": wear_list,
@@ -90,6 +91,8 @@ static func apply_world(data: Dictionary, state: GameState, settings: MapSetting
 	for cell in read_cells(data):
 		if not state.world.owns(cell):
 			state.world.merge(cell)
+	for entry in data.get("scouted", []):
+		state.world.mark_scouted(Vector2i(int(entry[0]), int(entry[1])))
 	state.generate_underground()
 	state.underground.import_amounts(data.get("deposits", []))
 	for id in data.get("prospected", []):

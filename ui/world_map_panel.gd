@@ -1,13 +1,14 @@
 class_name WorldMapPanel
 extends ParchmentScroll
 ## The world map: a wide parchment (WorldMapView) between two upright wooden rollers, under the
-## banners, and a box bottom left about the clicked cell, with Merge for land next to yours (MergeCellCommand).
+## banners, and a box bottom left about the clicked cell, with Scout for unknown land and Merge for
+## scouted land next to yours (MergeCellCommand).
 ## Built on ParchmentScroll for the opening, closing and pausing; its paper is not shown.
 ## Open and close it with the world map key (M).
 
 ## A cell was merged (the message to show the player).
 signal merged(message: String)
-## Send a party to the dead village in this cell.
+## Send a party to the dead village in this cell, or to scout it (ExpeditionSystem.SCOUT).
 signal expedition_wanted(cell: Vector2i, place: int)
 
 ## Found a new village (the old one stands empty).
@@ -25,10 +26,13 @@ const ROLLER_ART := preload("res://assets/ui/scroll_top.png")
 var _state: GameState
 ## Callable returning how many settlers the settlement has.
 var _population: Callable
+## Callable (cell) -> true if scouts are on their way there.
+var _scouting: Callable
 var _view := WorldMapView.new()
 var _title := Label.new()
 var _details := Label.new()
 var _merge := Button.new()
+var _scout := Button.new()
 var _explore := Button.new()
 var _travellers := Button.new()
 var _found := Button.new()
@@ -60,11 +64,13 @@ func _ready() -> void:
 
 
 ## Connects the panel to the game. `population` is a Callable that returns the settler count.
-func setup(state: GameState, population: Callable) -> void:
+func setup(state: GameState, population: Callable, scouting: Callable = Callable()) -> void:
 	_state = state
 	_population = population
+	_scouting = scouting
 	_view.setup(state)
 	state.world_cell_merged.connect(_on_world_changed.unbind(1))
+	state.world.cell_scouted.connect(_on_world_changed.unbind(1))
 	state.stockpile.changed.connect(_on_world_changed)
 	state.region.changed.connect(_on_world_changed)
 	refresh()
@@ -92,11 +98,18 @@ func shows_owned(cell: Vector2i) -> bool:
 	return _state.world.owns(cell) and _view.covers(cell)
 
 
+## The Scout button, if `cell` is the selected one and is still unknown (else null).
+func scout_button(cell: Vector2i) -> Button:
+	return _scout if _view.selected == cell and _scout.visible else null
+
+
 ## Why this cell can't be merged now ("" if it can).
 func blocked_reason(cell: Vector2i) -> String:
 	var village := _state.region.place_in_cell(cell)
 	if village != null:
 		return "%s lies here" % village.name
+	if not _state.world.is_scouted(cell):
+		return "Scout it first"
 	var rules := _state.rules
 	var needed := rules.merge_population_needed(_state.world.merges_done())
 	if _settlers() < needed:
@@ -161,6 +174,10 @@ func _add_box() -> void:
 	_merge.theme_type_variation = &"ParchmentButton"
 	_merge.pressed.connect(_on_merge_pressed)
 	rows.add_child(_merge)
+	_scout.theme_type_variation = &"ParchmentButton"
+	_scout.text = "Scout"
+	_scout.pressed.connect(func() -> void: expedition_wanted.emit(_view.selected, ExpeditionSystem.SCOUT))
+	rows.add_child(_scout)
 	_explore.theme_type_variation = &"ParchmentButton"
 	_explore.text = "Send an expedition"
 	_explore.pressed.connect(_on_explore_pressed)
@@ -183,6 +200,10 @@ func _add_box() -> void:
 
 func _fill_box() -> void:
 	_merge.visible = false
+	_scout.visible = _view.selected != null and not _state.world.is_scouted(_view.selected)
+	if _scout.visible:
+		_scout.disabled = _scouting.is_valid() and bool(_scouting.call(_view.selected))
+		_scout.tooltip_text = "Scouts are on their way" if _scout.disabled else ""
 	_found.visible = _state.region.fallen != 0
 	_travellers.text = "Let travellers in" if _state.nature.travellers_closed else "Turn travellers away"
 	var dead: RegionPlace = _state.region.place_in_cell(_view.selected) if _view.selected != null else null
@@ -200,10 +221,11 @@ func _fill_box() -> void:
 		return
 	if village != null:
 		_title.text = village.name
-		_details.text = _describe(village)
+		_details.text = _describe(village) + _scouted_line(cell)
 		return
 	_title.text = "Open land"
-	_details.text = "%d days away" % maxi(absi(cell.x), absi(cell.y))
+	var away := _state.world.distance(cell)
+	_details.text = "%d day%s away" % [away, "" if away == 1 else "s"] + _scouted_line(cell)
 	if _state.world.can_merge(cell):
 		var reason := blocked_reason(cell)
 		_merge.visible = true
@@ -212,6 +234,10 @@ func _fill_box() -> void:
 		_merge.tooltip_text = reason
 		_details.text += "\n" + (reason if not reason.is_empty()
 				else "Costs %s" % StockpileService.describe(_state.rules.merge_cost()))
+
+
+func _scouted_line(cell: Vector2i) -> String:
+	return "\n" + ScoutReport.describe(_state, cell) if _state.world.is_scouted(cell) else ""
 
 
 func _describe(item: RegionPlace) -> String:

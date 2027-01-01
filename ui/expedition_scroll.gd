@@ -1,6 +1,6 @@
 class_name ExpeditionScroll
 extends ParchmentScroll
-## Who goes to search a ruin or a dead village: tick up to the party size, then set off.
+## Who goes to search a ruin or a dead village, or to scout land: tick up to the party size, then set off.
 ## It only draws; Main turns "Set off" into SendExpeditionCommand.
 
 signal send_pressed(ids: Array, cell: Vector2i, place: int)
@@ -23,14 +23,15 @@ func setup(expeditions: ExpeditionSystem) -> void:
 	_send.pressed.connect(func() -> void: send_pressed.emit(chosen(), _cell, _place))
 
 
-## Opens for a ruin tile (place 0) or a dead village. False if there is nothing to search.
+## Opens for a ruin tile (place 0), a dead village or land to scout (ExpeditionSystem.SCOUT). False if there is nothing to search.
 func show_target(cell: Vector2i, place: int = 0) -> bool:
 	if not _expeditions.is_target(cell, place):
 		return false
 	_cell = cell
 	_place = place
-	title = "Send an expedition"
-	subtitle = "An empty village" if place != 0 else "A ruin"
+	var scout := place == ExpeditionSystem.SCOUT
+	title = "Send scouts" if scout else "Send an expedition"
+	subtitle = "Unknown land" if scout else "An empty village" if place != 0 else "A ruin"
 	for child in content().get_children():
 		content().remove_child(child)
 		if child != _note and child != _send:
@@ -71,12 +72,12 @@ func send_button() -> Button:
 func _refresh() -> void:
 	var ids := chosen()
 	var count := maxi(ids.size(), 1)
-	var days := _expeditions.days(_place)
-	var length := "%d days" % days if days > 0 else "%d hours" % _expeditions.hours(_cell, _place)
+	var days := _expeditions.days(_place, _cell)
+	var length := "%d day%s" % [days, "" if days == 1 else "s"] if days > 0 else "%d hours" % _expeditions.hours(_cell, _place)
 	var reason := _expeditions.blocked_reason(ids, _cell, _place)
 	_note.text = "Pick up to %d. Away for %s, taking %d food. Chance of trouble: %d%%." % [
-			_expeditions.def.party_max, length, ceili(_expeditions.food_needed(count, _place)),
-			roundi(_expeditions.risk(_place) * 100.0)]
+			_expeditions.def.party_max, length, ceili(_expeditions.food_needed(count, _place, _cell)),
+			roundi(_expeditions.risk(_place, _cell) * 100.0)]
 	if not ids.is_empty() and not reason.is_empty():
 		_note.text += "\n" + reason
 	_send.disabled = not reason.is_empty()

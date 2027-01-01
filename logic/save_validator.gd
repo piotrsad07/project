@@ -16,6 +16,7 @@ const SHAPE: Dictionary = {
 		"generator_version": "num",
 		"settings": {"*": "num"},
 		"cells": [CELL],
+		"scouted": [CELL],
 		"tiles": [TRIPLE],
 		"roads": [["num", "num", "str"]],
 		"wear": [TRIPLE],

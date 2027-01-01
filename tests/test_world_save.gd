@@ -25,6 +25,7 @@ func _initialize() -> void:
 
 func _test_loaded_world(original: GameSession, loaded: GameSession) -> void:
 	_check(loaded.state.world.count() == 3, "three cells are owned after loading")
+	_check(loaded.state.world.is_scouted(Vector2i(2, 1)), "a scouted cell stays scouted")
 	for cell in original.state.world.owned_cells():
 		_check(loaded.state.world.owns(cell), "cell %s is owned after loading" % cell)
 	_check(loaded.state.map.equals(original.state.map), "the loaded map is the same as the saved one (size and every tile)")
@@ -67,6 +68,7 @@ func _make_session(ctx: SaveContext) -> GameSession:
 	session.hunger_system = HungerSystem.new(ctx.hunger_def, session.state.clock.def.seconds_per_game_hour)
 	session.state.merge_cell(Vector2i(-1, 0))
 	session.state.merge_cell(Vector2i(1, 0))
+	session.state.world.mark_scouted(Vector2i(2, 1))
 	session.state.map.set_tile(-5, 5, MapData.Tile.GRASS)
 	session.state.set_tile(Vector2i(-5, 5), MapData.Tile.STUMP)
 	session.state.map.set_tile(40, 5, MapData.Tile.GRASS)

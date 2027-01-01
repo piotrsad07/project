@@ -321,7 +321,8 @@ func _ready() -> void:
 	_research_panel.setup(game_state)
 	_jobs_panel.setup(game_state, worker_system, profession_catalog)
 	hud.setup_hud()
-	_world_map_panel.setup(game_state, func() -> int: return settlement_summary.settlers())
+	_world_map_panel.setup(game_state, func() -> int: return settlement_summary.settlers(),
+			func(cell: Vector2i) -> bool: return not stories.expeditions.is_target(cell, ExpeditionSystem.SCOUT))
 	_world_map_panel.merged.connect(_message_label.show_message)
 	popups.add_letter_scroll()
 	popups.add_settler_list()

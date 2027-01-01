@@ -37,7 +37,11 @@ func _test_panel_alone() -> void:
 	_check(east != null and east.disabled and not east.tooltip_text.is_empty(), "with no settlers the button is disabled and says why")
 	_settlers = state.rules.merge_population_needed(0)
 	panel.refresh()
+	_check(east.disabled and east.tooltip_text == "Scout it first", "unscouted land can't be merged")
+	_check(panel.scout_button(Vector2i(1, 0)) != null, "unknown land has a Scout button")
+	state.world.mark_scouted(Vector2i(1, 0))
 	east = panel.merge_button(Vector2i(1, 0))
+	_check(panel.scout_button(Vector2i(1, 0)) == null, "the button goes once it is scouted")
 	_check(not east.disabled, "with enough settlers and food the button is enabled")
 	var messages: Array[String] = []
 	panel.merged.connect(func(text: String) -> void: messages.append(text))
