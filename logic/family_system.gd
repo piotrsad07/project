@@ -115,6 +115,11 @@ func mark_away(settler_id: int) -> void:
 		_departed[settler_id]["away"] = true
 
 
+## Somebody who died while away.
+func mark_dead(settler_id: int) -> void:
+	_departed.get(settler_id, {}).erase("away")
+
+
 ## True while this settler is away and will come home. They are not dead.
 func is_away(settler_id: int) -> bool:
 	return _departed.get(settler_id, {}).get("away", false)

@@ -416,17 +416,17 @@ func _finish() -> void:
 		var worker := fighter.worker
 		if not fighter.engaged or not _system.workers.has(worker):
 			continue
-		_train(worker, fighter)
+		train(worker, fighter)
 		if fighter.lowest_health < def.injured_below:
 			report["injured"].append(worker.display_name)
-			_maybe_scar(worker)
+			maybe_scar(worker)
 		if worker.task is FightTask:
 			worker.finish_task()
 	enemies_changed.emit()
 	battle_ended.emit(report)
 
 
-func _train(worker: Worker, fighter: Combatant) -> void:
+func train(worker: Worker, fighter: Combatant) -> void:
 	if worker.type.skills == null:
 		return
 	var seconds := {&"melee": fighter.swings * def.xp_per_swing, &"ranged": fighter.shots * def.xp_per_swing,
@@ -436,7 +436,7 @@ func _train(worker: Worker, fighter: Combatant) -> void:
 			worker.skills.add_xp(skill, seconds[skill.id], worker.stat(Stats.XP_RATE, skill))
 
 
-func _maybe_scar(worker: Worker) -> void:
+func maybe_scar(worker: Worker) -> void:
 	var missing := def.injuries.filter(func(entry: InjuryDef) -> bool: return not worker.scars.has(entry.id))
 	if missing.is_empty() or rng.randf() >= def.scar_chance:
 		return

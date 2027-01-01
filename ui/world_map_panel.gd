@@ -11,6 +11,15 @@ signal merged(message: String)
 ## Send a party to the dead village in this cell, or to scout it (ExpeditionSystem.SCOUT).
 signal expedition_wanted(cell: Vector2i, place: int)
 
+## Start an outpost in this world cell.
+signal outpost_wanted(cell: Vector2i)
+
+## Send a trade caravan to this village.
+signal trade_wanted(place: int)
+
+## Rob the caravan this village sent out.
+signal raid_wanted(place: int)
+
 ## Found a new village (the old one stands empty).
 signal found_wanted
 
@@ -37,6 +46,10 @@ var _explore := Button.new()
 var _travellers := Button.new()
 var _found := Button.new()
 var _peace := Button.new()
+var _outpost := Button.new()
+var _trade := Button.new()
+var _raid := Button.new()
+var _caravans: CaravanSystem
 var _numbers: RegionDef = load("res://data/region.tres")
 
 
@@ -88,6 +101,19 @@ func refresh() -> void:
 func select_cell(cell: Vector2i) -> void:
 	_view.selected = cell
 	refresh()
+
+
+## Outposts and caravans: shown on the map and in the box.
+func set_caravans(caravans: CaravanSystem) -> void:
+	_caravans = caravans
+	_view.caravans = caravans
+	caravans.changed.connect(_on_world_changed)
+	refresh()
+
+
+## The outpost button, if `cell` is the selected one and has a spot or an outpost (else null).
+func outpost_button(cell: Vector2i) -> Button:
+	return _outpost if _view.selected == cell and _outpost.visible else null
 
 
 ## The Merge button, if `cell` is the selected one and can be merged (else null).
@@ -189,6 +215,17 @@ func _add_box() -> void:
 		_state.execute(PayForPeaceCommand.new(_state.region.place_in_cell(_view.selected).id))
 		refresh())
 	rows.add_child(_peace)
+	_outpost.theme_type_variation = &"ParchmentButton"
+	_outpost.pressed.connect(_on_outpost_pressed)
+	rows.add_child(_outpost)
+	_trade.theme_type_variation = &"ParchmentButton"
+	_trade.text = "Send caravan"
+	_trade.pressed.connect(func() -> void: trade_wanted.emit(_state.region.place_in_cell(_view.selected).id))
+	rows.add_child(_trade)
+	_raid.theme_type_variation = &"ParchmentButton"
+	_raid.text = "Raid their caravan"
+	_raid.pressed.connect(func() -> void: raid_wanted.emit(_caravans.their_caravan_in(_view.selected)["from"]))
+	rows.add_child(_raid)
 	_travellers.theme_type_variation = &"ParchmentButton"
 	_travellers.tooltip_text = "While the road is closed the neighbours think worse of you, except during a plague"
 	_travellers.pressed.connect(func() -> void:
@@ -209,6 +246,10 @@ func _add_box() -> void:
 func _fill_box() -> void:
 	_merge.visible = false
 	_peace.visible = false
+	_outpost.visible = false
+	_trade.visible = false
+	_raid.visible = _caravans != null and _view.selected != null \
+			and not _caravans.their_caravan_in(_view.selected).is_empty()
 	_scout.visible = _view.selected != null and not _state.world.is_scouted(_view.selected)
 	if _scout.visible:
 		_scout.disabled = _scouting.is_valid() and bool(_scouting.call(_view.selected))
@@ -227,10 +268,12 @@ func _fill_box() -> void:
 	if _state.world.owns(cell):
 		_title.text = "Home" if cell == _state.region.home else "Your land"
 		_details.text = "\n".join(hamlets.map(_describe))
+		_fill_outpost(cell)
 		return
 	if village != null:
 		_title.text = village.name
 		_details.text = _describe(village) + _scouted_line(cell)
+		_trade.visible = village.alive() and not _numbers.at_war(village.opinion) and _state.rules.market != null
 		_peace.visible = village.alive() and _numbers.sends_raiders(village.opinion)
 		if _peace.visible:
 			var price := _numbers.peace_price(village.opinion)
@@ -248,6 +291,42 @@ func _fill_box() -> void:
 		_merge.tooltip_text = reason
 		_details.text += "\n" + (reason if not reason.is_empty()
 				else "Costs %s" % StockpileService.describe(_state.rules.merge_cost()))
+	_fill_outpost(cell)
+
+
+## Adds the outpost, or the spot for one, to the box. Unknown land shows nothing.
+func _fill_outpost(cell: Vector2i) -> void:
+	if _caravans == null or not _state.world.is_scouted(cell):
+		return
+	var outpost := _caravans.outpost_at(cell)
+	var kind: OutpostDef = _caravans.sites().get(cell) if outpost.is_empty() else _caravans.kind_of(outpost["kind"])
+	if kind == null:
+		return
+	var days := _caravans.travel_days(cell)
+	var lines: PackedStringArray = [_details.text] if not _details.text.is_empty() else []
+	_outpost.visible = true
+	if outpost.is_empty():
+		lines.append("A spot for a %s: %s, %d day%s away." % [kind.display_name.to_lower(), kind.yield_name(),
+				days, "" if days == 1 else "s"])
+		lines.append("Costs %s." % StockpileService.describe(kind.cost))
+		_outpost.text = "Start a %s" % kind.display_name.to_lower()
+		_outpost.disabled = not _state.stockpile.can_afford(kind.cost)
+		_outpost.tooltip_text = "Not enough materials" if _outpost.disabled else ""
+	else:
+		lines.append("Your %s: %d settlers, %d %s waiting for the caravan." % [kind.display_name.to_lower(),
+				outpost["members"].size(), int(outpost["stock"]), kind.yield_name()])
+		_outpost.text = "Call them home"
+		_outpost.disabled = false
+		_outpost.tooltip_text = ""
+	_details.text = "\n".join(lines)
+
+
+func _on_outpost_pressed() -> void:
+	if _caravans.outpost_at(_view.selected).is_empty():
+		outpost_wanted.emit(_view.selected)
+		return
+	_state.execute(RecallOutpostCommand.new(_caravans, _view.selected))
+	refresh()
 
 
 func _scouted_line(cell: Vector2i) -> String:

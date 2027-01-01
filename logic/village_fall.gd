@@ -24,7 +24,7 @@ func _on_worker_removed(_worker: Worker) -> void:
 
 func on_new_day() -> void:
 	if _state.region.fallen != 0 or not _system.workers.is_empty() \
-			or not _stories.expeditions.parties.is_empty() or _stories.journey.away != null:
+			or not _stories.expeditions.parties.is_empty() or _stories.caravans.away_count() > 0 or _stories.journey.away != null:
 		return
 	_state.region.fallen = _state.clock.day()
 	_state.region.request = {}

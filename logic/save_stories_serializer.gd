@@ -22,6 +22,11 @@ static func write(stories: LifeStories, state: GameState) -> Dictionary:
 	}
 	result["parties"] = stories.expeditions.parties.map(func(party: Dictionary) -> Dictionary:
 		return _write_party(party, state))
+	result["outposts"] = stories.caravans.outposts.map(func(outpost: Dictionary) -> Dictionary:
+		return _write_group(outpost, state))
+	result["caravans"] = stories.caravans.trips.map(func(trip: Dictionary) -> Dictionary:
+		return _write_group(trip, state))
+	result["their_caravans"] = stories.caravans.theirs.duplicate(true)
 	if journey.away != null:
 		result["away"] = SaveWorkerSerializer._write_worker(journey.away, state)
 		result["left_day"] = journey.left_day
@@ -42,7 +47,46 @@ static func apply(data: Dictionary, stories: LifeStories, _state: GameState,
 		journey.return_day = int(data.get("return_day", 0))
 	_read_master(data.get("master", {}), stories.master, buildings, unit)
 	_read_parties(data.get("parties", []), stories.expeditions, buildings, system, ctx, unit)
+	for made: Dictionary in data.get("outposts", []):
+		var outpost := _read_group(made, unit, system, ctx)
+		if stories.caravans.kind_of(str(made.get("kind", ""))) != null and not outpost["members"].is_empty():
+			stories.caravans.outposts.append(outpost)
+	for made: Dictionary in data.get("caravans", []):
+		stories.caravans.trips.append(_read_group(made, unit, system, ctx))
+	for made: Dictionary in data.get("their_caravans", []):
+		var cart := made.duplicate(true)
+		cart["from"] = int(cart["from"])
+		cart["to"] = int(cart["to"])
+		for id: Variant in cart["cargo"]:
+			cart["cargo"][id] = int(cart["cargo"][id])
+		if _state.region.place(cart["from"]) != null and _state.region.place(cart["to"]) != null:
+			stories.caravans.theirs.append(cart)
 	stories.rivalry.refresh()
+
+
+## An outpost or a caravan: everything in it but its people is plain data already.
+static func _write_group(group: Dictionary, state: GameState) -> Dictionary:
+	var result := group.duplicate(true)
+	result["cell"] = [group["cell"].x, group["cell"].y]
+	result["members"] = group["members"].map(func(w: Worker) -> Dictionary: return SaveWorkerSerializer._write_worker(w, state))
+	return result
+
+
+static func _read_group(entry: Dictionary, unit: UnitDef, system: WorkerSystem, ctx: SaveContext) -> Dictionary:
+	var group := entry.duplicate(true)
+	var members: Array[Worker] = []
+	for saved: Dictionary in entry.get("members", []):
+		if ctx.find_unit(StringName(str(saved.get("unit", "")))) != null:
+			members.append(_read_away(saved, unit, system, ctx))
+	group["members"] = members
+	group["cell"] = Vector2i(int(entry["cell"][0]), int(entry["cell"][1]))
+	for key in ["cargo", "take"]:
+		if entry.has(key):
+			var goods := {}
+			for id: Variant in entry[key]:
+				goods[str(id)] = int(entry[key][id])
+			group[key] = goods
+	return group
 
 
 static func _write_party(party: Dictionary, state: GameState) -> Dictionary:

@@ -15,6 +15,7 @@ var nature: NatureSystem
 var expeditions: ExpeditionSystem
 var world: WorldEvents
 var thieves: Thieves
+var caravans: CaravanSystem
 var aid: NeighbourAid
 var fall: VillageFall
 var _system: WorkerSystem
@@ -36,6 +37,7 @@ func _init(state: GameState, system: WorkerSystem, social: SocialSystem, unit: U
 	visitors = VisitorSystem.new(state, system)
 	nature = NatureSystem.new(state, system, region)
 	expeditions = ExpeditionSystem.new(state, system)
+	caravans = CaravanSystem.new(state, system)
 	world = WorldEvents.new(state, system, region)
 	visitors.events = world
 	thieves = Thieves.new(state, system)
@@ -57,9 +59,10 @@ func on_new_day() -> void:
 	world.on_new_day()
 	aid.on_new_day()
 	thieves.on_new_day()
+	caravans.on_new_day()
 	fall.on_new_day()
 
 
 ## The dice, for ActionRecorder.seed_dice.
 func dice() -> Array:
-	return [rivalry, journey, master, quarrels, _system.ties.godparents, visitors, region, nature, expeditions, world, thieves, aid]
+	return [rivalry, journey, master, quarrels, _system.ties.godparents, visitors, region, nature, expeditions, world, thieves, aid, caravans]

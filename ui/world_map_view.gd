@@ -35,6 +35,8 @@ const CLICK_SLACK := 6.0
 var zoom: float = 0.0
 var pan: Vector2
 var selected: Variant = null
+## Set by the panel; none = no outposts drawn.
+var caravans: CaravanSystem
 var _state: GameState
 var _land: ImageTexture
 var _paper := ColorRect.new()
@@ -101,6 +103,7 @@ func _draw() -> void:
 		draw_rect(picked.grow(-3.0), INK, false, 2.0)
 		draw_rect(picked.grow(-8.0), INK, false, 1.0)
 	_draw_places(cell_size)
+	_draw_caravans(cell_size)
 
 
 func _update_paper() -> void:
@@ -205,6 +208,34 @@ func _draw_house(at: Vector2) -> void:
 	shape.append(shape[0])
 	draw_polyline(shape, INK, 1.5, true)
 	draw_rect(Rect2(at + Vector2(-1.5, 1), Vector2(3, 5)), INK)
+
+
+## Outpost spots you have scouted (red once yours) and the carts on the road.
+func _draw_caravans(cell_size: Vector2) -> void:
+	if caravans == null:
+		return
+	var spots := caravans.sites()
+	for cell in spots:
+		if not _state.world.is_scouted(cell) and caravans.outpost_at(cell).is_empty():
+			continue
+		var at := pan + (Vector2(cell) + Vector2(0.5, 0.5)) * cell_size * zoom
+		var ink := INK if caravans.outpost_at(cell).is_empty() else RED_INK
+		draw_colored_polygon(PackedVector2Array([at + Vector2(-8, 6), at + Vector2(0, -8), at + Vector2(8, 6)]), ink)
+		_draw_text(at + Vector2(0, 24), spots[cell].display_name, 16, ink, 6)
+	for cart in caravans.theirs:
+		var spot := pan + caravans.their_spot(cart) * cell_size * zoom
+		draw_rect(Rect2(spot + Vector2(-8, -7), Vector2(16, 9)), INK)
+		for side: float in [-5.0, 5.0]:
+			draw_circle(spot + Vector2(side, 5), 3.5, INK, true, -1.0, true)
+		_draw_text(spot + Vector2(0, -12), "%s's caravan" % _state.region.place(cart["from"]).name, 14, INK, 6)
+	var home := (Vector2(_state.region.home) + Vector2(0.5, 0.5)) * cell_size
+	for trip in caravans.trips:
+		var far: Vector2 = (Vector2(trip["cell"]) + Vector2(0.5, 0.5)) * cell_size
+		var done := clampf(inverse_lerp(trip["start"], trip["arrive"], _state.clock.total_hours), 0.0, 1.0)
+		var at := pan + far.lerp(home, done) * zoom
+		draw_rect(Rect2(at + Vector2(-8, -7), Vector2(16, 9)), RED_INK)
+		for side: float in [-5.0, 5.0]:
+			draw_circle(at + Vector2(side, 5), 3.5, INK, true, -1.0, true)
 
 
 ## Broken walls.

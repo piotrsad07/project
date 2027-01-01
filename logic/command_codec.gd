@@ -58,6 +58,10 @@ const ARGS: Dictionary[String, Array] = {
 	"reveal_deposits_command": ["material_id"],
 	"ride_horse_command": ["worker", "stable"],
 	"send_expedition_command": ["_stories", "ids", "cell", "place"],
+	"found_outpost_command": ["_caravans", "cell", "ids"],
+	"recall_outpost_command": ["_caravans", "cell"],
+	"send_caravan_command": ["_caravans", "place", "give", "take", "ids"],
+	"raid_caravan_command": ["_caravans", "place", "ids"],
 	"set_crop_command": ["building", "crop"],
 	"set_hours_command": ["building", "length", "shift"],
 	"set_lesson_command": ["building", "skill"],
@@ -189,7 +193,8 @@ static func _encode_object(value: Object, state: GameState, _system: WorkerSyste
 	if value is WorkerSystem:
 		return {"service": "system"}
 	for service: Array in [[PathfindingService, "pathfinding"], [FeastService, "feast"],
-			[Market, "market"], [FireSystem, "fire"], [LifeStories, "stories"]]:
+			[Market, "market"], [FireSystem, "fire"], [LifeStories, "stories"],
+			[CaravanSystem, "caravans"]]:
 		if is_instance_of(value, service[0]):
 			return {"service": service[1]}
 	if value is ResourceDef and (value as ResourceDef).base != null:

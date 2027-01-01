@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://ui/ParchmentScroll.tscn" id="1_base"]
+[ext_resource type="Script" path="res://ui/caravan_scroll.gd" id="2_car"]
+
+[node name="CaravanScroll" instance=ExtResource("1_base")]
+script = ExtResource("2_car")
+title = "Caravan"
+subtitle = ""

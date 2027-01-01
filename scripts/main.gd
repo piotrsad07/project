@@ -86,6 +86,7 @@ var stories: LifeStories
 ## Their questions on parchment (made in code).
 var question_scroll: QuestionScroll
 var expedition_scroll: ExpeditionScroll
+var caravan_scroll: CaravanScroll
 ## Opens when raiders arrive (made in code).
 var forecast_scroll: ForecastScroll
 @export var social_def: SocialDef = load("res://data/social.tres")
@@ -269,6 +270,15 @@ func _ready() -> void:
 	_world_map_panel.expedition_wanted.connect(func(cell: Vector2i, place: int) -> void:
 		_world_map_panel.close()
 		popups.show_expedition(cell, place))
+	_world_map_panel.outpost_wanted.connect(func(cell: Vector2i) -> void:
+		_world_map_panel.close()
+		popups.show_outpost(cell))
+	_world_map_panel.trade_wanted.connect(func(place: int) -> void:
+		_world_map_panel.close()
+		popups.show_trade(place))
+	_world_map_panel.raid_wanted.connect(func(place: int) -> void:
+		_world_map_panel.close()
+		popups.show_raid(place))
 	_world_map_panel.found_wanted.connect(_on_found_village)
 	var life_view := LifeView.new()
 	add_child(life_view)
@@ -321,8 +331,9 @@ func _ready() -> void:
 	_research_panel.setup(game_state)
 	_jobs_panel.setup(game_state, worker_system, profession_catalog)
 	hud.setup_hud()
-	_world_map_panel.setup(game_state, func() -> int: return settlement_summary.settlers(),
+	_world_map_panel.setup(game_state, func() -> int: return settlement_summary.settlers() + stories.caravans.away_count(),
 			func(cell: Vector2i) -> bool: return not stories.expeditions.is_target(cell, ExpeditionSystem.SCOUT))
+	_world_map_panel.set_caravans(stories.caravans)
 	_world_map_panel.merged.connect(_message_label.show_message)
 	popups.add_letter_scroll()
 	popups.add_settler_list()
@@ -332,6 +343,7 @@ func _ready() -> void:
 	popups.add_question_scroll()
 	popups.add_forecast_scroll()
 	popups.add_expedition_scroll()
+	popups.add_caravan_scroll()
 	popups.add_summary_scroll()
 	hud.add_market()
 	popups.add_season_report()
@@ -342,7 +354,7 @@ func _ready() -> void:
 	hud.add_time_controls()
 	var all_scrolls: Array = [time_scroll, _jobs_panel, _resources_panel, _research_panel, _world_map_panel, letter_scroll,
 			_chronicle_panel, _village_panel, settler_list, building_list, stranger_scroll, market_panel,
-			summary_scroll, season_report, question_scroll, expedition_scroll,
+			summary_scroll, season_report, question_scroll, expedition_scroll, caravan_scroll,
 			forecast_scroll,
 			compare_panel]
 	all_scrolls.append_array(help.scrolls())
@@ -434,7 +446,7 @@ func _exit_tree() -> void:
 ## The helper objects a recorded command may need again (see CommandCodec).
 func command_services() -> Dictionary:
 	return {"pathfinding": pathfinding, "market": market, "fire": worker_system.fire,
-			"stories": stories,
+			"stories": stories, "caravans": stories.caravans,
 			"feast": FeastService.new(feast_def, hunger_def, resource_catalog, worker_system)}
 
 

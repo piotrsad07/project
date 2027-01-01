@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="OutpostDef" format=3]
+
+[ext_resource type="Script" path="res://data/outpost_def.gd" id="1"]
+[ext_resource type="Resource" path="res://data/resources/wood.tres" id="2"]
+[ext_resource type="Resource" path="res://data/resources/plank.tres" id="3"]
+[ext_resource type="Resource" path="res://data/resources/coal.tres" id="4"]
+
+[resource]
+script = ExtResource("1")
+id = &"coal_pit"
+display_name = "Coal pit"
+good = ExtResource("4")
+per_worker_day = 3.0
+cost = {
+ExtResource("2"): 30,
+ExtResource("3"): 10
+}

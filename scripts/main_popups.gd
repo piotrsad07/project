@@ -89,6 +89,94 @@ func add_expedition_scroll() -> void:
 			_main.expedition_scroll.close())
 
 
+## Who goes to an outpost.
+func add_caravan_scroll() -> void:
+	_main.caravan_scroll = (load("res://ui/CaravanScroll.tscn") as PackedScene).instantiate() as CaravanScroll
+	_main.get_node("UI").add_child(_main.caravan_scroll)
+	_main.get_node("UI").move_child(_main.caravan_scroll, _main._pause_menu.get_index())
+	_main.caravan_scroll.setup()
+
+
+func show_outpost(cell: Vector2i) -> void:
+	var caravans: CaravanSystem = _main.stories.caravans
+	var kind: OutpostDef = caravans.sites().get(cell)
+	if kind == null or not _main._scrolls.can_replace():
+		return
+	var days := caravans.travel_days(cell)
+	_main.caravan_scroll.show_party("Start a %s" % kind.display_name.to_lower(), "%d days' walk" % days,
+			caravans.candidates(), func(ids: Array) -> Array:
+				return ["Pick up to %d. They stay until you call them home, and eat from your stores. Armed settlers fight off bandits. Costs %s." % [
+						caravans.def.workers_max, StockpileService.describe(kind.cost)], caravans.found_problem(cell, ids)],
+			func(ids: Array) -> bool:
+				return _main.game_state.execute(FoundOutpostCommand.new(caravans, cell, ids)))
+
+
+## Who goes after a neighbour's caravan.
+func show_raid(place_id: int) -> void:
+	var caravans: CaravanSystem = _main.stories.caravans
+	var place: RegionPlace = _main.game_state.region.place(place_id)
+	if place == null or not _main._scrolls.can_replace():
+		return
+	var armed := caravans.candidates().filter(func(w: Worker) -> bool: return w.weapon != null)
+	_main.caravan_scroll.show_party("Raid %s's caravan" % place.name, "%d days there" % caravans.raid_days(place_id),
+			armed, func(ids: Array) -> Array:
+				return ["Pick up to %d armed settlers. %d guards. Chance to win: %d%%. %s will think worse of you, win or lose." % [
+						caravans.def.raiders_max, caravans.guards_of(place_id).size(), caravans.raid_odds(place_id, ids),
+						place.name], caravans.raid_problem(place_id, ids)],
+			func(ids: Array) -> bool:
+				return _main.game_state.execute(RaidCaravanCommand.new(caravans, place_id, ids)))
+
+
+## Goods and people for a trip to a neighbour village.
+func show_trade(place_id: int) -> void:
+	var caravans: CaravanSystem = _main.stories.caravans
+	var place: RegionPlace = _main.game_state.region.place(place_id)
+	if place == null or not _main._scrolls.can_replace():
+		return
+	var scroll: CaravanScroll = _main.caravan_scroll
+	var give: Dictionary[ResourceDef, int] = {}
+	var take: Dictionary[ResourceDef, int] = {}
+	var rows := VBoxContainer.new()
+	for good in _main.resource_catalog.resources:
+		var spare: int = caravans.market().sellable(_main.game_state, good)
+		if spare > 0:
+			_goods_row(rows, "Sell %s (%.1f silver, %d spare)" % [good.display_name.to_lower(),
+					caravans.sell_price(place, good), spare], spare, good, give)
+	for good in caravans.village_goods(place):
+		_goods_row(rows, "Buy %s (%.1f silver)" % [good.display_name.to_lower(), caravans.buy_price(place, good)],
+				caravans.def.village_stock, good, take)
+	scroll.show_party("Trade with %s" % place.name, "%d days each way" % (place.days_away() * caravans.def.days_per_cell),
+			caravans.candidates(), func(ids: Array) -> Array:
+				var silver := caravans.balance(place, give, take)
+				return ["Pick goods and up to %d settlers. You %s %d silver. They have %d. Food for the road: %d." % [
+						caravans.def.traders_max, "get" if silver >= 0 else "pay", absi(silver),
+						caravans.village_silver(place), ceili(caravans.trade_food(place, maxi(ids.size(), 1)))],
+						caravans.trade_problem(place_id, give, take, ids)],
+			func(ids: Array) -> bool:
+				return _main.game_state.execute(SendCaravanCommand.new(caravans, place_id, give.duplicate(), take.duplicate(), ids)),
+			rows)
+
+
+## One good with a number box; the amount is kept in `into`.
+func _goods_row(rows: VBoxContainer, text: String, most: int, good: ResourceDef, into: Dictionary[ResourceDef, int]) -> void:
+	var row := HBoxContainer.new()
+	var label := Label.new()
+	label.theme_type_variation = &"ParchmentLabel"
+	label.text = text
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var box := SpinBox.new()
+	box.max_value = most
+	box.value_changed.connect(func(value: float) -> void:
+		if value > 0:
+			into[good] = int(value)
+		else:
+			into.erase(good)
+		_main.caravan_scroll.refresh())
+	row.add_child(label)
+	row.add_child(box)
+	rows.add_child(row)
+
+
 func show_expedition(cell: Vector2i, place: int) -> void:
 	if _main._scrolls.can_replace():
 		_main.expedition_scroll.show_target(cell, place)
