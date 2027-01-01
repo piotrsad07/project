@@ -216,6 +216,8 @@ func add_village_effect(id: StringName, stat: StringName, amount: float, duratio
 ## building is on the map, grass, free, has no unit standing on it, and is not the entrance
 ## tile of another building (roads may be laid on entrances, buildings may not).
 func can_place(type: BuildingDef, grid_position: Vector2i, rotation_degrees: int = 0) -> bool:
+	if type.max_count > 0 and buildings.filter(func(b: PlacedBuilding) -> bool: return b.type == type).size() >= type.max_count:
+		return false
 	if not Footprint.is_valid_rotation(rotation_degrees) or research.lock_for(type) != null \
 			or ranks.lock_for(type) != null:
 		return false

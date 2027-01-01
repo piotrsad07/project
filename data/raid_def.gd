@@ -22,6 +22,8 @@ extends Resource
 @export var origin: String = "the hills"
 ## Game hours between the sighting and the raiders reaching the map.
 @export_range(0, 48) var warning_hours: int = 4
+## Added when a guard is standing at a watchtower.
+@export var guard_watch_hours: int = 4
 ## Added to it when a watchtower stands.
 @export_range(0, 48) var watch_hours: int = 4
 ## Silver worth one raider carries off.

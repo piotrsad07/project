@@ -24,7 +24,10 @@ func _initialize() -> void:
 	var captain := HeroesDef.find(&"captain")
 	var steward := HeroesDef.find(&"steward")
 
-	_check(heroes.can_come(captain), "a Captain may come (no rank catalog locks nothing)")
+	_check(not heroes.can_come(captain), "no Captain without a barracks")
+	var barracks_def: BuildingDef = load("res://data/buildings/barracks.tres")
+	var barracks := state.add_building(barracks_def, state.find_building_spot(barracks_def, middle), 0)
+	_check(heroes.can_come(captain), "a Captain may come with a free barracks")
 	_check(not heroes.can_come(steward), "no advisor without the Hall")
 	_check(heroes.offer(captain), "a Captain waits at a door")
 	var person := state.stranger.person
@@ -34,7 +37,8 @@ func _initialize() -> void:
 	_check(not person.can_work_as(load("res://data/professions/guard.tres")), "takes no job")
 	_check(not person.can_help(), "does no helping work")
 	_check(not BrowseOrder.is_idle(person), "is not counted as idle")
-	_check(not heroes.can_come(captain), "only one of a kind")
+	_check(not heroes.can_come(captain), "one Captain per barracks")
+	_test_guards(state, system, barracks, middle)
 
 	var hall_def: BuildingDef = load("res://data/buildings/great_hall.tres")
 	var hall := state.add_building(hall_def, state.find_building_spot(hall_def, middle), 0)
@@ -46,15 +50,13 @@ func _initialize() -> void:
 
 	var data: Dictionary = SaveStoriesSerializer.write(stories, state)
 	_check(SaveWorkerSerializer._write_worker(person, state)["hero"] == "captain", "the hero is saved")
-	heroes.on_new_day()
-	data = SaveStoriesSerializer.write(stories, state)
-	_check(data["heroes"].has("captain"), "the last day seen is saved")
-
 	var def: CombatDef = load("res://data/combat.tres")
 	var fighter := Combatant.for_worker(person, def)
 	_check(fighter.lead == captain, "the Captain leads in a fight")
 
 	system.remove_worker(person)
+	data = SaveStoriesSerializer.write(stories, state)
+	_check(data["heroes"].has("captain"), "the day they were lost is saved")
 	_check(not heroes.can_come(captain), "a new one waits a year")
 	state.clock.total_hours += heroes.def.return_days * state.clock.def.hours_per_day
 	_check(heroes.can_come(captain), "and may come after it")
@@ -62,6 +64,32 @@ func _initialize() -> void:
 
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
 	quit(1 if _failures > 0 else 0)
+
+
+## Two guards: one by day, one by night; the day one mans the watchtower.
+func _test_guards(state: GameState, system: WorkerSystem, barracks: PlacedBuilding, middle: Vector2i) -> void:
+	var tower_def: BuildingDef = load("res://data/buildings/watchtower.tres")
+	var tower := state.add_building(tower_def, state.find_building_spot(tower_def, middle), 0)
+	var day: Worker = system.spawn_worker_at(_unit, barracks.entrance_cell())
+	var night: Worker = system.spawn_worker_at(_unit, barracks.entrance_cell())
+	for worker: Worker in [day, night]:
+		worker.age = 25
+		_check(state.execute(AssignWorkerCommand.new(worker, barracks)), "a guard is assigned")
+	var guards := system.guards
+	_check(guards.role(day) == GuardSystem.Role.TOWER, "the day guard takes the tower")
+	_check(guards.role(night) == GuardSystem.Role.REST, "the night guard sleeps by day")
+	_check(guards.covers_tower(tower), "the tower needs no ordinary watcher")
+	_check(guards.keep(day) and day.task is GuardTask, "the guard goes on watch")
+	for i in 3000:
+		system.move_workers(0.1)
+		if guards.tower_manned():
+			break
+	_check(guards.tower_manned(), "and mans the tower")
+	_check(not state.can_place(barracks.type, state.find_building_spot(barracks.type, middle), 0)
+			or state.buildings.filter(func(b: PlacedBuilding) -> bool: return b.type.is_barracks).size() < 2,
+			"never more than two barracks")
+	system.remove_worker(day)
+	system.remove_worker(night)
 
 
 func _check(ok: bool, what: String) -> void:

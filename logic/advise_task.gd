@@ -1,6 +1,6 @@
 class_name AdviseTask
 extends WorkerTask
-## An advisor at work: TO_PASTIME (walk to the Great Banner Hall) -> PASTIME (at the door) until
+## A hero at their place: TO_PASTIME (walk to the Hall or barracks) -> PASTIME (at the door) until
 ## the working day ends or they are hungry.
 
 var _hall: PlacedBuilding
@@ -39,6 +39,8 @@ func revalidate() -> bool:
 
 
 func label() -> String:
+	if _hall.type.is_barracks:
+		return "At the barracks" if worker.state == Worker.State.PASTIME else "Going to the barracks"
 	return "Advising in the Hall" if worker.state == Worker.State.PASTIME else "Going to the Hall"
 
 

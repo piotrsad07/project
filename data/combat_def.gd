@@ -63,6 +63,9 @@ extends Resource
 ## A simulated raid stops here (the walk in from the map edge is long).
 @export var max_raid_seconds: float = 1200.0
 
+## How fast a guard on duty learns fighting (1 = as fast as a job).
+@export_range(0.0, 2.0) var guard_training_rate: float = 0.5
+
 @export_group("Per skill level")
 @export var melee_hit_per_level: float = 0.002
 @export var melee_damage_per_level: float = 0.003

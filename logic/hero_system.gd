@@ -7,8 +7,8 @@ signal arrived(person: Worker)
 
 var def: HeroesDef = load(HeroesDef.PATH)
 var rng := RandomNumberGenerator.new()
-## Hero kind -> the last day one of that kind lived here.
-var last_seen: Dictionary[StringName, int] = {}
+## Hero kind -> the day one of that kind was last lost.
+var lost_day: Dictionary[StringName, int] = {}
 var _state: GameState
 var _system: WorkerSystem
 var _unit: UnitDef
@@ -19,12 +19,12 @@ func _init(state: GameState, system: WorkerSystem, unit: UnitDef) -> void:
 	_system = system
 	_unit = unit
 	rng.randomize()
+	system.worker_removed.connect(func(worker: Worker) -> void:
+		if worker.hero != &"":
+			lost_day[worker.hero] = _state.clock.day())
 
 
 func on_new_day() -> void:
-	for worker in _system.workers:
-		if worker.hero != &"":
-			last_seen[worker.hero] = _state.clock.day()
 	if _state.stranger != null or _state.region.fallen != 0 or _state.nature.travellers_closed \
 			or rng.randf() >= def.arrival_chance_per_day:
 		return
@@ -34,11 +34,19 @@ func on_new_day() -> void:
 
 
 func can_come(hero: HeroDef) -> bool:
-	if _system.workers.any(func(w: Worker) -> bool: return w.hero == hero.id):
+	var living := _system.workers.filter(func(w: Worker) -> bool: return w.hero == hero.id).size()
+	var places := barracks().size() if hero.stationed else 1
+	if living >= places:
 		return false
-	if last_seen.has(hero.id) and _state.clock.day() - last_seen[hero.id] < def.return_days:
+	if lost_day.has(hero.id) and _state.clock.day() - lost_day[hero.id] < def.return_days:
 		return false
 	return hall() != null if hero.is_advisor else _state.ranks.has_reached(def.leader_rank)
+
+
+## Finished barracks.
+func barracks() -> Array[PlacedBuilding]:
+	return _state.buildings.filter(func(building: PlacedBuilding) -> bool:
+		return building.type.is_barracks and not building.is_under_construction())
 
 
 ## Puts a hero of this kind at a house door. Needs a free adult bed.
@@ -83,11 +91,13 @@ func refresh_bonuses() -> void:
 			_state.effects.remove(id)
 
 
-## An idle advisor walks to the Hall in work hours.
+## An idle hero walks to their place in work hours: advisors to the Hall, leaders to a barracks.
 func send(worker: Worker, service: PathfindingService) -> void:
 	var kind := HeroesDef.find(worker.hero)
-	if kind == null or not kind.is_advisor or worker.state != Worker.State.IDLE:
+	if kind == null or worker.state != Worker.State.IDLE:
 		return
-	var place := hall()
+	var places := barracks()
+	var place: PlacedBuilding = hall() if kind.is_advisor \
+			else (places[worker.settler_id % places.size()] if not places.is_empty() else null)
 	if place != null:
 		worker.begin(AdviseTask.new(place, service))

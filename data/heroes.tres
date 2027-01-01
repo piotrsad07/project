@@ -35,6 +35,7 @@ amount = 0.2
 script = ExtResource("2_hero")
 id = &"captain"
 title = "Captain"
+stationed = true
 description = "An old soldier with a sword. Your settlers fighting within 6 tiles are braver and hit more often."
 lead_radius = 6
 morale_bonus = 20

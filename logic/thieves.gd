@@ -39,7 +39,8 @@ func chance(worth: float) -> float:
 	var watched := _state.buildings.any(func(building: PlacedBuilding) -> bool:
 		return building.type.warns_weather and not building.is_under_construction())
 	var tempting := RegionSystem.temptation(1, clampf(worth / def.theft_rich_wealth, 0.0, 1.0))
-	return def.theft_chance * tempting * guard * (def.theft_watchtower if watched else 1.0)
+	return def.theft_chance * tempting * guard * (def.theft_watchtower if watched else 1.0) \
+			* (def.theft_guards if not _system.guards.guards().is_empty() else 1.0)
 
 
 ## Takes a share of the most valuable pile of goods and of the silver.

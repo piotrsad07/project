@@ -43,6 +43,7 @@ var hearts: VillageHearts
 var family: FamilySystem
 ## Set by LifeStories (null without one).
 var stories_heroes: HeroSystem
+var guards: GuardSystem
 ## Godparents, house memory, heirlooms and weddings.
 var ties: FamilyTies
 ## Place names, renown, midsummer contests and the village writer.
@@ -92,6 +93,7 @@ func _init(state: GameState, service: PathfindingService) -> void:
 	combat = CombatSystem.new(state, self, service)
 	raids = RaidSystem.new(state, self, service)
 	camps = CampSystem.new(state, self, service)
+	guards = GuardSystem.new(state, self, service)
 	raids.camps = camps
 	sites = SiteWork.new(state, service, self)
 	_hauls = HaulPlanner.new(state, service, self)
@@ -170,6 +172,7 @@ func set_routine_def(def: DailyRoutineDef) -> void:
 	for worker in workers:
 		worker.routine = routine
 	if routine != null:
+		routine.guards = guards
 		routine.pastime_enjoyed.connect(_on_pastime_enjoyed)
 		routine.bathed.connect(func(worker: Worker, points: int) -> void: happiness.add_moment(worker, "A hot bath", points))
 		routine.tavern_visited.connect(_on_tavern_visited)
@@ -273,7 +276,7 @@ func tick(delta: float) -> void:
 			if worker.has_post():
 				_keep_post(worker)
 				continue
-			if raids.keep(worker):
+			if raids.keep(worker) or guards.keep(worker):
 				continue
 			if worker.is_building() and worker.try_start_meal():
 				continue   # building takes long: a hungry builder leaves the site to eat

@@ -19,6 +19,8 @@ signal pastime_enjoyed(worker: Worker)
 
 var def: DailyRoutineDef
 ## Gardens, pastimes and stories (null if the def has no free_time).
+## Set by WorkerSystem: guards take some watchtowers themselves.
+var guards: GuardSystem
 var free_time: FreeTime
 ## The gathering of this evening, or null. Set it with call_gathering().
 var gathering: EveningGathering
@@ -120,8 +122,9 @@ func _watch_for(worker: Worker) -> PlacedBuilding:
 	if free_time == null or phase(worker) == Phase.WORK or worker.hero != &"" or worker.is_child() or worker.is_ill():
 		return null
 	var towers := _state.buildings.filter(func(building: PlacedBuilding) -> bool:
-		return building.type.keeps_watch and not building.is_under_construction())
-	if towers.is_empty():
+		return building.type.keeps_watch and not building.is_under_construction() \
+				and (guards == null or not guards.covers_tower(building)))
+	if towers.is_empty() or guards != null and guards.guards().has(worker):
 		return null
 	var ids: Array = workers.filter(func(w: Worker) -> bool: return w.hero == &"" and not w.is_child() and not w.is_ill()) \
 			.map(func(w: Worker) -> int: return w.settler_id)
@@ -136,6 +139,8 @@ func _watch_for(worker: Worker) -> PlacedBuilding:
 
 ## True while somebody stands at a watchtower.
 func watch_posted() -> bool:
+	if guards != null and guards.tower_manned():
+		return true
 	return workers.any(func(worker: Worker) -> bool:
 		var task := worker.task as PastimeTask
 		return task != null and task.kind == PastimeTask.Kind.WATCH and worker.state == Worker.State.PASTIME)

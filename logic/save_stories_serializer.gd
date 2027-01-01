@@ -28,8 +28,8 @@ static func write(stories: LifeStories, state: GameState) -> Dictionary:
 		return _write_group(trip, state))
 	result["their_caravans"] = stories.caravans.theirs.duplicate(true)
 	var seen := {}
-	for kind in stories.heroes.last_seen:
-		seen[String(kind)] = stories.heroes.last_seen[kind]
+	for kind in stories.heroes.lost_day:
+		seen[String(kind)] = stories.heroes.lost_day[kind]
 	result["heroes"] = seen
 	if journey.away != null:
 		result["away"] = SaveWorkerSerializer._write_worker(journey.away, state)
@@ -67,7 +67,7 @@ static func apply(data: Dictionary, stories: LifeStories, _state: GameState,
 			stories.caravans.theirs.append(cart)
 	var seen: Dictionary = data.get("heroes", {})
 	for kind: String in seen:
-		stories.heroes.last_seen[StringName(kind)] = int(seen[kind])
+		stories.heroes.lost_day[StringName(kind)] = int(seen[kind])
 	stories.rivalry.refresh()
 
 

@@ -99,14 +99,16 @@ func start_raid(origin: String, size: int, leader: String = "", place: int = 0) 
 		coming.kinds.append(def.kinds[rng.randi() % def.kinds.size()])
 	var watched := _state.buildings.any(func(building: PlacedBuilding) -> bool:
 		return building.type.keeps_watch and not building.is_under_construction())
-	coming.hours_left = def.warning_hours + (def.watch_hours if watched else 0)
+	coming.hours_left = def.warning_hours + (def.watch_hours if watched else 0) \
+			+ (def.guard_watch_hours if _system.guards.tower_manned() else 0)
 	raid = coming
 	last_raid_day = _state.clock.day()
 	var who := "%s's raiders" % leader if leader != "" else "Raiders"
 	var line := "%s from %s have been sighted: %d of them" % [who, origin, size]
 	_state.chronicle.add(&"hardship", line)
 	_state.messages.add(&"region", line)
-	ring()
+	if not ring():
+		gather_guards()
 	raid_sighted.emit(coming)
 	if coming.hours_left == 0:
 		arrive()
@@ -284,9 +286,22 @@ func ring() -> bool:
 	return true
 
 
+## Without a bell, armed guards and leaders gather at a barracks by themselves.
+func gather_guards() -> void:
+	var guards := _system.guards.guards()
+	var ready: Array[Worker] = _system.workers.filter(func(w: Worker) -> bool:
+		var kind := HeroesDef.find(w.hero)
+		return (guards.has(w) or kind != null and kind.lead_radius > 0) and _can_bear_arms(w))
+	for building in _state.buildings:
+		if building.type.is_barracks and not building.is_under_construction():
+			_march_and_note(ready, building.entrance_cell())
+			return
+
+
 func all_clear() -> void:
-	if not alarm:
+	if not alarm and mustered.is_empty():
 		return
+	var rang := alarm
 	alarm = false
 	for worker in _system.workers:
 		if mustered.has(worker.settler_id):
@@ -294,7 +309,8 @@ func all_clear() -> void:
 			if not worker.task is FightTask:
 				worker.stand_down()
 	mustered.clear()
-	_state.messages.add(&"region", "All clear")
+	if rang:
+		_state.messages.add(&"region", "All clear")
 	alarm_changed.emit()
 
 
@@ -315,9 +331,14 @@ func muster(armed: Array) -> void:
 	var list: Array[Worker] = []
 	list.assign(armed)
 	var tower := bell()
-	if tower == null or list.is_empty():
+	if tower != null:
+		_march_and_note(list, tower.entrance_cell())
+
+
+func _march_and_note(list: Array[Worker], cell: Vector2i) -> void:
+	if list.is_empty():
 		return
-	_system.march(list, tower.entrance_cell())
+	_system.march(list, cell)
 	for worker in list:
 		if worker.has_post() and not mustered.has(worker.settler_id):
 			mustered.append(worker.settler_id)

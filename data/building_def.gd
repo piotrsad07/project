@@ -79,6 +79,10 @@ enum ModelShape { BOX, LOGS, WELL, LAMP, PALISADE, GATE }
 ## Captured bandits this building can hold (the Lockup).
 @export var holds_prisoners: int = 0
 @export var rings_alarm: bool = false
+## Its workers are guards (see GuardSystem), and one Captain can be stationed here.
+@export var is_barracks: bool = false
+## At most this many may stand in the village (0 = as many as you like).
+@export_range(0, 100) var max_count: int = 0
 
 @export_group("Fire")
 ## Wooden enough to catch fire (stone and brick don't).

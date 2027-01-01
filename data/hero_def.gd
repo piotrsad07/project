@@ -9,6 +9,8 @@ extends Resource
 @export_multiline var description: String = ""
 ## True: comes only once the Great Banner Hall stands, and walks there to work.
 @export var is_advisor: bool = false
+## True: comes only while a finished barracks has no leader yet, and waits there. Else one of a kind.
+@export var stationed: bool = false
 ## Advisors: the village stat they change (see VillageEffects) and by how much.
 @export var stat: StringName = &""
 @export var amount: float = 0.0

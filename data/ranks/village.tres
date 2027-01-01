@@ -5,13 +5,14 @@
 [ext_resource type="Resource" path="res://data/buildings/tavern.tres" id="b_tavern"]
 [ext_resource type="Resource" path="res://data/buildings/watchtower.tres" id="b_watchtower"]
 [ext_resource type="Resource" path="res://data/buildings/inn.tres" id="b_inn"]
+[ext_resource type="Resource" path="res://data/buildings/barracks.tres" id="b_barracks"]
 
 [resource]
 script = ExtResource("1_def")
 id = &"village"
 display_name = "Village"
 description = "Enough neighbours to need rules of their own."
-unlocks_buildings = Array[ExtResource("2_bdef")]([ExtResource("b_tavern"), ExtResource("b_watchtower"), ExtResource("b_inn")])
+unlocks_buildings = Array[ExtResource("2_bdef")]([ExtResource("b_tavern"), ExtResource("b_watchtower"), ExtResource("b_inn"), ExtResource("b_barracks")])
 min_settlers = 8
 everyone_housed = true
 min_meals = 40
