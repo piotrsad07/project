@@ -99,10 +99,16 @@ func _research_references() -> void:
 
 
 func _research_reachable() -> void:
-	var done: Array[StringName] = []
-	for round_index in _research.researches.size():
-		for research in _research.researches:
-			if UnlockTree.is_available(research, done):
-				done.append(research.id)
-	check(done.size() == _research.researches.size(), "locked forever: %s" % str(_research.researches.filter(
-			func(r: ResearchDef) -> bool: return not r.id in done).map(func(r: ResearchDef) -> StringName: return r.id)))
+	# Two cultures close each other for good, so study in both orders and join the results.
+	var reached: Array[StringName] = []
+	var backwards: Array[ResearchDef] = _research.researches.duplicate()
+	backwards.reverse()
+	for order: Array[ResearchDef] in [_research.researches, backwards]:
+		var done: Array[StringName] = []
+		for round_index in order.size():
+			for research in order:
+				if UnlockTree.is_available(research, done):
+					done.append(research.id)
+		reached.append_array(done)
+	var locked := _research.researches.filter(func(r: ResearchDef) -> bool: return not r.id in reached)
+	check(locked.is_empty(), "locked forever: %s" % str(locked.map(func(r: ResearchDef) -> StringName: return r.id)))
