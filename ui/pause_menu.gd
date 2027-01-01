@@ -13,7 +13,7 @@ signal quit_requested
 signal title_requested
 ## The player changed a key (see KeysPage).
 signal keys_changed
-signal new_game_requested(seed_value: int, start: StartSettings)
+signal new_game_requested(seed_value: int, start: StartSettings, difficulty: DifficultyDef)
 ## The "Show all names" box was ticked or unticked.
 signal show_all_names_toggled(on: bool)
 ## The "Move camera at screen edge" box was ticked or unticked.
@@ -40,6 +40,10 @@ var selected_start: StartSettings = STARTS.starts[0]
 var on_title := false
 var _start_buttons: Dictionary[StringName, Button] = {}
 var _start_note: Label
+## The difficulty picked in the New game box.
+var selected_difficulty: DifficultyDef = SaveLoadService.DIFFICULTIES.usual
+var _difficulty_buttons: Dictionary[StringName, Button] = {}
+var _difficulty_note: Label
 
 var _mode: Mode = Mode.MAIN
 var _main_box: VBoxContainer
@@ -257,7 +261,7 @@ func request_new_game(seed_text: String, confirmed: bool = false) -> void:
 	if not confirmed and not on_title:
 		_ask("Start a new village? Anything not saved is lost.", request_new_game.bind(seed_text, true))
 		return
-	new_game_requested.emit(MapSeed.from_text(seed_text), selected_start)
+	new_game_requested.emit(MapSeed.from_text(seed_text), selected_start, selected_difficulty)
 
 
 ## Rebuilds the list of save files (newest first).
@@ -538,6 +542,7 @@ func _build_new_box(parent: Control) -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_new_box.add_child(title)
 	_build_start_buttons(_new_box)
+	_build_difficulty_buttons(_new_box)
 	var row := HBoxContainer.new()
 	_new_box.add_child(row)
 	_seed_edit = LineEdit.new()
@@ -549,6 +554,31 @@ func _build_new_box(parent: Control) -> void:
 	_add_button(row, "Random", func() -> void: _seed_edit.text = str(MapSeed.random()))
 	_add_button(_new_box, "Start", func() -> void: request_new_game(_seed_edit.text))
 	_add_button(_new_box, "Back", _show_main)
+
+
+func _build_difficulty_buttons(parent: Control) -> void:
+	var row := HBoxContainer.new()
+	parent.add_child(row)
+	for difficulty in SaveLoadService.DIFFICULTIES.difficulties:
+		var button := Button.new()
+		button.text = difficulty.display_name
+		button.toggle_mode = true
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.pressed.connect(select_difficulty.bind(difficulty.id))
+		row.add_child(button)
+		_difficulty_buttons[difficulty.id] = button
+	_difficulty_note = Label.new()
+	_difficulty_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_difficulty_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	parent.add_child(_difficulty_note)
+	select_difficulty(selected_difficulty.id)
+
+
+func select_difficulty(difficulty_id: StringName) -> void:
+	selected_difficulty = SaveLoadService.DIFFICULTIES.find(difficulty_id)
+	for other in _difficulty_buttons:
+		_difficulty_buttons[other].set_pressed_no_signal(other == selected_difficulty.id)
+	_difficulty_note.text = selected_difficulty.description
 
 
 func _build_help_box(parent: Control) -> void:

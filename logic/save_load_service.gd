@@ -2,6 +2,7 @@ class_name SaveLoadService
 extends RefCounted
 ## Quick save file. JSON at user://saves/quicksave.json, with "version".
 
+const DIFFICULTIES: DifficultyCatalog = preload("res://data/difficulty_catalog.tres")
 const SAVE_VERSION: int = 4
 ## The oldest save version the game still loads.
 const MIN_SAVE_VERSION: int = 1
@@ -131,6 +132,7 @@ static func to_dictionary(session: GameSession, _ctx: SaveContext, display_name:
 		"day_tally": session.state.ledger.to_dictionary(),
 		"history": session.state.season_log.to_dictionary(),
 		"played": roundi(session.state.played_seconds),
+		"difficulty": String(session.state.difficulty.id),
 		"treasury": session.state.treasury.to_dictionary(),
 		"market": session.state.market.to_dictionary(),
 		"reserve": session.state.reserves.to_dictionary(),
@@ -220,6 +222,7 @@ static func from_dictionary(data: Dictionary, ctx: SaveContext) -> GameSession:
 		state.dismissed_needs[key] = float(hidden_needs[key])
 	state.season_log.read(data.get("history", {}))   # older saves have none
 	state.played_seconds = float(data.get("played", 0.0))   # older saves have none
+	state.difficulty = DIFFICULTIES.find(StringName(str(data.get("difficulty", ""))))
 	state.free_time.read(data.get("free_time", {}))   # older saves have none
 	state.ties.read(data.get("ties", {}))   # older saves have none
 	state.visitors.read(data.get("visitors", {}))   # older saves have none
@@ -239,6 +242,7 @@ static func from_dictionary(data: Dictionary, ctx: SaveContext) -> GameSession:
 		if worker.carried_amount > 0:
 			system.stash_carried(worker)
 	session.hunger_system = HungerSystem.new(ctx.hunger_def, state.clock.def.seconds_per_game_hour)
+	session.hunger_system.difficulty = state.difficulty.hunger
 	if ctx.social_def != null:
 		session.social = SocialSystem.new(ctx.social_def, state, system)
 		var bonds: Variant = data.get("bonds", [])   # older saves have none

@@ -61,6 +61,7 @@ func _begin(tree: SceneTree, header: Dictionary) -> bool:
 	else:
 		MapView.pending_seed = int(start["map_seed"])
 		Main.pending_start = load(start["start"])
+		Main.pending_difficulty = SaveLoadService.DIFFICULTIES.find(StringName(str(start.get("difficulty", ""))))
 	main = scene.instantiate()
 	main.process_mode = Node.PROCESS_MODE_DISABLED
 	tree.root.add_child(main)

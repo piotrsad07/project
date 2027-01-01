@@ -36,7 +36,10 @@ static func place(state: GameState, system: WorkerSystem, pathfinding: Pathfindi
 	if spot == null:
 		push_warning("No room for the starting pile.")
 		return
-	var pile := state.add_pile(start.starting_pile, spot as Vector2i, 0, start.starting_amounts)
+	var goods := start.starting_amounts.duplicate()
+	for good in goods:
+		goods[good] = roundi(goods[good] * state.difficulty.starting_goods)
+	var pile := state.add_pile(start.starting_pile, spot as Vector2i, 0, goods)
 	var doors: Array[Vector2i] = []
 	_place_houses(state, pathfinding, start, middle, pile.entrance_cell(), doors)
 	_place_ruins(state, pathfinding, start, middle, pile.entrance_cell(), doors)

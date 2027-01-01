@@ -46,7 +46,7 @@ func on_new_day() -> void:
 	if raid != null or _system.combat.is_fighting():
 		return
 	var day := _state.clock.day()
-	if day < def.from_day or _village_raid(day):
+	if day < def.from_day or _state.difficulty.raid_chance <= 0.0 or _village_raid(day):
 		return
 	if (last_raid_day > 0 and day - last_raid_day < def.gap_days) \
 			or (camps != null and camps.is_quiet()):
@@ -70,7 +70,8 @@ func _village_raid(day: int) -> bool:
 	var war := region_def.at_war(foe.opinion)
 	var gap := region_def.war_raid_gap_days if war else def.gap_days
 	if (last_raid_day > 0 and day - last_raid_day < gap) \
-			or rng.randf() >= (region_def.war_raid_chance if war else region_def.hostile_raid_chance):
+			or rng.randf() >= (region_def.war_raid_chance if war else region_def.hostile_raid_chance) \
+			* _state.difficulty.raid_chance:
 		return false
 	var size := rng.randi_range(region_def.war_raid_size_min, region_def.war_raid_size_max) if war \
 			else rng.randi_range(def.size_min, def.size_max)
@@ -83,7 +84,8 @@ func chance() -> float:
 	var worth := Thieves.new(_state, _system).wealth()
 	if adults < def.min_adults or worth < def.min_wealth:
 		return 0.0
-	return def.chance * RegionSystem.temptation(1, clampf(worth / def.rich_wealth, 0.0, 1.0))
+	return def.chance * _state.difficulty.raid_chance \
+			* RegionSystem.temptation(1, clampf(worth / def.rich_wealth, 0.0, 1.0))
 
 
 ## Sends a raid on its way: it is sighted now and arrives after the warning hours. Null if one
@@ -95,6 +97,8 @@ func start_raid(origin: String, size: int, leader: String = "", place: int = 0) 
 	coming.origin = origin
 	coming.leader = leader
 	coming.place = place
+	if origin != VillageVisit.RAIDER_ORIGIN:   # a friend's squad is as big as it is
+		size += _state.difficulty.extra_raiders
 	for i in size:
 		coming.kinds.append(def.kinds[rng.randi() % def.kinds.size()])
 	var watched := _state.buildings.any(func(building: PlacedBuilding) -> bool:

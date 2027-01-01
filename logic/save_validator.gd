@@ -25,6 +25,7 @@ const WORKER: Dictionary = {
 }
 
 const SHAPE: Dictionary = {
+	"difficulty": "str",
 	"world": {
 		"generator_version": "num",
 		"settings": {"*": "num"},

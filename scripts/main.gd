@@ -62,6 +62,8 @@ const QUIT_SAVE_NAME := "Saved on quit"
 static var pending_session: GameSession
 ## Set right before the scene is reloaded for a new game with a chosen start (null = the default).
 static var pending_start: StartSettings
+## And how hard it is (null = the usual).
+static var pending_difficulty: DifficultyDef
 ## Set when the player loads from the Load screen, so the next Main shows the summary scroll.
 static var pending_summary := false
 ## Where the next Main writes its action recording (tests set it; the running game uses
@@ -448,7 +450,8 @@ func _start_recording(loaded: GameSession, dice_seed: int) -> void:
 	if path.is_empty() or (loaded != null and loaded.source_text.is_empty()):
 		return
 	var start := {"save": loaded.source_text} if loaded != null else \
-			{"map_seed": _map_view.settings.map_seed, "start": start_settings.resource_path}
+			{"map_seed": _map_view.settings.map_seed, "start": start_settings.resource_path,
+			"difficulty": String(game_state.difficulty.id)}
 	start["neutral_stats"] = WorkerProfiles.neutral_stats
 	action_recorder.start(start, dice_seed, game_state, worker_system, path)
 
@@ -570,6 +573,9 @@ func _show_rank() -> void:
 func _create_new_game() -> void:
 	game_state = GameState.new(_map_view.map)
 	game_state.rules = game_rules
+	game_state.difficulty = pending_difficulty if pending_difficulty != null \
+			else SaveLoadService.DIFFICULTIES.usual
+	pending_difficulty = null
 	game_state.clock = GameClock.new(game_clock_def)
 	if pending_start != null:
 		start_settings = pending_start
@@ -582,6 +588,7 @@ func _create_new_game() -> void:
 	path_wear = PathWearSystem.new(game_state, pathfinding, path_wear_def)
 	worker_system.wear = path_wear
 	hunger_system = HungerSystem.new(hunger_def, game_clock_def.seconds_per_game_hour)
+	hunger_system.difficulty = game_state.difficulty.hunger
 	social = SocialSystem.new(social_def, game_state, worker_system)
 	game_state.map_settings = _map_view.settings   # the neighbours are placed from it
 	stories = LifeStories.new(game_state, worker_system, social, start_settings.starting_worker_unit)
@@ -635,8 +642,10 @@ func _show_news(entry: MessageEntry, who: Worker, where: PlacedBuilding) -> void
 
 
 ## Throws the running village away and starts a new one on the map of `seed_value`.
-func start_new_game(seed_value: int, start: StartSettings = null) -> void:
+func start_new_game(seed_value: int, start: StartSettings = null,
+		difficulty: DifficultyDef = null) -> void:
 	pending_session = null
+	pending_difficulty = difficulty
 	pending_start = start
 	MapView.pending_seed = seed_value
 	get_tree().reload_current_scene()

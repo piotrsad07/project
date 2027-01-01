@@ -6,6 +6,8 @@ var def: HungerDef
 var seconds_per_game_hour: float
 ## How fast hunger falls compared with the def (the village charter sets it).
 var multiplier: float = 1.0
+## And how much the village's difficulty speeds it up.
+var difficulty: float = 1.0
 
 
 func _init(hunger_def: HungerDef, game_seconds_per_hour: float) -> void:
@@ -19,7 +21,7 @@ func _init(hunger_def: HungerDef, game_seconds_per_hour: float) -> void:
 func tick(workers: Array[Worker], game_delta: float) -> void:
 	if game_delta <= 0.0 or seconds_per_game_hour <= 0.0:
 		return
-	var loss: float = def.loss_per_game_hour * multiplier * game_delta / seconds_per_game_hour
+	var loss: float = def.loss_per_game_hour * multiplier * difficulty * game_delta / seconds_per_game_hour
 	var hours: float = game_delta / seconds_per_game_hour
 	for worker: Worker in workers:
 		if worker.hours_since_meal >= 0.0:

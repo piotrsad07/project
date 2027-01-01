@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="DifficultyDef" format=3]
+
+[ext_resource type="Script" path="res://data/difficulty_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"calm"
+display_name = "Calm"
+description = "No raids, hunger comes a little slower and you start with more goods."
+raid_chance = 0.0
+hunger = 0.8
+starting_goods = 1.25

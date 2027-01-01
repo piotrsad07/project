@@ -91,6 +91,8 @@ var camera_spots: CameraSpots = CameraSpots.new()
 var squads: Squads = Squads.new()
 ## The rules of this game (refund ratio and so on). Main gives it the chosen set.
 var rules: GameRulesDef = GameRulesDef.new()
+## How hard this village is (the usual one until New game or a save says otherwise).
+var difficulty: DifficultyDef = DifficultyDef.new()
 ## The game's time, pause and speed. Main gives it the chosen GameClockDef.
 var clock: GameClock = GameClock.new()
 ## Farm fields: which tiles are fields, who owns them, and the crop on each (see FieldService).
