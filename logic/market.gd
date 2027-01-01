@@ -107,7 +107,9 @@ static func neighbour_favour(state: GameState) -> float:
 
 static func sell_share(numbers: MarketDef, state: GameState) -> float:
 	var base := numbers.sell_share if known(numbers, state) else numbers.stranger_sell_share
-	return base * (1.0 + haggle_of(state)) * (1.0 - state.region.toll) * (1.0 + neighbour_favour(state))
+	# Never more than the merchant asks, or goods sold and bought back would mint silver.
+	return minf(base * (1.0 + haggle_of(state)) * (1.0 - state.region.toll) * (1.0 + neighbour_favour(state)),
+			buy_share(numbers, state))
 
 
 ## The share of a good's worth the merchant asks.

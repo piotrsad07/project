@@ -53,7 +53,7 @@ const SHAPE: Dictionary = {
 	"enemies": [{"kind": "str", "x": "num", "y": "num", "health": "num", "ammo": "num", "fleeing": "bool", "loaded": "bool"}],
 	"raids": {
 		"alarm": "bool", "mustered": ["num"], "last_day": "num",
-		"raid": {"stage": "num", "origin": "str", "leader": "str", "hours": "num", "x": "num", "y": "num", "kinds": ["str"]},
+		"raid": {"stage": "num", "origin": "str", "leader": "str", "place": "num", "hours": "num", "x": "num", "y": "num", "kinds": ["str"]},
 	},
 	"bandits": {
 		"leader": "str", "beaten": "num", "burned": "num", "released": "num", "jailed": "num", "camp": CELL,
@@ -104,11 +104,11 @@ const SHAPE: Dictionary = {
 		"painted": [CELL],
 	},
 	"region": {
-		"places": [{"id": "num", "name": "str", "people": "num", "fortune": "num", "cell": CELL, "spot": CELL}],
+		"places": [{"id": "num", "name": "str", "people": "num", "fortune": "num", "cell": CELL, "spot": CELL, "opinion": "num"}],
 		"traders": [{"name": "str", "stops": ["num"], "stop": "num", "wants": ["str"], "delayed_until": "num"}],
 		"people": [{"name": "str", "place": "num", "day": "num", "heard": "bool"}],
 		"news": [{"day": "num", "kind": "str", "place": "num", "text": "str"}],
-		"skipped_day": "num",
+		"skipped_day": "num", "trade_day": "num",
 		# "war" is checked by its own keys; {} (peace) has none of them.
 		"war": {"sides": ["num"], "start": "num", "until": "num", "judged": "bool"},
 		"war_ended": "num", "lord": "str", "lord_since": "num", "law_day": "num", "toll": "num", "tax": "num",

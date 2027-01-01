@@ -39,6 +39,7 @@ func _init(state: GameState, system: WorkerSystem, service: PathfindingService) 
 	state.clock.hour_changed.connect(func(_hour: int) -> void: on_new_hour())
 	state.clock.day_changed.connect(func(_day: int) -> void: on_new_day())
 	system.combat.battle_ended.connect(_on_battle_ended)
+	state.region.changed.connect(_on_region_changed)
 
 
 func on_new_day() -> void:
@@ -124,7 +125,7 @@ func on_new_hour() -> void:
 ## Puts the raiders on the edge of the map.
 func arrive() -> void:
 	var sender := _state.region.place(raid.place)
-	if sender != null and not region_def.sends_raiders(sender.opinion):
+	if _called_off(sender):
 		_state.messages.add(&"region", "The raiders from %s turn back" % sender.name)
 		raid = null
 		all_clear()
@@ -140,6 +141,21 @@ func arrive() -> void:
 	_state.messages.add(&"region", "The raiders are here!")
 	_system.combat.start_raid(raid.kinds, entry, raid.loot_tile)
 	raid_arrived.emit(raid)
+
+
+## Whether the village behind a raid has made peace or died (bandits never do).
+func _called_off(sender: RegionPlace) -> bool:
+	return sender != null and (not sender.alive() or not region_def.sends_raiders(sender.opinion))
+
+
+## Peace bought while the raiders are on the map sends them off.
+func _on_region_changed() -> void:
+	if raid == null or raid.stage != Raid.Stage.ATTACKING or not _system.combat.is_fighting():
+		return
+	var sender := _state.region.place(raid.place)
+	if _called_off(sender) and _system.combat.enemies().any(func(e: Combatant) -> bool: return not e.fleeing):
+		_state.messages.add(&"region", "The raiders from %s turn back" % sender.name)
+		_system.combat.battle.enemies_flee()
 
 
 ## A storehouse door, else any door.
@@ -178,9 +194,12 @@ func _on_battle_ended(report: Dictionary) -> void:
 		return
 	var ended := raid
 	raid = null
-	report["taken"] = take(int(report.get("loaded", 0)))
 	var sender := _state.region.place(ended.place)
-	if sender != null and int(report.get("loaded", 0)) == 0:
+	var called_off := _called_off(sender)
+	if called_off:
+		report["loaded"] = 0   # raiders sent home take nothing, however the fight ended
+	report["taken"] = take(int(report.get("loaded", 0)))
+	if sender != null and not called_off and int(report.get("loaded", 0)) == 0:
 		RegionSystem.change_opinion(_state, sender, region_def.beaten_raid_opinion)
 	all_clear()
 	raid_ended.emit(ended, report)

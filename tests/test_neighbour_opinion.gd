@@ -57,6 +57,10 @@ func _test_standing() -> void:
 	_check(Market.neighbour_favour(world.state) < 0.0, "a foe worsens prices")
 	RegionSystem.change_opinion(world.state, place, 20)
 	_check(place.opinion == _numbers.opinion_max and Market.neighbour_favour(world.state) > 0.0, "friends better them")
+	var market := world.state.rules.market
+	world.state.market.haggle = market.haggle_best
+	world.state.market.haggle_day = world.state.clock.day()
+	_check(Market.sell_share(market, world.state) <= Market.buy_share(market, world.state), "never sells dearer than it buys")
 
 
 func _test_trade_and_road() -> void:
@@ -81,6 +85,13 @@ func _test_trade_and_road() -> void:
 	world.stories.region._season_step()
 	_check(place.opinion == 0, "closing the road in a plague is forgiven")
 	state.nature.plague_days = 0
+	state.nature.plague_gate_days = 2
+	world.stories.region._season_step()
+	state.nature.plague_gate_days = 0
+	state.nature.plague_route.append(place.id)
+	world.stories.region._season_step()
+	_check(place.opinion == 0, "nor when a plague only threatens")
+	state.nature.plague_route.clear()
 	world.stories.region._season_step()
 	_check(place.opinion == -1, "a closed road is not")
 
@@ -114,6 +125,22 @@ func _test_raids() -> void:
 	place.opinion = 0
 	raids.arrive()
 	_check(raids.raid == null and not world.system.combat.is_fighting(), "raiders turn back after peace")
+	raids.raid = ended
+	place.opinion = _numbers.war_opinion
+	place.people = 0
+	raids.arrive()
+	_check(raids.raid == null and not world.system.combat.is_fighting(), "a dead village's raiders turn back")
+	place.people = 10
+	raids.raid = ended
+	var centre := state.map.rect().get_center()
+	world.system.combat.start_raid(ended.kinds, Vector2i(0, centre.y), centre)
+	_check(world.system.combat.is_fighting(), "the raiders are on the map")
+	state.treasury.add(_numbers.peace_price_war)
+	_check(state.execute(PayForPeaceCommand.new(place.id)), "peace bought mid-raid")
+	var enemies := world.system.combat.enemies()
+	_check(enemies.all(func(e: Combatant) -> bool: return e.fleeing), "they run off")
+	world.system.combat.retreat()
+	_check(raids.raid == null and place.opinion == _numbers.peace_opinion, "no reward for a fight peace ended")
 
 
 func _test_peace_and_save() -> void:
@@ -127,6 +154,10 @@ func _test_peace_and_save() -> void:
 	_check(state.execute(command) and place.opinion == _numbers.peace_opinion and state.treasury.silver == 0, "bought")
 	_check(not state.execute(PayForPeaceCommand.new(place.id)), "nothing left to buy")
 	state.region.trade_day = 9
+	var saved := {"region": state.region.to_dictionary(), "raids": {"raid": {"place": place.id}}}
+	_check(SaveValidator.is_well_formed(saved), "a good save passes")
+	saved["raids"]["raid"]["place"] = "x"
+	_check(not SaveValidator.is_well_formed(saved), "a bad raid sender does not")
 	var copy := RegionState.new()
 	copy.read(JSON.parse_string(JSON.stringify(state.region.to_dictionary())))
 	_check(copy.trade_day == 9 and copy.places[0].opinion == place.opinion, "saved")

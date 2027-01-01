@@ -301,7 +301,9 @@ func _season_step() -> void:
 			item.short_of = item.wants[rng.randi_range(0, item.wants.size() - 1)]
 			item.short_until = day + def.shortage_steps * def.step_days
 			add_news("shortage", item.id, "%s is running short of %s, so traders pay and charge more for it" % [item.name, String(item.short_of)])
-	if _state.nature.travellers_closed and _state.nature.plague_days == 0:
+	var nature := _state.nature
+	var plague := nature.plague_days > 0 or nature.plague_gate_days > 0 or not nature.plague_route.is_empty()
+	if nature.travellers_closed and not plague:
 		for item in _state.region.living():
 			if not item.hamlet:
 				change_opinion(_state, item, def.closed_road_opinion)
