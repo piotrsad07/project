@@ -25,7 +25,7 @@ signal friend_copy_requested
 ## Raid the village in this file of the friends folder; squad 0 = every armed settler.
 signal friend_raid_requested(file_name: String, squad: int)
 
-enum Mode { MAIN, SAVE, LOAD, NEW_GAME, HELP, REPORT, FRIENDS }
+enum Mode { MAIN, SAVE, LOAD, NEW_GAME, HELP, REPORT, FRIENDS, SETTINGS }
 
 const PICTURE_SIZE := Vector2(128, 72)
 const STARTS: StartCatalog = preload("res://data/start_catalog.tres")
@@ -54,6 +54,7 @@ var _summary_box: CheckBox
 var _help_box: VBoxContainer
 var _report_box: VBoxContainer
 var _friends_box: VBoxContainer
+var _settings_box: VBoxContainer
 var _friends_list: VBoxContainer
 var _squad_pick: OptionButton
 var _report_edit: TextEdit
@@ -121,7 +122,16 @@ func _show_main() -> void:
 	_help_box.visible = false
 	_report_box.visible = false
 	_friends_box.visible = false
+	_settings_box.visible = false
 	_status.text = ""
+
+
+## Window, interface size, sound and the tick boxes.
+func show_settings() -> void:
+	_show_main()
+	_mode = Mode.SETTINGS
+	_main_box.visible = false
+	_settings_box.visible = true
 
 
 ## The friends' village files, each with its Raid button.
@@ -381,6 +391,7 @@ func _build() -> void:
 	_build_help_box(column)
 	_build_report_box(column)
 	_build_friends_box(column)
+	_build_settings_box(column)
 	_status = Label.new()
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(_status)
@@ -401,23 +412,7 @@ func _build_main_box(parent: Control) -> void:
 	_add_button(_main_box, "Load game", show_slots.bind(Mode.LOAD))
 	_add_button(_main_box, "New game", show_new_game)
 	_add_button(_main_box, "Friends' villages", show_friends)
-	_names_box = CheckBox.new()
-	_names_box.text = "Show all names"
-	_names_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_names_box.toggled.connect(func(on: bool) -> void: show_all_names_toggled.emit(on))
-	_main_box.add_child(_names_box)
-	_edge_box = CheckBox.new()
-	_edge_box.text = "Move camera at screen edge"
-	_edge_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_edge_box.toggled.connect(func(on: bool) -> void: edge_scroll_toggled.emit(on))
-	_main_box.add_child(_edge_box)
-	_summary_box = CheckBox.new()
-	_summary_box.text = "Summary after loading"
-	_summary_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_summary_box.toggled.connect(func(on: bool) -> void: load_summary_toggled.emit(on))
-	_main_box.add_child(_summary_box)
-	_main_box.add_child(FrameRateSwitch.new())
-	_main_box.add_child(UiSizeSlider.new())
+	_add_button(_main_box, "Settings", show_settings)
 	_add_button(_main_box, "Help", show_help)
 	_add_button(_main_box, "Save and quit to desktop", func() -> void: quit_requested.emit())
 	_seed_button = Button.new()
@@ -430,6 +425,38 @@ func _build_main_box(parent: Control) -> void:
 	version.text = "Version %s" % GameVersion.label()
 	version.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_main_box.add_child(version)
+
+
+func _build_settings_box(parent: Control) -> void:
+	_settings_box = VBoxContainer.new()
+	_settings_box.add_theme_constant_override("separation", 8)
+	parent.add_child(_settings_box)
+	var title := Label.new()
+	title.text = "Settings"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_settings_box.add_child(title)
+	_settings_box.add_child(FullscreenSwitch.new())
+	_settings_box.add_child(UiSizeSlider.new())
+	_settings_box.add_child(VolumeSlider.new(&"Master", "All sound"))
+	_settings_box.add_child(VolumeSlider.new(&"Music", "Music"))
+	_settings_box.add_child(VolumeSlider.new(&"Sounds", "Sounds"))
+	_names_box = CheckBox.new()
+	_names_box.text = "Show all names"
+	_names_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_names_box.toggled.connect(func(on: bool) -> void: show_all_names_toggled.emit(on))
+	_settings_box.add_child(_names_box)
+	_edge_box = CheckBox.new()
+	_edge_box.text = "Move camera at screen edge"
+	_edge_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_edge_box.toggled.connect(func(on: bool) -> void: edge_scroll_toggled.emit(on))
+	_settings_box.add_child(_edge_box)
+	_summary_box = CheckBox.new()
+	_summary_box.text = "Summary after loading"
+	_summary_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_summary_box.toggled.connect(func(on: bool) -> void: load_summary_toggled.emit(on))
+	_settings_box.add_child(_summary_box)
+	_settings_box.add_child(FrameRateSwitch.new())
+	_add_button(_settings_box, "Back", _show_main)
 
 
 func _build_slots_box(parent: Control) -> void:

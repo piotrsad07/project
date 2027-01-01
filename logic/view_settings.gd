@@ -9,6 +9,11 @@ const KEY_FRAME_RATE := "show_frame_rate"
 const KEY_EDGE_SCROLL := "edge_scroll"
 const KEY_LOAD_SUMMARY := "load_summary"
 const KEY_UI_SIZE := "ui_size"
+const KEY_FULLSCREEN := "fullscreen"
+## The key of a bus's volume is this and the bus name.
+const KEY_VOLUME := "volume_"
+## Loudness (0 to 1) of each audio bus before the player moves its slider.
+const DEFAULT_VOLUMES: Dictionary[StringName, float] = {&"Master": 0.8, &"Music": 0.7, &"Sounds": 0.8}
 ## The UI size before the player moves the slider, and the slider's ends (1.0 = full size).
 const DEFAULT_UI_SIZE := 0.9
 const MIN_UI_SIZE := 0.5
@@ -24,6 +29,8 @@ var edge_scroll := true
 var load_summary := true
 ## How big the UI and its text are drawn.
 var ui_size := DEFAULT_UI_SIZE
+var fullscreen := true
+var volumes: Dictionary[StringName, float] = DEFAULT_VOLUMES.duplicate()
 var _path: String
 
 
@@ -41,6 +48,10 @@ func load_or_default() -> void:
 	load_summary = not found or bool(file.get_value(SECTION, KEY_LOAD_SUMMARY, true))
 	var saved_size := float(file.get_value(SECTION, KEY_UI_SIZE, DEFAULT_UI_SIZE)) if found else DEFAULT_UI_SIZE
 	ui_size = clampf(saved_size, MIN_UI_SIZE, MAX_UI_SIZE)
+	fullscreen = not found or bool(file.get_value(SECTION, KEY_FULLSCREEN, true))
+	for bus in DEFAULT_VOLUMES:
+		var saved := float(file.get_value(SECTION, KEY_VOLUME + bus, DEFAULT_VOLUMES[bus])) if found else DEFAULT_VOLUMES[bus]
+		volumes[bus] = clampf(saved, 0.0, 1.0)
 
 
 ## Writes the setting into the file and keeps every other section and key in it.
@@ -52,6 +63,9 @@ func save() -> Error:
 	file.set_value(SECTION, KEY_EDGE_SCROLL, edge_scroll)
 	file.set_value(SECTION, KEY_LOAD_SUMMARY, load_summary)
 	file.set_value(SECTION, KEY_UI_SIZE, ui_size)
+	file.set_value(SECTION, KEY_FULLSCREEN, fullscreen)
+	for bus in volumes:
+		file.set_value(SECTION, KEY_VOLUME + bus, volumes[bus])
 	return file.save(_path)
 
 
@@ -82,4 +96,16 @@ func set_load_summary(on: bool) -> void:
 ## Changes the setting and saves it.
 func set_ui_size(size: float) -> void:
 	ui_size = clampf(size, MIN_UI_SIZE, MAX_UI_SIZE)
+	save()
+
+
+## Changes the setting and saves it.
+func set_fullscreen(on: bool) -> void:
+	fullscreen = on
+	save()
+
+
+## Changes the setting and saves it.
+func set_volume(bus: StringName, volume: float) -> void:
+	volumes[bus] = clampf(volume, 0.0, 1.0)
 	save()

@@ -15,6 +15,7 @@ func _init(settings_path: String = ResourcePins.DEFAULT_PATH) -> void:
 	name = "UiSize"
 	size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_label = Label.new()
+	_label.custom_minimum_size = Vector2(150, 0)   # lines up with the volume sliders
 	add_child(_label)
 	slider = HSlider.new()
 	slider.min_value = ViewSettings.MIN_UI_SIZE * 100.0

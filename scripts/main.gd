@@ -396,6 +396,8 @@ func _ready() -> void:
 	_pause_menu.friend_raid_requested.connect(saves.raid_friend)
 	_pause_menu.set_map_seed(_map_view.settings.map_seed)
 	autosave_enabled = get_tree().current_scene == self
+	if autosave_enabled:
+		FullscreenSwitch.apply_saved(get_window())
 	game_state.clock.hour_changed.connect(_on_hour_changed)
 	var dice_seed := pending_dice_seed if pending_dice_seed >= 0 else randi()
 	ActionRecorder.seed_dice(dice_seed, [population, illness, social, worker_system.life, worker_system.fire,
