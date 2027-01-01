@@ -29,6 +29,8 @@ var home: Vector2i = WorldMap.START_CELL
 var request: Dictionary = {}
 ## The day a neighbour last sent help.
 var aid_day: int = 0
+## The last market day a deal pleased a neighbour.
+var trade_day: int = 0
 ## The rival hamlet's claimed forest (radius 0 = none).
 var claim_centre: Vector2i
 var claim_radius: int = 0
@@ -83,7 +85,7 @@ func to_dictionary() -> Dictionary:
 		"war": war.duplicate(true), "war_ended": war_ended, "lord": lord, "lord_since": lord_since,
 		"law_day": law_day, "toll": toll, "tax": tax, "notices": notices.duplicate(true),
 		"annals": annals.duplicate(true), "year": year, "year_start": year_start,
-		"built": built.duplicate(), "fallen": fallen, "home": [home.x, home.y], "request": request.duplicate(), "aid_day": aid_day,
+		"built": built.duplicate(), "fallen": fallen, "home": [home.x, home.y], "request": request.duplicate(), "aid_day": aid_day, "trade_day": trade_day,
 	}
 
 
@@ -114,6 +116,7 @@ func read(data: Dictionary) -> void:
 	home = Vector2i(int(cell[0]), int(cell[1])) if cell.size() == 2 else WorldMap.START_CELL
 	request = data.get("request", {}).duplicate()
 	aid_day = int(data.get("aid_day", 0))
+	trade_day = int(data.get("trade_day", 0))
 	_read_ints(data.get("miserable", {}), miserable)
 	_read_ints(data.get("good_days", {}), good_days)
 	_read_ints(data.get("origin", {}), origin)

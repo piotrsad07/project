@@ -18,5 +18,7 @@ func is_valid(state: GameState) -> bool:
 
 
 func apply(state: GameState) -> void:
+	var worth := _market.sale_value(state, give) + _market.purchase_value(state, take)
 	_market.trade(state, give, take)
+	RegionSystem.reward_trade(state, _market.def.every_days, worth)
 	state.market.remember_trade(give, take)

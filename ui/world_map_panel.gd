@@ -36,6 +36,8 @@ var _scout := Button.new()
 var _explore := Button.new()
 var _travellers := Button.new()
 var _found := Button.new()
+var _peace := Button.new()
+var _numbers: RegionDef = load("res://data/region.tres")
 
 
 func _ready() -> void:
@@ -182,7 +184,13 @@ func _add_box() -> void:
 	_explore.text = "Send an expedition"
 	_explore.pressed.connect(_on_explore_pressed)
 	rows.add_child(_explore)
+	_peace.theme_type_variation = &"ParchmentButton"
+	_peace.pressed.connect(func() -> void:
+		_state.execute(PayForPeaceCommand.new(_state.region.place_in_cell(_view.selected).id))
+		refresh())
+	rows.add_child(_peace)
 	_travellers.theme_type_variation = &"ParchmentButton"
+	_travellers.tooltip_text = "While the road is closed the neighbours think worse of you, except during a plague"
 	_travellers.pressed.connect(func() -> void:
 		_state.execute(SetTravellersCommand.new(not _state.nature.travellers_closed))
 		refresh())
@@ -200,6 +208,7 @@ func _add_box() -> void:
 
 func _fill_box() -> void:
 	_merge.visible = false
+	_peace.visible = false
 	_scout.visible = _view.selected != null and not _state.world.is_scouted(_view.selected)
 	if _scout.visible:
 		_scout.disabled = _scouting.is_valid() and bool(_scouting.call(_view.selected))
@@ -222,6 +231,11 @@ func _fill_box() -> void:
 	if village != null:
 		_title.text = village.name
 		_details.text = _describe(village) + _scouted_line(cell)
+		_peace.visible = village.alive() and _numbers.sends_raiders(village.opinion)
+		if _peace.visible:
+			var price := _numbers.peace_price(village.opinion)
+			_peace.text = "Pay for peace (%d silver)" % price
+			_peace.disabled = not _state.treasury.can_pay(price)
 		return
 	_title.text = "Open land"
 	var away := _state.world.distance(cell)
@@ -250,6 +264,7 @@ func _describe(item: RegionPlace) -> String:
 		lines.append("%d people, %d days away, led by the %ss" % [item.people, item.days_away(), item.surname])
 		lines.append("%s" % ("Struggling" if item.fortune < 0.35 else "Doing well" if item.fortune > 0.65 else "Getting by"))
 		lines.append("Wants %s. Sells %s." % [", ".join(item.wants), ", ".join(item.sells)])
+		lines.append("To you: %s" % _numbers.opinion_word(item.opinion))
 	if item.short_of != &"":
 		lines.append("Running short of %s" % item.short_of)
 	return "\n".join(lines)

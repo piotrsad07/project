@@ -39,6 +39,38 @@ extends Resource
 @export_range(0, 200) var aid_planks: int = 20
 ## Days before help can come again.
 @export_range(1, 60) var aid_wait_days: int = 6
+@export_group("Opinion")
+@export_range(-20, 0) var opinion_min: int = -6
+@export_range(0, 20) var opinion_max: int = 3
+## At or below this a village sends raiders, and at or below the lower one it is at war.
+@export_range(-20, 0) var raid_opinion: int = -3
+@export_range(-20, 0) var war_opinion: int = -5
+## Sending what a village asked for.
+@export_range(0, 10) var help_opinion: int = 1
+## A deal with the market merchant counts for the village they go to next, once per market day.
+@export_range(0, 10) var trade_opinion: int = 1
+@export_range(0, 10000) var trade_min_silver: int = 30
+## Every `step_days` the road stays closed to travellers (not during a plague).
+@export_range(-10, 0) var closed_road_opinion: int = -1
+## For part 3 (raiding a village's caravan).
+@export_range(-10, 0) var caravan_raid_opinion: int = -2
+## Driving its raiders off with nothing.
+@export_range(0, 10) var beaten_raid_opinion: int = 1
+## Where paying for peace leaves things, and what it costs in silver.
+@export_range(-20, 0) var peace_opinion: int = -1
+@export_range(0, 10000) var peace_price_hostile: int = 100
+@export_range(0, 10000) var peace_price_war: int = 200
+## Each village that likes you betters the merchant's prices by this share; disliking worsens them.
+@export_range(0.0, 0.2) var price_per_village: float = 0.03
+
+@export_group("Village raids")
+## Chance per day that a hostile village sends raiders (sizes and gap as in data/raids.tres).
+@export_range(0.0, 1.0) var hostile_raid_chance: float = 0.15
+@export_range(0.0, 1.0) var war_raid_chance: float = 0.4
+@export_range(1, 200) var war_raid_gap_days: int = 3
+@export_range(1, 50) var war_raid_size_min: int = 5
+@export_range(1, 50) var war_raid_size_max: int = 7
+
 @export_group("Thieves")
 @export_range(1, 500) var theft_from_day: int = 12
 ## Chance per night for a fairly rich village with nobody to guard it (0 = no thieves).
@@ -85,3 +117,27 @@ extends Resource
 @export_range(0.0, 1.0) var raid_chance: float = 0.25
 ## Days a trader stays away from a robbed road.
 @export_range(0, 60) var raid_delay_days: int = 6
+
+
+func sends_raiders(opinion: int) -> bool:
+	return opinion <= raid_opinion
+
+
+func at_war(opinion: int) -> bool:
+	return opinion <= war_opinion
+
+
+func peace_price(opinion: int) -> int:
+	return peace_price_war if at_war(opinion) else peace_price_hostile
+
+
+func opinion_word(opinion: int) -> String:
+	if at_war(opinion):
+		return "At war with you"
+	if sends_raiders(opinion):
+		return "Hostile"
+	if opinion < 0:
+		return "Cold"
+	if opinion == 0:
+		return "No opinion yet"
+	return "Friendly" if opinion == 1 else "Friends"

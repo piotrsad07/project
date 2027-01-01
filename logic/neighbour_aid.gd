@@ -57,12 +57,17 @@ func letter() -> LetterDef:
 func _maybe_ask() -> void:
 	if not _state.region.request.is_empty() or rng.randf() >= def.help_chance:
 		return
+	var asks: Array[Dictionary] = []
 	for place: RegionPlace in _state.region.living():
+		if place.hamlet or def.at_war(place.opinion):
+			continue
 		for good in place.wants:
 			var resource := _catalog.find(good)
-			if not place.hamlet and resource != null and _state.stockpile.total(resource) >= def.help_amount:
-				_state.region.request = {"place": place.id, "good": String(good), "amount": def.help_amount}
-				return
+			if resource != null and _state.stockpile.total(resource) >= def.help_amount:
+				asks.append({"place": place.id, "good": String(good), "amount": def.help_amount})
+				break
+	if not asks.is_empty():
+		_state.region.request = asks[rng.randi_range(0, asks.size() - 1)]
 
 
 func _maybe_send() -> void:
@@ -86,7 +91,7 @@ func _maybe_send() -> void:
 		var spot: Variant = _state.find_building_spot(type, _system.workers[0].tile)
 		if spot != null:
 			_state.add_pile(type, spot as Vector2i, 0, left)
-	friend.opinion -= 1
+	RegionSystem.change_opinion(_state, friend, -1)
 	region.aid_day = day
 	var line := "%s heard of your trouble and sent %s" % [friend.name, StockpileService.describe(goods)]
 	_state.chronicle.add(&"journey", line)
@@ -108,6 +113,6 @@ func _on_letter_answered(answered: LetterDef, choice: LetterChoiceDef, _arrived:
 		return
 	var place := _state.region.place(int(_state.region.request.get("place", 0)))
 	if place != null and not choice.cost.is_empty():
-		place.opinion += 1
+		RegionSystem.change_opinion(_state, place, def.help_opinion)
 		place.fortune = minf(place.fortune + 0.05, 1.0)
 	_state.region.request = {}

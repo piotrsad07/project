@@ -97,15 +97,23 @@ static func known(numbers: MarketDef, state: GameState) -> bool:
 
 
 ## The share of a good's worth the merchant pays: name, today's haggling and the lord's toll.
+static func neighbour_favour(state: GameState) -> float:
+	var liking := 0
+	for place in state.region.living():
+		if not place.hamlet:
+			liking += signi(place.opinion)
+	return liking * (load("res://data/region.tres") as RegionDef).price_per_village
+
+
 static func sell_share(numbers: MarketDef, state: GameState) -> float:
 	var base := numbers.sell_share if known(numbers, state) else numbers.stranger_sell_share
-	return base * (1.0 + haggle_of(state)) * (1.0 - state.region.toll)
+	return base * (1.0 + haggle_of(state)) * (1.0 - state.region.toll) * (1.0 + neighbour_favour(state))
 
 
 ## The share of a good's worth the merchant asks.
 static func buy_share(numbers: MarketDef, state: GameState) -> float:
 	var base := numbers.buy_share if known(numbers, state) else numbers.stranger_buy_share
-	return base * (1.0 - haggle_of(state)) * (1.0 + state.region.toll)
+	return base * (1.0 - haggle_of(state)) * (1.0 + state.region.toll) * (1.0 - neighbour_favour(state))
 
 
 static func haggle_of(state: GameState) -> float:

@@ -14,6 +14,7 @@ signal alarm_changed
 const EDGE_TRIES := 40
 
 var def: RaidDef = load("res://data/raids.tres")
+var region_def: RegionDef = load("res://data/region.tres")
 ## The dice. Set rng.seed in tests.
 var rng := RandomNumberGenerator.new()
 ## The raid on its way or under way (null = none).
@@ -44,7 +45,9 @@ func on_new_day() -> void:
 	if raid != null or _system.combat.is_fighting():
 		return
 	var day := _state.clock.day()
-	if day < def.from_day or (last_raid_day > 0 and day - last_raid_day < def.gap_days) \
+	if day < def.from_day or _village_raid(day):
+		return
+	if (last_raid_day > 0 and day - last_raid_day < def.gap_days) \
 			or (camps != null and camps.is_quiet()):
 		return
 	if rng.randf() < chance():
@@ -53,6 +56,24 @@ func on_new_day() -> void:
 			start_raid("the bandit camp", size + _state.bandits.beaten, _state.bandits.leader)
 		else:
 			start_raid(def.origin, size)
+
+
+## The angriest hostile neighbour may send raiders. True if they set off.
+func _village_raid(day: int) -> bool:
+	var foe: RegionPlace = null
+	for place in _state.region.living():
+		if not place.hamlet and region_def.sends_raiders(place.opinion) and (foe == null or place.opinion < foe.opinion):
+			foe = place
+	if foe == null or _system.workers.filter(func(w: Worker) -> bool: return not w.is_child()).size() < def.min_adults:
+		return false
+	var war := region_def.at_war(foe.opinion)
+	var gap := region_def.war_raid_gap_days if war else def.gap_days
+	if (last_raid_day > 0 and day - last_raid_day < gap) \
+			or rng.randf() >= (region_def.war_raid_chance if war else region_def.hostile_raid_chance):
+		return false
+	var size := rng.randi_range(region_def.war_raid_size_min, region_def.war_raid_size_max) if war \
+			else rng.randi_range(def.size_min, def.size_max)
+	return start_raid(foe.name, size, "", foe.id) != null
 
 
 ## How likely a raid is today: the richer the village, the likelier.
@@ -66,12 +87,13 @@ func chance() -> float:
 
 ## Sends a raid on its way: it is sighted now and arrives after the warning hours. Null if one
 ## is already coming.
-func start_raid(origin: String, size: int, leader: String = "") -> Raid:
+func start_raid(origin: String, size: int, leader: String = "", place: int = 0) -> Raid:
 	if raid != null or def.kinds.is_empty():
 		return null
 	var coming := Raid.new()
 	coming.origin = origin
 	coming.leader = leader
+	coming.place = place
 	for i in size:
 		coming.kinds.append(def.kinds[rng.randi() % def.kinds.size()])
 	var watched := _state.buildings.any(func(building: PlacedBuilding) -> bool:
@@ -101,6 +123,12 @@ func on_new_hour() -> void:
 
 ## Puts the raiders on the edge of the map.
 func arrive() -> void:
+	var sender := _state.region.place(raid.place)
+	if sender != null and not region_def.sends_raiders(sender.opinion):
+		_state.messages.add(&"region", "The raiders from %s turn back" % sender.name)
+		raid = null
+		all_clear()
+		return
 	var loot: Variant = village_door()
 	var entry: Variant = _entry_tile(loot) if loot != null else null
 	if entry == null:
@@ -151,6 +179,9 @@ func _on_battle_ended(report: Dictionary) -> void:
 	var ended := raid
 	raid = null
 	report["taken"] = take(int(report.get("loaded", 0)))
+	var sender := _state.region.place(ended.place)
+	if sender != null and int(report.get("loaded", 0)) == 0:
+		RegionSystem.change_opinion(_state, sender, region_def.beaten_raid_opinion)
 	all_clear()
 	raid_ended.emit(ended, report)
 

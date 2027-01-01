@@ -65,14 +65,57 @@ func on_new_day() -> void:
 		_season_step()
 
 
+## The one way a neighbour's opinion of you changes. Tells the player when its standing changes.
+static func change_opinion(state: GameState, place: RegionPlace, delta: int) -> void:
+	var numbers: RegionDef = load("res://data/region.tres")
+	var before := place.opinion
+	place.opinion = clampi(before + delta, numbers.opinion_min, numbers.opinion_max)
+	if numbers.opinion_word(before) != numbers.opinion_word(place.opinion):
+		var line := "%s: %s" % [place.name, numbers.opinion_word(place.opinion)]
+		if numbers.at_war(place.opinion):
+			line = "%s has declared war on you" % place.name
+			state.chronicle.add(&"hardship", line)
+			# A village at war asks for nothing.
+			if int(state.region.request.get("place", 0)) == place.id:
+				state.region.request = {}
+		elif numbers.at_war(before):
+			line = "The war with %s is over" % place.name
+			state.chronicle.add(&"journey", line)
+		state.messages.add(&"region", line)
+	if place.opinion != before:
+		state.region.changed.emit()
+
+
+## A big enough deal on a market day pleases the village the merchant goes to next.
+static func reward_trade(state: GameState, every_days: int, worth: int) -> void:
+	var numbers: RegionDef = load("res://data/region.tres")
+	var day := state.clock.day()
+	if worth < numbers.trade_min_silver or state.region.trade_day == day or day % every_days != 0 \
+			or state.region.traders.is_empty():
+		return
+	var place := stop_of(state, trader_on(state, every_days, day))
+	if place == null or not place.alive() or numbers.at_war(place.opinion):
+		return
+	state.region.trade_day = day
+	change_opinion(state, place, numbers.trade_opinion)
+
+
+static func trader_on(state: GameState, every_days: int, day: int) -> Dictionary:
+	@warning_ignore("integer_division")
+	return state.region.traders[(day / every_days) % state.region.traders.size()]
+
+
+static func stop_of(state: GameState, trader: Dictionary) -> RegionPlace:
+	var stops: Array = trader.get("stops", [])
+	return state.region.place(int(stops[int(trader["stop"])])) if not stops.is_empty() else null
+
+
 ## The trader due on this market day (empty if it is no market day).
 func trader_for(day: int) -> Dictionary:
 	var market := _state.rules.market if _state.rules != null else null
-	var traders := _state.region.traders
-	if market == null or traders.is_empty() or day % market.every_days != 0:
+	if market == null or _state.region.traders.is_empty() or day % market.every_days != 0:
 		return {}
-	@warning_ignore("integer_division")
-	return traders[(day / market.every_days) % traders.size()]
+	return trader_on(_state, market.every_days, day)
 
 
 ## How likely bandits are to pick a village of this size and wealth (part 4 uses it for yours).
@@ -175,8 +218,7 @@ func _has_wanted(trader: Dictionary) -> bool:
 
 ## The place a trader goes to next (null = nowhere).
 func next_stop(trader: Dictionary) -> RegionPlace:
-	var stops: Array = trader.get("stops", [])
-	return _state.region.place(int(stops[int(trader["stop"])])) if not stops.is_empty() else null
+	return stop_of(_state, trader)
 
 
 func _count_days() -> void:
@@ -259,6 +301,10 @@ func _season_step() -> void:
 			item.short_of = item.wants[rng.randi_range(0, item.wants.size() - 1)]
 			item.short_until = day + def.shortage_steps * def.step_days
 			add_news("shortage", item.id, "%s is running short of %s, so traders pay and charge more for it" % [item.name, String(item.short_of)])
+	if _state.nature.travellers_closed and _state.nature.plague_days == 0:
+		for item in _state.region.living():
+			if not item.hamlet:
+				change_opinion(_state, item, def.closed_road_opinion)
 	_maybe_raid()
 	_maybe_hamlet()
 	_maybe_rival()

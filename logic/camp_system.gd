@@ -241,6 +241,9 @@ func has_guard() -> bool:
 
 ## Some beaten enemies give up, if there is a cell for them.
 func _on_enemy_beaten(enemy: Combatant) -> void:
+	var raid := _system.raids.raid
+	if raid != null and raid.place != 0 and raid.stage == Raid.Stage.ATTACKING:
+		return   # a neighbour's people are not bandits to be locked up
 	var record := _state.bandits
 	if record.prisoners.size() >= capacity():
 		return

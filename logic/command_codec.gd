@@ -89,6 +89,7 @@ const ARGS: Dictionary[String, Array] = {
 	"swap_jobs_command": ["first", "second"],
 	"toggle_charter_command": ["rule_id"],
 	"toggle_pause_command": [],
+	"pay_for_peace_command": ["place_id"],
 	"place_wall_line_command": ["building_type", "cells", "planned"],
 	"ring_bell_command": ["_system"],
 	"trade_command": ["_market", "give", "take"],
