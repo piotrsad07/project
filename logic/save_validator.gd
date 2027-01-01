@@ -99,6 +99,7 @@ const SHAPE: Dictionary = {
 		"outposts": [{"kind": "str", "cell": CELL, "members": [WORKER], "stock": "num", "ready": "num"}],
 		"caravans": [{"type": "str", "cell": CELL, "members": [WORKER], "cargo": {"*": "num"}, "start": "num", "arrive": "num",
 				"place": "num", "take": {"*": "num"}, "gets": "num", "worth": "num"}],
+		"plea": {"place": "num", "until": "num"},
 		"their_caravans": [{"from": "num", "to": "num", "cargo": {"*": "num"}, "start": "num", "arrive": "num"}],
 		"master": {"phase": "num", "skill": "str", "days": "num", "house": "num", "last_year": "num"},
 	},

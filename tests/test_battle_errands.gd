@@ -16,6 +16,7 @@ func _initialize() -> void:
 	_test_pen_raid()
 	_test_wounded()
 	_test_ration()
+	_test_escort()
 	print("ALL TESTS PASSED" if _failures == 0 else "%d TEST(S) FAILED" % _failures)
 	quit(1 if _failures > 0 else 0)
 
@@ -149,6 +150,31 @@ func _test_ration() -> void:
 		world.system.tick(0.1)
 		left -= 0.1
 	_check(worker.ration == null and world.state.stockpile.total(_bread) == bread, "uneaten, it goes back")
+
+
+func _test_escort() -> void:
+	var world := _world(5)
+	for i in 6:
+		world.state.add_building(load("res://data/buildings/house.tres"), Vector2i(20 + i * 5, 20))
+	world.state.map_settings = load("res://data/default_map_settings.tres")
+	RegionSystem.new(world.state, world.system).found()
+	var caravans := world.stories.caravans
+	caravans.def = caravans.def.duplicate()
+	caravans.def.escort_chance = 1.0
+	caravans.def.escort_from = 1
+	caravans.def.escort_ambush_chance = 0.0
+	caravans.on_new_day()
+	_check(caravans.plea_place() != null, "a family asks for an escort")
+	var ids := [world.system.workers[0].settler_id]
+	_check(caravans.escort_problem(ids) == "Only armed settlers can escort", "the escort must be armed")
+	world.system.workers[0].weapon = load("res://data/resources/sword.tres")
+	_check(world.state.execute(EscortFamilyCommand.new(caravans, ids)), "the escort sets off")
+	_check(caravans.plea.is_empty() and caravans.trips.size() == 1, "on the road")
+	var trip := caravans.trips[0]
+	caravans.trips.clear()
+	var before := world.system.workers.size()
+	caravans._arrive(trip)
+	_check(world.system.workers.size() >= before + 3, "the escort and the family arrive")
 
 
 func _check(ok: bool, what: String) -> void:

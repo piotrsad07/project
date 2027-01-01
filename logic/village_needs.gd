@@ -12,6 +12,7 @@ const MAX_TEXT := 40
 const IDLE_KEY := "idle"
 const STRANGER_KEY := "stranger"
 const CAMP_KEY := "camp"
+const ESCORT_KEY := "escort"
 ## The "a wish can be granted" line (clicking it opens the Village scroll).
 const WISH_KEY := "wish"
 const JOURNEY_KEY := "journey"
@@ -40,7 +41,7 @@ class Line extends RefCounted:
 
 	## True if a click on the line goes somewhere.
 	func is_clickable() -> bool:
-		return building != null or has_cell or key == VillageNeeds.IDLE_KEY or key == VillageNeeds.CAMP_KEY or key == VillageNeeds.WISH_KEY
+		return building != null or has_cell or key == VillageNeeds.IDLE_KEY or key == VillageNeeds.CAMP_KEY or key == VillageNeeds.ESCORT_KEY or key == VillageNeeds.WISH_KEY
 
 
 var _state: GameState
@@ -256,6 +257,9 @@ func _collect_amber(found: Array[Line]) -> void:
 		var blocker := _population.welcome_blocker() if _population != null else ""
 		var waiting := "A stranger waits at the gate" if blocker == "" else "Stranger waits: %s" % blocker
 		found.append(_make_line(Severity.AMBER, waiting, STRANGER_KEY, _state.stranger.person.home))
+	if _stories != null and _stories.caravans.plea_place() != null:
+		found.append(_make_line(Severity.AMBER, "A family in %s asks for an escort" % _stories.caravans.plea_place().name,
+				ESCORT_KEY, null))
 	if _stories != null and _stories.journey.asker() != null:
 		var who := _stories.journey.asker()
 		found.append(_make_line(Severity.AMBER, "%s asks to leave" % who.first_name, JOURNEY_KEY, null))

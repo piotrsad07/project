@@ -146,6 +146,7 @@ func recall(cell: Vector2i) -> void:
 
 func on_new_day() -> void:
 	_maybe_theirs()
+	_maybe_plea()
 	for outpost in outposts.duplicate():
 		if outpost["members"].is_empty():
 			outposts.erase(outpost)
@@ -269,6 +270,113 @@ func trade_problem(place_id: int, give: Dictionary[ResourceDef, int], take: Dict
 	if stored < trade_food(place, ids.size()):
 		return "Not enough food for the journey"
 	return ""
+
+
+# --- Escorting a family ---
+
+## The family waiting for an escort: {"place": village id, "until": day}, or empty.
+var plea: Dictionary = {}
+
+
+## The village the waiting family is in (null = nobody waits).
+func plea_place() -> RegionPlace:
+	return _state.region.place(int(plea["place"])) if not plea.is_empty() else null
+
+
+func _maybe_plea() -> void:
+	var day := _state.clock.day()
+	if not plea.is_empty():
+		if day >= int(plea["until"]) or plea_place() == null or not plea_place().alive():
+			plea = {}
+			_tell("The family gave up waiting for an escort")
+		return
+	if day < def.escort_from or trips.any(func(t: Dictionary) -> bool: return t["type"] == "escort") \
+			or rng.randf() >= def.escort_chance:
+		return
+	var places := _state.region.living().filter(func(p: RegionPlace) -> bool: return not p.hamlet)
+	if places.is_empty():
+		return
+	var place: RegionPlace = places[rng.randi() % places.size()]
+	plea = {"place": place.id, "until": day + def.escort_wait_days}
+	_tell("A family in %s asks for an escort to your village" % place.name)
+
+
+func escort_days() -> int:
+	return raid_days(int(plea["place"])) * 2 if not plea.is_empty() else 0
+
+
+func escort_food(count: int) -> float:
+	return count * def.food_per_head_day * escort_days()
+
+
+func escort_problem(ids: Array) -> String:
+	if plea_place() == null:
+		return "Nobody is waiting for an escort"
+	var problem := party_problem(ids, def.escorts_max)
+	if not problem.is_empty():
+		return problem
+	for id: int in ids:
+		if _system.worker_by_id(id).weapon == null:
+			return "Only armed settlers can escort"
+	if _system.house_for_newcomer(null) == null:
+		return "No free bed for the family"
+	var stored := 0.0
+	for good in _catalog.resources:
+		stored += good.food_value * _state.stockpile.total(good)
+	return "Not enough food for the journey" if stored < escort_food(ids.size()) else ""
+
+
+## Without checking. Use execute(EscortFamilyCommand).
+func escort(ids: Array) -> void:
+	var place := plea_place()
+	var days := escort_days()
+	VisitorSystem.take_food(_state, escort_food(ids.size()))
+	var trip := _send("escort", place.cell, _leave(ids), {})
+	trip["place"] = place.id
+	trip["arrive"] = _state.clock.total_hours + days * _state.clock.def.hours_per_day
+	plea = {}
+	_tell("%s set off to fetch a family from %s" % [_names(trip["members"]), place.name])
+	changed.emit()
+
+
+func _at_home_with_family(members: Array[Worker]) -> void:
+	var safe := true
+	if rng.randf() < def.escort_ambush_chance:
+		_tell("Bandits ambush the family on the road!")
+		safe = _fight(members, _bandits())
+	for worker in members:
+		_come_home(worker)
+	if safe:
+		_welcome_family()
+	else:
+		_tell("The family fled back the way they came")
+
+
+## A couple and their child move into the free beds there are.
+func _welcome_family() -> void:
+	var house := _system.house_for_newcomer(null)
+	if house == null:
+		_tell("There is no free bed, so the family moved on")
+		return
+	var unit: UnitDef = load("res://data/units/worker.tres")
+	var father := _system.make_newcomer(unit, house, Worker.Gender.MALE)
+	_system.take_in(father, house)
+	var second := _system.house_for_newcomer(house)
+	if second != null:
+		var mother := _system.make_newcomer(unit, second, Worker.Gender.FEMALE)
+		mother.surname = father.surname
+		_system.take_in(mother, second)
+		mother.partner_id = father.settler_id
+		father.partner_id = mother.settler_id
+		if second == house and _system.has_free_bed(house, true):
+			var child := _system.spawn_worker(unit, house)
+			if child != null:
+				child.mother_id = mother.settler_id
+				child.father_id = father.settler_id
+				child.surname = father.surname
+				child.age = def.escort_child_age
+				child.refresh_move_speed()
+	_tell("The %s family has moved in" % father.surname)
 
 
 ## Without checking. Use execute(SendCaravanCommand).
@@ -485,6 +593,9 @@ func _arrive(trip: Dictionary) -> void:
 		return
 	if trip["type"] == "raid":
 		_at_their_caravan(trip)
+		return
+	if trip["type"] == "escort":
+		_at_home_with_family(members)
 		return
 	for worker in members:
 		_come_home(worker)

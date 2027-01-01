@@ -27,6 +27,7 @@ static func write(stories: LifeStories, state: GameState) -> Dictionary:
 	result["caravans"] = stories.caravans.trips.map(func(trip: Dictionary) -> Dictionary:
 		return _write_group(trip, state))
 	result["their_caravans"] = stories.caravans.theirs.duplicate(true)
+	result["plea"] = stories.caravans.plea.duplicate()
 	var seen := {}
 	for kind in stories.heroes.lost_day:
 		seen[String(kind)] = stories.heroes.lost_day[kind]
@@ -65,6 +66,9 @@ static func apply(data: Dictionary, stories: LifeStories, _state: GameState,
 			cart["cargo"][id] = int(cart["cargo"][id])
 		if _state.region.place(cart["from"]) != null and _state.region.place(cart["to"]) != null:
 			stories.caravans.theirs.append(cart)
+	var plea: Dictionary = data.get("plea", {})
+	if not plea.is_empty() and _state.region.place(int(plea["place"])) != null:
+		stories.caravans.plea = {"place": int(plea["place"]), "until": int(plea["until"])}
 	var seen: Dictionary = data.get("heroes", {})
 	for kind: String in seen:
 		stories.heroes.lost_day[StringName(kind)] = int(seen[kind])

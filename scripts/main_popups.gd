@@ -127,6 +127,22 @@ func show_raid(place_id: int) -> void:
 				return _main.game_state.execute(RaidCaravanCommand.new(caravans, place_id, ids)))
 
 
+## Who fetches the family that asked for an escort.
+func show_escort() -> void:
+	var caravans: CaravanSystem = _main.stories.caravans
+	var place := caravans.plea_place()
+	if place == null or not _main._scrolls.can_replace():
+		return
+	var armed := caravans.candidates().filter(func(w: Worker) -> bool: return w.weapon != null)
+	_main.caravan_scroll.show_party("Escort a family", "From %s, %d days there and back" % [place.name, caravans.escort_days()],
+			armed, func(ids: Array) -> Array:
+				return ["Pick up to %d armed settlers, taking %d food. Bandits may be on the road." % [
+						caravans.def.escorts_max, ceili(caravans.escort_food(maxi(ids.size(), 1)))],
+						caravans.escort_problem(ids)],
+			func(ids: Array) -> bool:
+				return _main.game_state.execute(EscortFamilyCommand.new(caravans, ids)))
+
+
 ## Goods and people for a trip to a neighbour village.
 func show_trade(place_id: int) -> void:
 	var caravans: CaravanSystem = _main.stories.caravans

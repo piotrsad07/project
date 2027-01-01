@@ -49,3 +49,14 @@ extends Resource
 @export_range(1, 20) var guards_min: int = 2
 @export_range(1, 20) var guards_max: int = 6
 @export_range(1, 12) var raiders_max: int = 4
+@export_group("Escorting a family")
+## From this day a family may ask for an escort, with this chance per day.
+@export_range(1, 1000) var escort_from: int = 15
+@export_range(0.0, 1.0) var escort_chance: float = 0.06
+## Days they wait before giving up.
+@export_range(1, 30) var escort_wait_days: int = 5
+@export_range(1, 12) var escorts_max: int = 4
+## Chance of an ambush on the way home.
+@export_range(0.0, 1.0) var escort_ambush_chance: float = 0.5
+## Age of the child they bring.
+@export_range(0, 15) var escort_child_age: int = 8
