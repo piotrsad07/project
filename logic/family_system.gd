@@ -80,6 +80,13 @@ func _is_free_adult(worker: Worker) -> bool:
 	return worker.partner_id == 0 or _system.worker_by_id(worker.partner_id) == null
 
 
+func wed(first: Worker, second: Worker) -> void:
+	if first.is_female():
+		_marry(first, second)
+	else:
+		_marry(second, first)
+
+
 func _marry(woman: Worker, man: Worker) -> void:
 	woman.partner_id = man.settler_id
 	man.partner_id = woman.settler_id

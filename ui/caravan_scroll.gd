@@ -25,7 +25,8 @@ func setup() -> void:
 
 ## `extra` (may be null) goes above the names, for example the goods to trade.
 func show_party(heading: String, under: String, people: Array[Worker], judge: Callable, go: Callable,
-		extra: Control = null) -> void:
+		extra: Control = null, send_text: String = "Set off") -> void:
+	_send.text = send_text
 	title = heading
 	subtitle = under
 	_judge = judge

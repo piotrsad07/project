@@ -27,6 +27,8 @@ var fallen: int = 0
 var home: Vector2i = WorldMap.START_CELL
 ## A neighbour's open request ({} = none): {"place": id, "good": id, "amount": int}.
 var request: Dictionary = {}
+## A partner on the way ({} = none): {"place": id, "settler": id, "day": arrival, "told": bool}.
+var match_pending: Dictionary = {}
 ## The day a neighbour last sent help.
 var aid_day: int = 0
 ## The last market day a deal pleased a neighbour.
@@ -86,6 +88,7 @@ func to_dictionary() -> Dictionary:
 		"law_day": law_day, "toll": toll, "tax": tax, "notices": notices.duplicate(true),
 		"annals": annals.duplicate(true), "year": year, "year_start": year_start,
 		"built": built.duplicate(), "fallen": fallen, "home": [home.x, home.y], "request": request.duplicate(), "aid_day": aid_day, "trade_day": trade_day,
+		"match_pending": match_pending.duplicate(),
 	}
 
 
@@ -115,6 +118,7 @@ func read(data: Dictionary) -> void:
 	var cell: Array = data.get("home", [])
 	home = Vector2i(int(cell[0]), int(cell[1])) if cell.size() == 2 else WorldMap.START_CELL
 	request = data.get("request", {}).duplicate()
+	match_pending = data.get("match_pending", {}).duplicate()
 	aid_day = int(data.get("aid_day", 0))
 	trade_day = int(data.get("trade_day", 0))
 	_read_ints(data.get("miserable", {}), miserable)

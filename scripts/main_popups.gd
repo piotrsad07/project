@@ -114,6 +114,22 @@ func show_outpost(cell: Vector2i) -> void:
 
 
 ## Who goes after a neighbour's caravan.
+func show_match(place_id: int) -> void:
+	var matches: MatchSystem = _main.stories.matches
+	var place: RegionPlace = _main.game_state.region.place(place_id)
+	if place == null or not _main._scrolls.can_replace():
+		return
+	var single := matches.candidates()
+	var note := "Pick one unmarried settler. Their partner arrives in %d days." % matches.def.match_days \
+			if not single.is_empty() else "Every grown-up here is married."
+	_main.caravan_scroll.show_party("A match with %s" % place.name, "Gift: %d silver" % matches.def.match_gift,
+			single, func(ids: Array) -> Array:
+				return [note, "Pick one" if ids.size() != 1 else matches.problem(place_id, ids[0])],
+			func(ids: Array) -> bool:
+				return _main.game_state.execute(ArrangeMatchCommand.new(matches, place_id, ids[0])),
+			null, "Send the gift")
+
+
 func show_raid(place_id: int) -> void:
 	var caravans: CaravanSystem = _main.stories.caravans
 	var place: RegionPlace = _main.game_state.region.place(place_id)

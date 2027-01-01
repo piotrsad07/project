@@ -120,6 +120,7 @@ const SHAPE: Dictionary = {
 		"skipped_day": "num", "trade_day": "num",
 		# "war" is checked by its own keys; {} (peace) has none of them.
 		"war": {"sides": ["num"], "start": "num", "until": "num", "judged": "bool"},
+		"match_pending": {"place": "num", "settler": "num", "day": "num", "told": "bool"},
 		"war_ended": "num", "lord": "str", "lord_since": "num", "law_day": "num", "toll": "num", "tax": "num",
 		"notices": [{"day": "num", "text": "str"}], "annals": [{"year": "num", "lines": ["str"]}],
 		"year": "num", "year_start": "num",

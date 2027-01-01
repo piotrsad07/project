@@ -25,14 +25,19 @@ var win_percent: int:
 ## A copy in which everyone armed (and the banner bearer) has been ordered to charge.
 static func ready_copy(battle: Battle, dice: RandomNumberGenerator) -> Battle:
 	var other := battle.copy(dice)
-	for fighter in other.fighters:
+	order_charge(other)
+	return other
+
+
+## Everyone armed on the settlers' side goes after the enemy.
+static func order_charge(battle: Battle) -> void:
+	for fighter in battle.fighters:
 		if not fighter.is_enemy() and fighter.is_active() and not fighter.fleeing \
-				and (fighter.weapon != null or fighter.banner) and (other.guard_tile == Worker.NO_POST
-				or Battle.tiles_apart(fighter.tile, other.guard_tile) <= other.def.camp_reach_tiles):
+				and (fighter.weapon != null or fighter.banner) and (battle.guard_tile == Worker.NO_POST
+				or Battle.tiles_apart(fighter.tile, battle.guard_tile) <= battle.def.camp_reach_tiles):
 			fighter.engaged = true
 			fighter.charge = true
 			fighter.hidden = false
-	return other
 
 
 static func of(battle: Battle) -> BattleForecast:

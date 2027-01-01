@@ -64,6 +64,7 @@ const ARGS: Dictionary[String, Array] = {
 	"recall_outpost_command": ["_caravans", "cell"],
 	"send_caravan_command": ["_caravans", "place", "give", "take", "ids"],
 	"raid_caravan_command": ["_caravans", "place", "ids"],
+	"arrange_match_command": ["_matches", "place", "settler_id"],
 	"escort_family_command": ["_caravans", "ids"],
 	"set_crop_command": ["building", "crop"],
 	"set_hours_command": ["building", "length", "shift"],

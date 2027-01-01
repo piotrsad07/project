@@ -716,6 +716,10 @@ in FileSystem and change the field in the Inspector. `a > b` means open a, then 
 - `caravan_raid_opinion` = -2: For part 3 (raiding a village's caravan).
 - `beaten_raid_opinion` = 1: Driving its raiders off with nothing.
 - `peace_opinion` = -1: Where paying for peace leaves things, and what it costs in silver.
+- `match_gift` = 20: Silver sent when asking a neighbour for a match.
+- `match_days` = 3: Days until the partner arrives.
+- `match_opinion_needed` = 1: The opinion a neighbour needs before they will send one (1 = friendly).
+- `match_opinion` = 1: What the wedding adds to their opinion.
 - `peace_price_hostile` = 100
 - `peace_price_war` = 200
 - `price_per_village` = 0.03: Each village that likes you betters the merchant's prices by this share; disliking worsens them.

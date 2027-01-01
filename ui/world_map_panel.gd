@@ -22,6 +22,8 @@ signal raid_wanted(place: int)
 
 ## Found a new village (the old one stands empty).
 signal found_wanted
+## "Arrange a match" with this neighbour.
+signal match_wanted(place: int)
 
 const BOX_WIDTH := 420.0
 const MARGIN := 16.0
@@ -49,6 +51,7 @@ var _peace := Button.new()
 var _outpost := Button.new()
 var _trade := Button.new()
 var _raid := Button.new()
+var _match := Button.new()
 var _caravans: CaravanSystem
 var _numbers: RegionDef = load("res://data/region.tres")
 
@@ -226,6 +229,9 @@ func _add_box() -> void:
 	_raid.text = "Raid their caravan"
 	_raid.pressed.connect(func() -> void: raid_wanted.emit(_caravans.their_caravan_in(_view.selected)["from"]))
 	rows.add_child(_raid)
+	_match.theme_type_variation = &"ParchmentButton"
+	_match.pressed.connect(func() -> void: match_wanted.emit(_state.region.place_in_cell(_view.selected).id))
+	rows.add_child(_match)
 	_travellers.theme_type_variation = &"ParchmentButton"
 	_travellers.tooltip_text = "While the road is closed the neighbours think worse of you, except during a plague"
 	_travellers.pressed.connect(func() -> void:
@@ -248,6 +254,7 @@ func _fill_box() -> void:
 	_peace.visible = false
 	_outpost.visible = false
 	_trade.visible = false
+	_match.visible = false
 	_raid.visible = _caravans != null and _view.selected != null \
 			and not _caravans.their_caravan_in(_view.selected).is_empty()
 	_scout.visible = _view.selected != null and not _state.world.is_scouted(_view.selected)
@@ -273,6 +280,12 @@ func _fill_box() -> void:
 	if village != null:
 		_title.text = village.name
 		_details.text = _describe(village) + _scouted_line(cell)
+		_match.visible = village.alive() and village.opinion >= _numbers.match_opinion_needed
+		if _match.visible:
+			_match.text = "Arrange a match (%d silver)" % _numbers.match_gift
+			_match.disabled = not _state.region.match_pending.is_empty() or not _state.treasury.can_pay(_numbers.match_gift)
+			_match.tooltip_text = "A match is already on its way" if not _state.region.match_pending.is_empty() \
+					else "Not enough silver" if _match.disabled else ""
 		_trade.visible = village.alive() and not _numbers.at_war(village.opinion) and _state.rules.market != null
 		_peace.visible = village.alive() and _numbers.sends_raiders(village.opinion)
 		if _peace.visible:

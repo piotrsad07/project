@@ -124,6 +124,42 @@ func load_from_slot(slot_name: String) -> void:
 	_main.get_tree().reload_current_scene()
 
 
+## A copy of the village in the friends folder, to send.
+func save_friend_copy() -> void:
+	DirAccess.make_dir_recursive_absolute(VillageVisit.FOLDER)
+	var path := "%s/%s" % [VillageVisit.FOLDER, VillageVisit.MY_COPY]
+	var saved := save_paused_free(func(session: GameSession) -> bool:
+		return SaveLoadService.save_game(session, make_save_context(), path, "My village"))
+	_main._pause_menu.show_friends()
+	_main._pause_menu.show_status("Saved %s. Send this file to your friend." % VillageVisit.MY_COPY if saved \
+			else "Could not save")
+	if saved:
+		_main._pause_menu.open_friends_folder()
+
+
+## Opens the watch window on a friend's village. Squad 0 = every armed settler.
+func raid_friend(file_name: String, squad: int, folder: String = VillageVisit.FOLDER) -> VisitView:
+	var members := VillageVisit.armed(_main.worker_system.workers)
+	if squad > 0:
+		var ids := _main.game_state.squads.ids(squad)
+		members = members.filter(func(w: Worker) -> bool: return ids.has(w.settler_id))
+	if members.is_empty():
+		_main._pause_menu.show_status("Nobody there can fight. Arm your settlers first.")
+		return null
+	var friend := VillageVisit.load_village(make_save_context(), "%s/%s" % [folder, file_name])
+	if friend == null:
+		_main._pause_menu.show_status(VillageVisit.last_error)
+		return null
+	var visit := VillageVisit.new(friend)
+	if not visit.start(members):
+		_main._pause_menu.show_status("Your squad finds no way into this village.")
+		return null
+	var view := VisitView.new()
+	_main.get_node("UI").add_child(view)
+	view.show_visit(visit)
+	return view
+
+
 ## Writes a settler's life story into a file; the message opens its folder.
 func save_life_story(settler_id: int, folder: String = LifeStoryFile.FOLDER) -> String:
 	var path := LifeStoryFile.write(_main.game_state, _main.worker_system, settler_id, folder)

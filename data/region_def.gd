@@ -58,6 +58,16 @@ extends Resource
 @export_range(0, 10) var beaten_raid_opinion: int = 1
 ## Where paying for peace leaves things, and what it costs in silver.
 @export_range(-20, 0) var peace_opinion: int = -1
+
+@export_group("Matches")
+## Silver sent when asking a neighbour for a match.
+@export var match_gift: int = 20
+## Days until the partner arrives.
+@export var match_days: int = 3
+## The opinion a neighbour needs before they will send one (1 = friendly).
+@export var match_opinion_needed: int = 1
+## What the wedding adds to their opinion.
+@export_range(0, 10) var match_opinion: int = 1
 @export_range(0, 10000) var peace_price_hostile: int = 100
 @export_range(0, 10000) var peace_price_war: int = 200
 ## Each village that likes you betters the merchant's prices by this share; disliking worsens them.

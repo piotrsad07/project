@@ -279,6 +279,9 @@ func _ready() -> void:
 	_world_map_panel.raid_wanted.connect(func(place: int) -> void:
 		_world_map_panel.close()
 		popups.show_raid(place))
+	_world_map_panel.match_wanted.connect(func(place: int) -> void:
+		_world_map_panel.close()
+		popups.show_match(place))
 	_world_map_panel.found_wanted.connect(_on_found_village)
 	var life_view := LifeView.new()
 	add_child(life_view)
@@ -389,6 +392,8 @@ func _ready() -> void:
 	_pause_menu.new_game_requested.connect(start_new_game)
 	_pause_menu.guide_requested.connect(show_guide)
 	_pause_menu.report_requested.connect(saves.report_problem)
+	_pause_menu.friend_copy_requested.connect(saves.save_friend_copy)
+	_pause_menu.friend_raid_requested.connect(saves.raid_friend)
 	_pause_menu.set_map_seed(_map_view.settings.map_seed)
 	autosave_enabled = get_tree().current_scene == self
 	game_state.clock.hour_changed.connect(_on_hour_changed)
@@ -447,6 +452,7 @@ func _exit_tree() -> void:
 func command_services() -> Dictionary:
 	return {"pathfinding": pathfinding, "market": market, "fire": worker_system.fire,
 			"stories": stories, "caravans": stories.caravans,
+			"matches": stories.matches,
 			"feast": FeastService.new(feast_def, hunger_def, resource_catalog, worker_system)}
 
 

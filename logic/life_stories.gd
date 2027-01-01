@@ -17,6 +17,7 @@ var world: WorldEvents
 var thieves: Thieves
 var caravans: CaravanSystem
 var heroes: HeroSystem
+var matches: MatchSystem
 var aid: NeighbourAid
 var fall: VillageFall
 var _system: WorkerSystem
@@ -40,6 +41,7 @@ func _init(state: GameState, system: WorkerSystem, social: SocialSystem, unit: U
 	expeditions = ExpeditionSystem.new(state, system)
 	caravans = CaravanSystem.new(state, system)
 	heroes = HeroSystem.new(state, system, unit)
+	matches = MatchSystem.new(state, system, unit)
 	system.stories_heroes = heroes
 	world = WorldEvents.new(state, system, region)
 	visitors.events = world
@@ -65,6 +67,7 @@ func on_new_day() -> void:
 	caravans.on_new_day()
 	fall.on_new_day()
 	heroes.on_new_day()
+	matches.on_new_day()
 
 
 ## The dice, for ActionRecorder.seed_dice.

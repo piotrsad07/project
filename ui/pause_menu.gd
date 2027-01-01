@@ -20,8 +20,12 @@ signal load_summary_toggled(on: bool)
 signal guide_requested(page: StringName)
 ## "Make the report file", with what the player typed.
 signal report_requested(what_happened: String)
+## "Save a copy for a friend".
+signal friend_copy_requested
+## Raid the village in this file of the friends folder; squad 0 = every armed settler.
+signal friend_raid_requested(file_name: String, squad: int)
 
-enum Mode { MAIN, SAVE, LOAD, NEW_GAME, HELP, REPORT }
+enum Mode { MAIN, SAVE, LOAD, NEW_GAME, HELP, REPORT, FRIENDS }
 
 const PICTURE_SIZE := Vector2(128, 72)
 const STARTS: StartCatalog = preload("res://data/start_catalog.tres")
@@ -49,6 +53,9 @@ var _edge_box: CheckBox
 var _summary_box: CheckBox
 var _help_box: VBoxContainer
 var _report_box: VBoxContainer
+var _friends_box: VBoxContainer
+var _friends_list: VBoxContainer
+var _squad_pick: OptionButton
 var _report_edit: TextEdit
 ## Opens a folder in the computer's file browser (tests swap it out).
 var open_folder: Callable = OS.shell_open
@@ -113,7 +120,34 @@ func _show_main() -> void:
 	_new_box.visible = false
 	_help_box.visible = false
 	_report_box.visible = false
+	_friends_box.visible = false
 	_status.text = ""
+
+
+## The friends' village files, each with its Raid button.
+func show_friends() -> void:
+	_show_main()
+	_mode = Mode.FRIENDS
+	_main_box.visible = false
+	_friends_box.visible = true
+	for child in _friends_list.get_children():
+		_friends_list.remove_child(child)
+		child.queue_free()
+	var files := VillageVisit.files()
+	if files.is_empty():
+		var none := Label.new()
+		none.text = "No village files yet."
+		_friends_list.add_child(none)
+	for file_name in files:
+		_add_button(_friends_list, "Raid %s" % file_name.get_basename(), func() -> void:
+			friend_raid_requested.emit(file_name, _squad_pick.get_selected_id()))
+
+
+func open_friends_folder() -> void:
+	DirAccess.make_dir_recursive_absolute(VillageVisit.FOLDER)
+	var path := ProjectSettings.globalize_path(VillageVisit.FOLDER)
+	if open_folder.call(path) != OK:
+		show_status("Could not open %s" % path)
 
 
 func show_help() -> void:
@@ -346,6 +380,7 @@ func _build() -> void:
 	_build_new_box(column)
 	_build_help_box(column)
 	_build_report_box(column)
+	_build_friends_box(column)
 	_status = Label.new()
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(_status)
@@ -365,6 +400,7 @@ func _build_main_box(parent: Control) -> void:
 	_add_button(_main_box, "Save game", show_slots.bind(Mode.SAVE))
 	_add_button(_main_box, "Load game", show_slots.bind(Mode.LOAD))
 	_add_button(_main_box, "New game", show_new_game)
+	_add_button(_main_box, "Friends' villages", show_friends)
 	_names_box = CheckBox.new()
 	_names_box.text = "Show all names"
 	_names_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -488,6 +524,37 @@ func _build_report_box(parent: Control) -> void:
 	_report_box.add_child(_report_edit)
 	_add_button(_report_box, "Make the report file", request_report)
 	_add_button(_report_box, "Back", show_help)
+
+
+func _build_friends_box(parent: Control) -> void:
+	_friends_box = VBoxContainer.new()
+	_friends_box.add_theme_constant_override("separation", 8)
+	_friends_box.visible = false
+	parent.add_child(_friends_box)
+	var title := Label.new()
+	title.text = "Friends' villages"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_friends_box.add_child(title)
+	var explain := Label.new()
+	explain.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	explain.custom_minimum_size = Vector2(580, 0)
+	explain.text = "Send your copy to a friend. Put their file in the friends folder, then raid it. It is practice: neither village changes."
+	_friends_box.add_child(explain)
+	_add_button(_friends_box, "Save a copy for a friend", func() -> void: friend_copy_requested.emit())
+	_add_button(_friends_box, "Open friends folder", open_friends_folder)
+	_squad_pick = OptionButton.new()
+	_squad_pick.add_item("All armed settlers", 0)
+	for slot in range(1, Squads.COUNT + 1):
+		_squad_pick.add_item("Squad %d" % slot, slot)
+	_friends_box.add_child(_squad_pick)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(0, 220)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_friends_box.add_child(scroll)
+	_friends_list = VBoxContainer.new()
+	_friends_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(_friends_list)
+	_add_button(_friends_box, "Back", _show_main)
 
 
 ## One toggle button per start, with the picked one's description under them.
