@@ -25,5 +25,5 @@ worker_slots = 4
 required_profession = ExtResource("p_guard")
 is_barracks = true
 max_count = 2
-description = "Home of a Captain and 4 guards. Guards man watchtowers and train, half by day and half by night."
+description = "Home of a Captain and 4 guards. Guards man watchtowers and patrol, half by day and half by night."
 burns = true

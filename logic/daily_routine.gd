@@ -139,7 +139,7 @@ func _watch_for(worker: Worker) -> PlacedBuilding:
 
 ## True while somebody stands at a watchtower.
 func watch_posted() -> bool:
-	if guards != null and guards.tower_manned():
+	if guards != null and guards.on_watch():
 		return true
 	return workers.any(func(worker: Worker) -> bool:
 		var task := worker.task as PastimeTask

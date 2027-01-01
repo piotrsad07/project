@@ -89,6 +89,21 @@ func _test_guards(state: GameState, system: WorkerSystem, barracks: PlacedBuildi
 			or state.buildings.filter(func(b: PlacedBuilding) -> bool: return b.type.is_barracks).size() < 2,
 			"never more than two barracks")
 	system.remove_worker(day)
+	var walker: Worker = system.spawn_worker_at(_unit, barracks.entrance_cell())
+	walker.age = 25
+	state.execute(AssignWorkerCommand.new(walker, barracks))
+	state.remove_building(tower)
+	_check(guards.route().size() > 1, "a round is made about the village")
+	var on_day := walker if not guards.on_night_shift(walker) else night
+	state.clock.total_hours += 1.0
+	_check(guards.role(on_day) == GuardSystem.Role.PATROL, "with no tower, the day guard patrols")
+	_check(guards.keep(on_day) and guards.on_watch(), "and is on watch")
+	var seen: Dictionary = {}
+	for i in 2000:
+		system.move_workers(0.1)
+		seen[on_day.tile] = true
+	_check(seen.size() > 10 and on_day.task is GuardTask, "the patrol keeps walking")
+	system.remove_worker(walker)
 	system.remove_worker(night)
 
 

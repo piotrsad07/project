@@ -82,7 +82,7 @@ extends Resource
 @export_range(0.0, 1.0) var theft_guard_per_adult: float = 0.04
 @export_range(0.0, 1.0) var theft_min_guard: float = 0.3
 @export_range(0.0, 1.0) var theft_watchtower: float = 0.4
-## Night theft is this much as likely while the village has guards.
+## Night theft is this much as likely while a guard watches or patrols.
 @export_range(0.0, 1.0) var theft_guards: float = 0.5
 ## The share of a pile of goods (and of the silver) that goes.
 @export_range(0.0, 1.0) var theft_share: float = 0.2
