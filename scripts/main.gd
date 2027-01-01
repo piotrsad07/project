@@ -3,6 +3,7 @@ extends Node3D
 ## Main scene: creates the game state and connects the map, camera,
 ## UI, building placer and building visuals.
 
+const TITLE_SCENE := "res://scenes/Title.tscn"
 ## The name the save list shows for the save made on quitting.
 const QUIT_SAVE_NAME := "Saved on quit"
 
@@ -387,6 +388,7 @@ func _ready() -> void:
 	_pause_menu.save_requested.connect(saves.save_to_slot)
 	_pause_menu.load_requested.connect(saves.load_from_menu)
 	_pause_menu.quit_requested.connect(saves.save_and_quit)
+	_pause_menu.title_requested.connect(saves.save_and_quit.bind(get_tree().change_scene_to_file.bind(TITLE_SCENE)))
 	get_tree().set_auto_accept_quit(false)   # closing the window saves first (_notification)
 	quit_game = get_tree().quit
 	_pause_menu.new_game_requested.connect(start_new_game)

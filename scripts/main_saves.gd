@@ -53,17 +53,19 @@ func autosave() -> void:
 		_main._message_label.show_message("Autosaved" if saved else "Could not autosave")
 
 
-## Saves, then ends the program. If the save fails the player is told and asked first.
-func save_and_quit() -> void:
+## Saves, then ends the program, or does `leave` (back to the title screen). If the save fails
+## the player is told and asked first.
+func save_and_quit(leave: Callable = Callable()) -> void:
+	var done := leave if leave.is_valid() else _main.quit_game
 	_main.confirm_dialog.dismiss()   # an open question must not save the game as paused
 	var saved := save_paused_free(func(session: GameSession) -> bool:
 		return Autosave.save(session, make_save_context(), _main.quit_save_def, _main.QUIT_SAVE_NAME))
 	if saved:
-		_main.quit_game.call()
+		done.call()
 		return
 	if not _main._pause_menu.is_open():
 		_main.open_menu()
-	_main._pause_menu.ask_quit_unsaved(_main.quit_game)
+	_main._pause_menu.ask_quit_unsaved(done)
 
 
 ## Hands the running game to `write` for saving and returns its answer.

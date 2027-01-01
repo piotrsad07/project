@@ -9,6 +9,8 @@ signal resume_requested
 signal save_requested(slot_name: String, display_name: String)
 signal load_requested(slot_name: String)
 signal quit_requested
+## "Save and quit to title".
+signal title_requested
 signal new_game_requested(seed_value: int, start: StartSettings)
 ## The "Show all names" box was ticked or unticked.
 signal show_all_names_toggled(on: bool)
@@ -32,6 +34,8 @@ const STARTS: StartCatalog = preload("res://data/start_catalog.tres")
 
 ## The start picked in the New game box.
 var selected_start: StartSettings = STARTS.starts[0]
+## The title screen's menu: no village runs, so nothing to resume, save or lose. Set before adding.
+var on_title := false
 var _start_buttons: Dictionary[StringName, Button] = {}
 var _start_note: Label
 
@@ -237,7 +241,7 @@ func set_load_summary(on: bool) -> void:
 
 ## Start a new village from what is in the seed box. It asks first (`confirmed` skips that).
 func request_new_game(seed_text: String, confirmed: bool = false) -> void:
-	if not confirmed:
+	if not confirmed and not on_title:
 		_ask("Start a new village? Anything not saved is lost.", request_new_game.bind(seed_text, true))
 		return
 	new_game_requested.emit(MapSeed.from_text(seed_text), selected_start)
@@ -280,7 +284,7 @@ func request_save(raw_name: String, confirmed: bool = false) -> void:
 
 ## Loading throws the running village away, so it asks first (`confirmed` skips that).
 func request_load(slot_name: String, shown_name: String = "", confirmed: bool = false) -> void:
-	if not confirmed:
+	if not confirmed and not on_title:
 		var shown := shown_name if not shown_name.is_empty() else slot_name
 		_ask("Load '%s'? Your current village is replaced, and anything not saved is lost." % shown,
 				request_load.bind(slot_name, shown_name, true))
@@ -404,9 +408,12 @@ func _build_main_box(parent: Control) -> void:
 	_main_box.add_theme_constant_override("separation", 8)
 	parent.add_child(_main_box)
 	var title := Label.new()
-	title.text = "Paused"
+	title.text = "Banners over Thornvale" if on_title else "Paused"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_main_box.add_child(title)
+	if on_title:
+		_build_title_buttons()
+		return
 	_add_button(_main_box, "Resume", func() -> void: resume_requested.emit())
 	_add_button(_main_box, "Save game", show_slots.bind(Mode.SAVE))
 	_add_button(_main_box, "Load game", show_slots.bind(Mode.LOAD))
@@ -414,6 +421,7 @@ func _build_main_box(parent: Control) -> void:
 	_add_button(_main_box, "Friends' villages", show_friends)
 	_add_button(_main_box, "Settings", show_settings)
 	_add_button(_main_box, "Help", show_help)
+	_add_button(_main_box, "Save and quit to title", func() -> void: title_requested.emit())
 	_add_button(_main_box, "Save and quit to desktop", func() -> void: quit_requested.emit())
 	_seed_button = Button.new()
 	_seed_button.name = "SeedButton"
@@ -422,6 +430,22 @@ func _build_main_box(parent: Control) -> void:
 	_main_box.add_child(_seed_button)
 	var version := Label.new()
 	version.name = "VersionLabel"
+	version.text = "Version %s" % GameVersion.label()
+	version.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_main_box.add_child(version)
+
+
+func _build_title_buttons() -> void:
+	var newest := SaveSlots.list().filter(func(entry: Dictionary) -> bool: return entry["valid"])
+	if not newest.is_empty():
+		var slot := String(newest[0]["slot"])
+		_add_button(_main_box, "Continue\n%s   ·   %s" % [newest[0]["name"], newest[0]["when"]],
+				func() -> void: load_requested.emit(slot))
+	_add_button(_main_box, "New game", show_new_game)
+	_add_button(_main_box, "Load game", show_slots.bind(Mode.LOAD))
+	_add_button(_main_box, "Settings", show_settings)
+	_add_button(_main_box, "Quit", func() -> void: quit_requested.emit())
+	var version := Label.new()
 	version.text = "Version %s" % GameVersion.label()
 	version.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_main_box.add_child(version)
