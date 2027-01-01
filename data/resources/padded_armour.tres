@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ResourceDef" format=3]
+
+[ext_resource type="Script" path="res://data/resource_def.gd" id="1_res"]
+[ext_resource type="Texture2D" path="res://ui/icons/resources/padded_armour.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_res")
+id = &"padded_armour"
+display_name = "Padded armour"
+color = Color(0.66, 0.54, 0.36, 1)
+icon = ExtResource("2_icon")
+pinned_by_default = false
+silver_value = 14.0
+keep_default = 4
+trade_lot = 1
+reserve_step = 1
+has_quality = true
+gear_slot = &"armour"
+damage_reduction = 0.25

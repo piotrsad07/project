@@ -41,6 +41,14 @@ static func damage(def: CombatDef, attacker: Combatant, shot: bool, rng: RandomN
 	return _scaled(def, attacker, rng.randi_range(weapon.damage_min, weapon.damage_max) * _quality(weapon), shot)
 
 
+## A hit after the target's armour, never less than 1.
+static func after_armour(target: Combatant, blow: int) -> int:
+	if target.armour == null:
+		return blow
+	var taken := target.armour.damage_reduction * _quality(target.armour)
+	return maxi(roundi(blow * (1.0 - clampf(taken, 0.0, 0.9))), 1)
+
+
 static func seconds_between(def: CombatDef, attacker: Combatant) -> float:
 	var base := attacker.weapon.attack_seconds if attacker.weapon != null else def.fist_seconds
 	return base / (1.0 + attacker.agility * def.agility_speed_per_level)

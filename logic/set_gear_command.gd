@@ -1,6 +1,6 @@
 class_name SetGearCommand
 extends Command
-## Give a grown settler a weapon or shield from the stores, or take it back (good = null).
+## Give a grown settler a weapon, shield or armour from the stores, or take it back (good = null).
 
 var worker: Worker
 var slot: StringName

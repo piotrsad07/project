@@ -206,6 +206,7 @@ var tool_quality: StringName = &""
 ## The weapon and shield the settler was given (null = none), and the arrows or bolts carried.
 var weapon: ResourceDef
 var shield: ResourceDef
+var armour: ResourceDef
 ## The one settler who carries the village banner into fights.
 var carries_banner: bool = false
 var ammo_count: int = 0

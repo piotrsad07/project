@@ -85,6 +85,11 @@ var _claim_timer: float = CLAIM_INTERVAL / 2.0
 var _was_solid: Dictionary[Vector2i, bool] = {}
 
 
+## How armour looks now (the culture studied).
+func armour_look() -> Dictionary:
+	return CultureDef.look(_state.research)
+
+
 func _init(state: GameState, service: PathfindingService) -> void:
 	food_finder = FoodFinder.new(state, service)
 	_state = state

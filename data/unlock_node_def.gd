@@ -11,6 +11,8 @@ extends Resource
 @export var prerequisites: Array[UnlockNodeDef] = []
 ## True = all of the prerequisites, false = any one of them.
 @export var needs_all: bool = true
+## Nodes that close this one for good once they are done (the two cultures).
+@export var excludes: Array[StringName] = []
 
 @export_group("Unlocks")
 # shortcut: two plain lists; make unlocks their own Resource classes when a third kind appears.

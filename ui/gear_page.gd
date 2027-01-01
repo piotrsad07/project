@@ -1,6 +1,6 @@
 class_name GearPage
 extends VBoxContainer
-## The settler panel's Gear tab: the weapon and shield drop-downs and the quiver.
+## The settler panel's Gear tab: the weapon, shield and armour drop-downs and the quiver.
 
 var _state: GameState
 var _worker: Worker
@@ -15,7 +15,7 @@ var _system: WorkerSystem
 
 func _init() -> void:
 	add_theme_constant_override("separation", 8)
-	for slot: StringName in [GearSystem.WEAPON, GearSystem.SHIELD]:
+	for slot in GearSystem.SLOTS:
 		var caption := Label.new()
 		caption.text = String(slot).capitalize()
 		caption.theme_type_variation = &"MutedLabel"
@@ -83,7 +83,7 @@ func choice_texts(slot: StringName) -> Array[String]:
 
 func _fill(slot: StringName) -> void:
 	var choice := _choices[slot]
-	var held := _worker.weapon if slot == GearSystem.WEAPON else _worker.shield
+	var held := GearSystem.held_in(_worker, slot)
 	choice.clear()
 	choice.add_item(held.display_name if held != null else "None")
 	_goods[slot] = [held]
@@ -97,7 +97,7 @@ func _fill(slot: StringName) -> void:
 	choice.disabled = choice.item_count == 1
 	choice.tooltip_text = ""
 	if _worker.is_child():
-		choice.tooltip_text = "Children carry no weapons"
+		choice.tooltip_text = "Children carry no gear"
 	elif slot == GearSystem.SHIELD and (_worker.weapon == null or _worker.weapon.two_handed):
 		choice.tooltip_text = "A shield needs a spear, sword, dagger or mace"
 	elif choice.disabled:

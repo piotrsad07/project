@@ -13,6 +13,7 @@ var walker := RouteWalker.new()
 var health: int = 100
 var weapon: ResourceDef
 var shield: ResourceDef
+var armour: ResourceDef
 var ammo: int = 0
 var melee: int = 0
 var ranged: int = 0
@@ -108,6 +109,7 @@ func read(source: Worker, def: CombatDef) -> void:
 	lowest_health = mini(lowest_health, health)
 	weapon = source.weapon
 	shield = source.shield
+	armour = source.armour
 	ammo = source.ammo_count
 	bleeding = source.is_bleeding()
 	melee = _level(source, &"melee")

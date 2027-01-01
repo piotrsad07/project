@@ -30,7 +30,7 @@ extends Resource
 ## charcoal). The building needs storage room for them too, or haulers can't bring them.
 @export var substitutes: Array[ResourceDef] = []
 @export_group("Gear")
-## Where a settler carries it: "weapon" or "shield" ("" = not something they can be given).
+## Where a settler carries it: "weapon", "shield" or "armour" ("" = not something they can be given).
 @export var gear_slot: StringName = &""
 ## A weapon that needs both hands: no shield with it.
 @export var two_handed: bool = false
@@ -60,6 +60,8 @@ extends Resource
 @export var shot_range: int = 0
 ## Shields: chance to stop an attack.
 @export_range(0.0, 1.0) var block_chance: float = 0.0
+## Armour: share of every hit it takes away.
+@export_range(0.0, 0.9) var damage_reduction: float = 0.0
 @export_group("")
 
 ## Set by QualityGoods on a better version of a good: the plain good and the quality.

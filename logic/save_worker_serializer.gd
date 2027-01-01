@@ -93,6 +93,7 @@ static func _write_worker(worker: Worker, state: GameState) -> Dictionary:
 		"clothes_left": worker.clothes_left,
 		"weapon": String(worker.weapon.id) if worker.weapon != null else "",
 		"shield": String(worker.shield.id) if worker.shield != null else "",
+		"armour": String(worker.armour.id) if worker.armour != null else "",
 		"ammo": worker.ammo_count,
 		"banner": worker.carries_banner,
 		"priorities": worker.priorities.to_dictionary(),
@@ -234,6 +235,7 @@ static func _restore_condition(entry: Dictionary, worker: Worker, ctx: SaveConte
 	worker.clothes_left = maxi(int(entry.get("clothes_left", 0)), 0)
 	worker.weapon = ctx.find_resource(StringName(str(entry.get("weapon", ""))))
 	worker.shield = ctx.find_resource(StringName(str(entry.get("shield", ""))))
+	worker.armour = ctx.find_resource(StringName(str(entry.get("armour", ""))))
 	worker.ammo_count = maxi(int(entry.get("ammo", 0)), 0) if worker.ammo_good() != null else 0
 	var saved_priorities: Variant = entry.get("priorities", {})   # older saves: the defaults
 	if saved_priorities is Dictionary:

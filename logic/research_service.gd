@@ -142,6 +142,11 @@ func _finish(research: ResearchDef) -> void:
 	active = null
 	for material_id in research.reveals_materials:
 		_state.execute(RevealDepositsCommand.new(material_id))
+	# What this closes for good is dropped, with anything queued behind it.
+	for id in research.excludes:
+		progress.erase(id)
+		if id in queue:
+			dequeue(catalog.find(id))
 	completed.emit(research)
 	start_next()
 

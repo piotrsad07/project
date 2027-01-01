@@ -5,6 +5,8 @@
 [ext_resource type="Resource" path="res://data/resources/stone.tres" id="r_stone"]
 [ext_resource type="Resource" path="res://data/resources/cloth.tres" id="r_cloth"]
 [ext_resource type="Resource" path="res://data/resources/clothes.tres" id="r_out"]
+[ext_resource type="Resource" path="res://data/resources/wool.tres" id="r_wool"]
+[ext_resource type="Resource" path="res://data/resources/padded_armour.tres" id="r_armour"]
 [ext_resource type="Script" path="res://data/building_def.gd" id="4_def"]
 [ext_resource type="Script" path="res://data/production_def.gd" id="5_prod"]
 [ext_resource type="Resource" path="res://data/professions/tailor.tres" id="6_prof"]
@@ -16,6 +18,16 @@ amount = 1
 interval_seconds = 30.0
 inputs = Dictionary[ExtResource("1_res"), int]({
 ExtResource("r_cloth"): 2
+})
+
+[sub_resource type="Resource" id="make_armour"]
+script = ExtResource("5_prod")
+output = ExtResource("r_armour")
+amount = 1
+interval_seconds = 45.0
+inputs = Dictionary[ExtResource("1_res"), int]({
+ExtResource("r_cloth"): 2,
+ExtResource("r_wool"): 2
 })
 
 [resource]
@@ -34,12 +46,15 @@ ExtResource("r_stone"): 10
 build_time_seconds = 20.0
 output = ExtResource("r_out")
 production = SubResource("Resource_recipe")
+other_recipes = Array[ExtResource("5_prod")]([SubResource("make_armour")])
 worker_slots = 1
 required_profession = ExtResource("6_prof")
 storage = Dictionary[ExtResource("1_res"), int]({
 ExtResource("r_cloth"): 20,
-ExtResource("r_out"): 10
+ExtResource("r_out"): 10,
+ExtResource("r_wool"): 10,
+ExtResource("r_armour"): 10
 })
 build_category = ExtResource("cat_production")
-description = "A tailor turns cloth into warm clothes. Adults take a set from the storehouse by themselves."
+description = "A tailor turns cloth into warm clothes, or cloth and wool into padded armour if told to. Adults take a set from the storehouse by themselves."
 burns = true

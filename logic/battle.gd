@@ -244,7 +244,7 @@ func _attack(attacker: Combatant, target: Combatant) -> void:
 			or rng.randf() < CombatRules.block_chance(target):
 		hurt.emit(attacker)   # an arrow may be gone
 		return
-	var blow := CombatRules.damage(def, attacker, shot, rng)
+	var blow := CombatRules.after_armour(target, CombatRules.damage(def, attacker, shot, rng))
 	if attacker.mounted and not attacker.charged and not shot:
 		blow = roundi(blow * def.charge_multiplier)
 		attacker.charged = true

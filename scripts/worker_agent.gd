@@ -32,6 +32,8 @@ var worker: Worker
 var hud_rects: Array[Rect2] = []
 ## The capsule model (turns toward the heading; the soft body pushes it, see set_body_offset).
 var model: Node3D
+var _system: WorkerSystem
+var _look: Dictionary = {}
 ## How eagerly the model turns, in 1/seconds (see Facing). Taken from UnitDef.turn_speed.
 var turn_speed: float = 8.0
 ## How far the visible body (model and label) is pushed off the worker's real position by
@@ -61,6 +63,7 @@ var _combat: CombatDef
 func setup(worker_logic: Worker, system: WorkerSystem, service: PathfindingService, map_view: MapView) -> void:
 	worker = worker_logic
 	_combat = system.combat.def
+	_system = system
 	_service = service
 	_map_view = map_view
 	turn_speed = worker.type.turn_speed
@@ -78,6 +81,7 @@ func setup(worker_logic: Worker, system: WorkerSystem, service: PathfindingServi
 
 
 func _process(delta: float) -> void:
+	_dress()
 	_sync_position()
 	_turn_model(delta)
 	_refresh_overhead()
@@ -169,6 +173,14 @@ func _sync_position() -> void:
 	position = _map_view.tile_units_to_world(worker.walker.shown_position())
 	if worker.is_riding():
 		position.y += SADDLE_HEIGHT
+
+
+## Puts on or changes the armour look when what is worn or studied changes.
+func _dress() -> void:
+	var look := _system.armour_look() if worker.armour != null else {}
+	if look != _look:
+		_look = look
+		(model as UnitModel).dress(look)
 
 
 ## Turns the model toward the worker's heading a little, never snapping.

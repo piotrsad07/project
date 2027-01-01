@@ -39,6 +39,7 @@
 [ext_resource type="Resource" path="res://data/resources/bow.tres" id="w_bow"]
 [ext_resource type="Resource" path="res://data/resources/crossbow.tres" id="w_crossbow"]
 [ext_resource type="Resource" path="res://data/resources/shield.tres" id="w_shield"]
+[ext_resource type="Resource" path="res://data/resources/padded_armour.tres" id="w_armour"]
 [ext_resource type="Resource" path="res://data/resources/arrows.tres" id="w_arrows"]
 [ext_resource type="Resource" path="res://data/resources/bolts.tres" id="w_bolts"]
 [ext_resource type="Resource" path="res://data/resources/flax.tres" id="r_flax"]
@@ -102,6 +103,7 @@ ExtResource("w_mace"): 20,
 ExtResource("w_bow"): 20,
 ExtResource("w_crossbow"): 20,
 ExtResource("w_shield"): 20,
+ExtResource("w_armour"): 20,
 ExtResource("w_arrows"): 200,
 ExtResource("w_bolts"): 200,
 ExtResource("r_meat"): 200,

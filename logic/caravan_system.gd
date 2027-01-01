@@ -606,6 +606,7 @@ func _leave(ids: Array) -> Array[Worker]:
 		var worker := _system.worker_by_id(id)
 		var weapon := worker.weapon
 		var shield := worker.shield
+		var armour := worker.armour
 		var ammo := worker.ammo_count
 		var arrows := worker.ammo_good()
 		_state.life.drop_wishes_of(id)
@@ -614,6 +615,7 @@ func _leave(ids: Array) -> Array[Worker]:
 		# Leaving hands the gear in; take it along again.
 		worker.weapon = weapon if _take(weapon, 1) else null
 		worker.shield = shield if _take(shield, 1) else null
+		worker.armour = armour if _take(armour, 1) else null
 		worker.ammo_count = ammo if worker.weapon != null and _take(arrows, ammo) else 0
 		worker.home = null
 		worker.mount = null

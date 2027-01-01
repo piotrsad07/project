@@ -5,7 +5,7 @@ extends RefCounted
 
 ## True if the node is not done yet and its prerequisites are met.
 static func is_available(node: UnlockNodeDef, done: Array[StringName]) -> bool:
-	if node.id in done:
+	if node.id in done or node.excludes.any(func(id: StringName) -> bool: return id in done):
 		return false
 	if node.prerequisites.is_empty():
 		return true

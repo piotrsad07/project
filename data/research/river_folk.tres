@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CultureDef" format=3]
+
+[ext_resource type="Script" path="res://data/culture_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"river_folk"
+display_name = "River folk"
+description = "Armour gets a blue vest and a pointed helmet. Your village follows one culture: this closes Hill folk for good."
+points = 150.0
+excludes = Array[StringName]([&"hill_folk"])
+armour_color = Color(0.16, 0.32, 0.62, 1)
+head = &"helm"
