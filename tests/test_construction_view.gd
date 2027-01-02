@@ -48,8 +48,9 @@ func _initialize() -> void:
 
 
 func _is_see_through(model: Node3D) -> bool:
-	var body := model.get_child(0) as MeshInstance3D
-	var material := (body.mesh as BoxMesh).material as StandardMaterial3D
+	# the first mesh, of a box or of a model file
+	var body := model.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var material := body.get_active_material(0) as StandardMaterial3D
 	return material.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA and material.albedo_color.a < 1.0
 
 

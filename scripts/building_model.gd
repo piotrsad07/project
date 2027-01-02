@@ -1,7 +1,7 @@
 class_name BuildingModel
 extends Node3D
-## Placeholder look of a building: a box plus a dark strip marking its door.
-## Built unrotated; the door is where the type's entrance_offset says (south side for all the
+## The look of a building: its type's 3D model, or without one a placeholder box plus a dark
+## strip marking its door. Built unrotated; the door is where the type's entrance_offset says (south side for all the
 ## current buildings). Turn it with set_rotation_degrees_cw().
 
 const FRONT_COLOR := Color(0.15, 0.1, 0.08)
@@ -13,6 +13,9 @@ const GAP := 0.2
 static func create(type: BuildingDef, tile_size: float, body_material: StandardMaterial3D = null) -> BuildingModel:
 	var model := BuildingModel.new()
 	var size := Vector3(type.footprint.x * tile_size - GAP, type.height, type.footprint.y * tile_size - GAP)
+	if type.model != null:
+		model._add_scene(type.model, body_material)
+		return model
 	var material := body_material if body_material != null else _solid(type.color)
 	if type.model_shape == BuildingDef.ModelShape.LOGS:
 		_add_logs(model, size, material)
@@ -45,11 +48,31 @@ static func create(type: BuildingDef, tile_size: float, body_material: StandardM
 	return model
 
 
-## Paints the door (only box models have one).
+## Paints the door, or both leaves of a double one (logs, wells and the like have none).
 func paint_door(color: Color) -> void:
-	var door := get_node_or_null(^"Door") as MeshInstance3D
-	if door != null:
-		door.material_override = _solid(color)
+	for door: MeshInstance3D in find_children("Door*", "MeshInstance3D", true, false):
+		if not _is_outline(door):
+			var material := door.get_active_material(0).duplicate() as StandardMaterial3D
+			material.albedo_color = color
+			door.material_override = material
+
+
+## A model file: its outlines cast no shadow. With a preview material it is drawn all in that
+## material, without outlines.
+func _add_scene(scene: PackedScene, body_material: StandardMaterial3D) -> void:
+	var root := scene.instantiate()
+	add_child(root)
+	for mesh: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		var outline := _is_outline(mesh)
+		if outline or body_material != null:
+			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if body_material != null:
+			mesh.visible = not outline
+			mesh.material_override = body_material
+
+
+static func _is_outline(mesh: MeshInstance3D) -> bool:
+	return String(mesh.name).ends_with("_outline")
 
 
 ## Turns the model clockwise as seen from above (0, 90, 180 or 270).

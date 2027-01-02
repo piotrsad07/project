@@ -16,7 +16,9 @@ enum ModelShape { BOX, LOGS, WELL, LAMP, PALISADE, GATE }
 ## unrotated footprint. It must touch one edge of the footprint, e.g. (0, 2) for a 2x2 building
 ## with its door on the south side, left column. Turns with the building when it is rotated.
 @export var entrance_offset: Vector2i = Vector2i(0, 1)
-## Height of the placeholder box in metres.
+## The 3D model (a .glb from assets/models/buildings). Empty = the coloured placeholder box.
+@export var model: PackedScene
+## Height of the building in metres (the placeholder box, and where labels and bars float).
 @export var height: float = 1.5
 ## Colour of the placeholder box.
 @export var color: Color = Color(0.8, 0.7, 0.5)
