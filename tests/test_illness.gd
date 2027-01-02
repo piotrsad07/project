@@ -128,6 +128,7 @@ func _test_no_death_in_a_tiny_village() -> void:
 	var deadly := _def.duplicate() as IllnessDef
 	deadly.daily_chance = 0.0
 	deadly.grave_death_chance = 1.0
+	deadly.min_adults = 3
 	world.illness.def = deadly
 	var worker: Worker = world.system.workers[0]
 	world.illness.make_ill(worker)
@@ -135,6 +136,11 @@ func _test_no_death_in_a_tiny_village() -> void:
 		world.illness.on_new_day()
 	_check(world.system.workers.size() == 3, "nobody dies with 3 adults or fewer")
 	_check(not worker.is_ill() and is_equal_approx(worker.sick_work_multiplier, 1.0), "the illness passes by itself")
+	deadly.min_adults = _def.min_adults
+	world.illness.make_ill(worker)
+	for i in deadly.grave_after_days:
+		world.illness.on_new_day()
+	_check(world.system.workers.size() == 2, "with the game's own numbers the last adults can die")
 
 
 func _test_care() -> void:

@@ -16,14 +16,14 @@ const PLENTY_OF_WOOD := 100
 
 ## Buildings in the order the scripted player wants them.
 const BASE_PLAN: Array[String] = [
-	"storehouse", "forager_hut", "woodcutter", "house", "forester", "farmhouse", "quarry", "house",
-	"hunter_lodge", "well", "healers_hut", "farmhouse", "forager_hut", "chicken_coop", "house",
+	"storehouse", "forager_hut", "woodcutter", "healers_hut", "house", "forester", "farmhouse", "quarry", "house",
+	"hunter_lodge", "well", "farmhouse", "forager_hut", "chicken_coop", "house",
 	"smithy", "tavern", "woodcutter", "well", "house",
 ]
-## Who to staff first. Each entry is one worker.
+## Who to staff first. Each entry is one worker. The healer comes early: without one, many die.
 const BASE_STAFF: Array[String] = [
-	"woodcutter", "forager_hut", "farmhouse", "forester", "hunter_lodge", "farmhouse",
-	"forager_hut", "healers_hut", "quarry", "farmhouse", "chicken_coop", "storehouse", "farmhouse",
+	"woodcutter", "forager_hut", "healers_hut", "farmhouse", "forester", "hunter_lodge", "farmhouse",
+	"forager_hut", "quarry", "farmhouse", "chicken_coop", "storehouse", "farmhouse",
 	"forager_hut", "woodcutter", "smithy", "woodcutter", "quarry",
 ]
 

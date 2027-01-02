@@ -3,8 +3,8 @@
 [ext_resource type="Script" path="res://data/wilds_def.gd" id="1_wilds"]
 
 [resource]
-wolves_leave = 0
 script = ExtResource("1_wilds")
+wolves_leave = 0
 signs = Array[String](["The squirrels are hoarding early. It may be a hard winter.", "The geese have already flown south. A hard winter is likely.", "The wild animals have grown thick coats. A hard winter is coming: lay in firewood."])
 hard_winter_news = "A hard winter has set in: houses burn more fuel and the wolves are bold"
 roaming_news = Dictionary[StringName, String]({

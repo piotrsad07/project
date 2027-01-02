@@ -421,7 +421,7 @@ in FileSystem and change the field in the Inspector. `a > b` means open a, then 
 - `days_healed_with_care` = 2: Days of illness one day of care takes away.
 - `grave_after_days` = 2: Days without care after which the illness is grave.
 - `grave_death_chance` = 0.2: Chance per day that a gravely ill adult dies.
-- `min_adults` = 3: Nobody dies of illness while the village has this many adults or fewer.
+- `min_adults` = 0: Nobody dies of illness while the village has this many adults or fewer.
 - `ill_work_multiplier` = 0.7: Work and walking speed while ill, and while gravely ill.
 - `ill_walk_multiplier` = 0.85
 - `grave_work_multiplier` = 0.4
@@ -1619,7 +1619,7 @@ in FileSystem and change the field in the Inspector. `a > b` means open a, then 
 - `hard_wolf_multiplier` = 2.0
 - `dog_wolf_multiplier` = 0.5: Chance is multiplied by this when a dog lives in the village.
 - `guard_radius` = 8: A watchtower this close (tiles) to a pen drives the wolves off.
-- `wolves_leave` = 2: Wolves never take a herd below this, so it can breed again.
+- `wolves_leave` = 0: Wolves never take a herd below this, so it can breed again.
 - `thin_ice_chance` = 0.15: Chance per winter day and staffed fisher's hut that the ice cracks and the fish in it are lost.
 - `hunt_max_animals` = 6: Wild animals taken at most, and how many are always left to breed.
 - `hunt_leave` = 3
@@ -6577,6 +6577,27 @@ in FileSystem and change the field in the Inspector. `a > b` means open a, then 
 - `mine_time_seconds` = 8.0: Seconds a worker needs to mine one tile.
 - `depleted_tile` = 0: The tile left behind when the deposit is used up (walkable ground).
 - `hidden_until_researched` = false: True = deeper deposit that stays hidden (not on the map, no shaft allowed) until a prospecting research reveals it. Surface stone is false. Research itself comes later.
+
+## data/difficulties/calm.tres
+
+- `raid_chance` = 0.0: Times the daily chance of a raid. 0 = nobody ever raids.
+- `extra_raiders` = 0: Raiders added to every raid.
+- `hunger` = 0.8: Times how fast settlers get hungry.
+- `starting_goods` = 1.25: Times the goods in the starting pile.
+
+## data/difficulties/hard.tres
+
+- `raid_chance` = 1.7: Times the daily chance of a raid. 0 = nobody ever raids.
+- `extra_raiders` = 1: Raiders added to every raid.
+- `hunger` = 1.2: Times how fast settlers get hungry.
+- `starting_goods` = 0.75: Times the goods in the starting pile.
+
+## data/difficulties/normal.tres
+
+- `raid_chance` = 1.0: Times the daily chance of a raid. 0 = nobody ever raids.
+- `extra_raiders` = 0: Raiders added to every raid.
+- `hunger` = 1.0: Times how fast settlers get hungry.
+- `starting_goods` = 1.0: Times the goods in the starting pile.
 
 ## data/dishes/apple_pie.tres
 
