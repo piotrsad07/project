@@ -1,0 +1,123 @@
+{
+  "body_slots": [
+    "body_head",
+    "body_torso",
+    "body_arms_upper",
+    "body_forearms",
+    "body_hands",
+    "body_legs",
+    "body_feet",
+    "hair",
+    "beard"
+  ],
+  "variants": {
+    "hair": [
+      "hair",
+      "hair_short"
+    ],
+    "beard": [
+      "beard",
+      "beard_short"
+    ]
+  },
+  "equipment": {
+    "cloth_chest": {
+      "slot": "armor_chest",
+      "hides_slots": [
+        "body_torso"
+      ]
+    },
+    "cloth_shoulders": {
+      "slot": "armor_shoulders",
+      "hides_slots": []
+    },
+    "cloth_legs": {
+      "slot": "armor_legs",
+      "hides_slots": [
+        "body_legs"
+      ]
+    },
+    "cloth_boots": {
+      "slot": "armor_boots",
+      "hides_slots": [
+        "body_feet"
+      ]
+    },
+    "leather_chest": {
+      "slot": "armor_chest",
+      "hides_slots": [
+        "body_torso"
+      ]
+    },
+    "leather_shoulders": {
+      "slot": "armor_shoulders",
+      "hides_slots": [
+        "body_arms_upper"
+      ]
+    },
+    "leather_arms": {
+      "slot": "armor_arms",
+      "hides_slots": [
+        "body_forearms"
+      ]
+    },
+    "leather_legs": {
+      "slot": "armor_legs",
+      "hides_slots": [
+        "body_legs"
+      ]
+    },
+    "leather_boots": {
+      "slot": "armor_boots",
+      "hides_slots": [
+        "body_feet"
+      ]
+    },
+    "leather_helmet": {
+      "slot": "helmet",
+      "hides_slots": [
+        "hair"
+      ]
+    },
+    "iron_chest": {
+      "slot": "armor_chest",
+      "hides_slots": [
+        "body_torso"
+      ]
+    },
+    "iron_shoulders": {
+      "slot": "armor_shoulders",
+      "hides_slots": [
+        "body_arms_upper"
+      ]
+    },
+    "iron_arms": {
+      "slot": "armor_arms",
+      "hides_slots": [
+        "body_forearms"
+      ]
+    },
+    "iron_legs": {
+      "slot": "armor_legs",
+      "hides_slots": [
+        "body_legs"
+      ]
+    },
+    "iron_boots": {
+      "slot": "armor_boots",
+      "hides_slots": [
+        "body_feet"
+      ]
+    },
+    "iron_helmet": {
+      "slot": "helmet",
+      "hides_slots": [
+        "hair"
+      ]
+    },
+    "weapon_hand_R": {
+      "slot": "weapon_hand_R",
+      "hides_slots": []
+    }
+  }
+}
