@@ -9,6 +9,7 @@ const KEY_FRAME_RATE := "show_frame_rate"
 const KEY_EDGE_SCROLL := "edge_scroll"
 const KEY_LOAD_SUMMARY := "load_summary"
 const KEY_UI_SIZE := "ui_size"
+const KEY_MINIMAP := "minimap"
 const KEY_FULLSCREEN := "fullscreen"
 ## The key of a bus's volume is this and the bus name.
 const KEY_VOLUME := "volume_"
@@ -30,6 +31,8 @@ var load_summary := true
 ## How big the UI and its text are drawn.
 var ui_size := DEFAULT_UI_SIZE
 var fullscreen := true
+## True: the small map shows in the bottom-right corner.
+var minimap := true
 var volumes: Dictionary[StringName, float] = DEFAULT_VOLUMES.duplicate()
 var _path: String
 
@@ -46,6 +49,7 @@ func load_or_default() -> void:
 	show_frame_rate = found and bool(file.get_value(SECTION, KEY_FRAME_RATE, false))
 	edge_scroll = not found or bool(file.get_value(SECTION, KEY_EDGE_SCROLL, true))
 	load_summary = not found or bool(file.get_value(SECTION, KEY_LOAD_SUMMARY, true))
+	minimap = not found or bool(file.get_value(SECTION, KEY_MINIMAP, true))
 	var saved_size := float(file.get_value(SECTION, KEY_UI_SIZE, DEFAULT_UI_SIZE)) if found else DEFAULT_UI_SIZE
 	ui_size = clampf(saved_size, MIN_UI_SIZE, MAX_UI_SIZE)
 	fullscreen = not found or bool(file.get_value(SECTION, KEY_FULLSCREEN, true))
@@ -64,6 +68,7 @@ func save() -> Error:
 	file.set_value(SECTION, KEY_LOAD_SUMMARY, load_summary)
 	file.set_value(SECTION, KEY_UI_SIZE, ui_size)
 	file.set_value(SECTION, KEY_FULLSCREEN, fullscreen)
+	file.set_value(SECTION, KEY_MINIMAP, minimap)
 	for bus in volumes:
 		file.set_value(SECTION, KEY_VOLUME + bus, volumes[bus])
 	return file.save(_path)
@@ -96,6 +101,12 @@ func set_load_summary(on: bool) -> void:
 ## Changes the setting and saves it.
 func set_ui_size(size: float) -> void:
 	ui_size = clampf(size, MIN_UI_SIZE, MAX_UI_SIZE)
+	save()
+
+
+## Changes the setting and saves it.
+func set_minimap(on: bool) -> void:
+	minimap = on
 	save()
 
 

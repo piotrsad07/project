@@ -170,8 +170,9 @@ func _notification(what: int) -> void:
 
 ## Glides the camera to a ground point (only x and z are used). Any manual
 ## pan (WASD or middle-mouse drag) stops the glide; zooming does not.
-func focus_on(world_point: Vector3) -> void:
-	_remember(world_point)
+func focus_on(world_point: Vector3, remember := true) -> void:
+	if remember:   # a minimap drag only remembers where it started
+		_remember(world_point)
 	_follow_target = Callable()
 	_set_focus_target(world_point)
 

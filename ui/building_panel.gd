@@ -266,11 +266,15 @@ func _process(delta: float) -> void:
 
 ## Gives the rows as much height as they need, up to the bottom of the screen; the header and the
 ## buttons stay in view. reset_size shrinks the panel again after a shorter building.
+## Height kept free under the panel (the minimap).
+var reserved_bottom := 0.0
+
+
 func _fit_height() -> void:
 	if not is_inside_tree():
 		return
 	var rest := get_combined_minimum_size().y - _scroll.custom_minimum_size.y
-	var room := get_viewport_rect().size.y - global_position.y - SCREEN_MARGIN - rest
+	var room := get_viewport_rect().size.y - global_position.y - maxf(SCREEN_MARGIN, reserved_bottom) - rest
 	_scroll.custom_minimum_size.y = clampf(_body.get_combined_minimum_size().y, 0.0, maxf(room, 0.0))
 	reset_size()
 

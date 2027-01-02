@@ -9,12 +9,39 @@ func _init(owner: Main) -> void:
 	_main = owner
 
 
+## The minimap takes the bottom-right corner; the side panels end above it.
+func add_minimap() -> void:
+	var settings := ViewSettings.new()
+	settings.load_or_default()
+	var map := Minimap.new()
+	map.name = "Minimap"
+	var ui := _main.get_node("UI")
+	ui.add_child(map)
+	ui.move_child(map, 1)   # like the HUD: above the dimmer (child 0), under the scrolls
+	map.blocked = _main.is_scroll_open
+	_main.minimap = map
+	map.space_changed.connect(_make_room_for_minimap)
+	map.setup(_main.game_state, _main.worker_system, _main._map_view, _main._camera_rig, settings)
+
+
+func _make_room_for_minimap() -> void:
+	var room := _main.minimap.taken().y + _main.PINNED_GAP
+	_main._building_panel.reserved_bottom = room
+	_main._settler_panel.reserved_bottom = room
+	if _main._building_panel.visible:
+		_main._building_panel._fit_height()
+	if _main._settler_panel.visible:
+		_main._settler_panel._fit_skills()
+	_place_pinned()
+
+
 ## The building panel shows the selected building; its buttons start the same tools as the G, F
 ## and Shift+F keys.
 ## The pinned goods move left of the side panel while one is open, so it doesn't cover them.
 func _place_pinned() -> void:
 	var panel_open := _main._building_panel.visible or _main._settler_panel.visible
-	var right := _main._building_panel.offset_left - _main.PINNED_GAP if panel_open else -_main.PINNED_GAP
+	var corner := _main.minimap.taken().x if _main.minimap != null else 0.0
+	var right := _main._building_panel.offset_left - _main.PINNED_GAP if panel_open else -_main.PINNED_GAP - corner
 	_main._pinned_resources.offset_right = right
 	_main._pinned_resources.offset_left = right
 

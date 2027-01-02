@@ -692,11 +692,15 @@ func _refit_skills() -> void:
 
 ## Every skill shows without scrolling: the list is drawn just small enough to end inside the
 ## window. The scale only goes down until _refit_skills, so wrapping text can't flip it back and forth.
+## Height kept free under the panel (the minimap).
+var reserved_bottom := 0.0
+
+
 func _fit_skills() -> void:
 	if not is_inside_tree() or not is_visible_in_tree() or not _skills_area.visible:
 		return
 	var rest := get_combined_minimum_size().y - _skills_area.custom_minimum_size.y
-	var room := get_viewport_rect().size.y - BOTTOM_MARGIN - global_position.y - rest
+	var room := get_viewport_rect().size.y - maxf(BOTTOM_MARGIN, reserved_bottom) - global_position.y - rest
 	var needed := _skills_box.get_combined_minimum_size().y
 	if needed <= 0.0 or _skills_area.size.x <= 0.0:
 		return

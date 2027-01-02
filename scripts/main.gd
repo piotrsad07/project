@@ -112,6 +112,7 @@ var clearing_tool: ClearingTool
 var fields_view: FieldsView
 ## Gold box or ring over whatever the mouse is over in the Jobs tab (made in code).
 var hover_highlight: HoverHighlight
+var minimap: Minimap
 ## The numbers on the rope tags (settlers, homes, meals), worked out from the game state.
 var settlement_summary: SettlementSummary
 var population: PopulationSystem
@@ -382,6 +383,7 @@ func _ready() -> void:
 	hud.add_building_panel()
 	_add_building_menu()
 	_add_building_tooltip()
+	hud.add_minimap()
 	popups.add_goods_highlight()
 	hud.add_undo_button()
 	hud.add_map_overlay()
