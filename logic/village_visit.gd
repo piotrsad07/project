@@ -3,8 +3,6 @@ extends RefCounted
 ## A practice raid on a friend's village, read from their save file. It all happens in a
 ## session of its own that is thrown away: neither village changes. No nodes.
 
-## Who a friend's raid is from.
-const RAIDER_ORIGIN := "a friend"
 const FOLDER := "user://friends"
 ## The player's own copy to send.
 const MY_COPY := "my_village.json"
@@ -115,7 +113,7 @@ func start(squad: Array[Worker]) -> bool:
 	combat.clear_enemies()   # a fight that was going on when they saved
 	system.raids.raid = null
 	system.raids.all_clear()
-	if squad.is_empty() or system.raids.start_raid(RAIDER_ORIGIN, squad.size()) == null:
+	if squad.is_empty() or system.raids.start_raid(RaidSystem.FRIEND_ORIGIN, squad.size()) == null:
 		return false
 	var kinds: Array[EnemyDef] = []
 	for settler in squad:

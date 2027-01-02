@@ -71,7 +71,7 @@ func toggle_follow() -> void:
 		_camera_rig.cancel_focus()
 		_message_label.show_message("Stopped following")
 	elif selector.selected() == null:
-		_message_label.show_message("Click a settler first, then press ` to follow them")
+		_message_label.show_message("Click a settler first, then press %s to follow them" % KeyBindings.label(&"follow_settler"))
 	else:
 		start_following(selector.selected())
 

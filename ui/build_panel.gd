@@ -100,6 +100,7 @@ func _ready() -> void:
 
 ## Writes the keys on the buttons again, after the player changed one.
 func refresh_keys() -> void:
+	_soil_button.text = "Tired soil (%s)" % KeyBindings.label(&"toggle_soil_view")
 	_plan_button.text = "Planning (%s)" % KeyBindings.label(&"plan_mode")
 	_walk_map_button.text = "Walking map (%s)" % KeyBindings.label(&"walk_map")
 
@@ -143,7 +144,7 @@ func _add_view_row() -> void:
 	row.add_child(_walk_map_button)
 	_soil_button = Button.new()
 	_soil_button.name = "SoilView"
-	_soil_button.text = "Tired soil (Shift+F3)"
+	_soil_button.text = "Tired soil (%s)" % KeyBindings.label(&"toggle_soil_view")
 	_soil_button.toggle_mode = true
 	_soil_button.focus_mode = Control.FOCUS_NONE
 	_soil_button.pressed.connect(func() -> void: soil_view_requested.emit())
@@ -758,4 +759,4 @@ func _workers_text(count: int) -> String:
 
 
 func _description_of(entry: Dictionary) -> String:
-	return entry["def"].description
+	return KeyBindings.fill(entry["def"].description)

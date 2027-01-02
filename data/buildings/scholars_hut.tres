@@ -24,5 +24,5 @@ worker_slots = 2
 required_profession = ExtResource("6_prof")
 research_per_second = 1.0
 build_category = ExtResource("cat_production")
-description = "Scholars study the research picked in the Research scroll (U)."
+description = "Scholars study the research picked in the Research scroll ({toggle_research})."
 burns = true

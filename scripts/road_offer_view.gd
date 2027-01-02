@@ -152,7 +152,7 @@ func _refresh_button() -> void:
 	var cost := RoadLine.total_cost(_state.rules.offered_road, _cells.size())
 	var price := "free" if cost.is_empty() else StockpileService.describe(cost)
 	_button.disabled = not _state.stockpile.can_afford(cost)
-	_button.text = "Lay road: %s (%s)" % [price, "not enough" if _button.disabled else "Enter"]
+	_button.text = "Lay road: %s (%s)" % [price, "not enough" if _button.disabled else KeyBindings.label(&"accept_road_offer")]
 
 
 func _draw_tiles() -> void:

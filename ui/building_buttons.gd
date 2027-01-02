@@ -28,10 +28,10 @@ func build_buttons() -> void:
 		_add_button("PauseWork", "Resume work" if _panel._building.work_paused else "Pause work", _toggle_work_pause)
 		_add_hours_buttons()
 	if type.work_radius > 0:
-		_add_button("WorkArea", "Set work area (G)", _panel.work_area_requested.emit)
+		_add_button("WorkArea", "Set work area (%s)" % KeyBindings.label(&"set_work_area"), _panel.work_area_requested.emit)
 	if type.max_field_distance > 0:
-		_add_button("AddField", "Add field (F)", _panel.add_field_requested.emit)
-		_add_button("RemoveField", "Remove field (Shift+F)", _panel.remove_field_requested.emit)
+		_add_button("AddField", "Add field (%s)" % KeyBindings.label(&"add_field"), _panel.add_field_requested.emit)
+		_add_button("RemoveField", "Remove field (%s)" % KeyBindings.label(&"remove_field"), _panel.remove_field_requested.emit)
 	_add_hunt_button()
 	if type.rings_alarm:
 		_add_button("Bell", "", _ring)
@@ -239,7 +239,7 @@ func _add_move_button() -> void:
 		return
 	var cost := _panel._state.move_cost(_panel._building)
 	var price := StockpileService.describe(cost) if not cost.is_empty() else "free"
-	_add_button("Move", "Move (X): %s" % price, _panel.move_requested.emit)
+	_add_button("Move", "Move (%s): %s" % [KeyBindings.label(&"move_building"), price], _panel.move_requested.emit)
 	update_move_button()
 
 

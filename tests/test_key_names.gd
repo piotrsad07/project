@@ -1,49 +1,44 @@
 extends SceneTree
-## Every key name written on screen matches the key set in the Input Map. A new on-screen hint
-## gets a line in HINTS; one like "(G)" that has no line fails the test.
+## Every key name written on screen matches the key set in the Input Map. Keys the player can
+## change are never written out: the code asks KeyBindings, and texts in data say {action}. Keys
+## that stay fixed are written out and listed in HINTS; a hint like "(G)" with no line fails.
 ## Run: ..\..\Godot_v4.8-stable_win64_console.exe --headless --path . -s res://tests/test_key_names.gd
 
-## file, action, text as it must appear ({k} is the action's key).
+## file, action, text as it must appear ({k} is the key of an action that can't be changed).
 const HINTS: Array = [
-	["ui/settler_panel.gd", &"toggle_jobs", "see the Jobs tab ({k})"],
 	["ui/settler_panel.gd", &"pause_menu", "Close ({k})"],
 	["ui/building_panel.gd", &"pause_menu", "Close ({k})"],
 	["ui/group_panel.gd", &"pause_menu", "Close ({k})"],
 	["ui/ParchmentScroll.tscn", &"scroll_close", "Close scroll ({k})"],
 	["ui/ParchmentScroll.tscn", &"scroll_close", "Game paused, {k} closes"],
-	["ui/build_panel.gd", &"plan_mode", "Planning ({k})"],
-	["ui/build_panel.gd", &"walk_map", "Walking map ({k})"],
-	["ui/build_panel.gd", &"toggle_soil_view", "Tired soil ({k})"],
-	["ui/undo_button.gd", &"undo_placement", "Undo ({k})"],
-	["ui/building_buttons.gd", &"set_work_area", "Set work area ({k})"],
-	["ui/building_buttons.gd", &"add_field", "Add field ({k})"],
-	["ui/building_buttons.gd", &"remove_field", "Remove field ({k})"],
-	["ui/building_buttons.gd", &"move_building", "Move ({k})"],
 	["scripts/group_controls.gd", &"select_cancel", "Right-click or {k} to cancel"],
 	["scripts/map_tools.gd", &"clear_cancel", "trees and stumps. Right-click or {k} to cancel"],
 	["scripts/map_tools.gd", &"build_cancel", "Right-click or {k} to cancel"],
 	["scripts/map_tools.gd", &"work_area_cancel", "Right-click or {k} to cancel"],
 	["scripts/map_tools.gd", &"field_cancel", "Right-click or {k} to cancel"],
-	["scripts/main.gd", &"demolish_selected", "{k} to stop"],
-	["scripts/camera_jumps.gd", &"follow_settler", "press {k} to follow"],
-	["scripts/road_offer_view.gd", &"accept_road_offer", "else \"{k}\""],
-	["data/buildings/scholars_hut.tres", &"toggle_research", "Research scroll ({k})"],
-	["data/guide.tres", &"game_pause", "{k} pauses the game."],
-	["data/guide.tres", &"quick_save", "{k} saves quickly"],
-	["data/guide.tres", &"quick_load", "and {k} loads that save."],
 	["data/guide.tres", &"pause_menu", "{k} cancels what you are doing"],
-	["data/guide.tres", &"undo_placement", "{k} takes back"],
-	["data/guide.tres", &"next_idle_settler", "{k} jumps to the next settler"],
-	["data/guide.tres", &"camera_turn_left", "\"{k} and"],
-	["data/guide.tres", &"camera_turn_right", "and {k} turn the camera."],
-	["data/guide.tres", &"photo_mode", "{k} hides the interface"],
 	["data/guide.tres", &"pause_menu", "or {k} brings it back."],
-	["data/guide.tres", &"walk_map", "{k} colours the ground"],
-	["data/guide.tres", &"accept_road_offer", "{k} lays the dotted road"],
-	["data/guide.tres", &"toggle_soil_view", "{k} shows how tired"],
-	["data/guide.tres", &"demolish_selected", "{k} demolishes"],
-	["data/guide.tres", &"toggle_chronicle", "{k} opens the chronicle"],
 ]
+## file -> the actions whose key it asks for.
+const ASKED: Dictionary = {
+	"ui/build_panel.gd": [&"plan_mode", &"walk_map", &"toggle_soil_view"],
+	"ui/undo_button.gd": [&"undo_placement"],
+	"ui/building_buttons.gd": [&"set_work_area", &"add_field", &"remove_field", &"move_building"],
+	"scripts/main.gd": [&"demolish_selected"],
+	"scripts/camera_jumps.gd": [&"follow_settler"],
+	"scripts/road_offer_view.gd": [&"accept_road_offer"],
+	"scripts/main_saves.gd": [&"quick_save"],
+}
+## file -> the {action} marks in its text.
+const MARKED: Dictionary = {
+	"ui/settler_panel.gd": [&"toggle_jobs"],
+	"data/buildings/scholars_hut.tres": [&"toggle_research"],
+	"data/guide.tres": [&"game_pause", &"quick_save", &"quick_load", &"undo_placement",
+			&"next_idle_settler", &"camera_turn_left", &"camera_turn_right", &"camera_spot_1",
+			&"camera_spot_save_1", &"photo_mode", &"walk_map", &"accept_road_offer",
+			&"toggle_soil_view", &"demolish_selected", &"camera_back", &"toggle_chronicle",
+			&"game_forward_hour", &"toggle_world_map", &"group_1", &"group_save_1"],
+}
 ## Godot's name for a key -> the name the game writes.
 const SHORT := {"Escape": "Esc", "QuoteLeft": "`", "Slash": "/", "Comma": ",", "Period": "."}
 ## Mouse actions the texts call "Right-click".
@@ -57,12 +52,17 @@ func _initialize() -> void:
 	for hint: Array in HINTS:
 		var text: String = (hint[2] as String).replace("{k}", _key_name(hint[1]))
 		_check(_read(hint[0]).contains(text), "%s says '%s'" % [hint[0], text])
+	for path: String in ASKED:
+		for action: StringName in ASKED[path]:
+			_check(_read(path).contains("KeyBindings.label(&\"%s\")" % action), "%s asks for %s" % [path, action])
+	for path: String in MARKED:
+		for action: StringName in MARKED[path]:
+			_check(_read(path).contains("{%s}" % action) and KeyBindings.names().has(action),
+					"%s marks %s" % [path, action])
 	for slot in range(1, CameraSpots.COUNT + 1):
 		_check(_key_name("camera_spot_%d" % slot) == str(slot + 5)
 				and _key_name("camera_spot_save_%d" % slot) == "Ctrl+%d" % (slot + 5),
 				"camera spot %d is on %d, saved with Ctrl+%d" % [slot, slot + 5, slot + 5])
-	_check(_read("data/guide.tres").contains("Ctrl+6 to %d remembers a view, 6 to %d goes back"
-			% [CameraSpots.COUNT + 5, CameraSpots.COUNT + 5]), "the camera spot tip names keys 6 to 9")
 	for action in RIGHT_CLICK:
 		_check(InputMap.action_get_events(action).any(func(event: InputEvent) -> bool:
 			return event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT),

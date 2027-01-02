@@ -757,7 +757,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		# With a building selected the key is the building panel's (see BuildingPanel).
 		_tools.toggle_demolish()
 		if _demolish_tool.is_active():
-			_message_label.show_message("Demolish mode: click or drag. Delete to stop")
+			_message_label.show_message("Demolish mode: click or drag. %s to stop" % KeyBindings.label(&"demolish_selected"))
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("follow_settler"):
 		toggle_follow()

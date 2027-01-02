@@ -13,6 +13,9 @@ signal alarm_changed
 
 const EDGE_TRIES := 40
 
+## Who a friend's practice raid is from (VillageVisit).
+const FRIEND_ORIGIN := "a friend"
+
 var def: RaidDef = load("res://data/raids.tres")
 var region_def: RegionDef = load("res://data/region.tres")
 ## The dice. Set rng.seed in tests.
@@ -97,7 +100,7 @@ func start_raid(origin: String, size: int, leader: String = "", place: int = 0) 
 	coming.origin = origin
 	coming.leader = leader
 	coming.place = place
-	if origin != VillageVisit.RAIDER_ORIGIN:   # a friend's squad is as big as it is
+	if origin != FRIEND_ORIGIN:   # a friend's squad is as big as it is
 		size += _state.difficulty.extra_raiders
 	for i in size:
 		coming.kinds.append(def.kinds[rng.randi() % def.kinds.size()])
