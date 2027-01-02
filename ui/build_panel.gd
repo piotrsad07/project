@@ -543,6 +543,12 @@ func _add_card(id: StringName, title: String, cost_text: String, cost: Dictionar
 	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	texts.add_child(name_label)
 	texts.add_child(cost_label)
+	var recipe := RecipeText.short(def) if kind == &"building" else ""
+	if recipe != "":
+		var recipe_label := _make_label(recipe)
+		recipe_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		recipe_label.theme_type_variation = &"MutedLabel"
+		texts.add_child(recipe_label)
 	var status_label := _make_label("")
 	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	status_label.theme_type_variation = &"MutedLabel"
@@ -642,6 +648,8 @@ func _show_details(id: StringName) -> void:
 		return
 	_add_detail_label(_title_of(entry), &"DetailTitleLabel")
 	_add_detail_label(_size_text(entry), &"MutedLabel")
+	if entry["kind"] == &"building" and RecipeText.full(entry["def"]) != "":
+		_add_detail_label(RecipeText.full(entry["def"]), &"").autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var body := _add_detail_label(_description_of(entry), &"")
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_note_label = _add_detail_label("", &"")

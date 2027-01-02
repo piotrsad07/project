@@ -381,6 +381,7 @@ func _ready() -> void:
 	_add_worker_names()
 	hud.add_building_panel()
 	_add_building_menu()
+	_add_building_tooltip()
 	popups.add_goods_highlight()
 	hud.add_undo_button()
 	hud.add_map_overlay()
@@ -1008,6 +1009,19 @@ func _add_building_menu() -> void:
 	add_child(menu)
 	menu.setup(_building_panel, building_selector, game_state, _map_view, _camera_rig,
 			_is_mouse_tool_active)
+
+
+func _add_building_tooltip() -> void:
+	var tip := BuildingTooltip.new()
+	tip.name = "BuildingTooltip"
+	$UI.add_child(tip)
+	tip.setup(game_state, worker_system, _map_view, _camera_rig, _tooltip_blocked)
+
+
+## True while a tool, the menu, a scroll or photo mode has the mouse.
+func _tooltip_blocked() -> bool:
+	var photo := photo_mode != null and photo_mode.is_active()
+	return _is_mouse_tool_active() or is_menu_open() or _scrolls.is_open() or photo
 
 
 ## Camera spots, photo mode, building names and the screen-edge setting.
